@@ -307,7 +307,11 @@ jobs:
     # echte CSP ohne unsafe-inline. Nie runserver --insecure (ohne gehashte
     # Dateinamen liefen alle Seiten ohne CSS durch die Prüfung).
     name: Accessibility (axe-core, wall display 16:9)
-    runs-on: ubuntu-latest
+    # Fest auf 24.04: ubuntu-latest ist inzwischen 26.04, dafür liefert
+    # Playwright 1.56.1 kein Chromium („Playwright does not support chromium
+    # on ubuntu26.04-x64“). Zurück auf ubuntu-latest, sobald Playwright
+    # aktualisiert ist (Dependabot #161/#162) und 26.04 unterstützt.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       REDIS_URL: ""
