@@ -17,6 +17,8 @@ noch nicht vergeben; `core/version.py` steht weiter auf 0.28.0.
   setzt `APP_NAME=Staffeta`.
 - Meldungen des Server-Wächters an Admins heißen jetzt „Staffeta: …“.
   Bereits gespeicherte Meldungen behalten ihren alten Titel.
+- README nennt den Produktnamen Staffeta; Repository-Name und Adressen
+  (GitHub, Projektwebseite) bleiben unverändert.
 
 **Design:**
 
