@@ -193,11 +193,7 @@ a.kpi-card:hover { background: var(--surface-soft); border-color: var(--line-str
 
 /* —— Hinweise und Karten (Farben in app.css) ————————————————————— */
 .card { padding: 1.25rem; }
-.alert, .callout { margin: 0 0 var(--space-4); padding: .85rem 1rem; }
-.alert.warning { background: var(--warning-soft); border-style: dashed; border-color: var(--warning-accent); }
-.alert.danger { background: var(--danger-soft); border-width: 2px; border-color: var(--danger); }
-.alert.success { background: var(--success-soft); border-color: var(--success); }
-.alert > :last-child, .callout > :last-child { margin-bottom: 0; }
+/* .alert/.callout/.message/.notice: eine Komponente in app.css. */
 
 /* —— Abschnitte und Listen ——————————————————————————————————————— */
 .section-block > h2,
@@ -704,3 +700,12 @@ body.has-open-modal { overflow: hidden; }
 .paper-backfill-fields .field { margin: var(--space-3) 1rem; }
 .member-functions { margin-top: .15rem; }
 .row-actions-inline { display: flex; align-items: center; gap: .5rem; }
+
+/* Windows-Kontrastmodus: Der gewählte Chip braucht mehr als eine Hintergrundfarbe. */
+@media (forced-colors: active) {
+  .checklist-item-row .radio-label:has(input:checked) { border-width: 4px; forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: ButtonText; }
+}
+
+/* Fortschritt einer Checkliste (ui.js: data-checklist-progress) */
+.checklist-progress { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-3) 0; font-size: .85rem; font-weight: 600; color: var(--muted); }
+.checklist-progress progress { width: min(14rem, 50%); height: .6rem; accent-color: var(--brand); }

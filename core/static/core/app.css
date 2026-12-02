@@ -401,15 +401,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .app-version { color: var(--muted); }
 .key-fingerprint { font-family: var(--mono, monospace); letter-spacing: 0.04em; overflow-wrap: anywhere; }
 .messages { max-width: 48rem; margin-bottom: 1.5rem; }
-.message {
-  padding: .85rem 1rem;
-  color: var(--text);
-  background: var(--info-soft);
-  border: 1.5px solid var(--info);
-  border-radius: var(--radius);
-}
 .message + .message { margin-top: .5rem; }
-.message.error { background: var(--danger-soft); border-color: var(--danger); }
 
 /* Seitenkopf: Überschrift zuerst, Ort und Datum als Datumszeile darunter –
    keine Kleinzeile über der Überschrift. Die Reihenfolge entsteht per order,
@@ -934,13 +926,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 .feed-list-clean h2 { margin: .25rem 0; font-size: 1.05rem; }
 .feed-list-clean p { max-width: 70ch; margin: .25rem 0 0; color: var(--muted); }
-.notice {
-  max-width: 70ch;
-  padding: .75rem 1rem;
-  background: var(--warning-soft);
-  border: 1.5px dashed var(--warning-accent);
-  border-radius: var(--radius);
-}
 .sources { margin-top: 1rem; }
 .sources > div {
   display: grid;
@@ -1957,20 +1942,46 @@ button, a { -webkit-tap-highlight-color: transparent; }
   border: 3px double var(--violet);
 }
 
-/* —— Hinweise: ganzer Rand in der Farbe des Tons, Randform wie beim
-   Stempel (Warnung gestrichelt, Fehler kräftig). Kein Seitenstreifen. —— */
-.message,
+/* —— Hinweise —— */
+/* Hinweis: eine Komponente. Kanonisch ist .notice; .message (Django-Meldungen), .alert und
+   .callout sind Altnamen mit gleichem Aussehen. Stufen über Eigenschaften, nicht über
+   einzelne Farbregeln: info (Standard), success, warning, danger.
+   Aussehen nach dem Staffeta-Markencode: ganzer Rand in der Farbe des Tons, Randform wie
+   beim Stempel (Warnung gestrichelt, Fehler kräftig). Kein Seitenstreifen. */
 .notice,
+.message,
 .alert,
 .callout {
+  --notice-accent: var(--info);
+  --notice-bg: var(--info-soft);
+  --notice-line: var(--info);
+  padding: .85rem 1rem;
   color: var(--text);
-  background: var(--info-soft);
-  border: 1.5px solid var(--info);
+  background: var(--notice-bg);
+  border: 1.5px solid var(--notice-line);
   border-radius: var(--radius);
 }
-.message.success, .alert-success { background: var(--success-soft); border-color: var(--success); }
-.message.warning, .alert-warning, .notice { background: var(--warning-soft); border-style: dashed; border-color: var(--warning-accent); }
-.message.error, .alert-danger, .alert-error { background: var(--danger-soft); border-width: 2px; border-color: var(--danger); }
+.notice { max-width: 70ch; }
+.alert, .callout { margin: 0 0 var(--space-4); }
+.alert > :last-child, .callout > :last-child { margin-bottom: 0; }
+.notice.success, .message.success, .alert.success, .alert-success, .callout.success {
+  --notice-accent: var(--success);
+  --notice-bg: var(--success-soft);
+  --notice-line: var(--success);
+}
+.notice.warning, .message.warning, .alert.warning, .alert-warning, .callout.warning {
+  --notice-accent: var(--warning-accent);
+  --notice-bg: var(--warning-soft);
+  --notice-line: var(--warning-accent);
+  border-style: dashed;
+}
+.notice.danger, .notice.error, .message.error, .message.danger,
+.alert.danger, .alert.error, .alert-danger, .alert-error, .callout.danger {
+  --notice-accent: var(--danger);
+  --notice-bg: var(--danger-soft);
+  --notice-line: var(--danger);
+  border-width: 2px;
+}
 /* Verbindungsbanner: bleibt oben stehen, solange der Server nicht erreichbar
    ist, und nennt den Weg zum Papier-Rückfall. */
 .connection-chip {
