@@ -38,9 +38,10 @@ updates:
       - "docker"
     ignore:
       # Eine neue PostgreSQL-Hauptversion startet nicht auf einem bestehenden
-      # Datenverzeichnis (ab 18 zusätzlich anderer Einhängepunkt). Sie braucht
-      # einen geprüften Migrationsweg im Update-Skript, kein Image-Update
-      # (docs/ROADMAP.md, „Später“). Patch-Versionen kommen weiter.
+      # Datenverzeichnis. Sie ist kein Image-Update: FROM, Datenvolume und
+      # Vorgänger-Volume ändern sich zusammen, und der Wechsel wird vorher mit
+      # echten Containern durchgespielt (docs/OPERATIONS.md, „PostgreSQL-
+      # Hauptversion wechseln“). Patch-Versionen kommen weiter.
       - dependency-name: "postgres"
         update-types: ["version-update:semver-major"]
 

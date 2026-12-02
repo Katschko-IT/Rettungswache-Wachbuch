@@ -734,6 +734,86 @@ und in `.env` `WACHBUCH_REGISTRY=registry.wache.lan:5000/katschko-it` setzen.
 10. Service-Worker-Caches leeren bzw. einmal ab-/anmelden, falls Shell-Assets
     geändert wurden.
 
+### PostgreSQL-Hauptversion wechseln
+
+Eine neue PostgreSQL-Hauptversion (17 → 18) ist kein Image-Update: PostgreSQL
+startet nicht auf dem Datenverzeichnis einer anderen Hauptversion. Jede
+Hauptversion hat deshalb ihr eigenes Volume (`postgres-data` bis 17,
+`postgres18-data` ab 18), und `./wachbuch update` zieht die Daten um. Es
+erkennt den Wechsel selbst und meldet ihn vor dem Anhalten:
+
+1. Images laden, Anwendung anhalten, Backup mit der bisherigen Version
+   (Kopie unter `./backups/`).
+2. Alle Dienste anhalten, auch die bisherige Datenbank. Ihr Volume wird ab
+   hier nicht mehr angefasst.
+3. Die neue Datenbank startet leer in ihrem eigenen Volume und legt die Rollen an.
+4. Das Backup aus Schritt 1 wird in einer Transaktion eingespielt; danach muss
+   die Zahl der Migrationen mit dem Stand vor dem Update übereinstimmen.
+5. Erst dann starten `migrate` und die Anwendung.
+
+Scheitert ein Schritt oder startet die neue Fassung nicht, gehen Dateien,
+Version und Images zurück und die bisherige Datenbank startet wieder – mit dem
+Stand vom Anhalten, ohne Wiederherstellung. Hatte die neue Fassung schon
+geschrieben, liegt davon vorher ein Backup unter `./backups/` (einspielbar nur
+mit der neuen Version). Ein erneuter Versuch überschreibt den Inhalt der
+neuen, noch unbenutzten Datenbank vollständig.
+
+Vor dem Update:
+
+- **Platz:** Die Daten liegen danach zweimal auf der Platte (altes und neues
+  Volume), dazu das Backup. Prüfen mit `docker system df -v`.
+- **Auszeit:** Sie dauert so lange wie Backup und Einspielen; bei einer Wache
+  mit wenigen hundert MB wenige Minuten.
+- **Von Hand starten:** Das nächtliche Auto-Update spielt eine Version mit
+  neuer PostgreSQL-Hauptversion nicht ein. Es meldet „Übersprungen: …
+  wechselt PostgreSQL von 17 auf 18“ und wartet auf `./wachbuch update X.Y.Z`.
+
+Das db-Image legt nie eine leere Datenbank neben vorhandenen Daten an. Wer die
+neuen Images ohne `wachbuch update` startet (`docker compose pull && up`),
+bekommt deshalb einen Dienst `db`, der mit einer Erklärung im Log
+(`./wachbuch logs db`) nicht startet, statt einer scheinbar leeren Wache.
+Abhilfe: `./wachbuch update X.Y.Z` oder zurück auf die vorherige Version.
+
+**Rückweg nach einem gelungenen Wechsel.** Die bisherige Datenbank bleibt im
+Volume `postgres-data` liegen, mit dem Stand vom Update. Zurück geht es nur
+von Hand und nur auf diesen Stand; alles seither Geschriebene bleibt in der
+neuen Datenbank zurück. Ein Backup der neuen Datenbank lässt sich in die alte
+Hauptversion nicht einspielen. `./wachbuch update <alte Version>` lehnt den
+Schritt deshalb ab; von Hand im Installationsordner:
+
+```bash
+./wachbuch backup                    # Stand der neuen Datenbank sichern
+./wachbuch stop
+docker compose rm -f db
+V=0.28.1                             # Version vor dem Wechsel
+B=https://raw.githubusercontent.com/Katschko-IT/Rettungswache-Wachbuch/v$V
+curl -fsSL -o compose.yml "$B/docker-compose.yml"
+curl -fsSL -o deploy/caddy/Caddyfile "$B/deploy/caddy/Caddyfile"
+curl -fsSL -o wachbuch "$B/scripts/wachbuch" && chmod 755 wachbuch
+sed -i "s/^WACHBUCH_VERSION=.*/WACHBUCH_VERSION=$V/" .env
+./wachbuch start
+```
+
+**Altes Volume entfernen.** Erst wenn die neue Version einige Tage läuft und
+ein Backup der neuen Datenbank an einem zweiten Ort liegt:
+
+```bash
+./wachbuch stop
+docker compose rm -f db
+docker volume rm "$(docker volume ls -q | grep '_postgres-data$')"   # Namen vorher prüfen
+./wachbuch start
+```
+
+Compose legt `postgres-data` danach leer wieder an (wenige Kilobyte); das
+ist gewollt, der Dienst `db` hängt es nur lesbar ein.
+
+**Für Entwickler:** Zur nächsten Hauptversion zusammen ändern: `FROM` in
+`Dockerfile.backup`, das Datenvolume `postgres<Version>-data` und das nur
+lesbare Vorgänger-Volume im Dienst `db`. `core/test_postgres_major_upgrade.py`
+und der Abschnitt „Wechsel der PostgreSQL-Hauptversion“ in
+`core/test_docker_install.py` prüfen den Ablauf mit Attrappen; vor einem
+Release den Wechsel einmal mit echten Containern durchspielen.
+
 ### Rollback
 
 1. Vorherige Version wieder aktivieren: `./wachbuch update <alte Version>`

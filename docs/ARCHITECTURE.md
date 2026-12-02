@@ -94,7 +94,7 @@ graph TD
 
 ### **2. Datenbank (PostgreSQL)**
 
-- **Version**: PostgreSQL 17.11
+- **Version**: PostgreSQL 18 (ein Datenvolume je Hauptversion; Wechsel siehe `OPERATIONS.md`)
 - **Rollen**: Getrennte Rollen für App, Feed, Backup
 - **Schema**: Ein Schema (`public`) mit klaren Tabellen
 - **Indexes**: Optimierte Indexes für häufige Abfragen
