@@ -175,5 +175,5 @@ jobs:
             *-*) flag=--prerelease ;;
             *) flag="--latest=$LATEST" ;;
           esac
-          gh release create "$tag" --verify-tag --title "Wachwerk $version" \
+          gh release create "$tag" --verify-tag --title "Staffeta $version" \
             --notes-file "$RUNNER_TEMP/notes.md" "$flag"
