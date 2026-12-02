@@ -1,9 +1,13 @@
 #!/bin/sh
-# wachbuch – Verwaltung einer mit install.sh eingerichteten Installation.
+# staffeta – Verwaltung einer mit install.sh eingerichteten Installation.
 # Liegt im Installationsordner neben compose.yml und .env.
 #
-#   wachbuch status | logs [dienst] | backup | restore DATEI | update [VERSION]
-#   wachbuch auto-update an|aus|status | setup-code | start | stop | uninstall [--purge] | help
+# Die Datei heißt weiter "wachbuch": Unter diesem Namen holen sie Updates
+# älterer Fassungen, und Zeitpläne (systemd, cron) rufen sie so auf. Der
+# Befehl "staffeta" ist ein Link darauf; beide Namen bleiben gültig.
+#
+#   staffeta status | logs [dienst] | backup | restore DATEI | update [VERSION]
+#   staffeta auto-update an|aus|status | setup-code | start | stop | uninstall [--purge] | help
 set -eu
 
 REPO_SLUG="Katschko-IT/Rettungswache-Wachbuch"
@@ -21,7 +25,8 @@ have() { command -v "$1" >/dev/null 2>&1; }
 
 usage() {
     cat <<'EOF'
-wachbuch – Verwaltung des Rettungswache-Wachbuchs
+staffeta – Verwaltung von Staffeta (digitales Wachbuch)
+Der bisherige Befehl "wachbuch" funktioniert weiter.
 
   status              Dienste, Gesundheit und Version anzeigen
   logs [DIENST...]    Logs anzeigen (z. B. web, notify-worker, backup)
@@ -65,6 +70,13 @@ WACHBUCH_DIR="${WACHBUCH_DIR:-$(cd "$(dirname "$self")" && pwd)}"
 cd "$WACHBUCH_DIR"
 if [ ! -f .env ] || [ ! -f compose.yml ]; then
     die "$WACHBUCH_DIR ist kein Wachbuch-Ordner (compose.yml/.env fehlen)."
+fi
+
+# Neuer Befehlsname neben der Datei (siehe oben). Bestehende Installationen
+# bekommen ihn beim ersten Aufruf; fremde Dateien dieses Namens bleiben, und
+# ein nicht beschreibbarer Ordner hält keinen Befehl auf.
+if [ -f wachbuch ] && [ ! -e staffeta ] && [ ! -L staffeta ]; then
+    ln -s wachbuch staffeta 2>/dev/null || true
 fi
 
 # Compose liest COMPOSE_FILE, COMPOSE_PROJECT_NAME und COMPOSE_PROFILES aus .env.
@@ -178,7 +190,7 @@ cmd_backup() {
             die "Backup fehlgeschlagen."
         }
     else
-        running db || die "Die Datenbank läuft nicht (wachbuch start)."
+        running db || die "Die Datenbank läuft nicht (staffeta start)."
         output=$(dc run --rm --no-deps -T "$@" backup once) || {
             printf '%s\n' "$output"
             die "Backup fehlgeschlagen."
@@ -243,7 +255,7 @@ migration_count() {
 # --- Wechsel der PostgreSQL-Hauptversion ---------------------------------------
 # PostgreSQL startet nicht auf dem Datenverzeichnis einer anderen
 # Hauptversion. Jede Hauptversion hat deshalb ihr eigenes Volume
-# (docker-compose.yml, Dienst db); `wachbuch update` überträgt die Daten aus
+# (docker-compose.yml, Dienst db); `staffeta update` überträgt die Daten aus
 # dem Backup vor dem Update in die neue Datenbank. Das Volume der bisherigen
 # Version fasst dabei niemand an: Es ist der Rückweg.
 
@@ -281,7 +293,7 @@ detect_pg_migration() {
 }
 
 cmd_restore() {
-    [ $# -ge 1 ] || die "Aufruf: wachbuch restore DATEI"
+    [ $# -ge 1 ] || die "Aufruf: staffeta restore DATEI"
     source_file="$1"
     db_name=$(env_get POSTGRES_DB)
     if [ -f "$source_file" ]; then
@@ -310,10 +322,10 @@ Alle Änderungen seit diesem Backup gehen verloren." "WIEDERHERSTELLEN" \
     say "Wiederherstellen"
     if [ "$mode" = host ]; then
         reset_database "$source_file" \
-            || die "Wiederherstellung fehlgeschlagen; die Datenbank ist unverändert (eine Transaktion). Starten: wachbuch start"
+            || die "Wiederherstellung fehlgeschlagen; die Datenbank ist unverändert (eine Transaktion). Starten: staffeta start"
     else
         dc run --rm --no-deps -T --entrypoint /bin/sh restore-test -c "$RESET_DB_SH" reset "/backups/$source_file" \
-            || die "Wiederherstellung fehlgeschlagen; die Datenbank ist unverändert (eine Transaktion). Starten: wachbuch start"
+            || die "Wiederherstellung fehlgeschlagen; die Datenbank ist unverändert (eine Transaktion). Starten: staffeta start"
     fi
     say "Migrationen und Datenbankrechte"
     dc run --rm --no-deps -T migrate
@@ -390,7 +402,7 @@ cmd_update() {
     current=$(env_get WACHBUCH_VERSION)
     if is_true "$(env_get DEMO_SANDBOX)" && ! build_mode; then
         [ "$target" != latest ] \
-            || die "Öffentliche Demo: bitte eine feste Version ab $MIN_DEMO_VERSION angeben (wachbuch update $MIN_DEMO_VERSION)."
+            || die "Öffentliche Demo: bitte eine feste Version ab $MIN_DEMO_VERSION angeben (staffeta update $MIN_DEMO_VERSION)."
         if version_gt "$MIN_DEMO_VERSION" "$target"; then
             die "Die öffentliche Demo braucht Version $MIN_DEMO_VERSION oder neuer (gewählt: $target)."
         fi
@@ -401,7 +413,7 @@ cmd_update() {
             if version_gt "$current" "$target"; then
                 confirm "Version $target ist älter als die installierte $current. Die Datenbank behält die
 Migrationen von $current; die alte Version kann daran scheitern. Danach mit
-'wachbuch restore <Backup vor dem Update auf $current>' den alten Datenstand holen." "AELTER" \
+'staffeta restore <Backup vor dem Update auf $current>' den alten Datenstand holen." "AELTER" \
                     || die "Abgebrochen."
             fi
             ;;
@@ -596,14 +608,14 @@ cmd_auto_update_run() {
             if [ "${latest%%.*}" = "${current%%.*}" ]; then
                 target="$latest"
             else
-                auto_log "Neue Hauptversion $latest verfügbar – bitte bewusst mit 'wachbuch update $latest' einspielen."
+                auto_log "Neue Hauptversion $latest verfügbar – bitte bewusst mit 'staffeta update $latest' einspielen."
             fi
         fi
     fi
 
     before=$(snapshot_images)
     if [ -n "$(missing_own_images "$before")" ]; then
-        auto_log "Images der eingestellten Version $current fehlen lokal – ohne sie kein Rollback; bitte einmal 'wachbuch update $current' ausführen."
+        auto_log "Images der eingestellten Version $current fehlen lokal – ohne sie kein Rollback; bitte einmal 'staffeta update $current' ausführen."
         return 1
     fi
     new_version=0
@@ -635,7 +647,7 @@ cmd_auto_update_run() {
         # Nach einem Update mit einer älteren CLI kann Caddy noch das alte
         # Caddyfile im Speicher haben.
         if ! refresh_caddy; then
-            auto_log "Caddy startet mit dem aktuellen Caddyfile nicht – bitte 'wachbuch logs caddy' prüfen."
+            auto_log "Caddy startet mit dem aktuellen Caddyfile nicht – bitte 'staffeta logs caddy' prüfen."
             return 1
         fi
         auto_log "Alles aktuell (Version $current)."
@@ -646,7 +658,7 @@ cmd_auto_update_run() {
     if [ "$pg_migration" -eq 1 ]; then
         # Längere Auszeit und doppelter Platzbedarf: nicht unbeaufsichtigt nachts.
         abort_update || return 1
-        auto_log "Übersprungen: Version $target wechselt PostgreSQL von $pg_old auf $pg_new – bitte bewusst mit 'wachbuch update $target' einspielen."
+        auto_log "Übersprungen: Version $target wechselt PostgreSQL von $pg_old auf $pg_new – bitte bewusst mit 'staffeta update $target' einspielen."
         return 0
     fi
     check_schema=$new_version
@@ -716,7 +728,7 @@ prepare_rollback() {
     fi
     abort_update || return 1
     note "Backup fehlgeschlagen – Update abgebrochen, laufender Stand unverändert."
-    quiet dc up -d --remove-orphans || note "Anwendung startet nicht wieder – bitte 'wachbuch start' und 'wachbuch logs' prüfen."
+    quiet dc up -d --remove-orphans || note "Anwendung startet nicht wieder – bitte 'staffeta start' und 'staffeta logs' prüfen."
     return 1
 }
 
@@ -761,13 +773,13 @@ migrate_pg_major() {
     export WACHBUCH_DB_MIGRATION=1
     if ! quiet dc up -d --no-deps --wait --wait-timeout 300 db; then
         unset WACHBUCH_DB_MIGRATION
-        note "Die Datenbank mit PostgreSQL $pg_new startet nicht (wachbuch logs db)."
+        note "Die Datenbank mit PostgreSQL $pg_new startet nicht (staffeta logs db)."
         return 1
     fi
     unset WACHBUCH_DB_MIGRATION
     note "Daten aus $dump einspielen"
     if ! quiet reset_database "$dump"; then
-        note "Einspielen in PostgreSQL $pg_new fehlgeschlagen (Platz? 'wachbuch logs db')."
+        note "Einspielen in PostgreSQL $pg_new fehlgeschlagen (Platz? 'staffeta logs db')."
         return 1
     fi
     migrations_now=$(migration_count)
@@ -809,7 +821,7 @@ start_or_roll_back() {
     fi
 
     if [ "$check_schema" -eq 1 ] && [ -z "$dump" ]; then
-        note "Start fehlgeschlagen. Ohne Backup vor dem Update kein Rollback: Version $target bleibt eingestellt (wachbuch logs)."
+        note "Start fehlgeschlagen. Ohne Backup vor dem Update kein Rollback: Version $target bleibt eingestellt (staffeta logs)."
         return 1
     fi
     note "Start fehlgeschlagen – Rollback auf den vorherigen Stand."
@@ -837,14 +849,14 @@ start_or_roll_back() {
             saved=""
             if (quiet cmd_backup keep); then saved=$(last_backup); fi
             if [ -n "$saved" ] && [ "$saved" != "$dump" ]; then
-                note "Stand von Version $target gesichert: $saved (Änderungen seit dem Backup vor dem Update; einspielbar nur mit Version $target: 'wachbuch update $target', dann 'wachbuch restore $saved')."
+                note "Stand von Version $target gesichert: $saved (Änderungen seit dem Backup vor dem Update; einspielbar nur mit Version $target: 'staffeta update $target', dann 'staffeta restore $saved')."
             else
                 note "Warnung: Stand von Version $target nicht gesichert – Änderungen seit $dump gehen verloren."
             fi
             if [ "$pg_migration" -eq 1 ]; then
                 :
             elif ! quiet reset_database "$dump"; then
-                note "FEHLER: Datenbank nicht zurückgesetzt. Version $target bleibt eingestellt, damit Version ${current:-?} nicht auf dem neueren Datenbankstand läuft. Prüfen: 'wachbuch logs migrate web'; dann 'wachbuch update $target' erneut oder zurück mit 'wachbuch update ${current:-VERSION}' und danach 'wachbuch restore $dump'."
+                note "FEHLER: Datenbank nicht zurückgesetzt. Version $target bleibt eingestellt, damit Version ${current:-?} nicht auf dem neueren Datenbankstand läuft. Prüfen: 'staffeta logs migrate web'; dann 'staffeta update $target' erneut oder zurück mit 'staffeta update ${current:-VERSION}' und danach 'staffeta restore $dump'."
                 quiet dc up -d --remove-orphans || true
                 return 1
             else
@@ -861,7 +873,7 @@ start_or_roll_back() {
         drop_rollback_images "$before"
         note "Rollback erfolgreich; es läuft wieder Version ${current:-vorher}."
     else
-        note "Rollback-Start fehlgeschlagen – bitte 'wachbuch status' prüfen; das Backup liegt unter backups/, die vorherigen Images unter *$ROLLBACK_SUFFIX."
+        note "Rollback-Start fehlgeschlagen – bitte 'staffeta status' prüfen; das Backup liegt unter backups/, die vorherigen Images unter *$ROLLBACK_SUFFIX."
     fi
     return 1
 }
@@ -994,7 +1006,7 @@ cmd_auto_update() {
         aus|off) auto_off ;;
         status) auto_status ;;
         run) cmd_auto_update_run ;;
-        *) die "Aufruf: wachbuch auto-update an [sicherheit|alle] [--zeit HH:MM] | aus | status" ;;
+        *) die "Aufruf: staffeta auto-update an [sicherheit|alle] [--zeit HH:MM] | aus | status" ;;
     esac
 }
 
@@ -1033,7 +1045,7 @@ Kopien unter $WACHBUCH_DIR/backups und die .env bleiben." "ALLES LOESCHEN" || di
         confirm "Die Wachbuch-Container werden entfernt. Daten (Volumes) bleiben erhalten." "ENTFERNEN" \
             || die "Abgebrochen."
         dc_all down --remove-orphans
-        say "Container entfernt; Daten bleiben in den Docker-Volumes (wachbuch start stellt alles wieder her)."
+        say "Container entfernt; Daten bleiben in den Docker-Volumes (staffeta start stellt alles wieder her)."
     fi
     say "Der Ordner $WACHBUCH_DIR (mit .env) bleibt bestehen; bei Bedarf von Hand löschen."
 }

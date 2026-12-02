@@ -4,7 +4,7 @@ name: Refresh release images
 # Patch der zwei neuesten Minor-Versionen (REFRESH_MINOR_VERSIONS, z. B.
 # 0.26.1 und 0.25.3). So kommen Sicherheitsupdates der Basis (Debian per
 # apt-get upgrade, Alpine per apk upgrade) bei den Wachen an, ohne dass es
-# eine neue Version braucht: `wachbuch auto-update` im Modus „sicherheit“
+# eine neue Version braucht: `staffeta auto-update` im Modus „sicherheit“
 # holt genau diese Images – auch noch, wenn schon die nächste Minor-Version
 # erschienen ist. Ältere Versionen erhalten keine Neubauten mehr.
 #

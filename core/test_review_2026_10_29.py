@@ -253,8 +253,9 @@ class InstallGuideCommandTests(TestCase):
     def test_daily_commands_use_the_installed_path(self):
         page = self.client.get(reverse("install_guide")).content.decode()
         for command in ("status", "update", "backup", "restore DATEI", "setup-code"):
-            self.assertIn(f"<code>sudo /opt/wachbuch/wachbuch {command}</code>", page)
-        self.assertNotIn("<code>wachbuch ", page)
+            self.assertIn(f"<code>sudo /opt/wachbuch/staffeta {command}</code>", page)
+        self.assertNotIn("<code>staffeta ", page)
+        self.assertNotIn("/wachbuch/wachbuch ", page)
 
 
 class DeployCheckMessageTests(TestCase):

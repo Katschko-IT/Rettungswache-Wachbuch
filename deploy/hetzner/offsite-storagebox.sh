@@ -177,7 +177,7 @@ say "Backup-Dienst neu starten und erstes verschlüsseltes Backup anlegen"
 "$WACHWERK_DIR/wachbuch" start >/dev/null
 "$WACHWERK_DIR/wachbuch" backup
 ls "$OFFSITE"/rwsth-*.dump.gpg >/dev/null 2>&1 \
-    || die "Keine verschlüsselte Datei in $OFFSITE (wachbuch logs backup)."
+    || die "Keine verschlüsselte Datei in $OFFSITE (staffeta logs backup)."
 /usr/local/bin/wachwerk-offsite-sync
 # Timer erst nach dem ersten gelungenen Lauf einschalten (ein frisch
 # eingeschalteter Timer löst sofort aus, OnBootSec liegt in der Vergangenheit).
@@ -193,5 +193,5 @@ Fertig. Verschlüsselte Backups landen stündlich auf $BOX_USER@$BOX_HOST:$REMOT
   Wiederherstellen (docs/HETZNER.md, Abschnitt Backup-Probe):
     1. Datei holen:  sftp -P 23 $BOX_USER@$BOX_HOST
     2. Auf DEINEM Rechner entschlüsseln:  gpg --output rwsth.dump --decrypt rwsth-....dump.gpg
-    3. Auf den Server kopieren und:  $WACHWERK_DIR/wachbuch restore rwsth.dump
+    3. Auf den Server kopieren und:  $WACHWERK_DIR/staffeta restore rwsth.dump
 EOF

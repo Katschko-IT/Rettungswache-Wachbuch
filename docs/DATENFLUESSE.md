@@ -178,7 +178,7 @@ nicht selbst; sie stehen deshalb nur hier.
 - **Empfänger:** GitHub (Container-Registry `ghcr.io`, Release-Abfrage `api.github.com`, Installationsdateien `raw.githubusercontent.com`) bzw. ein eigener Spiegel (`WACHBUCH_REGISTRY`, `docs/OPERATIONS.md`).
 - **Daten:** IP-Adresse des Servers, abgerufene Version.
 - **Personenbezug:** keiner.
-- **Auslöser:** Installation, `./wachbuch update` oder automatische Updates.
+- **Auslöser:** Installation, `./staffeta update` oder automatische Updates.
 - **Empfehlung Pilot:** Updates im Wartungsfenster; im reinen LAN-Betrieb über einen eigenen Spiegel oder manuell.
 
 ### Healthcheck-Ping

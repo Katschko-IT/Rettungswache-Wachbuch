@@ -147,7 +147,7 @@ sudo sh install.sh</code></pre>
       <li><div>
         <h3>{% translate "Team einladen und absichern" %}</h3>
         <p>{% translate "Kolleginnen und Kollegen per Einladungslink oder QR-Code einladen. Die Datei .env im Installationsordner auf den USB-Stick kopieren und sicher verwahren – ohne sie sind Datenbank und Backups nicht mehr lesbar. Dann automatische Updates einschalten:" %}</p>
-        <pre class="code-block"><code>sudo /opt/wachbuch/wachbuch auto-update an</code></pre>
+        <pre class="code-block"><code>sudo /opt/wachbuch/staffeta auto-update an</code></pre>
       </div></li>
     </ol>
   </div>
@@ -171,16 +171,16 @@ sudo reboot</code></pre>
   <div class="pub-wrap">
     <div class="pub-section-head">
       <h2 id="install-daily">{% translate "Im Alltag" %}</h2>
-      <p class="pub-muted">{% translate "Verwaltet wird mit dem Programm „wachbuch“ im Installationsordner. Unter Linux mit sudo und vollem Pfad wie unten, unter macOS ohne sudo als ~/wachbuch/wachbuch:" %}</p>
+      <p class="pub-muted">{% translate "Verwaltet wird mit dem Programm „staffeta“ im Installationsordner. Unter Linux mit sudo und vollem Pfad wie unten, unter macOS ohne sudo als ~/wachbuch/staffeta:" %}</p>
     </div>
     <table class="facts">
 <caption class="visually-hidden">{% translate "Befehle zur Verwaltung auf dem Server" %}</caption>
       <tbody>
-        <tr><th scope="row"><code>sudo /opt/wachbuch/wachbuch status</code></th><td>{% translate "Läuft alles?" %}</td></tr>
-        <tr><th scope="row"><code>sudo /opt/wachbuch/wachbuch update</code></th><td>{% translate "Neue Version holen – vorher wird automatisch gesichert." %}</td></tr>
-        <tr><th scope="row"><code>sudo /opt/wachbuch/wachbuch backup</code></th><td>{% translate "Sofort ein Backup anlegen." %}</td></tr>
-        <tr><th scope="row"><code>sudo /opt/wachbuch/wachbuch restore DATEI</code></th><td>{% translate "Ein Backup wiederherstellen (mit Rückfrage)." %}</td></tr>
-        <tr><th scope="row"><code>sudo /opt/wachbuch/wachbuch setup-code</code></th><td>{% translate "Den Einrichtungscode noch einmal anzeigen." %}</td></tr>
+        <tr><th scope="row"><code>sudo /opt/wachbuch/staffeta status</code></th><td>{% translate "Läuft alles?" %}</td></tr>
+        <tr><th scope="row"><code>sudo /opt/wachbuch/staffeta update</code></th><td>{% translate "Neue Version holen – vorher wird automatisch gesichert." %}</td></tr>
+        <tr><th scope="row"><code>sudo /opt/wachbuch/staffeta backup</code></th><td>{% translate "Sofort ein Backup anlegen." %}</td></tr>
+        <tr><th scope="row"><code>sudo /opt/wachbuch/staffeta restore DATEI</code></th><td>{% translate "Ein Backup wiederherstellen (mit Rückfrage)." %}</td></tr>
+        <tr><th scope="row"><code>sudo /opt/wachbuch/staffeta setup-code</code></th><td>{% translate "Den Einrichtungscode noch einmal anzeigen." %}</td></tr>
       </tbody>
     </table>
   </div>
@@ -198,7 +198,7 @@ sudo reboot</code></pre>
       </details>
       <details>
         <summary>{% translate "Ich habe den Einrichtungscode nicht mehr." %}</summary>
-        <p>{% translate "„sudo /opt/wachbuch/wachbuch setup-code“ ausführen (macOS: ~/wachbuch/wachbuch setup-code). Nach abgeschlossener Einrichtung gibt es keinen Code mehr – dann ist das auch richtig so." %}</p>
+        <p>{% translate "„sudo /opt/wachbuch/staffeta setup-code“ ausführen (macOS: ~/wachbuch/staffeta setup-code). Nach abgeschlossener Einrichtung gibt es keinen Code mehr – dann ist das auch richtig so." %}</p>
       </details>
       <details>
         <summary>{% translate "Der Installer meldet einen belegten Port." %}</summary>

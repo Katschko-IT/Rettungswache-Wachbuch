@@ -23,10 +23,10 @@ Im Installationsordner (`/opt/wachbuch` bzw. `~/wachbuch`, siehe
 `COMPOSE_FILE`/`COMPOSE_PROFILES`:
 
 ```bash
-./wachbuch status
-./wachbuch logs web
+./staffeta status
+./staffeta logs web
 docker compose logs --since 30m web migrate notify-worker feed-worker backup
-./wachbuch update
+./staffeta update
 docker compose exec -T housekeeping python manage.py housekeeping
 curl -fsS http://127.0.0.1:8090/healthz/
 ```
@@ -39,14 +39,14 @@ in `ALLOWED_HOSTS`; geprüft werden Datenbank und Cache), `notify-worker`,
 `housekeeping` und `demo-cleaner` das Alter ihrer Heartbeat-Datei (< 180 s),
 `push-worker` das Alter seiner (< 300 s). `notify-worker` beendet sich nach zehn
 Fehlversuchen in Folge (`NOTIFY_MAX_FAILURES`) mit Fehlercode, damit Docker ihn neu
-startet und der Fehler in `wachbuch status` sichtbar wird. Seine Heartbeat-Datei
+startet und der Fehler in `staffeta status` sichtbar wird. Seine Heartbeat-Datei
 nennt in der zweiten Zeile auch den letzten Lauf der Fristen-Erinnerungen
 (siehe [Fristen-Erinnerungen und Wochenübersicht](#fristen-erinnerungen-und-wochenübersicht)).
 
 ## Benutzer und Rollen
 
 Das erste Konto entsteht ausschließlich im Setup-Assistenten unter `/setup/`
-(Einrichtungscode: `./wachbuch setup-code`). Nur als Notfallzugang, wenn kein
+(Einrichtungscode: `./staffeta setup-code`). Nur als Notfallzugang, wenn kein
 Admin-Konto mehr nutzbar ist:
 
 ```bash
@@ -350,7 +350,7 @@ letzte Dump älter als das Intervall ist; Neustarts lösen also keine Dump-Serie
 Sofortiges Backup mit Kopie auf den Host (`./backups/` im Installationsordner):
 
 ```bash
-./wachbuch backup
+./staffeta backup
 # ohne CLI:
 docker compose exec -T backup /bin/sh /usr/local/bin/rwsth-backup-loop once
 ```
@@ -364,7 +364,7 @@ einem Update, dessen Migrationen neue Tabellen angelegt haben (daran scheitert
 `pg_restore --clean`). Scheitert etwas, bleibt die Datenbank unverändert:
 
 ```bash
-./wachbuch restore backups/rwsth-20261024T120517Z.dump
+./staffeta restore backups/rwsth-20261024T120517Z.dump
 ```
 
 ### Aufbewahrung alter Dumps
@@ -375,7 +375,7 @@ im `backup`-Container behalten werden. Jeder Durchlauf löscht Dateien
 Der Wert `0` deaktiviert das Löschen; der lokale Ring wächst dann
 unbegrenzt und muss von Hand gepflegt werden. Die Einstellung wirkt nur
 auf die lokalen Dumps im Container, nicht auf das Offsite-Ziel. Die Kopien
-unter `./backups/` im Installationsordner dünnen `wachbuch update` und das
+unter `./backups/` im Installationsordner dünnen `staffeta update` und das
 Auto-Update nach jedem erfolgreichen Update nach demselben Wert aus (`0` = nie).
 
 ```bash
@@ -411,7 +411,7 @@ BACKUP_GPG_KEY_DIR=/etc/wachbuch/backup-keys   # enthält ops-backup.asc
 
 ```bash
 sudo install -d -o 70 -g 70 -m 0700 /srv/wachbuch-offsite
-./wachbuch start && ./wachbuch backup && ls -l /srv/wachbuch-offsite
+./staffeta start && ./staffeta backup && ls -l /srv/wachbuch-offsite
 ```
 
 Die Aufbewahrung im Offsite-Ordner regelt `BACKUP_RETENTION_DAYS` nicht; dort
@@ -525,7 +525,7 @@ docker compose run --rm migrate python manage.py cleanup_legacy_data --apply --u
   Person und der Zeit. Ein zweiter Lauf ändert nichts und schreibt keinen
   weiteren Eintrag.
 - **Backups behalten den alten Stand bis zu ihrem Ablauf:** der lokale Ring
-  (`BACKUP_RETENTION_DAYS`), die Kopien unter `./backups/` aus `wachbuch
+  (`BACKUP_RETENTION_DAYS`), die Kopien unter `./backups/` aus `staffeta
   update` und Offsite-Kopien. Wer ein älteres Backup zurückspielt, führt den
   Befehl danach erneut aus; die Umstellung aus Migration 0069 läuft beim
   Zurückspielen über `migrate` von selbst wieder.
@@ -542,7 +542,7 @@ WACHBUCH_DIR=/opt/wachbuch sh rotate-db-passwords.sh              # bei install.
 
 Das Skript setzt neue Zufallswerte in PostgreSQL und `.env` und erstellt `web`,
 `notify-worker`, `feed-worker`, `backup` und `push-worker` neu. Anschließend
-`./wachbuch status` prüfen. Das Owner-Passwort (`POSTGRES_PASSWORD`) nur mit
+`./staffeta status` prüfen. Das Owner-Passwort (`POSTGRES_PASSWORD`) nur mit
 Dump/Restore und Neuinitialisierung rotieren.
 
 Ältere Volumes ohne Rolle `rwsth_push` ergänzt `grant_database_access` beim nächsten
@@ -566,7 +566,7 @@ POSTGRES_MAX_CONNECTIONS=100         # > GUNICORN_WORKERS x GUNICORN_THREADS + 1
 POSTGRES_SHM_SIZE=1gb                # mindestens shared_buffers
 ```
 
-Danach `./wachbuch start` (der db-Container wird neu erstellt) und mit
+Danach `./staffeta start` (der db-Container wird neu erstellt) und mit
 `docker compose exec db psql -U rwsth_owner -d rwsth -c 'SHOW shared_buffers'`
 prüfen. Für weitere Parameter eine eigene Konfigurationsdatei per
 `compose.override.yml` einhängen:
@@ -636,9 +636,16 @@ Canonical Version steht in `core/version.py` und kann mit `APP_VERSION` in `.env
 ### Update einer Installation
 
 ```bash
-./wachbuch update            # neueste Veröffentlichung
-./wachbuch update 0.25.0     # bestimmte Version
+./staffeta update            # neueste Veröffentlichung
+./staffeta update 0.25.0     # bestimmte Version
 ```
+
+**Befehlsname:** Die Verwaltung heißt `staffeta`. Die Datei im
+Installationsordner heißt weiter `wachbuch` – unter diesem Namen wird sie
+aktualisiert und von den Zeitplänen des Auto-Updates aufgerufen – und
+`staffeta` ist ein Link darauf. Beide Namen sind gleichwertig. Installationen
+bis 0.28.1 kennen nur `./wachbuch`; nach dem Update legt der erste Aufruf den
+Link an.
 
 `update` lädt `compose.yml`, Caddyfile und `wachbuch` passend zur Version,
 setzt `WACHBUCH_VERSION` und zieht die Images, während die Anwendung weiterläuft.
@@ -659,10 +666,10 @@ Die öffentliche Demo (`DEMO_SANDBOX=true`) nimmt nur feste Versionen ab
 ### Automatische Updates
 
 ```bash
-./wachbuch auto-update an                     # sicherheit, täglich 03:30
-./wachbuch auto-update an alle --zeit 04:15   # auch neue Versionen (gleiche Hauptversion)
-./wachbuch auto-update status                 # Einstellung und letzte Läufe
-./wachbuch auto-update aus
+./staffeta auto-update an                     # sicherheit, täglich 03:30
+./staffeta auto-update an alle --zeit 04:15   # auch neue Versionen (gleiche Hauptversion)
+./staffeta auto-update status                 # Einstellung und letzte Läufe
+./staffeta auto-update aus
 ```
 
 | Modus | Was passiert |
@@ -737,14 +744,14 @@ und in `.env` `WACHBUCH_REGISTRY=registry.wache.lan:5000/katschko-it` setzen.
 ### PostgreSQL-Hauptversion wechseln
 
 **Stand:** Das Wachbuch läuft mit PostgreSQL 17 (gepflegt bis November 2029).
-Der Weg auf eine neue Hauptversion ist in `wachbuch update` eingebaut, aber
+Der Weg auf eine neue Hauptversion ist in `staffeta update` eingebaut, aber
 noch keine Version schaltet um. Voraussetzungen dafür stehen am Ende dieses
 Abschnitts.
 
 Eine neue PostgreSQL-Hauptversion (17 → 18) ist kein Image-Update: PostgreSQL
 startet nicht auf dem Datenverzeichnis einer anderen Hauptversion. Jede
 Hauptversion bekommt deshalb ihr eigenes Volume (`postgres-data` bis 17,
-`postgres18-data` ab 18), und `./wachbuch update` zieht die Daten um. Es
+`postgres18-data` ab 18), und `./staffeta update` zieht die Daten um. Es
 erkennt den Wechsel selbst und meldet ihn vor dem Anhalten:
 
 1. Images laden, Anwendung anhalten, Backup mit der bisherigen Version
@@ -770,24 +777,24 @@ Vor einem solchen Update:
 - **Auszeit:** Sie dauert so lange wie Backup und Einspielen.
 - **Von Hand starten:** Das nächtliche Auto-Update spielt eine Version mit
   neuer PostgreSQL-Hauptversion nicht ein. Es meldet „Übersprungen: …
-  wechselt PostgreSQL von 17 auf 18“ und wartet auf `./wachbuch update X.Y.Z`.
+  wechselt PostgreSQL von 17 auf 18“ und wartet auf `./staffeta update X.Y.Z`.
 
 Das db-Image legt nie eine leere Datenbank neben vorhandenen Daten an
-(`scripts/db-entrypoint.sh`). Wer neue Images ohne `wachbuch update` startet
+(`scripts/db-entrypoint.sh`). Wer neue Images ohne `staffeta update` startet
 (`docker compose pull && up`), bekommt deshalb einen Dienst `db`, der mit
-einer Erklärung im Log (`./wachbuch logs db`) nicht startet, statt einer
+einer Erklärung im Log (`./staffeta logs db`) nicht startet, statt einer
 scheinbar leeren Wache.
 
 **Rückweg nach einem gelungenen Wechsel.** Die bisherige Datenbank bleibt in
 ihrem Volume liegen, mit dem Stand vom Update. Zurück geht es nur von Hand und
 nur auf diesen Stand; alles seither Geschriebene bleibt in der neuen Datenbank
 zurück. Ein Backup der neuen Datenbank lässt sich in die alte Hauptversion
-nicht einspielen. `./wachbuch update <alte Version>` lehnt den Schritt deshalb
+nicht einspielen. `./staffeta update <alte Version>` lehnt den Schritt deshalb
 ab; von Hand im Installationsordner:
 
 ```bash
-./wachbuch backup                    # Stand der neuen Datenbank sichern
-./wachbuch stop
+./staffeta backup                    # Stand der neuen Datenbank sichern
+./staffeta stop
 docker compose rm -f db
 V=X.Y.Z                              # Version vor dem Wechsel
 B=https://raw.githubusercontent.com/Katschko-IT/Rettungswache-Wachbuch/v$V
@@ -795,18 +802,18 @@ curl -fsSL -o compose.yml "$B/docker-compose.yml"
 curl -fsSL -o deploy/caddy/Caddyfile "$B/deploy/caddy/Caddyfile"
 curl -fsSL -o wachbuch "$B/scripts/wachbuch" && chmod 755 wachbuch
 sed -i "s/^WACHBUCH_VERSION=.*/WACHBUCH_VERSION=$V/" .env
-./wachbuch start
+./staffeta start
 ```
 
 **Altes Volume entfernen.** Erst wenn die neue Version einige Tage läuft und
 ein Backup der neuen Datenbank an einem zweiten Ort liegt:
 
 ```bash
-./wachbuch stop
+./staffeta stop
 docker compose rm -f db
 docker volume ls -q | grep '_postgres-data$'       # Namen prüfen
 docker volume rm <Projekt>_postgres-data
-./wachbuch start
+./staffeta start
 ```
 
 Compose legt das Volume danach leer wieder an (wenige Kilobyte); das ist
@@ -825,7 +832,7 @@ Vergleich über Zeilenzahl und Prüfsumme je Tabelle:
 | zweiter Versuch nach dem Rollback | gelingt, Prüfsummen gleich |
 | db-Image 18 neben Daten von 17, ohne Freigabe | startet nicht, Meldung im Log |
 | Backup und Restore-Test unter 18 | erfolgreich |
-| `wachbuch update` zurück auf einen Stand mit 17 | abgelehnt, nichts geändert |
+| `staffeta update` zurück auf einen Stand mit 17 | abgelehnt, nichts geändert |
 | Rückweg von Hand (oben, mit lokal gebauten Images statt `curl`) | PostgreSQL 17 läuft mit dem Stand vom Update |
 | Update mit einem `wachbuch` ohne Umzugsschritt (0.28.1) | db-Image verweigert den Start, Rollback; es läuft wieder PostgreSQL 17 |
 
@@ -852,9 +859,9 @@ statt lokal gebaut, die Betriebsarten `lan` und `domain`, der Raspberry Pi.
 
 ### Rollback
 
-1. Vorherige Version wieder aktivieren: `./wachbuch update <alte Version>`
+1. Vorherige Version wieder aktivieren: `./staffeta update <alte Version>`
    (fragt nach, weil die Datenbank die neueren Migrationen behält), danach
-   `./wachbuch restore <Backup vor dem Update>`. Diese Reihenfolge ist wichtig:
+   `./staffeta restore <Backup vor dem Update>`. Diese Reihenfolge ist wichtig:
    `restore` lässt danach `migrate` der gerade eingestellten Version laufen;
    mit der neuen Version würden die Migrationen sofort wieder eingespielt.
 2. Bei scheiternder Migration nur dokumentierte Reverse-Migrationen oder

@@ -215,7 +215,7 @@ class InstallGuideTests(TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, "install.sh")
         self.assertContains(page, "In der Wache (Insellösung)")
-        self.assertContains(page, "wachbuch setup-code")
+        self.assertContains(page, "staffeta setup-code")
         landing = self.client.get(reverse("landing"))
         self.assertContains(landing, reverse("install_guide"))
 

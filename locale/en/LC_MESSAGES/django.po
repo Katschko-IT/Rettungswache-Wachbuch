@@ -13629,8 +13629,8 @@ msgid "Verwalte Artikeldaten, PZN/GTIN-Kennungen, Kühlketten-Regeln und Mindest
 msgstr "Manage item data, PZN/GTIN identifiers, cold chain rules and minimum stock levels."
 
 #: templates/core/install_guide.html:174
-msgid "Verwaltet wird mit dem Programm „wachbuch“ im Installationsordner. Unter Linux mit sudo und vollem Pfad wie unten, unter macOS ohne sudo als ~/wachbuch/wachbuch:"
-msgstr "Staffeta is managed with the “wachbuch” program in the installation folder. On Linux use sudo and the full path as shown below; on macOS run ~/wachbuch/wachbuch without sudo:"
+msgid "Verwaltet wird mit dem Programm „staffeta“ im Installationsordner. Unter Linux mit sudo und vollem Pfad wie unten, unter macOS ohne sudo als ~/wachbuch/staffeta:"
+msgstr "Staffeta is managed with the “staffeta” program in the installation folder. On Linux use sudo and the full path as shown below; on macOS run ~/wachbuch/staffeta without sudo:"
 
 #: templates/core/coffee.html:104
 #: templates/emails/coffee_reminder.html:21
@@ -16302,8 +16302,8 @@ msgid "„note“ muss Text sein."
 msgstr "\"note\" must be text."
 
 #: templates/core/install_guide.html:201
-msgid "„sudo /opt/wachbuch/wachbuch setup-code“ ausführen (macOS: ~/wachbuch/wachbuch setup-code). Nach abgeschlossener Einrichtung gibt es keinen Code mehr – dann ist das auch richtig so."
-msgstr "Run “sudo /opt/wachbuch/wachbuch setup-code” (macOS: ~/wachbuch/wachbuch setup-code). Once setup is complete there is no code any more – that is intended."
+msgid "„sudo /opt/wachbuch/staffeta setup-code“ ausführen (macOS: ~/wachbuch/staffeta setup-code). Nach abgeschlossener Einrichtung gibt es keinen Code mehr – dann ist das auch richtig so."
+msgstr "Run “sudo /opt/wachbuch/staffeta setup-code” (macOS: ~/wachbuch/staffeta setup-code). Once setup is complete there is no code any more – that is intended."
 
 #: core/deadline_reminders.py:642
 msgid "• %(date)s überfällig – %(what)s: %(subject)s"

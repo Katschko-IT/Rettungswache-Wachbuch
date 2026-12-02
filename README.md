@@ -58,22 +58,22 @@ Am Ende zeigt der Installer die Adresse und den **Einrichtungscode**. Unter
 Die erzeugte `.env` enthält alle Schlüssel: **offline sichern** (z. B. USB-Stick im
 Tresor) – ohne sie sind Datenbank und Backups nicht mehr nutzbar.
 
-Im Installationsordner liegt die kleine Verwaltung `wachbuch`:
+Im Installationsordner liegt die kleine Verwaltung `staffeta` (der frühere Befehl `wachbuch` funktioniert weiter):
 
 ```bash
-/opt/wachbuch/wachbuch status          # Dienste und Gesundheit
-/opt/wachbuch/wachbuch update          # Backup, neue Version laden, neu starten
-/opt/wachbuch/wachbuch auto-update an  # nachts Sicherheitsupdates einspielen
-/opt/wachbuch/wachbuch backup          # sofortiges Backup nach /opt/wachbuch/backups
-/opt/wachbuch/wachbuch restore DATEI   # Wiederherstellung (mit Rückfrage)
-/opt/wachbuch/wachbuch setup-code      # Einrichtungscode erneut anzeigen
-/opt/wachbuch/wachbuch uninstall       # Container entfernen (Daten nur mit --purge)
+/opt/wachbuch/staffeta status          # Dienste und Gesundheit
+/opt/wachbuch/staffeta update          # Backup, neue Version laden, neu starten
+/opt/wachbuch/staffeta auto-update an  # nachts Sicherheitsupdates einspielen
+/opt/wachbuch/staffeta backup          # sofortiges Backup nach /opt/wachbuch/backups
+/opt/wachbuch/staffeta restore DATEI   # Wiederherstellung (mit Rückfrage)
+/opt/wachbuch/staffeta setup-code      # Einrichtungscode erneut anzeigen
+/opt/wachbuch/staffeta uninstall       # Container entfernen (Daten nur mit --purge)
 ```
 
 **Updates im Alltag:** Die Images der neuesten Version und ihrer Vorgängerin
 (jeweils der neueste Patch, z. B. 0.26.1 und 0.25.3) werden jede Woche neu
 gebaut und enthalten so die Sicherheitsupdates von Debian/Alpine. Mit
-`wachbuch auto-update an` holt die Installation sie nachts selbst (der Installer
+`staffeta auto-update an` holt die Installation sie nachts selbst (der Installer
 fragt danach). Vorher entsteht ein Backup; startet die neue Fassung nicht,
 läuft automatisch wieder die vorherige. `auto-update an alle` übernimmt
 zusätzlich neue Versionen derselben Hauptversion – das empfiehlt sich für

@@ -244,7 +244,7 @@ class FeedWorkerHeartbeatTests(SimpleTestCase):
 
 
 class AutoUpdateCliTests(SimpleTestCase):
-    """`wachbuch auto-update`: nächtliche Updates mit Backup und Rollback.
+    """`staffeta auto-update`: nächtliche Updates mit Backup und Rollback.
 
     Läuft gegen Attrappen für docker und crontab (scripts/tests/fake_docker.py),
     damit die Abläufe ohne Docker-Daemon in der CI prüfbar sind.
@@ -273,7 +273,7 @@ class AutoUpdateCliTests(SimpleTestCase):
             encoding="utf-8",
         )
         crontab.chmod(0o755)
-        # Healthcheck von `wachbuch status` beantworten, alles andere (file://) echt.
+        # Healthcheck von `staffeta status` beantworten, alles andere (file://) echt.
         curl = self.bin / "curl"
         curl.write_text(
             '#!/bin/sh\ncase "$*" in *127.0.0.1:18090/healthz/*) echo \'{"status": "ok"}\'; exit 0 ;; esac\n'
@@ -659,7 +659,7 @@ class AutoUpdateCliTests(SimpleTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.caddy_recreates(), [])
 
-    # --- wachbuch update (von Hand) --------------------------------------------
+    # --- staffeta update (von Hand) --------------------------------------------
     def test_manual_update_with_failed_pull_changes_nothing(self):
         self.publish_release("0.26.0")
         self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.26.0", self.NEW),
@@ -717,6 +717,80 @@ class AutoUpdateCliTests(SimpleTestCase):
         self.assertEqual((self.dir / "compose.build.yml").read_text(encoding="utf-8"), "# alt build\n")
         self.assertEqual((self.dir / "compose.yml").read_text(encoding="utf-8"), "# alt\n")
         self.assertEqual(self.env("WACHBUCH_VERSION"), "0.25.0")
+
+    # --- Befehlsname staffeta (wachbuch bleibt gültig) -------------------------
+    def run_as(self, name, *args):
+        environment = {
+            "PATH": f"{self.bin}{os.pathsep}{os.environ.get('PATH', os.defpath)}",
+            "HOME": str(self.tmp),
+            "FAKE_DOCKER_STATE": str(self.state_file),
+            "FAKE_CRONTAB": str(self.tmp / "crontab.txt"),
+        }
+        return subprocess.run(
+            [str(self.dir / name), *args], cwd=self.tmp, env=environment, capture_output=True, text=True,
+            timeout=60, stdin=subprocess.DEVNULL, start_new_session=True, check=False,
+        )
+
+    def test_staffeta_command_appears_next_to_wachbuch(self):
+        # Bestehende Installationen bekommen den neuen Namen beim ersten Aufruf;
+        # die Datei bleibt wachbuch (Updates und Zeitpläne zeigen darauf).
+        self.assertFalse((self.dir / "staffeta").exists())
+        result = self.run_cli("help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        link = self.dir / "staffeta"
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(os.readlink(link), "wachbuch")
+        self.assertFalse((self.dir / "wachbuch").is_symlink())
+
+    def test_staffeta_command_runs_the_installation(self):
+        self.run_cli("help")
+        result = self.run_as("staffeta", "help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("staffeta – Verwaltung", result.stdout)
+        self.assertIn("update [VERSION]", result.stdout)
+        # Aus einem anderen Ordner aufgerufen: Der Installationsordner wird über den Link gefunden.
+        status = self.run_as("staffeta", "auto-update", "status")
+        self.assertEqual(status.returncode, 0, status.stderr + status.stdout)
+
+    def test_help_names_the_old_command_as_still_valid(self):
+        result = self.run_cli("help")
+        self.assertIn("wachbuch", result.stdout)
+        self.assertIn("weiter", result.stdout)
+
+    def test_foreign_file_named_staffeta_is_left_alone(self):
+        other = self.dir / "staffeta"
+        other.write_text("eigene Notizen\n", encoding="utf-8")
+        result = self.run_cli("help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(other.is_symlink())
+        self.assertEqual(other.read_text(encoding="utf-8"), "eigene Notizen\n")
+
+    def test_read_only_folder_does_not_stop_the_command(self):
+        if os.geteuid() == 0:
+            self.skipTest("root schreibt in jeden Ordner")
+        self.dir.chmod(0o555)
+        self.addCleanup(self.dir.chmod, 0o755)
+        result = self.run_cli("help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.dir / "staffeta").exists())
+
+    def test_update_keeps_both_command_names(self):
+        self.publish_release("0.26.0")
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.26.0", self.NEW), migrations=88)
+        result = self.run_as("wachbuch", "-y", "update", "0.26.0")
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertFalse((self.dir / "wachbuch").is_symlink())
+        self.assertEqual(os.readlink(self.dir / "staffeta"), "wachbuch")
+        self.assertEqual(self.run_as("staffeta", "help").returncode, 0)
+
+    def test_messages_name_the_new_command(self):
+        # Hinweise im Protokoll nennen den Befehl, den neue Installationen kennen.
+        self.postgres_major_update()
+        with open(self.dir / ".env", "a", encoding="utf-8") as handle:
+            handle.write("WACHBUCH_AUTO_UPDATE=alle\n")
+        self.run_cli("auto-update", "run")
+        self.assertIn("'staffeta update 0.29.0'", self.log())
+        self.assertNotIn("wachbuch " + "update", self.log())
 
     # --- Wechsel der PostgreSQL-Hauptversion (z. B. 17 -> 18) ------------------
     def postgres_major_update(self, **state):
@@ -829,7 +903,7 @@ class AutoUpdateCliTests(SimpleTestCase):
         self.assertFalse(self.compose_calls("stop"))
         self.assertNotIn("running", self.state(), "nichts neu gestartet")
         self.assertIn("Übersprungen", self.log())
-        self.assertIn("wachbuch update 0.29.0", self.log())
+        self.assertIn("staffeta update 0.29.0", self.log())
 
     def test_same_postgres_major_needs_no_transfer(self):
         self.publish_release("0.26.0")
@@ -979,6 +1053,13 @@ exit 0
         return values
 
     DEMO = ("--mode", "domain", "--domain", "demo.example.org", "--email", "ops@example.org", "--demo")
+
+    def test_installer_sets_up_both_command_names(self):
+        result = self.install()
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertFalse((self.dir / "wachbuch").is_symlink())
+        self.assertEqual(os.readlink(self.dir / "staffeta"), "wachbuch")
+        self.assertIn(f"{self.dir}/staffeta start", result.stdout)
 
     def test_demo_sets_sandbox_profile_and_mfa(self):
         result = self.install(*self.DEMO, "--version", "0.26.0")

@@ -147,7 +147,7 @@ Wachwerk ist die quelloffene, selbst betriebene Wachenorganisation für Rettungs
 - Geführter Lagercheck mit Regal-Sperre und Freigabe.
 - Meldung von Beinaheunfällen im Arbeitsschutz an der Wache, nach Datenschutz- und Mitbestimmungsprüfung.
 - Vorlagen-Austausch als JSON, XLSX-Import (nach ADR), Wartungsbuch nur für Sonderfahrten, Import aus Herstellerportalen (nur Bereitschaftsdaten), Mehrsprachigkeit.
-- **PostgreSQL 18:** kein Image-Update, sondern ein Umzug der Daten. Der Schritt in `wachbuch update` ist gebaut und mit echten Containern von 17.12 auf 18.7 durchgespielt (Sicherung mit 17, eigenes Volume, Einspielen in 18, Prüfung, altes Volume als Rückweg; `docs/OPERATIONS.md`, „PostgreSQL-Hauptversion wechseln“). Umgeschaltet wird erst, wenn eine Version mit diesem Skript überall läuft und es einen Weg für den Raspberry Pi gibt (dort kein `wachbuch`, Update per `git pull`). Entwurf: Branch `agent/claude/postgres-18-einschalten`. PostgreSQL 17 wird bis November 2029 gepflegt; Dependabot schlägt Hauptversionen nicht vor.
+- **PostgreSQL 18:** kein Image-Update, sondern ein Umzug der Daten. Der Schritt in `staffeta update` ist gebaut und mit echten Containern von 17.12 auf 18.7 durchgespielt (Sicherung mit 17, eigenes Volume, Einspielen in 18, Prüfung, altes Volume als Rückweg; `docs/OPERATIONS.md`, „PostgreSQL-Hauptversion wechseln“). Umgeschaltet wird erst, wenn eine Version mit diesem Skript überall läuft und es einen Weg für den Raspberry Pi gibt (dort kein `wachbuch`, Update per `git pull`). Entwurf: Branch `agent/claude/postgres-18-einschalten`. PostgreSQL 17 wird bis November 2029 gepflegt; Dependabot schlägt Hauptversionen nicht vor.
 
 ## Bewusst nicht (Produktgrenze)
 

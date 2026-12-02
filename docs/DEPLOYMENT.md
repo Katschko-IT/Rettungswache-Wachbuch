@@ -119,7 +119,7 @@ Alle Optionen gibt es auch als Umgebungsvariablen (`WACHBUCH_DIR`, `WACHBUCH_MOD
 Der **Setup-Assistent ist der einzige reguläre Weg** zum ersten Konto:
 
 1. `https://<Adresse>/setup/` öffnen (der Installer zeigt die Adresse).
-2. Einrichtungscode eingeben (`wachbuch setup-code` zeigt ihn erneut).
+2. Einrichtungscode eingeben (`staffeta setup-code` zeigt ihn erneut).
 3. Wache, Anschrift, Zeitzone, erstes Admin-Konto, Rollen und Module festlegen.
 
 Mit dem Abschluss ist der Assistent gesperrt (`/setup/` antwortet mit 404), auch
@@ -140,15 +140,15 @@ docker compose exec web python manage.py grant_station_admin BENUTZERNAME
 
 | Befehl | Wirkung |
 | --- | --- |
-| `wachbuch status` | Dienste, Gesundheit, Version, Adresse |
-| `wachbuch logs [dienst]` | Logs, z. B. `web`, `notify-worker`, `backup`, `caddy` |
-| `wachbuch backup` | sofortiger Dump, Kopie nach `./backups/` |
-| `wachbuch restore DATEI` | Wiederherstellung mit Rückfrage; vorher Sicherheits-Backup, Einspielen in einer Transaktion, danach Migrationen und Rechte |
-| `wachbuch update [X.Y.Z]` | neue `compose.yml`/Caddyfile/`wachbuch`, `pull`, dann Anwendung anhalten, Backup, `up --wait`; startet die neue Fassung nicht, Rollback wie beim Auto-Update |
-| `wachbuch auto-update an [sicherheit\|alle] [--zeit HH:MM]` / `aus` / `status` | nächtliche Updates mit Backup und Rollback (siehe OPERATIONS.md) |
-| `wachbuch setup-code` | Einrichtungscode anzeigen |
-| `wachbuch stop` / `start` | anhalten / starten |
-| `wachbuch uninstall [--purge]` | Container entfernen; mit `--purge` auch alle Volumes |
+| `staffeta status` | Dienste, Gesundheit, Version, Adresse |
+| `staffeta logs [dienst]` | Logs, z. B. `web`, `notify-worker`, `backup`, `caddy` |
+| `staffeta backup` | sofortiger Dump, Kopie nach `./backups/` |
+| `staffeta restore DATEI` | Wiederherstellung mit Rückfrage; vorher Sicherheits-Backup, Einspielen in einer Transaktion, danach Migrationen und Rechte |
+| `staffeta update [X.Y.Z]` | neue `compose.yml`/Caddyfile/`wachbuch`, `pull`, dann Anwendung anhalten, Backup, `up --wait`; startet die neue Fassung nicht, Rollback wie beim Auto-Update |
+| `staffeta auto-update an [sicherheit\|alle] [--zeit HH:MM]` / `aus` / `status` | nächtliche Updates mit Backup und Rollback (siehe OPERATIONS.md) |
+| `staffeta setup-code` | Einrichtungscode anzeigen |
+| `staffeta stop` / `start` | anhalten / starten |
+| `staffeta uninstall [--purge]` | Container entfernen; mit `--purge` auch alle Volumes |
 
 `DATEI` bei `restore` ist ein Pfad auf dem Rechner (z. B. aus `./backups/`) oder der
 Name eines Dumps im Backup-Volume. Backups, Offsite-Kopie und Verschlüsselung:
@@ -308,9 +308,9 @@ in [OPERATIONS.md](OPERATIONS.md). Häufig angepasst:
 
 | Variable | Standard | Wirkung |
 | --- | --- | --- |
-| `WACHBUCH_VERSION` | `latest` | Image-Version (`install.sh`/`wachbuch update` setzen sie) |
+| `WACHBUCH_VERSION` | `latest` | Image-Version (`install.sh`/`staffeta update` setzen sie) |
 | `WACHBUCH_REGISTRY` | `ghcr.io/katschko-it` | Herkunft der Images, z. B. ein Spiegel im Wachen-Netz |
-| `WACHBUCH_AUTO_UPDATE` / `_TIME` | `aus` / `03:30` | nächtliche Updates (`wachbuch auto-update` setzt sie) |
+| `WACHBUCH_AUTO_UPDATE` / `_TIME` | `aus` / `03:30` | nächtliche Updates (`staffeta auto-update` setzt sie) |
 | `HTTP_BIND_ADDRESS` / `HTTP_PORT` | `127.0.0.1` / `8090` | lokaler Web-Port |
 | `GUNICORN_WORKERS` / `_THREADS` / `_TIMEOUT` | `2` / `4` / `60` | Gunicorn im `web`-Container |
 | `POSTGRES_SHARED_BUFFERS` u. a. | `128MB` … | PostgreSQL-Speicher, siehe OPERATIONS.md |
@@ -332,12 +332,12 @@ in [OPERATIONS.md](OPERATIONS.md). Häufig angepasst:
 - [ ] Zwei-Faktor-Pflicht aktiv (`MFA_REQUIRED=true` oder Häkchen im Assistenten)
 - [ ] Impressum und Datenschutz unter Einstellungen → Impressum & Datenschutz vollständig und rechtlich geprüft (bei öffentlicher Domain Pflicht)
 - [ ] Firewall: nur 80/443 (bzw. nichts bei `local`); Port 8090 bleibt auf Loopback
-- [ ] Backups geprüft: `wachbuch backup`, `docker compose run --rm restore-test`,
+- [ ] Backups geprüft: `staffeta backup`, `docker compose run --rm restore-test`,
       Offsite-Kopie eingerichtet
 - [ ] Überwachung eingerichtet und mit `sudo wachwerk-health --test` geprüft:
       im Wachen-Netz und auf dem Pi `deploy/lan/setup-monitoring.sh`
       ([BETRIEB-PI-LAN.md](BETRIEB-PI-LAN.md)), im Internet `deploy/hetzner/harden-host.sh`
-- [ ] Updates eingeplant: `wachbuch auto-update an` (oder regelmäßig `wachbuch update`), Host-Updates (`apt upgrade`)
+- [ ] Updates eingeplant: `staffeta auto-update an` (oder regelmäßig `staffeta update`), Host-Updates (`apt upgrade`)
 - [ ] Zugriff von außen nur über VPN oder bewusst über `domain`
 
 ## Weiterführende Dokumentation

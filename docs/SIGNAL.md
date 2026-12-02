@@ -45,7 +45,7 @@ Signal hat keine offizielle Bot-Schnittstelle. Wachwerk nutzt deshalb
    SITE_URL=https://wache.example   # damit Nachrichten einen Link enthalten
    ```
 
-3. `docker compose up -d` (bzw. `wachbuch update`).
+3. `docker compose up -d` (bzw. `staffeta update`).
 4. In Wachwerk als Admin: **Einstellungen → Signal**.
    - Den angezeigten QR-Code scannen: Signal auf dem Wachen-Handy → Einstellungen → Verknüpfte Geräte → „+“.
    - Seite neu laden.

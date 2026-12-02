@@ -39,7 +39,7 @@ updates:
     ignore:
       # Eine neue PostgreSQL-Hauptversion startet nicht auf einem bestehenden
       # Datenverzeichnis (ab 18 zusätzlich anderer Einhängepunkt). Sie braucht
-      # den Umzugsschritt aus `wachbuch update` und eigene Volumes, kein
+      # den Umzugsschritt aus `staffeta update` und eigene Volumes, kein
       # Image-Update (docs/OPERATIONS.md, „PostgreSQL-Hauptversion wechseln“).
       # Patch-Versionen kommen weiter.
       - dependency-name: "postgres"

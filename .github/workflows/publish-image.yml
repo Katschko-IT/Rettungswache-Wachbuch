@@ -9,7 +9,7 @@ name: Publish container image
 # nicht für Nachträge zu einer älteren Version, z. B. 0.25.1 nach 0.26.0).
 #
 # Erst wenn alle Images veröffentlicht sind, legt der Job „release“ das
-# GitHub-Release mit dem CHANGELOG-Abschnitt an. install.sh, `wachbuch update`
+# GitHub-Release mit dem CHANGELOG-Abschnitt an. install.sh, `staffeta update`
 # und `auto-update alle` folgen releases/latest und finden so nie eine
 # Version ohne Images. Deshalb nur den Tag pushen (docs/RELEASE-0.26.0.md),
 # kein `gh release create` und kein Release-Knopf vorher.
