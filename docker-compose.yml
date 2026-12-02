@@ -19,7 +19,7 @@ x-logging: &default-logging
 services:
 
   db:
-    # PostgreSQL 17 mit eingebautem Rollen-Init (scripts/init-db.sh) und
+    # PostgreSQL 18 mit eingebautem Rollen-Init (scripts/init-db.sh) und
     # config/postgresql.conf (Dockerfile.backup, Ziel "db"). Damit braucht
     # niemand einen Git-Checkout für Bind-Mounts.
     image: ${WACHBUCH_REGISTRY:-ghcr.io/katschko-it}/rettungswache-wachbuch-db:${WACHBUCH_VERSION:-latest}
@@ -59,16 +59,23 @@ services:
       BACKUP_DB_PASSWORD: ${BACKUP_DB_PASSWORD}
       PUSH_DB_USER: ${PUSH_DB_USER:-rwsth_push}
       PUSH_DB_PASSWORD: ${PUSH_DB_PASSWORD:-}
+      # Nur `wachbuch update` setzt das für den einen Start, der beim Wechsel
+      # der PostgreSQL-Hauptversion die neue, leere Datenbank anlegt. Nicht in
+      # .env eintragen (scripts/db-entrypoint.sh).
+      WACHBUCH_DB_MIGRATION: ${WACHBUCH_DB_MIGRATION:-}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 10s
       timeout: 5s
       retries: 10
     volumes:
-      # Ein Volume je PostgreSQL-Hauptversion: Eine neue Hauptversion bekommt
-      # ein eigenes (postgres<Version>-data), dieses bleibt dann nur lesbar als
-      # Rückweg eingehängt (docs/OPERATIONS.md, „PostgreSQL-Hauptversion wechseln“).
-      - postgres-data:/var/lib/postgresql/data
+      # Ein Volume je PostgreSQL-Hauptversion; ab 18 erwartet das offizielle
+      # Image es unter /var/lib/postgresql (Daten in 18/docker).
+      - postgres18-data:/var/lib/postgresql
+      # Daten bis PostgreSQL 17: nur lesbar, damit das db-Image nie leer
+      # daneben startet, und als Rückweg nach einem Update (docs/OPERATIONS.md,
+      # „PostgreSQL-Hauptversion wechseln“). Bei neuen Installationen leer.
+      - postgres-data:/var/lib/postgresql-alt:ro
     networks:
       - app-db
       - worker-db
@@ -690,6 +697,7 @@ networks:
 
 volumes:
   postgres-data:
+  postgres18-data:
   backups-data:
   # Platzhalter, solange BACKUP_OFFSITE_DIR / BACKUP_GPG_KEY_DIR leer sind.
   backups-offsite:
