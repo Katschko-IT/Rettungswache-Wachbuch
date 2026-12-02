@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- **Python 3.15:** Das Runtime-Image baut auf `python:3.15.1-slim-trixie` (vorher 3.14.9). CI,
+  Projektseite, Sicherheitsscan und Abhängigkeits-Update laufen ebenfalls mit Python 3.15; die
+  Lock-Dateien sind damit neu erzeugt (keine Versionsänderung). Django unterstützt Python 3.15 ab 6.1.3.
+
 ## [0.28.1] - 2026-12-02
 
 ### Staffeta: neuer Markencode
