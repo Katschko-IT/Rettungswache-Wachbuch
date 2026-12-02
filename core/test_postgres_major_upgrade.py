@@ -107,23 +107,43 @@ class DbEntrypointGuardTests(SimpleTestCase):
 
 
 class PostgresVolumeContractTests(SimpleTestCase):
-    """compose, Image und Skript müssen dieselbe Hauptversion und dieselben Pfade meinen."""
+    """compose, Image und Skript müssen dieselbe Hauptversion und dieselben Pfade meinen.
 
-    def test_data_volume_is_named_after_the_major_version(self):
-        major = dockerfile_major()
-        self.assertGreaterEqual(int(major), 18)
+    Bis PostgreSQL 17 liegt das Datenverzeichnis im Volume `postgres-data`.
+    Jede spätere Hauptversion bekommt ein eigenes Volume; das der vorherigen
+    hängt dann nur lesbar am db-Image (Sperre und Rückweg).
+    """
+
+    def setUp(self):
+        self.major = int(dockerfile_major())
+        self.db = db_service()
+        self.volumes = (ROOT / "docker-compose.yml").read_text(encoding="utf-8").split("\nvolumes:\n", 1)[1]
+
+    def test_data_volume_belongs_to_the_major_version(self):
+        if self.major <= 17:
+            self.assertIn("      - postgres-data:/var/lib/postgresql/data\n", self.db)
+            self.assertNotIn(OLD_MOUNT, self.db, "ohne Vorgänger kein zweites Datenvolume")
+            return
         # Ab 18 erwartet das offizielle Image das Volume unter /var/lib/postgresql.
-        self.assertIn(f"      - postgres{major}-data:/var/lib/postgresql\n", db_service())
-        volumes = (ROOT / "docker-compose.yml").read_text(encoding="utf-8").split("\nvolumes:\n", 1)[1]
-        self.assertIn(f"  postgres{major}-data:", volumes)
+        self.assertIn(f"      - postgres{self.major}-data:/var/lib/postgresql\n", self.db)
+        self.assertIn(f"  postgres{self.major}-data:", self.volumes)
 
     def test_previous_volume_is_mounted_read_only_for_the_guard(self):
-        self.assertIn(f"      - postgres-data:{OLD_MOUNT}:ro\n", db_service())
-        self.assertIn(f'"${{WACHBUCH_OLD_PGDATA:-{OLD_MOUNT}}}"', ENTRYPOINT.read_text(encoding="utf-8"))
+        if self.major <= 17:
+            self.skipTest("PostgreSQL 17 hat kein Vorgänger-Volume")
+        previous = "postgres-data" if self.major == 18 else f"postgres{self.major - 1}-data"
+        self.assertIn(f"      - {previous}:{OLD_MOUNT}:ro\n", self.db)
+        self.assertIn(f"  {previous}:", self.volumes)
+        self.assertEqual(self.db.count("-data:"), 2, "genau das eigene und das Vorgänger-Volume")
 
     def test_transfer_flag_reaches_the_container_only_from_the_environment(self):
-        self.assertIn("      WACHBUCH_DB_MIGRATION: ${WACHBUCH_DB_MIGRATION:-}\n", db_service())
         self.assertNotIn("WACHBUCH_DB_MIGRATION", (ROOT / ".env.example").read_text(encoding="utf-8"))
+        if self.major <= 17:
+            self.skipTest("PostgreSQL 17 hat kein Vorgänger-Volume")
+        self.assertIn("      WACHBUCH_DB_MIGRATION: ${WACHBUCH_DB_MIGRATION:-}\n", self.db)
+
+    def test_guard_reads_the_mount_point_of_the_previous_volume(self):
+        self.assertIn(f'"${{WACHBUCH_OLD_PGDATA:-{OLD_MOUNT}}}"', ENTRYPOINT.read_text(encoding="utf-8"))
 
     def test_db_image_starts_through_the_guard(self):
         text = (ROOT / "Dockerfile.backup").read_text(encoding="utf-8")
@@ -131,3 +151,7 @@ class PostgresVolumeContractTests(SimpleTestCase):
         self.assertIn("COPY --chmod=0755 scripts/db-entrypoint.sh /usr/local/bin/rwsth-db-entrypoint", db_stage)
         self.assertIn('ENTRYPOINT ["rwsth-db-entrypoint"]', db_stage)
         self.assertIn('CMD ["postgres"', db_stage.split("ENTRYPOINT", 1)[1], "ENTRYPOINT setzt CMD zurück")
+
+    def test_dependabot_never_proposes_a_major_version(self):
+        text = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+        self.assertRegex(text, r'dependency-name: "postgres"\n\s+update-types: \["version-update:semver-major"\]')
