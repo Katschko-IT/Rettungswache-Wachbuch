@@ -718,6 +718,127 @@ class AutoUpdateCliTests(SimpleTestCase):
         self.assertEqual((self.dir / "compose.yml").read_text(encoding="utf-8"), "# alt\n")
         self.assertEqual(self.env("WACHBUCH_VERSION"), "0.25.0")
 
+    # --- Wechsel der PostgreSQL-Hauptversion (z. B. 17 -> 18) ------------------
+    def postgres_major_update(self, **state):
+        """0.28.1 läuft mit PostgreSQL 17; 0.29.0 bringt ein db-Image mit 18."""
+        self.write_env(WACHBUCH_VERSION="0.28.1")
+        self.publish_release("0.29.0")
+        self.set_state(images=self.images("0.28.1", self.OLD), remote=self.images("0.29.0", self.NEW),
+                       migrations=88, pg_major={self.NEW["db"]: "18", self.NEW["backup"]: "18"}, **state)
+
+    def db_only_ups(self):
+        return [c for c in self.compose_calls("up") if c[-1] == "db"]
+
+    def test_postgres_major_update_moves_the_data_into_a_new_database(self):
+        self.postgres_major_update()
+        result = self.run_cli("-y", "update", "0.29.0")
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        state = self.state()
+        self.assertEqual(state["active_major"], "18")
+        self.assertEqual(state["migrations"], 88, "Daten sind in der neuen Datenbank")
+        self.assertEqual(state["restored"], "PGDMP migrations=88\n")
+        self.assertEqual(state["stores"]["17"], 88, "die bisherige Datenbank bleibt als Rückweg unberührt")
+        calls = self.calls()
+        dump = next(i for i, c in enumerate(calls) if c[:2] == ["compose", "exec"] and "once" in c)
+        new_db = calls.index(self.db_only_ups()[0])
+        reset = calls.index(self.resets()[0])
+        full_up = next(i for i, c in enumerate(calls) if c[:2] == ["compose", "up"] and c[-1] != "db")
+        self.assertLess(dump, new_db, "erst sichern, dann die neue Datenbank anlegen")
+        self.assertLess(new_db, reset)
+        self.assertLess(reset, full_up, "die Anwendung startet erst auf den übertragenen Daten")
+        self.assertIn("PostgreSQL 17", result.stdout)
+        self.assertIn("18", result.stdout)
+        self.assertEqual(self.env("WACHBUCH_VERSION"), "0.29.0")
+
+    def test_failed_transfer_in_postgres_major_update_returns_to_the_old_database(self):
+        self.postgres_major_update(reset_fails=True)
+        result = self.run_cli("-y", "update", "0.29.0")
+        self.assertNotEqual(result.returncode, 0)
+        state = self.state()
+        self.assertEqual(state["active_major"], "17")
+        self.assertEqual(state["migrations"], 88)
+        self.assertEqual(state["running"], self.images("0.28.1", self.OLD))
+        self.assertEqual(self.env("WACHBUCH_VERSION"), "0.28.1")
+        self.assertEqual((self.dir / "compose.yml").read_text(encoding="utf-8"), "# alt\n")
+        self.assertIn("Rollback erfolgreich", result.stdout)
+
+    def test_incomplete_transfer_in_postgres_major_update_is_never_started(self):
+        # pg_restore meldet Erfolg, die neue Datenbank hat aber nicht den Stand
+        # des Backups: Die Anwendung darf darauf nicht starten.
+        self.postgres_major_update(reset_loses=1)
+        result = self.run_cli("-y", "update", "0.29.0")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.state()["active_major"], "17")
+        self.assertEqual(self.state()["migrations"], 88)
+        self.assertFalse([c for c in self.compose_calls("up") if c[-1] != "db" and "0.29.0" in json.dumps(c)])
+        self.assertEqual(self.env("WACHBUCH_VERSION"), "0.28.1")
+        self.assertIn("nicht vollständig", result.stdout)
+
+    def test_failed_start_after_postgres_major_update_keeps_the_old_database(self):
+        # Die neue Fassung hat in PostgreSQL 18 schon migriert und startet dann
+        # nicht: zurück auf PostgreSQL 17 mit dem Stand vor dem Update, ohne
+        # die alte Datenbank anzufassen; der neue Stand wird noch gesichert.
+        self.postgres_major_update(fail_up_ids=[self.NEW["app"]], up_migrations={self.NEW["app"]: 94})
+        result = self.run_cli("-y", "update", "0.29.0")
+        self.assertNotEqual(result.returncode, 0)
+        state = self.state()
+        self.assertEqual(state["active_major"], "17")
+        self.assertEqual(state["migrations"], 88)
+        self.assertEqual(len(self.resets()), 1, "nur die Übertragung; die alte Datenbank wird nie zurückgesetzt")
+        self.assertEqual((self.dir / "backups" / "rwsth-test-2.dump").read_text(encoding="utf-8"),
+                         "PGDMP migrations=94\n")
+        self.assertEqual(self.env("WACHBUCH_VERSION"), "0.28.1")
+        self.assertIn("Rollback erfolgreich", result.stdout)
+
+    def test_new_database_never_starts_empty_next_to_old_data(self):
+        # Sicherheitsnetz des db-Images (scripts/db-entrypoint.sh): Nur der
+        # Übertragungsschritt darf die neue, leere Datenbank anlegen.
+        self.postgres_major_update()
+        self.run_cli("-y", "update", "0.29.0")
+        self.assertEqual(len(self.db_only_ups()), 1)
+        self.assertEqual(self.state()["migration_flags"][0], "1", "Übertragung meldet sich beim db-Image an")
+        self.assertTrue(all(flag == "" for flag in self.state()["migration_flags"][1:]),
+                        "danach startet nichts mehr mit der Ausnahme")
+
+    def test_postgres_downgrade_is_refused(self):
+        self.write_env(WACHBUCH_VERSION="0.29.0")
+        self.publish_release("0.28.1")
+        self.set_state(images=self.images("0.29.0", self.NEW), remote=self.images("0.28.1", self.OLD),
+                       migrations=88, active_major="18",
+                       pg_major={self.NEW["db"]: "18", self.NEW["backup"]: "18"})
+        result = self.run_cli("-y", "update", "0.28.1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("PostgreSQL 18", result.stderr)
+        self.assertFalse(self.compose_calls("up"))
+        self.assertFalse(self.compose_calls("stop"), "die laufende Anwendung wird nicht angehalten")
+        self.assertEqual(self.env("WACHBUCH_VERSION"), "0.29.0")
+        images = self.state()["images"]
+        self.assertEqual({name: images[name] for name in self.images("0.29.0", self.NEW)},
+                         self.images("0.29.0", self.NEW), "die laufenden Images bleiben")
+        self.assertEqual(self.state()["active_major"], "18")
+
+    def test_auto_update_leaves_postgres_major_change_to_a_manual_update(self):
+        self.postgres_major_update()
+        with open(self.dir / ".env", "a", encoding="utf-8") as handle:
+            handle.write("WACHBUCH_AUTO_UPDATE=alle\n")
+        result = self.run_cli("auto-update", "run")
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertEqual(self.env("WACHBUCH_VERSION"), "0.28.1")
+        self.assertEqual((self.dir / "compose.yml").read_text(encoding="utf-8"), "# alt\n")
+        self.assertFalse(self.compose_calls("up"))
+        self.assertFalse(self.compose_calls("stop"))
+        self.assertNotIn("running", self.state(), "nichts neu gestartet")
+        self.assertIn("Übersprungen", self.log())
+        self.assertIn("wachbuch update 0.29.0", self.log())
+
+    def test_same_postgres_major_needs_no_transfer(self):
+        self.publish_release("0.26.0")
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.26.0", self.NEW), migrations=88)
+        result = self.run_cli("-y", "update", "0.26.0")
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertEqual(self.db_only_ups(), [])
+        self.assertEqual(self.resets(), [])
+
     def test_restore_from_volume_keeps_an_old_chosen_dump(self):
         # Das Sicherheits-Backup dünnt das Volume nicht aus: Der gewählte Dump
         # ist älter als BACKUP_RETENTION_DAYS (Standard 7).
