@@ -36,6 +36,13 @@ updates:
     labels:
       - "dependencies"
       - "docker"
+    ignore:
+      # Eine neue PostgreSQL-Hauptversion startet nicht auf einem bestehenden
+      # Datenverzeichnis (ab 18 zusätzlich anderer Einhängepunkt). Sie braucht
+      # einen geprüften Migrationsweg im Update-Skript, kein Image-Update
+      # (docs/ROADMAP.md, „Später“). Patch-Versionen kommen weiter.
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
 
   # axe-core-Prüfung der CI (tests/a11y, gesperrt über package-lock.json)
   - package-ecosystem: "npm"
