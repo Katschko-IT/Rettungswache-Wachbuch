@@ -291,6 +291,9 @@ jobs:
           curl --fail --silent --show-error http://127.0.0.1:18092/healthz/
           curl --fail --silent --show-error -o /dev/null http://localhost:18092/setup/
           "$target/wachbuch" status
+          # Neuer Befehlsname: Link auf dieselbe Datei.
+          test "$(readlink "$target/staffeta")" = wachbuch
+          "$target/staffeta" status
           "$target/wachbuch" backup
           ls "$target"/backups/rwsth-*.dump
       - name: Installer logs after failure

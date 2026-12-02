@@ -2,12 +2,19 @@
 
 ## [Unveröffentlicht]
 
+- **Befehl `staffeta`:** Die Verwaltung im Installationsordner heißt jetzt `staffeta`
+  (`./staffeta status`, `update`, `backup` …). Der bisherige Befehl `wachbuch` funktioniert
+  unverändert weiter; Zeitpläne für das Auto-Update und eigene Skripte müssen nicht angepasst
+  werden. Bestehende Installationen bekommen den neuen Namen nach dem Update beim ersten Aufruf
+  (ein Link `staffeta` neben der Datei `wachbuch`), neue Installationen sofort. Anleitungen,
+  Hilfetexte und Hinweise der Überwachung nennen den neuen Namen. Unverändert bleiben der Ordner
+  (`/opt/wachbuch`), die Variablen in `.env` (`WACHBUCH_…`) und die Namen der Images.
 - **Betrieb, Wechsel der PostgreSQL-Hauptversion vorbereitet:** Die Datenbank bleibt bei
-  PostgreSQL 17. `wachbuch update` erkennt künftig, wenn eine Version eine neue Hauptversion bringt:
+  PostgreSQL 17. `staffeta update` erkennt künftig, wenn eine Version eine neue Hauptversion bringt:
   Es sichert mit der bisherigen Version, legt die neue Datenbank in einem eigenen Volume an, spielt
   das Backup in einer Transaktion ein und prüft den Migrationsstand, bevor die Anwendung startet. Das
   bisherige Volume bleibt unberührt und ist der Rückweg; das nächtliche Auto-Update überlässt einen
-  solchen Wechsel einem bewussten `wachbuch update`. Das db-Image legt nie eine leere Datenbank neben
+  solchen Wechsel einem bewussten `staffeta update`. Das db-Image legt nie eine leere Datenbank neben
   vorhandenen Daten an (`scripts/db-entrypoint.sh`). Mit echten Containern von 17.12 auf 18.7
   durchgespielt; Ergebnisse, Grenzen und die Voraussetzungen für das Umschalten:
   `docs/OPERATIONS.md`, Abschnitt „PostgreSQL-Hauptversion wechseln“.

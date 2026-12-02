@@ -2,7 +2,7 @@
 # PostgreSQL-Dumps des Wachbuchs (Dienst "backup", read-only Container).
 #
 #   rwsth-backup-loop          Dauerschleife: ein Dump je BACKUP_INTERVAL_SECONDS
-#   rwsth-backup-loop once     genau ein Dump, z. B. für "wachbuch backup/update"
+#   rwsth-backup-loop once     genau ein Dump, z. B. für "staffeta backup/update"
 #
 # Fehler beenden die Schleife nie: ein Neustart des Containers würde sonst
 # sofort den nächsten Dump auslösen (Dump-Sturm). Stattdessen wird nach

@@ -109,7 +109,7 @@ genügt im Repository-Ordner `sudo docker compose …` ohne `-f`-Angaben.
 
 ### Thin Client oder PC (`install.sh --mode lan` oder `--mode local`)
 
-Die Installation muss Version 0.27 oder neuer haben (`wachbuch update`), sonst
+Die Installation muss Version 0.27 oder neuer haben (`staffeta update`), sonst
 richtet das Skript nur die Prüfung auf dem Gerät ein und meldet „Anzeige in
 Wachwerk erst ab Version 0.27“.
 
@@ -143,7 +143,7 @@ behält eine eingetragene `PING_URL`. Neue Fassung der Prüfung später:
 **E-Mail und Signal:** E-Mail kommt, wenn `EMAIL_HOST` (und die übrigen
 `EMAIL_*`-Werte) in `.env` stehen; eine feste Betriebsadresse zusätzlich mit
 `HEALTH_ALERT_EMAIL=betrieb@example.org`. Danach die Dienste neu starten
-(`wachbuch start` bzw. auf dem Pi `sudo docker compose up -d`). Signal: siehe
+(`staffeta start` bzw. auf dem Pi `sudo docker compose up -d`). Signal: siehe
 [`SIGNAL.md`](SIGNAL.md); die Master-Admins bestätigen ihre Nummer selbst.
 
 ### Befehle
@@ -203,7 +203,7 @@ sudo systemctl disable --now wachwerk-health.timer wachwerk-restore-test.timer
 ```
 
 Danach in `.env` `WACHWERK_HEALTH_DIR=` leeren und die Dienste neu starten
-(`wachbuch start` bzw. auf dem Pi `sudo docker compose up -d`). Sonst zeigt
+(`staffeta start` bzw. auf dem Pi `sudo docker compose up -d`). Sonst zeigt
 Wachwerk nach 20 Minuten dauerhaft „Überwachung meldet sich nicht“. Der Ordner
 `/var/lib/wachwerk-health` kann dann weg.
 

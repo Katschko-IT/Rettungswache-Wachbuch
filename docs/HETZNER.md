@@ -258,24 +258,24 @@ Erst wenn diese Tabelle abgehakt ist, ist der Betrieb erprobt.
 | --- | --- | --- | --- |
 | 1 | Zustand | `sudo wachwerk-health --verbose` | alle Zeilen `OK` |
 | 2 | Alarm | `sudo wachwerk-health --test` | Ausgabe „Meldung an …/fail gesendet“, E-Mail von healthchecks.io in wenigen Minuten; mit `WACHWERK_HEALTH_DIR` (Schritt 8) zusätzlich Banner und Nachricht „Wachwerk: technische Störung“ für die Master-Admins, nach der nächsten Prüfung „Störung behoben“ |
-| 3 | Ausfall | `sudo /opt/wachbuch/wachbuch stop`, 15 Minuten warten, dann `… start` | E-Mail „down“, danach „up“ |
+| 3 | Ausfall | `sudo /opt/wachbuch/staffeta stop`, 15 Minuten warten, dann `… start` | E-Mail „down“, danach „up“ |
 | 4 | Offene Ports | von deinem Rechner: `nmap -Pn demo.rwsth.de` | nur 22, 80, 443 |
 | 5 | TLS | [SSL Labs](https://www.ssllabs.com/ssltest/) mit `demo.rwsth.de` | Note A oder A+ |
 | 6 | Sicherheits-Header | `curl -sI https://demo.rwsth.de/` oder [securityheaders.com](https://securityheaders.com) | `Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options: DENY`, kein `Server`-Header (die Umleitung auf Port 80 nennt noch „Caddy“) |
 | 7 | SSH-Sperre | fünfmal mit falschem Benutzer anmelden, dann `sudo fail2ban-client status sshd` | deine IP steht unter „Banned“ (`sudo fail2ban-client unban <IP>`) |
-| 8 | Demo | Demo/Demo anmelden, etwas anlegen, abmelden | Startseite meldet „Demo beendet“, `wachbuch logs demo-cleaner` zeigt die Löschung |
-| 9 | Backup | `sudo /opt/wachbuch/wachbuch backup` | neue Datei, verschlüsselte Kopie in `/var/lib/wachwerk-offsite` |
+| 8 | Demo | Demo/Demo anmelden, etwas anlegen, abmelden | Startseite meldet „Demo beendet“, `staffeta logs demo-cleaner` zeigt die Löschung |
+| 9 | Backup | `sudo /opt/wachbuch/staffeta backup` | neue Datei, verschlüsselte Kopie in `/var/lib/wachwerk-offsite` |
 | 10 | Wiederherstellungsprobe | `sudo systemctl start wachwerk-restore-test`, dann `sudo journalctl -u wachwerk-restore-test -n 5` | „Restore-Test erfolgreich“: Dump in Testdatenbank eingespielt, Tabellen geprüft, Testdatenbank entfernt |
-| 11 | Wiederherstellen aus der Storage Box | Datei mit `sftp -P 23 u123456@u123456.your-storagebox.de` holen, **auf einem zweiten Rechner** `gpg --output rwsth.dump --decrypt <datei>.gpg`, auf den Server kopieren, `sudo /opt/wachbuch/wachbuch restore ~/rwsth.dump` | Stand des Backups ist wieder da (vorher wird automatisch ein Sicherheits-Backup erstellt); ohne die Voreinstellungen aus Schritt 0 braucht das Entschlüsseln GnuPG 2.3 oder neuer |
-| 12 | Update | `sudo /opt/wachbuch/wachbuch update` | Backup, neue Version, alle Dienste gesund |
-| 13 | Zurück zur alten Version | `sudo /opt/wachbuch/wachbuch update <alte-version>` | alte Version läuft wieder |
+| 11 | Wiederherstellen aus der Storage Box | Datei mit `sftp -P 23 u123456@u123456.your-storagebox.de` holen, **auf einem zweiten Rechner** `gpg --output rwsth.dump --decrypt <datei>.gpg`, auf den Server kopieren, `sudo /opt/wachbuch/staffeta restore ~/rwsth.dump` | Stand des Backups ist wieder da (vorher wird automatisch ein Sicherheits-Backup erstellt); ohne die Voreinstellungen aus Schritt 0 braucht das Entschlüsseln GnuPG 2.3 oder neuer |
+| 12 | Update | `sudo /opt/wachbuch/staffeta update` | Backup, neue Version, alle Dienste gesund |
+| 13 | Zurück zur alten Version | `sudo /opt/wachbuch/staffeta update <alte-version>` | alte Version läuft wieder |
 | 14 | Neustart | `sudo reboot`, 3 Minuten warten | Seite erreichbar, Test 1 grün |
-| 15 | Automatische Updates | `sudo /opt/wachbuch/wachbuch auto-update status` | Zeitplan aktiv, letzter Lauf ohne Fehler; Test 1 zeigt „automatisches Update (…): Alles aktuell“ |
+| 15 | Automatische Updates | `sudo /opt/wachbuch/staffeta auto-update status` | Zeitplan aktiv, letzter Lauf ohne Fehler; Test 1 zeigt „automatisches Update (…): Alles aktuell“ |
 | 16 | IPv6 | `dig +short AAAA demo.rwsth.de` und `sudo ss -ltn 'sport = :443'` | keine AAAA-Adresse, Port 443 nur auf `0.0.0.0` (Schritt 2). Nur wer IPv6 wie dort beschrieben eingerichtet hat: von einem Rechner mit IPv6 einmal falsch anmelden; unter `/django-admin/` bei den Anmeldeversuchen (Axes) steht dessen IPv6-Adresse, nicht `172.…` – sonst AAAA-Eintrag wieder entfernen |
 | 17 | Externe Prüfung | Server in der Hetzner Cloud Console ausschalten, 10 Minuten warten | E-Mail vom externen Dienst aus Schritt 0 **und** von healthchecks.io |
 
 > Test 13 nur zurück auf eine Version **ohne** neuere Datenbank-Migrationen
-> (`wachbuch update` fragt sonst nach); sonst Test 11 mit dem Backup von vor
+> (`staffeta update` fragt sonst nach); sonst Test 11 mit dem Backup von vor
 > dem Update verwenden. Eine Demo-Installation lehnt Versionen unter 0.26.0 ab.
 
 ## 8. Laufender Betrieb
@@ -285,9 +285,9 @@ Erst wenn diese Tabelle abgehakt ist, ist der Betrieb erprobt.
 | automatisch, 5 Minuten | `wachwerk-health` prüft Erreichbarkeit, Zertifikat, alle Dienste, Serverfehler, Backup, Offsite-Kopie, Wiederherstellungsprobe, das letzte automatische Update und den Plattenplatz |
 | automatisch, täglich | Sicherheitsupdates des Systems und der Wachwerk-Images, Backup |
 | automatisch, sonntags | Wiederherstellungsprobe des neuesten Backups (`wachwerk-restore-test`) |
-| monatlich | kurzer Blick in `wachbuch status` |
+| monatlich | kurzer Blick in `staffeta status` |
 | vierteljährlich | Test 11 (Wiederherstellen aus der Storage Box) |
-| bei neuer Version | `wachbuch update`, CHANGELOG lesen. Nennt er Änderungen an den Host-Skripten (`deploy/hetzner`): `sudo git -C /root/wachwerk-src pull` und `harden-host.sh` (ggf. `offsite-storagebox.sh`) wie in Schritt 3 und 6 erneut starten – `wachbuch update` erneuert sie nicht |
+| bei neuer Version | `staffeta update`, CHANGELOG lesen. Nennt er Änderungen an den Host-Skripten (`deploy/hetzner`): `sudo git -C /root/wachwerk-src pull` und `harden-host.sh` (ggf. `offsite-storagebox.sh`) wie in Schritt 3 und 6 erneut starten – `staffeta update` erneuert sie nicht |
 
 So verhält sich die Überwachung (`/usr/local/bin/wachwerk-health`,
 Einstellungen in `/etc/wachwerk/health.env`):
@@ -305,16 +305,16 @@ Einstellungen in `/etc/wachwerk/health.env`):
 - **Während des nächtlichen Updates** (Sperre `logs/auto-update.lock`)
   ruhen Erreichbarkeit, Zertifikat und Container; besteht die Sperre länger
   als eine Stunde, kommt ein Alarm.
-- **Gescheitertes Update:** Endet `wachbuch auto-update` mit Fehler oder
+- **Gescheitertes Update:** Endet `staffeta auto-update` mit Fehler oder
   Rückkehr zur alten Version (Rollback), meldet die Prüfung das, bis ein Lauf
-  wieder gelingt. Nach dem Beheben: `sudo /opt/wachbuch/wachbuch auto-update run`.
+  wieder gelingt. Nach dem Beheben: `sudo /opt/wachbuch/staffeta auto-update run`.
   Läuft das Update länger als zwei Tage gar nicht, kommt ebenfalls ein Alarm.
 - **Gescheiterte Wiederherstellungsprobe:** bleibt gemeldet bis zur nächsten
   gelungenen; neu anstoßen mit `sudo systemctl start wachwerk-restore-test`.
 - **Zustand für Wachwerk (optional):** Jede Prüfung schreibt
   `/var/lib/wachwerk-health/status.json` – nur Codes, Zeiten und Zahlen, keine
   Texte, Adressen oder Geheimnisse. Mit `WACHWERK_HEALTH_DIR=/var/lib/wachwerk-health`
-  in `/opt/wachbuch/.env` und `sudo /opt/wachbuch/wachbuch start` zeigt Wachwerk
+  in `/opt/wachbuch/.env` und `sudo /opt/wachbuch/staffeta start` zeigt Wachwerk
   den Master-Admins ein Banner und unter System „Betrieb und Datensicherung“ und
   legt je Störung eine Nachricht im Posteingang an (dazu E-Mail mit `EMAIL_HOST`,
   zusätzlich an `HEALTH_ALERT_EMAIL`). Läuft der notify-worker nicht, stellt die
@@ -327,8 +327,8 @@ Einstellungen in `/etc/wachwerk/health.env`):
 Nützliche Befehle:
 
 ```bash
-sudo /opt/wachbuch/wachbuch status          # Dienste und Version
-sudo /opt/wachbuch/wachbuch logs web        # Protokoll der Anwendung
+sudo /opt/wachbuch/staffeta status          # Dienste und Version
+sudo /opt/wachbuch/staffeta logs web        # Protokoll der Anwendung
 sudo journalctl -u wachwerk-health -n 50    # letzte Prüfungen
 sudo journalctl -u wachwerk-offsite -n 20   # letzte Offsite-Kopien
 sudo journalctl -u wachwerk-restore-test    # Wiederherstellungsproben

@@ -504,10 +504,15 @@ cd "$TARGET_DIR"
 fetch docker-compose.yml compose.yml
 fetch deploy/caddy/Caddyfile deploy/caddy/Caddyfile
 fetch scripts/wachbuch wachbuch exec
+# Befehl "staffeta": Link auf die Datei wachbuch, die unter diesem Namen
+# aktualisiert und von Zeitplänen aufgerufen wird. Beide Namen gelten.
+if [ ! -e staffeta ] && [ ! -L staffeta ]; then
+    ln -s wachbuch staffeta || warn "Befehl staffeta nicht angelegt; $TARGET_DIR/wachbuch funktioniert genauso."
+fi
 if [ "$BUILD" -eq 1 ]; then
     fetch compose.build.yml compose.build.yml
 fi
-info "compose.yml, deploy/caddy/Caddyfile, wachbuch$( [ "$BUILD" -eq 0 ] || echo ', compose.build.yml')"
+info "compose.yml, deploy/caddy/Caddyfile, wachbuch (Befehl: staffeta)$( [ "$BUILD" -eq 0 ] || echo ', compose.build.yml')"
 
 # --- 5. .env ---------------------------------------------------------------
 say "Konfiguration (.env)"
@@ -657,7 +662,7 @@ chmod 600 "$ENV_FILE"
 info "Schlüssel gesetzt, Rechte 600"
 
 if [ "$NO_START" -eq 1 ]; then
-    say "Fertig (ohne Start). Starten mit: $TARGET_DIR/wachbuch start"
+    say "Fertig (ohne Start). Starten mit: $TARGET_DIR/staffeta start"
     exit 0
 fi
 
@@ -685,7 +690,7 @@ say "Wachbuch starten (wartet, bis alle Dienste gesund sind)"
 if ! dc up -d --remove-orphans --wait --wait-timeout 600; then
     dc ps -a || true
     dc logs --tail 40 --no-color || true
-    die "Start fehlgeschlagen. Logs oben; Hilfe: $TARGET_DIR/wachbuch logs"
+    die "Start fehlgeschlagen. Logs oben; Hilfe: $TARGET_DIR/staffeta logs"
 fi
 
 say "Healthcheck"
@@ -698,7 +703,7 @@ until http_ok "$health_url"; do
             && break
     fi
     attempt=$((attempt + 1))
-    [ "$attempt" -lt 60 ] || die "$health_url antwortet nicht. Logs: $TARGET_DIR/wachbuch logs web"
+    [ "$attempt" -lt 60 ] || die "$health_url antwortet nicht. Logs: $TARGET_DIR/staffeta logs web"
     sleep 2
 done
 info "$health_url antwortet"
@@ -719,12 +724,12 @@ case "$AUTO" in
         elif "$TARGET_DIR/wachbuch" auto-update an "$AUTO" >/dev/null; then
             AUTO_TEXT="$AUTO, täglich um $(env_get WACHBUCH_AUTO_UPDATE_TIME)"
         else
-            warn "Automatische Updates konnten nicht eingerichtet werden; später: $TARGET_DIR/wachbuch auto-update an"
+            warn "Automatische Updates konnten nicht eingerichtet werden; später: $TARGET_DIR/staffeta auto-update an"
             AUTO_TEXT="aus"
         fi
         ;;
     ''|aus)
-        AUTO_TEXT="aus (einschalten: $TARGET_DIR/wachbuch auto-update an)"
+        AUTO_TEXT="aus (einschalten: $TARGET_DIR/staffeta auto-update an)"
         ;;
     *) warn "Unbekannte Angabe für automatische Updates: $AUTO (erlaubt: sicherheit, alle, aus)"
        AUTO_TEXT="aus" ;;
@@ -745,7 +750,7 @@ Fertig. Das Wachbuch läuft.
   Ersteinrichtung:   $ORIGIN/setup/
   Einrichtungscode:  ${CODE:-(bereits verwendet)}
 
-  Verwaltung:        $TARGET_DIR/wachbuch status | logs | backup | update | help
+  Verwaltung:        $TARGET_DIR/staffeta status | logs | backup | update | help
   Auto-Updates:      $AUTO_TEXT
 
 WICHTIG: $ENV_FILE enthält alle Schlüssel. Offline sichern
@@ -767,7 +772,7 @@ EOF
 
 Hinweis Domain: $HOST muss per DNS auf diesen Server zeigen und die Ports
 $HTTP_REDIRECT_PORT/$HTTPS_PORT müssen aus dem Internet erreichbar sein, sonst
-schlägt das Let's-Encrypt-Zertifikat fehl (Logs: wachbuch logs caddy).
+schlägt das Let's-Encrypt-Zertifikat fehl (Logs: staffeta logs caddy).
 EOF
         ;;
 esac
