@@ -1,6 +1,7 @@
-/* Wachbuch Klar 2 – Web-PWA
-   Ruhige Flächen, Farbe nur für Zustand. Ein Markenelement: die
-   Warnmarkierung (Schrägstreifen wie am Heck eines Rettungswagens).
+/* Schichtbuch – Web-PWA (Regeln: docs/DESIGN-SYSTEM.md)
+   Ein Buch, das 24 Stunden offen liegt: Blätter mit Linierung statt Karten,
+   Randspalte mit Uhrzeit, Stempel für Zustände, Petroltinte für Bedienung.
+   Signaturelement ist das Schichtband (.shift-band).
    Offline-fähig: lokale Atkinson Hyperlegible Next, keine CDN-Abhängigkeiten.
    Tokens gleichnamig in clients/Wachbuch-Client lib/theme/design_tokens.dart. */
 
@@ -26,7 +27,7 @@ body {
   padding-right: var(--safe-right);
   padding-left: var(--safe-left);
   background: transparent;
-  font-size: var(--fs-base);
+  font-size: 1rem;
   line-height: 1.5;
 }
 h1, h2, h3 {
@@ -34,28 +35,35 @@ h1, h2, h3 {
   letter-spacing: -.015em;
   color: var(--brand-ink);
   font-weight: 700;
-  line-height: var(--lh-tight);
+  line-height: 1.2;
 }
-h2 { font-size: var(--fs-2xl); }
-h3 { font-size: var(--fs-xl); }
 /* Uhrzeiten, Beträge und Zähler stehen spaltengenau untereinander. */
 time, .amount, .kpi-value, .nav-badge, td, .tabular { font-variant-numeric: tabular-nums; }
-a { color: var(--accent-dark); text-underline-offset: .18em; }
+a { color: var(--accent-dark); text-underline-offset: .18em; text-decoration-thickness: .08em; }
+a:hover { text-decoration-thickness: .14em; }
 button, input, select, textarea { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
+/* Fokus: Kobaltring mit Abstand – auf Blatt, Unterlage und gefüllten
+   Knöpfen gleich gut zu sehen und nie mit einem Stempel zu verwechseln. */
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
+/* Bewegung nur bei Zustandswechsel: Farbwechsel beim Überfahren und Drücken,
+   und eine Meldung „setzt auf“ wie ein Stempel. */
 @media (prefers-reduced-motion: no-preference) {
   .app-nav a,
   .button,
   .list-row,
   .more-list a,
+  .more-card-item,
+  .attention-row,
   .quick-actions a {
-    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+    transition: background-color .12s ease, border-color .12s ease, color .12s ease;
   }
+  .button:active { transform: translateY(1px); }
+  .messages .message { animation: stamp-set .16s ease-out both; }
 }
-@keyframes rise {
-  from { opacity: 0; transform: translateY(.25rem); }
+@keyframes stamp-set {
+  from { opacity: 0; transform: scale(1.03); }
   to { opacity: 1; transform: none; }
 }
 
@@ -148,12 +156,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
   text-decoration: none;
 }
 .brand strong, .brand small, .identity strong, .identity span { display: block; }
-.brand strong { font-size: var(--fs-lg); font-weight: 700; letter-spacing: -.01em; }
-.brand small { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; }
+.brand strong { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; }
+.brand small { color: var(--muted); font-size: .8rem; font-weight: 600; }
 .account { display: flex; align-items: center; gap: 1rem; }
 .identity { min-width: 0; text-align: right; }
 .identity strong, .identity span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.identity span { color: var(--muted); font-size: var(--fs-xs); }
+.identity span { color: var(--muted); font-size: .8rem; }
 .logout-form button {
   min-height: var(--touch);
   padding: 0 .9rem;
@@ -178,7 +186,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   background: transparent;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
-  font-size: var(--fs-sm);
+  font-size: .85rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -253,7 +261,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   border-radius: var(--radius-lg);
 }
 .install-banner strong, .install-banner span { display: block; }
-.install-banner span { color: var(--muted); font-size: var(--fs-sm); }
+.install-banner span { color: var(--muted); font-size: .92rem; }
 .install-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 
 .app-nav {
@@ -310,7 +318,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   padding: .55rem .75rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius);
   cursor: grab;
 }
 
@@ -362,9 +370,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
   padding: 0 .35rem;
   color: var(--on-strong);
   background: var(--danger);
-  border-radius: 999px;
-  font-size: var(--fs-xs);
-  font-weight: 800;
+  border-radius: var(--radius-sm);
+  font-size: .75rem;
+  font-weight: 700;
 }
 
 .page-shell {
@@ -382,7 +390,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   padding: 1.25rem 0 calc(1.25rem + var(--safe-bottom));
   color: var(--muted);
   border-top: 1px solid var(--line);
-  font-size: var(--fs-sm);
+  font-size: .85rem;
 }
 .footer-links { display: flex; flex-wrap: wrap; gap: .35rem 1rem; align-items: center; }
 .footer-links a {
@@ -395,29 +403,40 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .messages { max-width: 48rem; margin-bottom: 1.5rem; }
 .message + .message { margin-top: .5rem; }
 
+/* Seitenkopf: Überschrift zuerst, Ort und Datum als Datumszeile darunter –
+   keine Kleinzeile über der Überschrift. Die Reihenfolge entsteht per order,
+   das Markup bleibt (Kontextzeile, h1, Einleitung). */
 .page-heading { max-width: 48rem; margin-bottom: 1.75rem; }
+.page-heading,
+.page-heading > div:first-child:has(> .context-line) {
+  display: flex;
+  flex-direction: column;
+}
+.page-heading h1 { order: -2; }
+.page-heading .context-line { order: -1; }
+.page-heading > div:first-child { min-width: 0; }
 .page-heading.narrow, .narrow { max-width: 42rem; }
 .heading-with-action {
   max-width: none;
-  display: flex;
+  flex-direction: row;
   align-items: flex-end;
   justify-content: space-between;
   gap: 2rem;
 }
 .page-heading h1 {
-  margin: .15rem 0 .5rem;
-  font-size: var(--fs-3xl);
-  line-height: var(--lh-tight);
+  margin: 0 0 .35rem;
+  font-size: clamp(1.85rem, 3.5vw, 2.5rem);
+  line-height: 1.12;
 }
-.page-heading .lead { margin-top: .35rem; }
+.page-heading .lead { margin-top: .5rem; }
 .context-line {
   margin: 0;
   color: var(--muted);
-  font-size: var(--fs-sm);
-  font-weight: 650;
-  letter-spacing: .01em;
+  font-size: .95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-.lead { max-width: 65ch; margin: 0; color: var(--muted); font-size: var(--fs-md); }
+.lead { max-width: 65ch; margin: 0; color: var(--muted); font-size: 1.05rem; }
 .status-summary { display: flex; flex-wrap: wrap; gap: .55rem; margin: .9rem 0 0; }
 .status-pill {
   min-height: var(--touch);
@@ -427,16 +446,16 @@ button, a { -webkit-tap-highlight-color: transparent; }
   padding: .35rem .85rem;
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: .625rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
   text-decoration: none;
-  font-weight: 650;
+  font-weight: 600;
 }
-.status-pill strong { font-size: var(--fs-md); }
+.status-pill strong { font-size: 1.05rem; }
 .status-pill.danger {
-  color: var(--danger);
-  background: var(--danger-soft);
-  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
 }
 
 .quick-actions {
@@ -455,17 +474,15 @@ button, a { -webkit-tap-highlight-color: transparent; }
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-left: 4px solid var(--brand);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   text-decoration: none;
 }
 .quick-actions a:hover {
-  border-color: var(--brand);
-  border-left-color: var(--brand);
+  border-color: var(--line-strong);
   background: var(--surface-soft);
 }
 .quick-actions strong, .quick-actions span { display: block; }
-.quick-actions span { color: var(--muted); font-size: var(--fs-sm); font-weight: 500; }
+.quick-actions span { color: var(--muted); font-size: .9rem; font-weight: 500; }
 
 .button {
   min-height: var(--touch);
@@ -474,7 +491,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   justify-content: center;
   padding: .7rem 1.15rem;
   border: 2px solid transparent;
-  border-radius: .75rem;
+  border-radius: var(--radius);
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
@@ -525,7 +542,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   gap: 1rem;
   margin-bottom: .75rem;
 }
-.section-heading h2, .section-block h2 { margin: 0; font-size: var(--fs-lg); }
+.section-heading h2, .section-block h2 { margin: 0; font-size: 1.2rem; }
 .section-heading a {
   min-height: var(--touch);
   display: inline-flex;
@@ -543,11 +560,14 @@ button, a { -webkit-tap-highlight-color: transparent; }
   background: var(--surface-soft);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  font-size: var(--fs-sm);
+  font-size: .92rem;
 }
-.hint { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.hint { margin: 0; color: var(--muted); font-size: .9rem; }
 
-.item-list { display: grid; }
+/* Logbuch: Zeilen mit Zeilenlinie. Hat eine Zeile eine Uhrzeit (time als
+   direktes Kind), steht sie links in der Randspalte, daneben die Randlinie,
+   rechts der Inhalt und ganz rechts der Stempel. */
+.item-list { display: grid; grid-template-columns: minmax(0, 1fr); }
 .list-row {
   min-height: 4.75rem;
   display: grid;
@@ -564,8 +584,37 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .row-content { min-width: 0; }
 .row-content strong, .row-content small { display: block; }
 .row-content strong { overflow-wrap: anywhere; }
-.row-content small, .list-row time { color: var(--muted); font-size: var(--fs-sm); }
+.row-content small, .list-row time { color: var(--muted); font-size: .85rem; }
 .list-row time { white-space: nowrap; }
+.list-row:has(> time) {
+  grid-template-columns: var(--rail) minmax(0, 1fr) auto;
+  grid-auto-flow: dense;
+  align-items: stretch;
+  padding-block: 0;
+}
+.list-row:has(> time) > time {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  padding: .85rem .75rem .85rem 0;
+  color: var(--text);
+  font-size: .9rem;
+  font-weight: 600;
+  white-space: normal;
+  border-right: 1px solid var(--margin-rule);
+}
+.list-row:has(> time) > .row-content {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  padding-block: .85rem;
+}
+.list-row:has(> time) > .status-label {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: center;
+}
 
 .status-label {
   width: fit-content;
@@ -577,9 +626,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
   color: var(--text);
   background: var(--surface-soft);
   border: 1px solid var(--line);
-  border-radius: .5rem;
-  font-size: var(--fs-xs);
-  font-weight: 750;
+  border-radius: var(--radius-sm);
+  font-size: .8rem;
+  font-weight: 700;
   white-space: nowrap;
 }
 .status-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
@@ -593,23 +642,22 @@ button, a { -webkit-tap-highlight-color: transparent; }
   border-bottom: 1px solid var(--line);
 }
 .agenda-row:last-child { border-bottom: 0; }
-.agenda-row > time { color: var(--brand); }
+.agenda-row > time {
+  color: var(--text);
+  border-right: 1px solid var(--margin-rule);
+}
 .agenda-row > time strong, .agenda-row > time span { display: block; }
+.agenda-row > time span { color: var(--muted); font-size: .9rem; }
 .agenda-row > div { min-width: 0; }
 .agenda-row h2, .agenda-row div > strong {
   margin: 0;
-  font-size: var(--fs-base);
+  font-size: 1rem;
   overflow-wrap: anywhere;
 }
 .agenda-row p { max-width: 65ch; margin: .25rem 0; color: var(--muted); }
 .agenda-row small { color: var(--muted); }
-.compact-agenda .agenda-row { padding-inline: 0; font-size: var(--fs-base); }
-.compact-agenda .agenda-row p { font-size: var(--fs-sm); }
-.compact-agenda .agenda-row[class*="agenda-holiday"],
-.compact-agenda .agenda-row[class*="agenda-waste"],
-.compact-agenda .agenda-row[class*="agenda-birthday"] {
-  padding-left: .85rem;
-}
+.compact-agenda .agenda-row { padding-inline: 0; font-size: .9375rem; }
+.compact-agenda .agenda-row p { font-size: .875rem; }
 
 .filter-nav {
   display: flex;
@@ -648,10 +696,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
   padding: 0 .5rem;
   font-weight: 650;
 }
-.pagination span { color: var(--muted); font-size: var(--fs-sm); }
+.pagination span { color: var(--muted); font-size: .9rem; }
 
 .content-flow { display: grid; gap: 1rem; }
-.prose p { max-width: 70ch; margin-bottom: 0; font-size: var(--fs-md); line-height: 1.65; }
+.prose p { max-width: 70ch; margin-bottom: 0; font-size: 1.05rem; line-height: 1.65; }
 .summary-list {
   margin: 0;
   background: var(--surface);
@@ -718,7 +766,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   color: var(--text);
   background: var(--surface);
   border: 2px solid var(--line);
-  border-radius: .75rem;
+  border-radius: var(--radius);
 }
 .form-card input:not([type="checkbox"]):not([type="radio"]):focus,
 .form-card select:focus,
@@ -730,8 +778,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 .form-card textarea, .field textarea { min-height: 9rem; resize: vertical; }
 .form-card input[type="checkbox"] {
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.5rem;
+  height: 1.5rem;
   margin-right: .5rem;
   vertical-align: middle;
 }
@@ -754,7 +802,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   display: block;
   margin: -.1rem 0 .45rem;
   color: var(--muted);
-  font-size: var(--fs-sm);
+  font-size: .9rem;
 }
 .errorlist {
   margin: 0 0 .4rem;
@@ -769,7 +817,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   border: 2px solid var(--danger);
   border-radius: var(--radius);
 }
-.error-summary h2 { margin: 0 0 .25rem; font-size: var(--fs-lg); }
+.error-summary h2 { margin: 0 0 .25rem; font-size: 1.15rem; }
 .error-summary p { margin: 0; }
 .form-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 
@@ -782,7 +830,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   border-radius: var(--radius-lg);
 }
 .balance-row span, .balance-row strong { display: block; }
-.balance-row span { color: var(--muted); font-size: var(--fs-sm); }
+.balance-row span { color: var(--muted); font-size: .9rem; }
 .balance-row strong { margin-top: .15rem; font-size: 1.65rem; color: var(--brand-ink); }
 
 .payment-hints {
@@ -792,7 +840,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
 }
-.payment-hints h2 { margin: 0 0 .5rem; font-size: var(--fs-md); }
+.payment-hints h2 { margin: 0 0 .5rem; font-size: 1.05rem; }
 .payment-hints .payment-note { margin: 0 0 .5rem; color: var(--text); }
 .payment-options {
   list-style: none;
@@ -811,7 +859,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   font-weight: 700;
   color: var(--accent-dark);
 }
-.iban-label { color: var(--muted); font-size: var(--fs-sm); font-weight: 700; }
+.iban-label { color: var(--muted); font-size: .85rem; font-weight: 700; }
 .iban-value, .payment-options code {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
@@ -826,7 +874,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 .copy-iban:hover { background: var(--bg-accent); }
 .copy-iban.copied { color: var(--success); border-color: var(--success); }
-.payment-privacy { margin: .75rem 0 0; color: var(--muted); font-size: var(--fs-xs); }
+.payment-privacy { margin: .75rem 0 0; color: var(--muted); font-size: .82rem; }
 
 .table-wrap {
   position: relative; /* hält .sr-only im Scrollbereich (siehe .table-responsive) */
@@ -846,7 +894,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .responsive-table th {
   color: var(--muted);
   background: var(--surface-soft);
-  font-size: var(--fs-xs);
+  font-size: .82rem;
 }
 .responsive-table td small { display: block; color: var(--muted); }
 .responsive-table .amount {
@@ -874,9 +922,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
   justify-content: space-between;
   gap: .25rem 1rem;
   color: var(--muted);
-  font-size: var(--fs-sm);
+  font-size: .85rem;
 }
-.feed-list-clean h2 { margin: .25rem 0; font-size: var(--fs-md); }
+.feed-list-clean h2 { margin: .25rem 0; font-size: 1.05rem; }
 .feed-list-clean p { max-width: 70ch; margin: .25rem 0 0; color: var(--muted); }
 .sources { margin-top: 1rem; }
 .sources > div {
@@ -885,7 +933,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   padding: .75rem 1rem;
   border-bottom: 1px solid var(--line);
 }
-.sources span { color: var(--muted); font-size: var(--fs-sm); }
+.sources span { color: var(--muted); font-size: .85rem; }
 
 .more-list {
   max-width: 48rem;
@@ -907,9 +955,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .more-list a:last-child { border-bottom: 0; }
 .more-list a:hover { background: var(--surface-soft); }
 .more-list strong, .more-list span { display: block; }
-.more-list span { color: var(--muted); font-size: var(--fs-sm); }
+.more-list span { color: var(--muted); font-size: .9rem; }
 
-/* Modern Wachen-Zentrale Hub / More Menu UI */
+/* „Mehr“: Inhaltsverzeichnis des Buchs. Kapitel mit Kopflinie, Bereiche als
+   Zeilen mit Führungspunkten – keine Kachelwand, keine Symbol-Kacheln. */
 .more-hub-container {
   display: flex;
   flex-direction: column;
@@ -936,65 +985,72 @@ button, a { -webkit-tap-highlight-color: transparent; }
   min-height: 2.75rem;
   border: none;
   background: transparent;
-  font-size: var(--fs-base);
+  font-size: 1rem;
   color: var(--text);
   outline: none;
 }
-.more-category-block { display: flex; flex-direction: column; gap: .75rem; }
+.more-category-block {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.25rem .25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
 .more-category-header {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: .25rem 1rem;
+  padding-bottom: .6rem;
+  border-bottom: 1px solid var(--text);
 }
-.more-category-title { margin: 0; font-size: var(--fs-lg); font-weight: 700; color: var(--text); }
-.more-category-count { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
+.more-category-title { margin: 0; font-size: 1.2rem; font-weight: 700; color: var(--text); }
+.more-category-count { color: var(--muted); font-size: .875rem; font-weight: 600; }
+/* Zwei Spalten wie ein Register, sobald der Platz reicht. */
 .more-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-  gap: .75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  column-gap: 2.5rem;
 }
-/* Karte: Symbol, Titel, kurzer Text. Ruhig – kein Anheben beim Überfahren. */
+/* Zeile: Symbol frei in Tinte, Titel, darunter kurzer Text; rechts „In
+   Leiste“ als Stempel. Die Zeilenlinie trennt, nicht ein Rahmen. */
 .more-card-item {
-  min-height: 5.5rem;
+  min-height: 4.25rem;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: .25rem .9rem;
-  padding: 1rem;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 .85rem;
+  padding: .7rem .25rem;
   color: var(--text);
   text-decoration: none;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border-bottom: 1px solid var(--line);
 }
-.more-card-item:hover { background: var(--surface-soft); border-color: var(--line-strong); }
+.more-card-item:hover { background: var(--surface-soft); }
+.more-card-item:hover .more-card-title { text-decoration: underline; text-underline-offset: .18em; }
 .more-card-top { display: contents; }
 .more-card-icon {
-  grid-row: span 2;
-  width: 2.75rem;
-  height: 2.75rem;
+  grid-column: 1;
   display: grid;
   place-items: center;
-  color: var(--brand);
-  background: var(--accent-soft);
-  border-radius: var(--radius);
+  color: var(--text);
 }
 .more-card-icon .icon { width: 1.5rem; height: 1.5rem; }
+.more-card-item > div:not(.more-card-top) { grid-column: 2; grid-row: 1; min-width: 0; }
 .more-card-tag {
-  grid-column: 2;
-  grid-row: 3;
-  justify-self: start;
-  padding: .1rem .5rem;
+  grid-column: 3;
+  grid-row: 1;
+  padding: .1rem .45rem;
   color: var(--muted);
-  border: 1px solid var(--line);
+  border: 1px dotted var(--line-strong);
   border-radius: var(--radius-sm);
-  font-size: var(--fs-xs);
+  font-size: .75rem;
   font-weight: 600;
+  white-space: nowrap;
 }
-.more-card-title { display: block; margin-bottom: .2rem; font-size: var(--fs-md); font-weight: 700; color: var(--text); }
-.more-card-desc { display: block; font-size: var(--fs-sm); color: var(--muted); line-height: 1.4; }
+.more-card-title { display: block; font-size: 1.05rem; font-weight: 700; color: var(--text); }
+.more-card-desc { display: block; font-size: .9rem; color: var(--muted); line-height: 1.4; }
 
 .member-list-clean article {
   display: grid;
@@ -1012,7 +1068,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.member-list-clean article div span { color: var(--muted); font-size: var(--fs-sm); }
+.member-list-clean article div span { color: var(--muted); font-size: .85rem; }
 .member-list-clean article > a {
   min-height: var(--touch);
   display: inline-flex;
@@ -1024,8 +1080,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
   padding: 1.75rem 1.5rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-top: 4px solid var(--brand);
-  border-radius: var(--radius-lg);
+  border-top: 3px double var(--text);
+  border-radius: var(--radius);
 }
 .access-panel h1 {
   margin: .25rem 0 .75rem;
@@ -1057,9 +1113,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
   display: inline-flex;
   align-items: center;
   padding: .2rem .65rem;
-  border-radius: .5rem;
-  font-size: var(--fs-xs);
-  font-weight: 750;
+  border-radius: var(--radius-sm);
+  font-size: .8rem;
+  font-weight: 700;
 }
 .legend-chip.band-daily,
 .status-label.band-daily,
@@ -1076,22 +1132,23 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .legend-chip {
   color: var(--band);
   background: var(--band-soft);
-  border: 1px solid color-mix(in srgb, var(--band) 28%, transparent);
+  border: 1.5px solid var(--band);
 }
 .status-label.band-daily,
 .status-label.band-weekday,
 .status-label.band-extra {
   color: var(--band);
   background: var(--band-soft);
-  border-color: color-mix(in srgb, var(--band) 28%, transparent);
+  border-color: var(--band);
 }
 
+/* Aufgabenblock der Wandtafel: getönte Kopfzeile mit Linie in der Farbe des
+   Blocks – kein farbiger Seitenstreifen. */
 .task-band {
   margin-bottom: 1.25rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-left: 6px solid var(--band);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   overflow: hidden;
 }
 .task-band-head {
@@ -1102,9 +1159,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
   gap: .5rem 1rem;
   padding: .85rem 1rem;
   background: var(--band-soft);
+  border-bottom: 1.5px solid var(--band);
 }
-.task-band-head h2 { margin: 0; font-size: var(--fs-lg); }
-.task-band-head span { color: var(--band); font-size: var(--fs-sm); font-weight: 700; }
+.task-band-head h2 { margin: 0; font-size: 1.15rem; }
+.task-band-head span { color: var(--band); font-size: .9rem; font-weight: 700; }
 .task-list { display: grid; }
 .task-row {
   display: flex;
@@ -1122,56 +1180,51 @@ button, a { -webkit-tap-highlight-color: transparent; }
   min-width: 48px;
 }
 .task-row.is-done { background: var(--surface-soft); }
-/* Zeile: nur der Randstreifen (Zustand); die Pillenfläche gehört zu .urgency-pill. */
-.task-row.urgency-overdue { border-left: 4px solid var(--danger); }
-.task-row.urgency-critical { border-left: 4px solid var(--danger); }
-.task-row.urgency-warning { border-left: 4px solid var(--warning-accent); }
-.task-row.urgency-ok { border-left: 4px solid var(--success); }
+/* Der Zustand einer Zeile steht im Stempel (.urgency-pill), nicht in einem
+   Randstreifen; überfällige Zeilen bekommen zusätzlich eine getönte Fläche. */
+.task-row.urgency-overdue { background: var(--danger-soft); }
 
+/* Stempel für Fristen: Randform als zweites Signal (siehe .status-label). */
 .urgency-pill {
   display: inline-flex;
   align-items: center;
   gap: .35rem;
   padding: .2rem .55rem;
-  border-radius: .5rem;
-  font-size: var(--fs-xs);
+  border-radius: var(--radius-sm);
+  font-size: .8rem;
   font-weight: 700;
   white-space: nowrap;
-  border: 1px solid transparent;
+  border: 1.5px solid var(--line-strong);
 }
-.urgency-dot {
-  width: .55rem;
-  height: .55rem;
-  border-radius: 50%;
-  display: inline-block;
-  background: currentColor;
-}
+/* Der frühere Farbpunkt entfällt: Die Randform trägt den Zustand. */
+.urgency-dot { display: none; }
 :is(.urgency-pill, .legend-chip).urgency-ok {
   color: var(--success);
-  background: var(--success-soft);
-  border-color: color-mix(in srgb, var(--success) 35%, transparent);
+  background: transparent;
+  border-color: var(--success);
 }
 :is(.urgency-pill, .legend-chip).urgency-warning {
   color: var(--warning);
-  background: var(--warning-soft);
-  border-color: color-mix(in srgb, var(--warning-accent) 45%, transparent);
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--warning-accent);
 }
-:is(.urgency-pill, .legend-chip).urgency-warning .urgency-dot { background: var(--warning-accent); }
 :is(.urgency-pill, .legend-chip).urgency-critical {
   color: var(--danger);
-  background: var(--danger-soft);
-  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+  background: transparent;
+  border-width: 2px;
+  border-color: var(--danger);
 }
 :is(.urgency-pill, .legend-chip).urgency-overdue {
-  color: var(--danger);
-  background: var(--danger-soft);
-  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
-  font-weight: 800;
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
 }
 :is(.urgency-pill, .legend-chip).urgency-done {
   color: var(--muted);
-  background: var(--surface-soft);
-  border-color: var(--line);
+  background: transparent;
+  border-style: dotted;
+  border-color: var(--line-strong);
 }
 .task-main {
   display: flex;
@@ -1181,7 +1234,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   flex: 1;
 }
 .task-main strong, .task-main small { display: block; }
-.task-main small { color: var(--muted); font-size: var(--fs-sm); }
+.task-main small { color: var(--muted); font-size: .85rem; }
 
 .week-board {
   display: grid;
@@ -1198,12 +1251,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
   padding: .75rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
 }
-.week-day.is-today {
-  border-color: var(--brand);
-  box-shadow: inset 0 0 0 1px var(--brand);
-}
+/* Heute: Doppelrahmen in Tinte (Form statt Farbe). */
+.week-day.is-today { border: 3px double var(--text); }
 .week-day > header strong,
 .week-day > header span,
 .week-day > header small { display: block; }
@@ -1219,13 +1270,19 @@ button, a { -webkit-tap-highlight-color: transparent; }
   text-align: left;
   color: var(--text);
   background: var(--band-soft);
-  border: 1px solid color-mix(in srgb, var(--band) 22%, transparent);
-  border-left: 4px solid var(--band);
-  border-radius: .5rem;
+  border: 1.5px solid var(--band);
+  border-radius: var(--radius);
   cursor: pointer;
 }
-.week-task.is-done button { opacity: .72; }
-.week-task button strong { font-size: var(--fs-sm); line-height: 1.25; }
+/* Erledigt: durchgestrichen und gepunkteter Rand, volle Deckkraft. */
+.week-task.is-done button {
+  color: var(--muted);
+  background: transparent;
+  border-style: dotted;
+  border-color: var(--line-strong);
+  text-decoration: line-through;
+}
+.week-task button strong { font-size: .9rem; line-height: 1.25; }
 
 @media (display-mode: standalone) {
   .site-footer { display: none; }
@@ -1274,7 +1331,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
     padding: .35rem .2rem;
     border-top: 3px solid transparent;
     border-bottom: 0;
-    font-size: var(--fs-xs);
+    font-size: .78rem;
   }
   .app-nav a[aria-current="page"] {
     border-top-color: var(--brand);
@@ -1289,8 +1346,17 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .page-heading h1 { font-size: 1.85rem; }
   .list-row { grid-template-columns: 1fr auto; gap: .35rem .75rem; padding: .85rem; }
   .list-row .status-label { grid-column: 1; grid-row: 1; }
+  /* Mängelzeilen haben Status vorn und Priorität hinten: die Priorität rückt in
+     die rechte Zelle der Kopfzeile, sonst liegen beide Labels übereinander. */
+  .list-row > .status-label:first-child ~ .row-content ~ .status-label { grid-column: 2; grid-row: 1; }
   .list-row .row-content { grid-column: 1 / -1; grid-row: 2; }
   .list-row time { grid-column: 2; grid-row: 1; }
+  /* Zeilen mit Randspalte: auf dem Handy Uhrzeit und Stempel in einer Kopfzeile,
+     der Inhalt darunter (sonst sprengt die Randspalte die Zeilenbreite). */
+  .list-row:has(> time) { grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .75rem; padding: .85rem; align-items: center; }
+  .list-row:has(> time) > time { grid-column: 1; grid-row: 1; padding: 0; border-right: 0; white-space: nowrap; font-size: .85rem; }
+  .list-row:has(> time) > .status-label { grid-column: 2; grid-row: 1; }
+  .list-row:has(> time) > .row-content { grid-column: 1 / -1; grid-row: 2; padding-block: 0; }
   .agenda-row { grid-template-columns: 4.2rem minmax(0, 1fr); padding-inline: .85rem; }
   .summary-list > div { grid-template-columns: 1fr; gap: .15rem; }
   .inline-form { align-items: stretch; flex-direction: column; }
@@ -1326,7 +1392,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .responsive-table td::before {
     content: attr(data-label);
     color: var(--muted);
-    font-size: var(--fs-xs);
+    font-size: .82rem;
     font-weight: 700;
   }
   .responsive-table td[colspan] { display: block; }
@@ -1337,9 +1403,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 @media (max-width: 22rem) {
   .identity { display: none; }
-  .app-nav a { font-size: var(--fs-xs); }
+  .app-nav a { font-size: .72rem; }
   .pagination { justify-content: space-between; gap: .25rem; }
-  .pagination span { font-size: var(--fs-xs); }
+  .pagination span { font-size: .78rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1406,7 +1472,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   gap: 1rem;
   margin-bottom: .35rem;
   color: var(--muted);
-  font-size: var(--fs-sm);
+  font-size: .85rem;
 }
 .chat-bubble p { margin: 0; }
 .chat-body form { margin-top: .5rem; }
@@ -1435,7 +1501,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   display: inline-block;
   margin-top: .35rem;
   color: var(--brand-deep);
-  font-size: var(--fs-xs);
+  font-size: .8rem;
   font-weight: 600;
 }
 .recipient-picks {
@@ -1447,47 +1513,14 @@ button, a { -webkit-tap-highlight-color: transparent; }
 /* Kalenderquellen auf einen Blick unterscheidbar: Feiertag, Müll, Geburtstag.
    Der Balken liegt als Rahmen AUSSERHALB des Inhalts, sonst überdeckt er die
    Datumszahlen in der ersten Spalte. */
-/* Sonderzeilen leise: nur eine schmale Kante in der Kategoriefarbe – Feiertage
-   sind Information, keine Warnung, und dürfen nicht lauter sein als diese. */
-.agenda-holiday, .agenda-waste, .agenda-birthday { border-left: 3px solid var(--line-strong); }
-.agenda-holiday { border-left-color: var(--danger); }
-.agenda-waste { border-left-color: var(--success); }
-.agenda-birthday { border-left-color: var(--violet); }
+/* Sonderzeilen (Feiertag, Müll, Geburtstag) tragen ihr Etikett als Text im
+   Eintrag; eine farbige Kante gibt es nicht mehr. Sie sind Information und
+   stehen deshalb in gedämpfter Datumsfarbe. */
+.agenda-holiday > time, .agenda-waste > time, .agenda-birthday > time { color: var(--muted); }
 
-/* Organisationsprofile: gleiche Informationsarchitektur, eigene Aktionsfarbe.
-   Jede Farbe hat eine Nachtvariante; Rettungsdienst nutzt die Grund-Tokens. */
-.profile-fire {
-  --brand: #9f1d20;
-  --brand-deep: #7a1518;
-  --accent: #9f1d20;
-  --accent-dark: #7a1518;
-  --accent-soft: #fbe9e6;
-  --primary-container: #fbe9e6;
-}
-.profile-police {
-  --brand: #17506b;
-  --brand-deep: #103b50;
-  --accent: #17506b;
-  --accent-dark: #103b50;
-  --accent-soft: #e1eff3;
-  --primary-container: #e1eff3;
-}
-.profile-general {
-  --brand: #3f4f61;
-  --brand-deep: #2c3846;
-  --accent: #3f4f61;
-  --accent-dark: #2c3846;
-  --accent-soft: #e8edf2;
-  --primary-container: #e8edf2;
-}
-:root[data-theme="dark"] .profile-fire { --brand: #ff9e8f; --brand-deep: #ffbcb2; --accent: #ff9e8f; --accent-dark: #ffbcb2; --accent-soft: #3d1a17; --primary-container: #3d1a17; }
-:root[data-theme="dark"] .profile-police { --brand: #8fd0e2; --brand-deep: #b5e1ed; --accent: #8fd0e2; --accent-dark: #b5e1ed; --accent-soft: #13313d; --primary-container: #13313d; }
-:root[data-theme="dark"] .profile-general { --brand: #b9c6d3; --brand-deep: #d3dce5; --accent: #b9c6d3; --accent-dark: #d3dce5; --accent-soft: #222d38; --primary-container: #222d38; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .profile-fire { --brand: #ff9e8f; --brand-deep: #ffbcb2; --accent: #ff9e8f; --accent-dark: #ffbcb2; --accent-soft: #3d1a17; --primary-container: #3d1a17; }
-  :root:not([data-theme="light"]) .profile-police { --brand: #8fd0e2; --brand-deep: #b5e1ed; --accent: #8fd0e2; --accent-dark: #b5e1ed; --accent-soft: #13313d; --primary-container: #13313d; }
-  :root:not([data-theme="light"]) .profile-general { --brand: #b9c6d3; --brand-deep: #d3dce5; --accent: #b9c6d3; --accent-dark: #d3dce5; --accent-soft: #222d38; --primary-container: #222d38; }
-}
+/* Organisationsprofile (.profile-fire, -police, -general) ändern nur
+   Begriffe, nicht die Tinte: Bedienung ist in jeder Wache Petrol, Rot bleibt
+   den dringenden Stempeln vorbehalten (docs/DESIGN-SYSTEM.md, Regel 10). */
 
 /* —— Public navigation & privacy section styles —— */
 .public-nav {
@@ -1505,7 +1538,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   color: var(--text);
   text-decoration: none;
   font-weight: 600;
-  font-size: var(--fs-base);
+  font-size: .95rem;
   border-radius: var(--radius);
   border: 1px solid transparent;
 }
@@ -1549,7 +1582,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 .privacy-blocker-warning .blocker-title {
   margin: 0 0 .5rem;
-  font-size: var(--fs-md);
+  font-size: 1.05rem;
 }
 .privacy-blocker-warning p:last-child {
   margin-bottom: 0;
@@ -1564,7 +1597,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 .toc-title {
   margin: 0 0 .75rem;
-  font-size: var(--fs-lg);
+  font-size: 1.15rem;
   color: var(--brand-ink);
 }
 .toc-list {
@@ -1616,7 +1649,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .setup-code-input {
   width: 100%;
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: var(--fs-xl);
+  font-size: 1.3rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -1624,9 +1657,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .setup-steps li { line-height: 1.5; }
 
 /* ==========================================================================
-   Wachbuch Klar 2 – App-Rahmen und Basiskomponenten
-   Steht bewusst am Ende von app.css: ersetzt ältere Regeln gleicher
-   Spezifität. Farben ausschließlich über Tokens (hell und Nachtdienst).
+   Schichtbuch – App-Rahmen und Basiskomponenten
+   Steht bewusst nach den Seitenbausteinen: ersetzt ältere Regeln gleicher
+   Spezifität. Farben ausschließlich über Tokens (Tag und Nacht).
    ========================================================================== */
 
 /* —— Icons (Sprite core/static/core/icons.svg, Partial core/_icon.html) —— */
@@ -1642,12 +1675,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
   vertical-align: middle;
 }
 
-/* —— Kopfleiste —— */
+/* —— Kopfleiste: schließt mit einer Doppellinie wie der Kopf einer Buchseite —— */
 .app-header {
   position: relative;
   color: var(--text);
   background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 3px double var(--text);
 }
 .header-inner { min-height: 3.75rem; }
 .brand {
@@ -1658,7 +1691,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   color: var(--muted);
   font-weight: 600;
 }
-.identity span { color: var(--muted); font-size: var(--fs-sm); }
+.identity span { color: var(--muted); font-size: .85rem; }
 .identity strong a { color: var(--text); }
 .header-tools { display: flex; align-items: center; gap: .5rem; }
 .icon-button,
@@ -1695,7 +1728,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
   :root:not([data-theme="light"]) .theme-toggle .icon-light { display: inline; }
 }
 
-/* —— Hauptnavigation —— */
+/* —— Hauptnavigation: Registerreiter. Die aktuelle Seite ist fett und trägt
+   einen Tintenbalken (zweites Signal neben der Farbe). —— */
 .app-nav {
   background: var(--surface);
   border-bottom: 1px solid var(--line);
@@ -1707,8 +1741,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 .app-nav a:hover { background: var(--surface-soft); color: var(--text); }
 .app-nav a[aria-current="page"] {
-  color: var(--brand);
-  border-color: var(--brand);
+  color: var(--text);
+  border-color: var(--text);
   font-weight: 700;
 }
 .nav-badge {
@@ -1723,29 +1757,29 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .identity span { color: var(--muted); }
   .app-nav {
     background: var(--surface);
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--text);
     box-shadow: none;
   }
   .app-nav a {
     gap: .25rem;
-    border-top: 0;
-    font-size: var(--fs-xs);
+    border-top: 3px solid transparent;
+    font-size: .8rem;
     font-weight: 600;
   }
   .app-nav a .icon {
-    width: 3.25rem;
-    height: 1.9rem;
-    padding: .3rem 0;
-    border-radius: 999px;
+    width: 1.5rem;
+    height: 1.5rem;
   }
-  .app-nav a[aria-current="page"] { background: transparent; }
-  .app-nav a[aria-current="page"] .icon { background: var(--accent-soft); }
+  .app-nav a[aria-current="page"] {
+    background: transparent;
+    border-top-color: var(--text);
+  }
   .logout-form .logout-label { display: none; }
 }
 
 /* —— Seitenkopf —— */
 .context-line {
-  font-size: var(--fs-base);
+  font-size: .95rem;
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -1765,16 +1799,19 @@ button, a { -webkit-tap-highlight-color: transparent; }
   border-color: var(--brand);
 }
 .button.primary:hover { background: var(--brand-deep); border-color: var(--brand-deep); }
+/* Nebenknopf: Blatt mit Tintenrand – wie ein vorgedrucktes Formularfeld. */
 .button.secondary {
-  color: var(--brand);
+  color: var(--text);
   background: var(--surface);
-  border-color: var(--line-strong);
+  border-color: var(--text);
 }
-.button.secondary:hover { background: var(--accent-soft); border-color: var(--brand); }
+.button.secondary:hover { background: var(--surface-soft); border-color: var(--text); }
 .button.ghost {
   color: var(--brand);
   background: transparent;
   border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: .18em;
 }
 .button.ghost:hover { background: var(--accent-soft); }
 .button.danger {
@@ -1785,7 +1822,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .button.danger:hover { background: var(--danger-soft); }
 .button[disabled], .button[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
 
-/* —— Flächen —— */
+/* —— Blätter: Fläche, feine Linie, 4 px Radius, kein Schatten —— */
 .section-block,
 .card,
 .form-card,
@@ -1795,61 +1832,62 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .install-banner {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
 }
-.card { border-radius: var(--radius-lg); }
+.card { border-radius: var(--radius); }
+/* Abschnitt = Buchabschnitt: Kopfzeile mit Tintenlinie darunter. */
+.section-heading {
+  padding-bottom: .5rem;
+  border-bottom: 1px solid var(--text);
+}
+.section-block > h2:first-child {
+  padding-bottom: .6rem;
+  border-bottom: 1px solid var(--text);
+}
 
-/* Kennzahlen: Zahl groß, Bedeutung darunter; Farbe nur bei Handlungsbedarf. */
-.kpi-card {
-  border-left-width: 1px;
-  border-left-color: var(--line);
-}
-.kpi-card.border-danger { border-left: 4px solid var(--danger); }
-.kpi-card.border-warning { border-left: 4px solid var(--warning-accent); }
-.kpi-card.border-success { border-left-color: var(--line); }
+/* Kennzahlen: Zahl groß, Bedeutung darunter. Handlungsbedarf zeigt die
+   Randform (durchgezogen = dringend, gestrichelt = fällig) und die Farbe der
+   Zahl – kein Seitenstreifen. */
+.kpi-card { border-radius: var(--radius); }
+.kpi-card.border-danger { border: 2px solid var(--danger); }
+.kpi-card.border-danger .kpi-value { color: var(--danger); }
+.kpi-card.border-warning { border: 1.5px dashed var(--warning-accent); }
+.kpi-card.border-warning .kpi-value { color: var(--warning); }
 .kpi-value { font-weight: 700; letter-spacing: -.02em; }
 
-/* Übersichtskacheln: Rand nur, wenn wirklich etwas zu tun ist. */
-.quick-actions a {
-  border-left: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-}
+/* Übersichtskacheln: gestrichelter Rand nur, wenn wirklich etwas zu tun ist. */
+.quick-actions a { border-radius: var(--radius); }
 .quick-actions a:hover { border-color: var(--line-strong); background: var(--surface-soft); }
 .quick-actions a.has-attention,
 .operations-summary .quick-actions a.has-attention {
-  border-left: 4px solid var(--warning-accent);
+  border: 1.5px dashed var(--warning-accent);
 }
-.quick-actions strong { font-size: var(--fs-md); }
+.quick-actions strong { font-size: 1.05rem; }
 
 .status-pill { border-radius: var(--radius); font-weight: 600; }
 .status-pill.danger {
-  color: var(--danger);
-  background: var(--danger-soft);
-  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
 }
 
-/* —— Etiketten: Text in Lesefarbe, Zustand als Punkt und Rand —— */
+/* —— Stempel: Zustand als ausgeschriebenes Wort im Rechteck. Die Randform
+   ist das zweite Signal neben der Farbe (docs/DESIGN-SYSTEM.md, „Stempel“):
+   gefüllt = dringend, gestrichelt = fällig, doppelt = gesperrt,
+   durchgezogen mit Haken = erledigt, durchgezogen = offen, gepunktet = wartend.
+   Stempel sind nie klickbar. —— */
 .status-label,
 .badge {
   min-height: 1.75rem;
-  gap: .4rem;
+  gap: .35rem;
   padding: .15rem .55rem;
   color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: transparent;
+  border: 1.5px solid var(--line-strong);
   border-radius: var(--radius-sm);
-  font-size: var(--fs-xs);
+  font-size: .8rem;
   font-weight: 700;
-}
-.status-label::before,
-.badge-pass::before,
-.badge-fail::before {
-  content: "";
-  width: .5rem;
-  height: .5rem;
-  flex: none;
-  border-radius: 50%;
-  background: var(--line-strong);
+  line-height: 1.3;
 }
 /* Zuordnung wie in der Flutter-App: dringend = danger, offen = info,
    in Arbeit = warning, wartend = neutral, erledigt = success. Die Klassen
@@ -1858,23 +1896,17 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .status-label.priority-urgent,
 .status-label.danger,
 .badge-fail {
-  color: var(--danger);
-  background: var(--danger-soft);
-  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
 }
-.status-label.priority-urgent::before,
-.status-label.danger::before,
-.badge-fail::before { background: var(--danger); }
 .status-label.priority-important,
 .status-label.warning,
 .status-label.status-in_progress {
   color: var(--warning);
-  background: var(--warning-soft);
-  border-color: color-mix(in srgb, var(--warning-accent) 55%, transparent);
+  border-style: dashed;
+  border-color: var(--warning-accent);
 }
-.status-label.priority-important::before,
-.status-label.warning::before,
-.status-label.status-in_progress::before { background: var(--warning-accent); }
 .status-label.priority-normal,
 .status-label.priority-info,
 .status-label.priority-event,
@@ -1882,48 +1914,51 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .status-label.info,
 .status-label.status-open {
   color: var(--text);
-  background: var(--surface);
-  border-color: var(--line);
+  border-color: var(--line-strong);
 }
-.status-label.priority-normal::before,
-.status-label.priority-info::before,
-.status-label.priority-event::before,
-.status-label.neutral::before,
-.status-label.info::before,
-.status-label.status-open::before { background: var(--brand); }
 .status-label.status-waiting {
-  color: var(--text);
-  background: var(--surface);
-  border-color: var(--line);
+  color: var(--muted);
+  border-style: dotted;
+  border-color: var(--line-strong);
 }
-.status-label.status-waiting::before { background: var(--line-strong); }
 .status-label.success,
 .status-label.status-done,
 .badge-pass {
   color: var(--success);
-  background: var(--success-soft);
-  border-color: color-mix(in srgb, var(--success) 35%, transparent);
+  border-color: var(--success);
 }
 .status-label.success::before,
 .status-label.status-done::before,
-.badge-pass::before { background: var(--success); }
+.badge-pass::before {
+  content: "\2713";
+  content: "\2713" / "";
+  font-weight: 700;
+}
+.status-label.locked,
+.status-label.violet,
+.badge-locked {
+  padding-block: .05rem;
+  color: var(--violet);
+  border: 3px double var(--violet);
+}
 
 /* —— Hinweise —— */
 /* Hinweis: eine Komponente. Kanonisch ist .notice; .message (Django-Meldungen), .alert und
    .callout sind Altnamen mit gleichem Aussehen. Stufen über Eigenschaften, nicht über
-   einzelne Farbregeln: info (Standard), success, warning, danger. */
+   einzelne Farbregeln: info (Standard), success, warning, danger.
+   Aussehen nach dem Staffeta-Markencode: ganzer Rand in der Farbe des Tons, Randform wie
+   beim Stempel (Warnung gestrichelt, Fehler kräftig). Kein Seitenstreifen. */
 .notice,
 .message,
 .alert,
 .callout {
   --notice-accent: var(--info);
   --notice-bg: var(--info-soft);
-  --notice-line: color-mix(in srgb, var(--info) 30%, transparent);
+  --notice-line: var(--info);
   padding: .85rem 1rem;
   color: var(--text);
   background: var(--notice-bg);
-  border: 1px solid var(--notice-line);
-  border-left: 4px solid var(--notice-accent);
+  border: 1.5px solid var(--notice-line);
   border-radius: var(--radius);
 }
 .notice { max-width: 70ch; }
@@ -1932,23 +1967,39 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .notice.success, .message.success, .alert.success, .alert-success, .callout.success {
   --notice-accent: var(--success);
   --notice-bg: var(--success-soft);
-  --notice-line: color-mix(in srgb, var(--success) 35%, transparent);
+  --notice-line: var(--success);
 }
 .notice.warning, .message.warning, .alert.warning, .alert-warning, .callout.warning {
   --notice-accent: var(--warning-accent);
   --notice-bg: var(--warning-soft);
-  --notice-line: color-mix(in srgb, var(--warning-accent) 45%, transparent);
+  --notice-line: var(--warning-accent);
+  border-style: dashed;
 }
 .notice.danger, .notice.error, .message.error, .message.danger,
 .alert.danger, .alert.error, .alert-danger, .alert-error, .callout.danger {
   --notice-accent: var(--danger);
   --notice-bg: var(--danger-soft);
-  --notice-line: color-mix(in srgb, var(--danger) 35%, transparent);
+  --notice-line: var(--danger);
+  border-width: 2px;
 }
+/* Verbindungsbanner: bleibt oben stehen, solange der Server nicht erreichbar
+   ist, und nennt den Weg zum Papier-Rückfall. */
 .connection-chip {
-  color: var(--warning);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .25rem 1rem;
+  color: var(--text);
   background: var(--warning-soft);
-  border-bottom: 1px solid color-mix(in srgb, var(--warning-accent) 45%, transparent);
+  border-bottom: 1.5px dashed var(--warning-accent);
+}
+.connection-chip a {
+  min-height: var(--touch);
+  display: inline-flex;
+  align-items: center;
+  color: var(--text);
+  font-weight: 700;
 }
 
 /* —— Formulare —— */
@@ -1984,7 +2035,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
   display: block;
   margin-top: .3rem;
   color: var(--muted);
-  font-size: var(--fs-sm);
+  font-size: .9rem;
 }
 .errorlist, .field-error {
   margin: .3rem 0 0;
@@ -2042,14 +2093,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 .error-code {
   margin: 0;
   color: var(--muted);
-  font-size: var(--fs-base);
+  font-size: 1rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .error-shell h1 { margin: .25rem 0 .75rem; font-size: clamp(1.6rem, 4vw, 2.1rem); }
-.error-message { margin: 0 0 1.5rem; color: var(--muted); font-size: var(--fs-md); max-width: 60ch; }
+.error-message { margin: 0 0 1.5rem; color: var(--muted); font-size: 1.05rem; max-width: 60ch; }
 .error-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
-.error-meta, .error-support { margin: 1.5rem 0 0; color: var(--muted); font-size: var(--fs-sm); }
+.error-meta, .error-support { margin: 1.5rem 0 0; color: var(--muted); font-size: .9rem; }
 .error-meta code { font-family: var(--mono); overflow-wrap: anywhere; }
 
 /* —— Fuß —— */
@@ -2087,6 +2138,8 @@ dialog::backdrop { background: var(--scrim); }
    ========================================================================== */
 .dashboard-head h1 { font-size: clamp(1.75rem, 3.2vw, 2.4rem); }
 
+/* „Jetzt“: Die Zahl steht in der Randspalte, daneben die Randlinie, rechts
+   der Stempel mit dem Ton als Wort. Kein Seitenstreifen. */
 .attention-board { margin: 0 0 1rem; }
 .attention-board ul {
   margin: 0;
@@ -2094,36 +2147,40 @@ dialog::backdrop { background: var(--scrim); }
   list-style: none;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   overflow: hidden;
 }
 .attention-board li + li { border-top: 1px solid var(--line); }
 .attention-row {
   min-height: 4.25rem;
   display: grid;
-  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
-  align-items: center;
-  gap: .25rem 1rem;
-  padding: .75rem 1rem .75rem 0;
+  grid-template-columns: var(--rail) minmax(0, 1fr) auto auto;
+  align-items: stretch;
+  gap: 0 1rem;
+  padding: 0 1rem;
   color: var(--text);
   text-decoration: none;
-  border-left: 4px solid var(--warning-accent);
 }
-.attention-row.tone-danger { border-left-color: var(--danger); }
 .attention-row:hover { background: var(--surface-soft); }
 .attention-value {
-  justify-self: end;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: .9rem;
   font-size: 1.75rem;
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   letter-spacing: -.02em;
+  border-right: 1px solid var(--margin-rule);
 }
 .tone-danger .attention-value { color: var(--danger); }
 .tone-warning .attention-value { color: var(--warning); }
-.attention-text strong { display: block; font-size: var(--fs-md); }
+.attention-text { align-self: center; min-width: 0; padding-block: .75rem; }
+.attention-text strong { display: block; font-size: 1.05rem; overflow-wrap: anywhere; }
 .attention-text small { display: block; color: var(--muted); }
-.attention-chevron { color: var(--muted); }
+.attention-row > .status-label { align-self: center; }
+.attention-chevron { align-self: center; color: var(--muted); }
 
 .calm-line {
   display: flex;
@@ -2136,6 +2193,100 @@ dialog::backdrop { background: var(--scrim); }
 .calm-line a { color: inherit; text-decoration-color: var(--line-strong); }
 .calm-line a:hover { color: var(--text); }
 
+/* —— Schichtband: der Tag als 24-Stunden-Leiste (docs/DESIGN-SYSTEM.md).
+   Drei Bahnen: oben Termine, in der Mitte geschriebene Einträge, unten
+   Sperrzeiten und fällige Prüfungen. Links von der Jetzt-Marke ist der Tag
+   getönt (geschrieben), rechts offen. Positionen sind SVG-Attribute – kein
+   style-Attribut, funktioniert ohne JavaScript. —— */
+.shift-band {
+  margin: 0 0 1.5rem;
+}
+.shift-band-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+  margin: 0 0 .5rem;
+}
+.shift-band-head h2 { margin: 0; font-size: 1.05rem; }
+.shift-band-now {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.shift-band-svg {
+  display: block;
+  width: 100%;
+  height: 3rem;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+.shift-band-svg line, .shift-band-svg rect { vector-effect: non-scaling-stroke; }
+.sb-past { fill: var(--bg-accent); }
+.sb-rule { stroke: var(--line); stroke-width: 1; }
+.sb-hour { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 2 4; }
+.sb-event { fill: var(--accent-soft); stroke: var(--brand); stroke-width: 1.5; }
+.sb-entry { stroke: var(--text); stroke-width: 2; }
+.sb-entry.sb-urgent { stroke: var(--danger); stroke-width: 5; }
+.sb-lock { fill: var(--violet-soft); }
+.sb-lock-rule { stroke: var(--violet); stroke-width: 2; }
+.sb-due { stroke: var(--warning-accent); stroke-width: 3; stroke-dasharray: 3 3; }
+/* Der Stab: Jetzt-Marke mit Tinte-Rand und Signal-Kern (Lime nie allein, immer mit Tinte). */
+.sb-now { stroke: var(--on-signal, #14212b); stroke-width: 10; }
+.sb-now-head { stroke: var(--text); stroke-width: 14; }
+.sb-now-core { stroke: var(--signal, #c8e63c); stroke-width: 4; }
+.shift-band-hours {
+  display: flex;
+  justify-content: space-between;
+  margin: .25rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+/* Jede Marke steht darunter noch einmal als Text: Uhrzeit, Stempel, Inhalt. */
+.shift-band-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 0 2rem;
+  margin: .5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.shift-band-legend li {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: .25rem .75rem;
+  padding: .45rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.shift-band-legend time { font-weight: 600; }
+.shift-band-legend span { min-width: 0; overflow-wrap: anywhere; }
+.shift-band-legend small { color: var(--muted); }
+.shift-band-legend a { color: inherit; }
+.shift-band-legend .status-label { margin-right: .35rem; vertical-align: .05em; }
+
+/* —— Bereitschaft je Fahrzeug: eine Zeile, ein Stempel —— */
+.readiness-list { margin: 0; padding: 0; list-style: none; }
+.readiness-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem .75rem;
+  min-height: var(--touch);
+  padding: .5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.readiness-list li:last-child { border-bottom: 0; }
+.readiness-list a { color: var(--text); font-weight: 700; }
+.readiness-list small { flex: 1 0 100%; color: var(--muted); font-variant-numeric: tabular-nums; }
+
 .overview-aside { display: grid; gap: 1.5rem; align-content: start; min-width: 0; }
 .task-progress {
   display: grid;
@@ -2145,33 +2296,33 @@ dialog::backdrop { background: var(--scrim); }
 }
 .task-progress:hover { border-color: var(--line-strong); }
 .task-progress-head { display: flex; justify-content: space-between; align-items: baseline; }
-.task-progress-head .tabular { font-size: var(--fs-xl); font-weight: 700; }
+.task-progress-head .tabular { font-size: 1.25rem; font-weight: 700; }
 .task-progress small { color: var(--muted); }
 .task-progress progress {
   width: 100%;
   height: .5rem;
   appearance: none;
-  border: 0;
-  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
   overflow: hidden;
   background: var(--surface-soft);
 }
 .task-progress progress::-webkit-progress-bar { background: var(--surface-soft); }
-.task-progress progress::-webkit-progress-value { background: var(--success); border-radius: 999px; }
-.task-progress progress::-moz-progress-bar { background: var(--success); border-radius: 999px; }
+.task-progress progress::-webkit-progress-value { background: var(--success); }
+.task-progress progress::-moz-progress-bar { background: var(--success); }
 
 /* Zwei-Faktor-Einrichtung und Impressum */
 .mfa-steps { display: grid; gap: 1rem; padding-left: 1.4rem; }
 .mfa-qr { margin: .75rem 0; }
 .mfa-qr img { display: block; background: #fff; padding: .5rem; border-radius: var(--radius); border: 1px solid var(--line); }
-.mfa-key { display: inline-block; margin-top: .4rem; font-size: var(--fs-md); letter-spacing: .06em; word-spacing: .3em; overflow-wrap: anywhere; }
-.legal-card h2 { margin: 1.25rem 0 .35rem; font-size: var(--fs-md); }
+.mfa-key { display: inline-block; margin-top: .4rem; font-size: 1.05rem; letter-spacing: .06em; word-spacing: .3em; overflow-wrap: anywhere; }
+.legal-card h2 { margin: 1.25rem 0 .35rem; font-size: 1.05rem; }
 .legal-card h2:first-child { margin-top: 0; }
 
 /* Kaffeekasse: Monatsübersicht („Mappe“), Kasse, Bezahlen */
 .coffee-tools { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
 .coffee-section { margin: 0 0 1.75rem; }
-.coffee-section > h2, .coffee-section .heading-with-action h2 { margin: 0 0 .6rem; font-size: var(--fs-lg); }
+.coffee-section > h2, .coffee-section .heading-with-action h2 { margin: 0 0 .6rem; font-size: 1.2rem; }
 .balance-row > div.is-open { border-color: var(--warning); background: var(--warning-soft); }
 .balance-row > div.is-open strong { color: var(--warning); }
 .balance-row > div.is-clear strong { color: var(--success); }
@@ -2193,7 +2344,7 @@ dialog::backdrop { background: var(--scrim); }
   background: var(--surface);
 }
 .coffee-month-name { font-weight: 700; }
-.coffee-month-state { color: var(--muted); font-size: var(--fs-sm); }
+.coffee-month-state { color: var(--muted); font-size: .88rem; }
 .coffee-month.is-paid { border-color: var(--success); background: var(--success-soft); }
 .coffee-month.is-paid .coffee-month-state { color: var(--success); font-weight: 700; }
 .coffee-month.is-open { border-color: var(--warning); background: var(--warning-soft); }
@@ -2228,13 +2379,13 @@ dialog::backdrop { background: var(--scrim); }
   gap: .6rem;
   min-height: var(--touch);
   padding: .75rem .9rem;
-  border: 2px solid var(--line);
-  border-radius: .75rem;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius);
   background: var(--surface);
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
-.choice-tile:has(input:checked) { border-color: var(--brand); background: var(--primary-container); }
+.choice-tile:has(input:checked) { border: 2px solid var(--brand); background: var(--primary-container); }
 .choice-tile input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--brand); }
 .quick-amounts { display: flex; flex-wrap: wrap; gap: .5rem; margin: -.5rem 0 1.25rem; }
 .quick-amounts a {
@@ -2244,34 +2395,36 @@ dialog::backdrop { background: var(--scrim); }
   color: var(--text);
   text-decoration: none;
   padding: .4rem .9rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius);
   background: var(--surface);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
-.quick-amounts a[aria-current="true"] { border-color: var(--brand); background: var(--primary-container); }
+.quick-amounts a[aria-current="true"] { border: 2px solid var(--brand); background: var(--primary-container); }
 .coffee-book th, .coffee-book td { white-space: nowrap; }
 .coffee-book td.coffee-cell { text-align: center; }
 .coffee-cell .coffee-badge {
   display: inline-block;
   min-width: 4.5rem;
   padding: .2rem .45rem;
-  border-radius: .5rem;
-  font-size: var(--fs-sm);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: .85rem;
   font-weight: 700;
 }
-.coffee-badge.is-paid { color: var(--success); background: var(--success-soft); }
-.coffee-badge.is-open { color: var(--warning); background: var(--warning-soft); }
-.coffee-badge.is-waived { color: var(--info); background: var(--info-soft); }
+.coffee-badge.is-paid { color: var(--success); border-color: var(--success); }
+.coffee-badge.is-open { color: var(--warning); border-style: dashed; border-color: var(--warning-accent); }
+.coffee-badge.is-waived { color: var(--text); border-style: dotted; border-color: var(--line-strong); }
 .coffee-badge.is-none { color: var(--muted); }
 .coffee-row-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
 .coffee-row-actions form { margin: 0; }
-.coffee-waive summary { cursor: pointer; color: var(--accent-dark); font-weight: 700; font-size: var(--fs-sm); }
+.coffee-waive summary { cursor: pointer; color: var(--accent-dark); font-weight: 700; font-size: .85rem; }
 .coffee-waive form { display: flex; flex-direction: column; gap: .35rem; margin-top: .35rem; }
-.coffee-waive input { min-height: 2.5rem; padding: .3rem .5rem; border: 1px solid var(--line-strong); border-radius: .5rem; }
+.coffee-waive input { min-height: 2.75rem; padding: .3rem .5rem; border: 1px solid var(--line-strong); border-radius: var(--radius); }
 @media (max-width: 40rem) {
   .coffee-section .balance-row > div, .balance-row.coffee-pots > div { min-width: 0; flex: 1 1 calc(50% - .5rem); }
-  .coffee-section .balance-row strong { font-size: var(--fs-xl); }
+  .coffee-section .balance-row strong { font-size: 1.3rem; }
 }
 .year-switch {
   display: grid;
@@ -2280,7 +2433,7 @@ dialog::backdrop { background: var(--scrim); }
   gap: .75rem;
   margin: 0 0 .75rem;
 }
-.year-switch h2, .year-switch h3 { margin: 0; text-align: center; font-size: var(--fs-lg); }
+.year-switch h2, .year-switch h3 { margin: 0; text-align: center; font-size: 1.15rem; }
 /* Ohne Beitrag oder noch nicht fällig: gestrichelter Rand und Text in
    --muted bei voller Deckkraft (≥ 4,5:1 hell und dunkel), der Zustand steht
    als Text daneben. Keine Deckkraft auf Text. */
@@ -2293,10 +2446,10 @@ dialog::backdrop { background: var(--scrim); }
 .setup-steps li > span { display: block; color: var(--muted); }
 .setup-steps li.is-done > strong { color: var(--success); }
 .setup-steps .form-card { margin-top: .6rem; }
-.coffee-book { font-size: var(--fs-sm); }
+.coffee-book { font-size: .92rem; }
 .coffee-book th, .coffee-book td { padding: .45rem .3rem; }
 .coffee-book .coffee-badge { min-width: 2.4rem; padding: .2rem .35rem; }
-.coffee-book .coffee-waive summary { font-size: var(--fs-xs); }
+.coffee-book .coffee-waive summary { font-size: .78rem; }
 .coffee-email-pref { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .75rem 0 0; color: var(--muted); }
 .coffee-row-mail { margin: 0 0 .3rem; }
 .coffee-mail-card { margin-top: 1rem; }
@@ -2311,8 +2464,8 @@ button.text-action {
 
 /* Öffentliche Demo: Banner mit Ablaufzeit und Rollenwechsel (docs/DEMO.md) */
 .demo-bar {
-  background: var(--warning-soft);
-  border-bottom: 1px solid color-mix(in srgb, var(--warning-accent) 55%, transparent);
+  background: var(--surface-soft);
+  border-bottom: 1.5px dashed var(--line-strong);
   color: var(--text);
 }
 .demo-bar-inner {
@@ -2351,10 +2504,12 @@ button.text-action {
 }
 
 /* Demo-Rundgang „Dein erster Schichtwechsel“ */
+/* Der Rundgang ist eine Randnotiz im Buch: gestrichelter Rahmen wie eine
+   eingelegte Notiz, Schritte als Zeilen mit Nummer in der Randspalte. */
 .demo-tour {
   margin: 0 0 1.5rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius);
   background: var(--surface);
   scroll-margin-top: 1rem;
 }
@@ -2367,35 +2522,36 @@ button.text-action {
   cursor: pointer;
   min-height: var(--touch);
 }
-.demo-tour-title { font-size: var(--fs-lg); font-weight: 700; }
+.demo-tour-title { font-size: 1.15rem; font-weight: 700; }
 .demo-tour-count { color: var(--muted); }
 .demo-tour-progress { display: block; width: calc(100% - 2.5rem); margin: 0 1.25rem .75rem; height: .5rem; accent-color: var(--success); }
-.demo-tour-steps { list-style: none; margin: 0; padding: 0 1.25rem 1rem; display: grid; gap: .5rem; }
+.demo-tour-steps { list-style: none; margin: 0; padding: 0 1.25rem 1rem; display: grid; }
 .demo-tour-step {
   display: grid;
   grid-template-columns: 2rem minmax(0, 1fr) auto;
   align-items: center;
   gap: .75rem;
-  padding: .6rem .75rem;
-  border-radius: var(--radius);
-  background: var(--surface-soft);
+  padding: .6rem .25rem;
+  border-top: 1px solid var(--line);
 }
 .demo-tour-step form { margin: 0; }
 .demo-tour-step.is-next { background: var(--accent-soft); }
-.demo-tour-step.is-done { opacity: .75; }
+/* Erledigt: gedämpfte Schrift bei voller Deckkraft, Haken-Feld in Grün. */
+.demo-tour-step.is-done .demo-tour-copy strong { color: var(--muted); }
 .demo-tour-mark {
   display: grid;
   place-items: center;
   width: 2rem;
   height: 2rem;
-  border-radius: 50%;
+  border-radius: var(--radius-sm);
   background: var(--surface);
-  border: 1px solid var(--line-strong);
+  border: 1.5px solid var(--text);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
-.demo-tour-step.is-done .demo-tour-mark { background: var(--success); border-color: var(--success); color: var(--on-strong); }
+.demo-tour-step.is-done .demo-tour-mark { background: transparent; border-color: var(--success); color: var(--success); }
 .demo-tour-copy p { margin: .15rem 0 0; color: var(--muted); }
-.demo-tour.is-complete { border-color: var(--success); }
+.demo-tour.is-complete { border-style: solid; border-color: var(--success); }
 .demo-tour-finish {
   display: grid;
   gap: .6rem;
@@ -2403,10 +2559,10 @@ button.text-action {
   padding: 1rem 1.25rem;
   border-radius: var(--radius);
   background: var(--success-soft);
-  border-left: 4px solid var(--success);
+  border: 1.5px solid var(--success);
 }
 .demo-tour-finish p { margin: 0; }
-.demo-tour-finish-title { font-size: var(--fs-md); }
+.demo-tour-finish-title { font-size: 1.1rem; }
 .demo-tour-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .75rem; }
 .demo-tour-actions form { margin: 0; }
 .demo-tour-finish-more { margin: 1rem 0 .25rem; }
@@ -2418,20 +2574,23 @@ button.text-action {
 
 /* Demo: Beispielnachrichten der Signal-Gruppe */
 .signal-preview { display: grid; gap: .5rem; margin: .75rem 0 1rem; padding: 1rem; border-radius: var(--radius-lg); background: var(--surface-soft); }
-.signal-bubble { justify-self: start; max-width: 32rem; margin: 0; padding: .6rem .9rem; border-radius: 1rem 1rem 1rem .25rem; background: var(--surface); border: 1px solid var(--line); }
+.signal-bubble { justify-self: start; max-width: 32rem; margin: 0; padding: .6rem .9rem; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--line); }
 
-/* Lesebestätigungen einer Übergabe */
+/* Lesebestätigungen einer Übergabe: Unterschriftenzeile wie im Wachbuch –
+   Name über der Linie, Uhrzeit daneben. */
 .handover-ack-action { margin: 1rem 0; }
 .handover-ack-action .button { min-height: 48px; }
-.ack-list { list-style: none; margin: .5rem 0 .75rem; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem .5rem; }
-.ack-list li { display: inline-flex; align-items: baseline; gap: .4rem; padding: .3rem .75rem; border-radius: 999px; background: var(--success-soft); }
-.ack-list time { color: var(--muted); font-size: var(--fs-sm); }
+.ack-list { list-style: none; margin: .5rem 0 .75rem; padding: 0; display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
+.ack-list li { display: inline-flex; align-items: baseline; gap: .5rem; min-width: 9rem; padding: .3rem .25rem .2rem; font-weight: 600; border-bottom: 1px solid var(--text); }
+.ack-list li::before { content: "\2713"; content: "\2713" / ""; color: var(--success); font-weight: 700; }
+.ack-list time { margin-left: auto; color: var(--muted); font-size: .85rem; font-weight: 400; }
 
 /* Posteingang für Rückmeldungen */
 .feedback-list { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: .75rem; }
-.feedback-entry { padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
-.feedback-entry.status-new { border-left: 4px solid var(--accent); }
-.feedback-entry.status-done { opacity: .75; }
+.feedback-entry { padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+/* Neu: kräftiger Tintenrand. Erledigt: Einzugsfläche, volle Deckkraft. */
+.feedback-entry.status-new { border: 1.5px solid var(--text); }
+.feedback-entry.status-done { background: var(--surface-soft); }
 .feedback-meta { margin: 0 0 .5rem; color: var(--muted); }
 .feedback-meta strong { color: var(--text); }
 .feedback-message { margin: 0 0 .75rem; white-space: normal; overflow-wrap: anywhere; }
@@ -2443,37 +2602,37 @@ button.text-action {
 .header-demo { display: flex; margin: 0; }
 
 /* Audit: lesbare Aktion, technischer Code klein darunter */
-.audit-table .audit-code { font-family: var(--mono); font-size: var(--fs-xs); }
+.audit-table .audit-code { font-family: var(--mono); font-size: .78rem; }
 
 /* Demo-Kennzahlen im Feedback-Posteingang (core/demo_stats.py) */
 .demo-stats { margin: 0 0 1.5rem; padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
-.demo-stats h2 { margin: 0 0 .25rem; font-size: var(--fs-lg); }
+.demo-stats h2 { margin: 0 0 .25rem; font-size: 1.15rem; }
 .demo-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .75rem; margin: 1rem 0; }
 .demo-stats-grid div { padding: .6rem .8rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-soft); }
-.demo-stats-grid dt { color: var(--muted); font-size: var(--fs-sm); }
+.demo-stats-grid dt { color: var(--muted); font-size: .88rem; }
 .demo-stats-grid dd { margin: .15rem 0 0; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.demo-stats-grid small { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+.demo-stats-grid small { font-size: .85rem; font-weight: 600; color: var(--muted); }
 .demo-stats-days summary { display: flex; align-items: center; min-height: var(--touch); font-weight: 600; cursor: pointer; }
 
 /* Mangel in drei Tipps: Duplikat-Hinweis „Bereits gemeldet“, Foto-Knöpfe & Segment-Chips */
 .already-reported-banner {
   margin: 0.75rem 0 0;
-  border-left: 4px solid var(--warning-accent);
+  border: 1.5px dashed var(--warning-accent);
   background: var(--warning-soft);
   padding: 1rem 1.25rem;
-  border-radius: var(--radius-lg, 0.5rem);
+  border-radius: var(--radius);
 }
 .already-reported-banner[hidden] { display: none !important; }
 .already-reported-banner .alert-heading {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: var(--fs-md);
+  font-size: 1.05rem;
   margin-bottom: 0.35rem;
 }
 .already-reported-intro {
   margin: 0.25rem 0 0.5rem;
-  font-size: var(--fs-sm);
+  font-size: 0.92rem;
   color: var(--text);
 }
 .already-reported-list {
@@ -2493,7 +2652,7 @@ button.text-action {
   background: var(--surface, #ffffff);
   border: 1px solid var(--line, rgba(148, 163, 184, 0.3));
   border-radius: var(--radius, 0.35rem);
-  font-size: var(--fs-sm);
+  font-size: 0.9rem;
 }
 
 .photo-capture-actions {
@@ -2514,7 +2673,7 @@ button.text-action {
   min-width: var(--touch, 48px);
   padding: 0.6rem 1.25rem;
   cursor: pointer;
-  border-radius: var(--radius-lg, 0.5rem);
+  border-radius: var(--radius);
   box-sizing: border-box;
 }
 
@@ -2539,11 +2698,11 @@ button.text-action {
   min-height: var(--touch, 48px);
   min-width: var(--touch, 48px);
   padding: 0.5rem 1rem;
-  border: 2px solid var(--line, rgba(148, 163, 184, 0.4));
-  border-radius: 9999px;
-  background: var(--surface, #ffffff);
-  color: var(--text, #1e293b);
-  font-size: var(--fs-base);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
   box-sizing: border-box;
@@ -2613,21 +2772,46 @@ fieldset.chip-fieldset > legend {
 @media (max-width: 48rem) {
   .heading-actions { flex-direction: column; }
   .heading-actions .button { width: 100%; }
+
+  /* Handy: Randspalte schmal (Datum über Uhrzeit), der Stempel rückt unter
+     den Inhalt, damit der Titel die Zeile bekommt. */
+  .list-row:has(> time) {
+    /* Die Randspalte wächst nur so weit, wie das Datum (längstes Wort) braucht;
+       sonst läuft „15.11.2026“ in den Inhalt. */
+    grid-template-columns: fit-content(5rem) minmax(0, 1fr);
+    gap: 0 .75rem;
+    padding: 0 .85rem;
+  }
+  .list-row:has(> time) > time {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    padding-right: .5rem;
+    font-size: .8rem;
+  }
+  .list-row:has(> time) > .row-content {
+    grid-column: 2;
+    grid-row: 1;
+    padding-block: .75rem .3rem;
+  }
+  .list-row:has(> time) > .status-label {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    margin-bottom: .75rem;
+  }
+  .attention-row {
+    grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+    gap: 0 .75rem;
+    padding: 0 .85rem 0 .5rem;
+  }
+  .attention-value { grid-row: 1 / span 2; padding-right: .6rem; }
+  .attention-text { grid-column: 2; grid-row: 1; padding-block: .7rem .3rem; }
+  .attention-row > .status-label { grid-column: 2; grid-row: 2; justify-self: start; margin-bottom: .7rem; }
+  .attention-chevron { grid-column: 3; grid-row: 1 / span 2; }
+  .more-category-block { padding-inline: .85rem; }
+  .shift-band-svg { height: 2.75rem; }
 }
 
 
-/* 0.28: Abstände ohne style-Attribut (CSP) */
-.custom-asset-input { margin-top: 0.5rem; }
-.backfill-note { margin-top: 0.25rem; }
-.member-functions { margin-top: 0.15rem; }
-.row-actions-flex { display: flex; align-items: center; gap: 0.5rem; }
-
-/* A11y: Checklisten-Gruppen ohne Rahmen, Vorwarnung der Terminal-Sperre */
-fieldset.item-controls { border: 0; margin: 0; padding: 0; min-width: 0; }
-.idle-warning { font-weight: 700; color: var(--danger); }
-
-/* Unsichtbare Eingaben dürfen die Seite nicht verbreitern (Mangelformular: 568 px bei 375 px). */
-main input.visually-hidden, main select.visually-hidden { width: 1px !important; height: 1px !important; min-height: 0 !important; }
-.form-card .form-actions { margin-top: var(--space-5); }
-/* Papierbogen-Zeitpunkt nur, wenn „Nachtrag vom Papierbogen“ gewählt ist. */
-form:not(:has(input[name="is_paper_backfill"]:checked)) .paper-time { display: none; }
+/* Keine einzelnen Wörter in der letzten Zeile (Impeccable: straggler). */
+p, .row-content small, .lead { text-wrap: pretty; }

@@ -2,12 +2,105 @@
 
 ## [Unveröffentlicht]
 
-- **Design „Klar 3“:** Papier-Töne, Schriftskala (`--fs-*`), ein Hinweis-Baustein (`.notice`; `.message`,
-  `.alert`, `.callout` sind Aliase), Komponentenkatalog in `docs/DESIGN-SYSTEM.md`.
-- **Barrierefreiheit:** Fokusfalle in Dialogen, Formularfehler mit `aria-invalid`/`aria-describedby` und
-  Fehlerübersicht mit Links, Vorwarnung vor der Terminal-Sperre, Tabellen mit Beschriftung und `scope`.
+- **Hinweise:** ein Baustein (`.notice`; `.message`, `.alert`, `.callout` sind Aliase) mit den Stufen
+  info, success, warning und danger; Komponentenkatalog in `docs/DESIGN-SYSTEM.md`. Aussehen nach dem
+  Staffeta-Markencode: ganzer Rand in der Farbe des Tons, kein Seitenstreifen.
 - **Checkliste:** Fortschritt „x von y Prüfpunkten beantwortet“; das Formular sperrt Doppelklicks
   (Abschlüsse sind unveränderlich).
+- **Behoben:** Nach einem abgelehnten Abschluss (zum Beispiel Pflichtpunkt offen) bleiben die
+  eingegebenen Antworten erhalten; ein gespeicherter Zwischenstand füllt das Formular wieder ein.
+
+## [0.28.1] - 2026-12-02
+
+### Staffeta: neuer Markencode
+
+Der Produktname in allen sichtbaren Texten ist jetzt **Staffeta** (vorher
+„Wachwerk“). Repository, Dienst-, Datei- und Variablennamen (zum Beispiel
+`WACHWERK_HEALTH_DIR`, `wachwerk-health.service`) bleiben unverändert, damit
+bestehende Installationen und Skripte weiterlaufen.
+
+0.28.1 ist die erste veröffentlichte Version seit 0.26.0: 0.26.1, 0.27.0 und
+0.28.0 standen im Changelog, wurden aber nie veröffentlicht (kein Tag, kein
+Release). Ein
+Update von 0.26.0 bringt deshalb auch alle Änderungen dieser Abschnitte mit;
+deren Upgrade-Hinweise gelten mit. Die CI prüft das Update von 0.26.0 mit
+Musterdaten (Job `django-postgres`, Update-Probe).
+
+**Upgrade-Hinweise:**
+
+- Eine zusätzliche Migration (`0081`) ändert nur einen Hilfetext der
+  Kaffeekasse. Sie läuft vorwärts und rückwärts ohne Datenverlust.
+- Neue Installationen setzen `APP_NAME=Staffeta` (`.env.example`).
+  Bestehende `.env`-Dateien behalten ihren Wert; wer „Wachwerk“ noch sieht,
+  setzt `APP_NAME=Staffeta`.
+- Meldungen des Server-Wächters an Admins heißen jetzt „Staffeta: …“.
+  Bereits gespeicherte Meldungen behalten ihren alten Titel.
+- README nennt den Produktnamen Staffeta; Repository-Name und Adressen
+  (GitHub, Projektwebseite) bleiben unverändert.
+
+**Design:**
+
+- Markencode: Tinte `#14212B`, Signal-Lime `#C8E63C`, kursives „ff“ im Logo,
+  neue App-Icons, Farbwerte für hell und dunkel (`docs/DESIGN-SYSTEM.md`).
+- Zeitstab mit Lime-Kern in der Jetzt-Marke (App, Wandmonitor, Projektseite)
+  und mit Zeichenerklärung auf der Startseite und der Projektseite.
+- Wandmonitor: größere Hauptschrift (Termine, Listen, Fahrzeugnamen), Stempel,
+  Skala und Quellenangaben, dickerer Fortschrittsbalken, Farben der
+  Nacht-Palette. Rechnerisch nach DIN 1450 tragen Termine auf 55 Zoll bis
+  ca. 3,0 m, auf 43 Zoll bis ca. 2,4 m (vorher 1,7 m); Rechnung in
+  `docs/DESIGN-SYSTEM.md`, keine Messung vor Ort. Größere Schrift heißt
+  weniger Zeilen je Spalte.
+- Projektseite: breitere Bühne, das Desktop-Bild ist größer und wird weniger
+  vom Handybild verdeckt; auf schmalen Bildschirmen steht stattdessen das
+  Handy-Bild groß und mittig (vorher ein unlesbares Desktop-Bild).
+- Produktbilder und Sperrbildschirm-Aufnahme neu erzeugt (Musterdaten).
+
+**Behoben:**
+
+- Handy: Datum und Inhalt in Listenzeilen überlappten sich (Übergaben,
+  Mängel, Fuhrpark, Lager); die 24-px-Zielgröße überschrieb Layouts.
+- Zeilen „Inhalt, dann Zeit“ (Mängel-Anhänge) bekamen eine 8 px breite
+  Zeitspalte.
+- Wandmonitor: scrollende Spalten sind per Tastatur erreichbar (axe
+  `scrollable-region-focusable`), der Fokus geht bei Aktualisierung nicht
+  verloren.
+- Rückweg-Hinweis der Migration 0079 nannte die falsche Zielmigration.
+
+### Korrekturen nach dem Review von 0.28 (#140)
+
+- Checklisten-Zwischenstände sind wieder unveränderlich: jeder Stand ist ein
+  neuer Datensatz. Vorher wurden Entwürfe überschrieben; mit der
+  eingeschränkten Datenbankrolle der App wäre der Abschluss auf PostgreSQL
+  mit einem Fehler 500 geendet.
+- Mangelformular ohne Inline-Skript und ohne `|safe` (CSP `script-src 'self'`).
+- Fristen-Erinnerungen laufen jetzt im Dienst `notify_crew`; vorher war der
+  Befehl nirgends eingeplant. Keine Erinnerungen für ausgemusterte Geräte
+  und leere Chargen.
+- Messwerte `nan` und `inf` werden abgewiesen. Auditoren und das
+  Terminalkonto zählen nicht mehr zur Lesequote.
+- Barrierefreiheit: Fokus bleibt in Dialogen, Fehlermeldungen sind mit ihrem
+  Feld verknüpft und stehen als Liste über dem Formular, das Wachenterminal
+  warnt 20 Sekunden vor der Sperre und lässt sich mit „Weiter arbeiten“
+  verlängern (WCAG 2.2.1), Tabellen haben Beschriftung und Spaltenköpfe.
+- Design „Klar 3“: Papier-Töne, Schriftskala, Segment-Chips in der Checkliste.
+
+### Abhängigkeiten
+
+- `requirements.lock` und `requirements-ci.lock` passen wieder zu ihren
+  Eingabedateien. Dependabot hatte nur `requirements.txt` geändert, installiert
+  wird aber aus den Lock-Dateien: Django 6.1.3, certifi 2026.11.20,
+  pyotp 2.12.2 und ruff 0.17.6 waren deshalb gemergt, aber nicht im Einsatz.
+- psycopg 3.3.9; für die Barrierefreiheitsprüfung Playwright 1.65.1 und
+  @axe-core/playwright 4.14.0.
+- Die CI bricht jetzt ab, wenn eine Lock-Datei nicht zur Eingabedatei passt
+  (`.github/scripts/check_lock.py`).
+
+### Barrierefreiheit
+
+- Vorführung: Der Knopf „Zurück“ hatte den abweichenden Screenreader-Namen
+  „Vorherige Folie“. Sprachsteuerung findet einen Knopf nur über den
+  sichtbaren Text (WCAG 2.5.3). Der Name ist jetzt der sichtbare Text, wie
+  bei „Weiter“. Gefunden von axe-core 4.14.
 
 ## [0.28.0] - 2026-11-09
 

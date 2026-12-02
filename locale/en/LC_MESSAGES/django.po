@@ -17,7 +17,7 @@ msgid_plural "%(app)s: %(count)d Fristen-Erinnerungen"
 msgstr[0] "%(app)s: %(count)d deadline reminder"
 msgstr[1] "%(app)s: %(count)d deadline reminders"
 
-#: templates/base.html:95
+#: templates/base.html:96
 msgid "%(app_name)s auf dem Gerät"
 msgstr "%(app_name)s on this device"
 
@@ -61,11 +61,11 @@ msgstr "%(done)s of %(total)s check items answered"
 msgid "%(done)s von %(total)s erledigt"
 msgstr "%(done)s of %(total)s done"
 
-#: core/module_overview.py:43
+#: core/module_overview.py:46
 msgid "%(due)s Fristen fällig"
 msgstr "%(due)s deadlines due"
 
-#: core/module_overview.py:100
+#: core/module_overview.py:103
 msgid "%(expiring)s Chargen verfallen bald"
 msgstr "%(expiring)s batches expire soon"
 
@@ -93,7 +93,7 @@ msgstr "%(name)s (%(minutes)s min)"
 msgid "%(name)s ist freie Software (AGPL-3.0). Für diese Installation und ihre Inhalte ist der oben genannte Anbieter verantwortlich."
 msgstr "%(name)s is free software (AGPL-3.0). The provider named above is responsible for this installation and its content."
 
-#: templates/base.html:117
+#: templates/base.html:118
 msgid "%(nav_urgent_count)s dringend"
 msgstr "%(nav_urgent_count)s urgent"
 
@@ -217,7 +217,7 @@ msgstr "0 = no monthly fee; the fund then only keeps payments and entries."
 msgid "0 = kein Monatsbeitrag. Änderungen gelten ab dem nächsten neu gebuchten Monat."
 msgstr "0 = no monthly fee. Changes apply from the next newly booked month."
 
-#: core/module_overview.py:43
+#: core/module_overview.py:46
 msgid "1 Frist fällig"
 msgstr "1 deadline due"
 
@@ -406,14 +406,14 @@ msgid "ARM, 4 Kerne; SSD über USB 3, aktiver Kühler"
 msgstr "ARM, 4 cores; SSD via USB 3, active cooler"
 
 #: core/coffee_models.py:30
-msgid "Ab diesem Tag des Monats erinnert Wachwerk an einen offenen Beitrag. 0 = keine Erinnerung."
-msgstr "From this day of the month, Wachwerk reminds people of an unpaid fee. 0 = no reminder."
+msgid "Ab diesem Tag des Monats erinnert Staffeta an einen offenen Beitrag. 0 = keine Erinnerung."
+msgstr "From this day of the month, Staffeta reminds people of an unpaid fee. 0 = no reminder."
 
 #: templates/core/coffee_participants.html:28
 msgid "Ab nächstem Monat keinen Beitrag mehr berechnen?"
 msgstr "Stop charging a fee from next month?"
 
-#: templates/base.html:193
+#: templates/base.html:194
 #: templates/core/birthday_settings.html:7
 #: templates/core/calendar_form.html:7
 #: templates/core/coffee_correction.html:4
@@ -761,7 +761,7 @@ msgstr "All modules and settings of this station. Frequently used areas can be p
 msgid "Alle Skripte und Schriften kommen vom eigenen Server, ohne CDN; eine strenge Content-Security-Policy verbietet Inline-Skripte."
 msgstr "All scripts and fonts come from your own server, without a CDN; a strict content security policy forbids inline scripts."
 
-#: templates/core/landing.html:118
+#: templates/core/landing.html:119
 msgid "Alle Skripte und Schriften lokal, keine externen CDNs"
 msgstr "All scripts and fonts served locally, no external CDNs"
 
@@ -839,7 +839,7 @@ msgstr "All OK – function checked"
 msgid "Alles wird nur auf diesem Server gespeichert. Die Einrichtung lässt sich genau einmal abschließen; alles Weitere stellst du danach in der Verwaltung ein."
 msgstr "Everything is stored on this server only. Setup can be completed exactly once; you configure everything else afterwards in the administration."
 
-#: templates/core/landing.html:92
+#: templates/core/landing.html:93
 msgid "Alles, was eine Schicht braucht"
 msgstr "Everything a shift needs"
 
@@ -851,7 +851,7 @@ msgstr "General"
 msgid "Als Admin anmelden"
 msgstr "Sign in as admin"
 
-#: templates/base.html:96
+#: templates/base.html:97
 msgid "Als App installieren für schnellen Zugriff auf der Wache."
 msgstr "Install as app for quick access at the station."
 
@@ -893,7 +893,7 @@ msgid "Als erledigt vermerken"
 msgstr "Mark as completed"
 
 #: core/news_views.py:83
-#: core/views.py:774
+#: core/views.py:801
 msgid "Als gelesen quittiert."
 msgstr "Acknowledged as read."
 
@@ -1012,7 +1012,7 @@ msgid "Anhang hinzufügen"
 msgstr "Add attachment"
 
 #: core/news_views.py:104
-#: core/views.py:799
+#: core/views.py:826
 msgid "Anhang wurde hinzugefügt."
 msgstr "Attachment added."
 
@@ -1066,7 +1066,7 @@ msgstr "Guide"
 msgid "Anmelden"
 msgstr "Sign in"
 
-#: templates/core/landing.html:171
+#: templates/core/landing.html:172
 msgid "Anmelden mit Benutzername Demo und Passwort Demo – oder einfach auf „Demo starten“ klicken. Du bekommst eine eigene Demo-Wache mit Musterdaten, die niemand sonst sieht."
 msgstr "Sign in with username Demo and password Demo – or simply click “Start demo”. You get your own demo station with sample data that nobody else can see."
 
@@ -1283,7 +1283,7 @@ msgid "Art des Lagerorts. Leer: Sonstiger Lagerort."
 msgstr "Type of storage location. Empty: other storage location."
 
 #: core/masterdata_import.py:1704
-#: core/module_overview.py:102
+#: core/module_overview.py:105
 #: core/wiki_models.py:129
 msgid "Artikel"
 msgstr "Article"
@@ -1337,7 +1337,7 @@ msgid "Auch eine Vorführung mit fiktiven Fachinhalten verarbeitet echte Verbind
 msgstr "Even a demonstration with fictional operational content processes real connection data. Which details permanently end up in access or error logs depends on the actual configuration of the application, the reverse proxy, and the hosting. Prior to publication, an inventory is required for the following possible data fields; the list is not a statement that all fields are logged:"
 
 #: core/navigation.py:70
-#: templates/base.html:111
+#: templates/base.html:112
 #: templates/core/audit_log.html:3
 #: templates/core/audit_log.html:5
 msgid "Audit"
@@ -1371,9 +1371,9 @@ msgstr "Audit log"
 msgid "Auditor"
 msgstr "Auditor"
 
-#: templates/core/landing.html:82
-msgid "Auf Wunsch erinnert Wachwerk die Wachengruppe an den Beitrag und meldet persönlich, wenn ein Fahrzeug freigegeben werden kann."
-msgstr "On request Wachwerk reminds the station group of the fee and tells people personally when a vehicle can be released."
+#: templates/core/landing.html:83
+msgid "Auf Wunsch erinnert Staffeta die Wachengruppe an den Beitrag und meldet persönlich, wenn ein Fahrzeug freigegeben werden kann."
+msgstr "On request Staffeta reminds the station group of the fee and tells people personally when a vehicle can be released."
 
 #: templates/core/coffee.html:120
 #: templates/core/coffee_cash.html:22
@@ -1401,8 +1401,8 @@ msgid "Aufbau-Hersteller"
 msgstr "Body manufacturer"
 
 #: templates/core/it_privacy.html:28
-msgid "Aufbau: Browser, App, Terminal und Monitor sprechen über HTTPS mit einem Server; darauf laufen Caddy, Wachwerk, PostgreSQL und Redis. Externe Dienste sind optional."
-msgstr "Architecture: browser, app, terminal and monitor talk to one server via HTTPS; it runs Caddy, Wachwerk, PostgreSQL and Redis. External services are optional."
+msgid "Aufbau: Browser, App, Terminal und Monitor sprechen über HTTPS mit einem Server; darauf laufen Caddy, Staffeta, PostgreSQL und Redis. Externe Dienste sind optional."
+msgstr "Architecture: browser, app, terminal and monitor talk to one server via HTTPS; it runs Caddy, Staffeta, PostgreSQL and Redis. External services are optional."
 
 #: core/deadline_reminders.py:429
 #: core/wachalltag_models.py:67
@@ -1418,19 +1418,19 @@ msgstr "Task / inspection “%(title)s” is due on %(date)s."
 msgid "Aufgabe anlegen"
 msgstr "Create task"
 
-#: core/views.py:1003
+#: core/views.py:1030
 msgid "Aufgabe wurde als erledigt markiert."
 msgstr "Task was marked as completed."
 
-#: core/views.py:1037
+#: core/views.py:1064
 msgid "Aufgabe wurde angelegt."
 msgstr "Task was created."
 
-#: core/views.py:1059
+#: core/views.py:1086
 msgid "Aufgabe wurde gespeichert."
 msgstr "Task was saved."
 
-#: core/views.py:1005
+#: core/views.py:1032
 msgid "Aufgabe wurde wieder geöffnet."
 msgstr "Task was reopened."
 
@@ -1537,15 +1537,15 @@ msgstr "Notice archived"
 msgid "Aushang bearbeitet"
 msgstr "Notice edited"
 
-#: core/views.py:1612
+#: core/views.py:1639
 msgid "Aushang wurde aktualisiert."
 msgstr "Notice was updated."
 
-#: core/views.py:1588
+#: core/views.py:1615
 msgid "Aushang wurde angelegt."
 msgstr "Notice was created."
 
-#: core/views.py:1637
+#: core/views.py:1664
 msgid "Aushang wurde archiviert."
 msgstr "Notice was archived."
 
@@ -1690,8 +1690,8 @@ msgstr "Backup – optionally encrypted with GPG"
 
 #: templates/emails/coffee_reminder.html:12
 #: templates/emails/coffee_reminder.txt:7
-msgid "Bar: einfach in die Kasse legen und danach in Wachwerk unter Kaffeekasse → „Ich habe bezahlt“ abhaken."
-msgstr "Cash: simply put it in the cash box and then tick it off in Wachwerk under Coffee fund → “I have paid”."
+msgid "Bar: einfach in die Kasse legen und danach in Staffeta unter Kaffeekasse → „Ich habe bezahlt“ abhaken."
+msgstr "Cash: simply put it in the cash box and then tick it off in Staffeta under Coffee fund → “I have paid”."
 
 #: templates/core/coffee_cash.html:52
 msgid "Bareinzahlungen der Teilnehmenden zählen zum Bestand der Kasse, erscheinen hier aber ohne Namen nur in der Summe."
@@ -1736,7 +1736,7 @@ msgstr "Module / component"
 msgid "Bausteine und Bildschirm-Zonen der Wandanzeige"
 msgstr "Modules and screen zones of the wall display"
 
-#: templates/core/_display_surface.html:87
+#: templates/core/_display_surface.html:103
 msgid "Baustellen und Sperrungen"
 msgstr "Roadworks and closures"
 
@@ -1853,8 +1853,8 @@ msgid "Bei gemietetem Server: Name und Sitz, z. B. „Hetzner Online GmbH, Gunze
 msgstr "For a rented server: name and seat, e.g. “Hetzner Online GmbH, Gunzenhausen”. A data processing agreement with this provider is required."
 
 #: templates/registration/mfa_setup.html:9
-msgid "Bei jeder Anmeldung fragt Wachwerk zusätzlich nach einem sechsstelligen Code aus einer Authenticator-App auf deinem Handy."
-msgstr "At every sign-in Wachwerk additionally asks for a six-digit code from an authenticator app on your phone."
+msgid "Bei jeder Anmeldung fragt Staffeta zusätzlich nach einem sechsstelligen Code aus einer Authenticator-App auf deinem Handy."
+msgstr "At every sign-in Staffeta additionally asks for a six-digit code from an authenticator app on your phone."
 
 #: core/coffee_models.py:38
 msgid "Bei offenem Beitrag an die E-Mail-Adresse im Konto – mit Überweisungs-QR (GiroCode), IBAN und Betrag."
@@ -1888,7 +1888,7 @@ msgstr "If “not OK”: inform the shift lead and report the defect in the stat
 msgid "Beim Abmelden (Logout) werden die Sitzungsdaten serverseitig invalidiert. Für ein vollständiges Bereinigen lokaler temporärer Daten empfiehlt sich das Leeren des Browser-Caches."
 msgstr "When logging out (logout), session data is invalidated on the server side. For a complete cleanup of local temporary data, clearing the browser cache is recommended."
 
-#: templates/core/landing.html:174
+#: templates/core/landing.html:175
 msgid "Beim Abmelden wird deine Demo-Wache mit allen Eingaben gelöscht – ebenso nach längerer Pause."
 msgstr "When you sign out, your demo station and everything you entered are deleted – likewise after a longer break."
 
@@ -2042,7 +2042,7 @@ msgstr "Already reported"
 msgid "Bereits quittiert"
 msgstr "Already acknowledged"
 
-#: core/views.py:774
+#: core/views.py:801
 msgid "Bereits quittiert."
 msgstr "Already acknowledged."
 
@@ -2078,7 +2078,7 @@ msgstr "Stock (carried over)"
 msgid "Bestand 0 wird nicht übernommen."
 msgstr "Stock 0 is not imported."
 
-#: core/module_overview.py:107
+#: core/module_overview.py:110
 msgid "Bestand ausreichend"
 msgstr "stock sufficient"
 
@@ -2111,10 +2111,10 @@ msgid "Bestandsverzeichnis (CSV)"
 msgstr "Inventory register (CSV)"
 
 #: core/masterdata_import.py:1792
-msgid "Bestandsverzeichnis nach § 14 MPBetreibV mit Prüffristen. Importierte Geräte sind als Altbestand gekennzeichnet, bis die erste Prüfung in Wachwerk eingetragen ist."
-msgstr "Device inventory under § 14 MPBetreibV with inspection deadlines. Imported devices are marked as carried over until the first inspection is recorded in Wachwerk."
+msgid "Bestandsverzeichnis nach § 14 MPBetreibV mit Prüffristen. Importierte Geräte sind als Altbestand gekennzeichnet, bis die erste Prüfung in Staffeta eingetragen ist."
+msgstr "Device inventory under § 14 MPBetreibV with inspection deadlines. Imported devices are marked as carried over until the first inspection is recorded in Staffeta."
 
-#: templates/core/landing.html:109
+#: templates/core/landing.html:110
 msgid "Bestandsverzeichnis, STK-/MTK-Fristen, Funktionskontrollen und Einweisungsnachweise."
 msgstr "Device inventory, STK/MTK deadlines, function checks and instruction records."
 
@@ -2340,7 +2340,7 @@ msgstr "Images or PDFs, at most 5 MB per file."
 msgid "Bildschirm-Zone"
 msgstr "Screen zone"
 
-#: templates/base.html:205
+#: templates/base.html:206
 msgid "Bildschirmtastatur"
 msgstr "On-screen keyboard"
 
@@ -2512,7 +2512,7 @@ msgstr "Please do not enter any real employee, patient, operational, or other co
 msgid "Bitte keine Patienten-, Einsatz- oder sonstigen vertraulichen Daten."
 msgstr "Please no patient, incident or other confidential data."
 
-#: templates/core/landing.html:175
+#: templates/core/landing.html:176
 msgid "Bitte keine echten Namen oder Daten eingeben."
 msgstr "Please do not enter real names or data."
 
@@ -2629,7 +2629,7 @@ msgstr "Browser as a web app, open-source apps for iOS and Android"
 msgid "Browser · App · Terminal · Monitor"
 msgstr "Browser · app · terminal · monitor"
 
-#: templates/base.html:209
+#: templates/base.html:210
 msgid "Buchstaben"
 msgstr "Letters"
 
@@ -2707,7 +2707,7 @@ msgstr "Celeron J4105 or Pentium J5005; up to 8 GB; M.2 SATA SSD"
 msgid "Celeron J4105, 4 Kerne; 1 RAM-Steckplatz (8 GB laut Datenblatt); M.2-SATA-SSD"
 msgstr "Celeron J4105, 4 cores; 1 RAM slot (8 GB according to the datasheet); M.2 SATA SSD"
 
-#: core/module_overview.py:106
+#: core/module_overview.py:109
 msgid "Charge"
 msgstr "batch"
 
@@ -2723,7 +2723,7 @@ msgstr "Batch %(lot)s · %(places)s"
 msgid "Charge sofort sperren & Quarantäne verhängen"
 msgstr "Lock batch immediately & impose quarantine"
 
-#: core/module_overview.py:106
+#: core/module_overview.py:109
 msgid "Chargen"
 msgstr "batches"
 
@@ -2735,7 +2735,7 @@ msgstr "Batches & storage"
 msgid "Chargen nach FEFO-Priorität (First Expired, First Out)"
 msgstr "Batches by FEFO priority (First Expired, First Out)"
 
-#: templates/core/landing.html:110
+#: templates/core/landing.html:111
 msgid "Chargen und Verfall nach FEFO, Mindestbestände und ein fertiger Bestellvorschlag."
 msgstr "Batches and expiry by FEFO, minimum stock and a ready-made reorder proposal."
 
@@ -2796,6 +2796,7 @@ msgstr "Chat message sent"
 #: core/audit_labels.py:145
 #: core/checklists_views.py:346
 #: core/deadline_reminders.py:468
+#: core/shift_band.py:171
 #: core/views.py:588
 msgid "Checkliste"
 msgstr "checklist"
@@ -2904,11 +2905,11 @@ msgstr "Send code"
 msgid "Code speichern"
 msgstr "Save code"
 
-#: core/views.py:1463
+#: core/views.py:1490
 msgid "Code ungültig oder abgelaufen."
 msgstr "Code invalid or expired."
 
-#: core/views.py:1493
+#: core/views.py:1520
 msgid "Code ungültig. Bitte erneut scannen und prüfen."
 msgstr "Code invalid. Please scan again and verify."
 
@@ -2981,8 +2982,8 @@ msgid "Dann sind Impressum und vollständige Kontaktangaben Pflicht."
 msgstr "Then a legal notice and complete contact details are mandatory."
 
 #: core/forms.py:1084
-msgid "Dann zeigt Wachwerk ein Impressum; Anbieter, Anschrift und E-Mail sind Pflicht."
-msgstr "Wachwerk then shows a legal notice; provider, address and email are mandatory."
+msgid "Dann zeigt Staffeta ein Impressum; Anbieter, Anschrift und E-Mail sind Pflicht."
+msgstr "Staffeta then shows a legal notice; provider, address and email are mandatory."
 
 #: core/navigation.py:68
 #: templates/core/presentation.html:3
@@ -2994,7 +2995,7 @@ msgstr "Layout"
 msgid "Darstellung & Leiste"
 msgstr "Display & bar"
 
-#: core/views.py:1318
+#: core/views.py:1345
 msgid "Darstellung gespeichert."
 msgstr "Layout saved."
 
@@ -3082,7 +3083,7 @@ msgstr "The TLS certificate cannot be read."
 msgid "Das TLS-Zertifikat läuft in %(param)s Tagen ab."
 msgstr "The TLS certificate expires in %(param)s days."
 
-#: templates/base.html:82
+#: templates/base.html:83
 msgid "Das Terminal sperrt sich in wenigen Sekunden."
 msgstr "The terminal will lock in a few seconds."
 
@@ -3098,7 +3099,7 @@ msgstr "The watch log is only intended for station organization, equipment, vehi
 msgid "Das Wachbuch organisiert den Betrieb einer Wache, nicht den Einsatz. Die Grenze ist Absicht: Sie hält den Datenschutz überschaubar und die Bedienung einfach."
 msgstr "The station log organises how a station runs, not emergency operations. The boundary is deliberate: it keeps data protection manageable and the interface simple."
 
-#: templates/core/landing.html:129
+#: templates/core/landing.html:130
 msgid "Das Wachbuch organisiert den Wachalltag. Patienten-, Einsatz-, Alarmierungs- und Dienstplandaten gehören bewusst nicht hinein. Das hält den Datenschutz überschaubar und die Bedienung einfach."
 msgstr "The station log organises everyday station work. Patient, mission, alerting and duty roster data deliberately stay out. That keeps data protection manageable and the app simple."
 
@@ -3109,7 +3110,7 @@ msgstr "The watch log supports the internal organization of a station, in partic
 #: core/forms.py:433
 #: core/forms.py:438
 #: core/models.py:280
-#: core/views.py:1219
+#: core/views.py:1246
 msgid "Das Wachenterminal-Konto kann keine Funktion übernehmen."
 msgstr "The station terminal account cannot take on a function."
 
@@ -3205,7 +3206,7 @@ msgstr "Database"
 msgid "Datenschutz"
 msgstr "Privacy"
 
-#: templates/base.html:180
+#: templates/base.html:181
 #: templates/core/vorfuehrung.html:150
 msgid "Datenschutz & Cookies"
 msgstr "Privacy & Cookies"
@@ -3364,11 +3365,11 @@ msgstr "Your Signal number has been deleted."
 msgid "Deine aktuelle Rolle hat keine Berechtigung für diese Seite."
 msgstr "Your current role has no access to this page."
 
-#: templates/base.html:128
+#: templates/base.html:129
 msgid "Deine eigene Demo-Wache mit Musterdaten. Beim Abmelden, nach %(minutes)s Minuten ohne Aktivität oder spätestens um %(time)s Uhr wird alles gelöscht."
 msgstr "Your own demo station with sample data. Everything is deleted when you sign out, after %(minutes)s minutes without activity or at %(time)s at the latest."
 
-#: core/views.py:771
+#: core/views.py:798
 #: templates/core/handover_detail.html:52
 msgid "Deine eigene Übergabe quittieren die Kolleginnen und Kollegen."
 msgstr "Your colleagues acknowledge your own handover."
@@ -3377,8 +3378,8 @@ msgstr "Your colleagues acknowledge your own handover."
 msgid "Dell Wyse 5070, gebraucht (Thin Client)"
 msgstr "Dell Wyse 5070, used (thin client)"
 
-#: templates/base.html:126
-#: templates/base.html:128
+#: templates/base.html:127
+#: templates/base.html:129
 #: templates/core/more.html:115
 msgid "Demo"
 msgstr "Demo"
@@ -3389,8 +3390,8 @@ msgid "Demo ausprobieren"
 msgstr "Try the demo"
 
 #: templates/base.html:66
-#: templates/core/landing.html:179
-#: templates/core/landing.html:185
+#: templates/core/landing.html:180
+#: templates/core/landing.html:186
 #: templates/core/vorfuehrung.html:131
 msgid "Demo starten"
 msgstr "Start demo"
@@ -3407,7 +3408,7 @@ msgstr "Demo figures"
 msgid "Demo-Kennzahlen je Tag"
 msgstr "Demo figures per day"
 
-#: templates/core/landing.html:168
+#: templates/core/landing.html:169
 msgid "Demo-Modus"
 msgstr "Demo mode"
 
@@ -3423,7 +3424,7 @@ msgstr "Demo tour: your first shift change"
 msgid "Demo-Wache mit Musterdaten angelegt"
 msgstr "Demo station created with sample data"
 
-#: templates/core/landing.html:169
+#: templates/core/landing.html:170
 msgid "Demo-Zugang"
 msgstr "Demo access"
 
@@ -3524,7 +3525,7 @@ msgstr "The code is shown only now. Pass it on to the crew in person, do not pos
 msgid "Der E-Mail-Versand ist auf diesem Server nicht eingerichtet. Dafür in der Datei .env EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD und DEFAULT_FROM_EMAIL setzen (docs/DEPLOYMENT.md)."
 msgstr "Email is not set up on this server. To enable it, set EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD and DEFAULT_FROM_EMAIL in the .env file (docs/DEPLOYMENT.md)."
 
-#: templates/core/landing.html:156
+#: templates/core/landing.html:157
 msgid "Der Einrichtungsassistent führt durch Name, Module und das erste Admin-Konto."
 msgstr "The setup wizard guides you through name, modules and the first admin account."
 
@@ -3599,7 +3600,7 @@ msgstr "The QR code contains only the one-time activation link – no permanent 
 msgid "Der Quellcode steht unter der AGPL-3.0 – jede Wache kann ihn prüfen lassen."
 msgstr "The source code is licensed under the AGPL-3.0 – every station can have it reviewed."
 
-#: templates/core/landing.html:83
+#: templates/core/landing.html:84
 msgid "Der Server steht in der Wache: Fällt die Leitung aus, arbeiten alle im WLAN der Wache weiter. Zuletzt geöffnete Seiten bleiben auch ohne Netz lesbar."
 msgstr "The server is in the station: if the line fails, everyone keeps working on the station Wi-Fi. Recently opened pages stay readable even without a network."
 
@@ -3619,7 +3620,7 @@ msgstr "This demo's storage is full (at most %(mb)s MB of files). Start a new de
 msgid "Der Speicherort der Backups fehlt."
 msgstr "The backup storage location is missing."
 
-#: templates/core/landing.html:75
+#: templates/core/landing.html:76
 msgid "Der Sperrbildschirm des Touch-Terminals mit Foto des Tages. In der Demo unter „Mehr“ live ansehen."
 msgstr "The touch terminal's lock screen with the photo of the day. See it live in the demo under “More”."
 
@@ -3695,7 +3696,7 @@ msgstr "The private key is stored wrapped with your passphrase and only unlocked
 msgid "Der vollständige Quellcode steht unter der AGPL-3.0. Es gibt keine zentrale Betreiberinstanz; die Daten bleiben auf dem eigenen Server."
 msgstr "The complete source code is licensed under the AGPL-3.0. There is no central operator; the data stays on your own server."
 
-#: templates/core/landing.html:202
+#: templates/core/landing.html:203
 msgid "Der vollständige Quellcode steht unter der AGPL-3.0. Jede Wache kann ihn prüfen, selbst betreiben und verbessern."
 msgstr "The complete source code is licensed under AGPL-3.0. Every station can review, run and improve it."
 
@@ -3717,7 +3718,7 @@ msgstr "Disinfection"
 msgid "Desinfektion (gesperrt)"
 msgstr "Disinfection (locked)"
 
-#: templates/core/_display_surface.html:48
+#: templates/core/_display_surface.html:64
 msgid "Desinfektion bis"
 msgstr "Disinfection until"
 
@@ -4156,7 +4157,7 @@ msgid "Dienst „%(param)s“ startet ständig neu."
 msgstr "Service “%(param)s” keeps restarting."
 
 #: core/audit_labels.py:142
-#: core/module_overview.py:129
+#: core/module_overview.py:132
 #: core/paper.py:204
 msgid "Dienstanweisung"
 msgstr "Work instruction"
@@ -4174,7 +4175,7 @@ msgid "Dienstanweisung „%(title)s“ (Frist: %(date)s). Aktuelle Lesequote: %(
 msgstr "Instruction “%(title)s” (due: %(date)s). Current reading rate: %(ack)d / %(total)d (%(pct)d %%)."
 
 #: core/deadline_reminders.py:114
-#: core/module_overview.py:129
+#: core/module_overview.py:132
 msgid "Dienstanweisungen"
 msgstr "Work instructions"
 
@@ -4194,7 +4195,7 @@ msgstr "Active work instructions"
 msgid "Dienstanweisungen mit Lesebestätigung und das Telefonbuch der Wache."
 msgstr "Work instructions with read confirmation and the station phone book."
 
-#: templates/core/landing.html:100
+#: templates/core/landing.html:101
 msgid "Dienstanweisungen mit Versionen und Lesebestätigung, Wiki, Neuigkeiten und Wachenkalender."
 msgstr "Versioned work instructions with read confirmation, wiki, news and station calendar."
 
@@ -4214,7 +4215,7 @@ msgstr "These details appear in the privacy notice (Art. 13 GDPR). The controlle
 msgid "Diese Angaben erscheinen öffentlich im Impressum und in der Datenschutzinformation. Vor dem Echtbetrieb rechtlich prüfen lassen."
 msgstr "These details appear publicly in the legal notice and privacy notice. Have them legally reviewed before going live."
 
-#: core/views.py:994
+#: core/views.py:1021
 msgid "Diese Aufgabe gilt nicht für den gewählten Tag."
 msgstr "This task does not apply to the selected day."
 
@@ -4269,8 +4270,8 @@ msgid "Diese Dienstanweisung richtet sich nicht an dich. Du kannst sie freiwilli
 msgstr "This work instruction is not addressed to you. You can confirm it as read voluntarily; this does not count towards the reading quota."
 
 #: templates/core/privacy.html:20
-msgid "Diese Dokumentation ist eine rein technische Vorab-Information für die Demonstrationsumgebung von Wachwerk und stellt"
-msgstr "This documentation is purely technical preliminary information for the Wachwerk demonstration environment and constitutes"
+msgid "Diese Dokumentation ist eine rein technische Vorab-Information für die Demonstrationsumgebung von Staffeta und stellt"
+msgstr "This documentation is purely technical preliminary information for the Staffeta demonstration environment and constitutes"
 
 #: templates/emails/coffee_reminder.html:29
 #: templates/emails/coffee_reminder.txt:23
@@ -4297,7 +4298,7 @@ msgstr "The linked Signal account does not know this group."
 msgid "Diese Instanz ist im Demo-Modus konfiguriert. Für die Vorführung dürfen ausschließlich synthetische Wachen, Personen und Vorgänge verwendet werden. Der Demo-Schalter allein garantiert keinen fiktiven Datenbestand; die Datenprüfung ist ein gesondertes Freigabekriterium."
 msgstr "This instance is configured in demo mode. Only synthetic stations, persons, and operations may be used for the demonstration. The demo switch alone does not guarantee a fictional dataset; data verification is a separate release criterion."
 
-#: templates/core/landing.html:182
+#: templates/core/landing.html:183
 msgid "Diese Instanz ist mit fiktiven Musterdaten befüllt. Ein Klick genügt – du bist direkt als Demo-Admin drin."
 msgstr "This instance is populated with fictional sample data. One click is all it takes – you are logged in directly as demo admin."
 
@@ -4306,8 +4307,8 @@ msgid "Diese Instanz ist nicht im Demo-Modus konfiguriert. Daraus folgt weder, d
 msgstr "This instance is not configured in demo mode. This implies neither that the content is fictional, nor an approval for official use. For a demonstration, a separate, verified synthetic dataset must be set up."
 
 #: core/host_health.py:558
-msgid "Diese Nachricht geht an die Master-Admins dieser Wachwerk-Installation. Sie enthält keine Inhalte aus Wachwerk, nur den technischen Zustand des Servers."
-msgstr "This message goes to the master admins of this Wachwerk installation. It contains no content from Wachwerk, only the technical state of the server."
+msgid "Diese Nachricht geht an die Master-Admins dieser Staffeta-Installation. Sie enthält keine Inhalte aus Staffeta, nur den technischen Zustand des Servers."
+msgstr "This message goes to the master admins of this Staffeta installation. It contains no content from Staffeta, only the technical state of the server."
 
 #: core/qr_login_views.py:273
 msgid "Diese QR-Anmeldung ist abgelaufen."
@@ -4347,8 +4348,8 @@ msgid "Diese Zahlungsdaten sind im Team öffentlich sichtbar (Zweck: Gemeinschaf
 msgstr "These payment details are publicly visible within the team (purpose: shared fund). No transaction data of third parties is stored."
 
 #: templates/core/masterdata_import_done.html:18
-msgid "Diese Zeilen hatten Hinweise. Die Angaben bitte in Wachwerk prüfen."
-msgstr "These rows had notes. Please check the details in Wachwerk."
+msgid "Diese Zeilen hatten Hinweise. Die Angaben bitte in Staffeta prüfen."
+msgstr "These rows had notes. Please check the details in Staffeta."
 
 #: core/masterdata_import.py:1200
 msgid "Dieselbe Charge hat in Zeile %(line)s ein anderes MHD oder Out-of-Fridge-Datum."
@@ -4546,6 +4547,7 @@ msgstr "Set the four-digit station code there as well."
 
 #: core/models.py:294
 #: core/wachalltag_models.py:52
+#: templates/core/_shift_band_key.html:5
 #: templates/core/handover_list.html:12
 msgid "Dringend"
 msgstr "Urgent"
@@ -4558,12 +4560,12 @@ msgstr "Urgent (out of service immediately)"
 msgid "Dringend / Akuter Ausfall (Fahrzeug sofort in Werkstatt)"
 msgstr "Urgent / acute failure (vehicle to workshop immediately)"
 
-#: core/views.py:615
+#: core/views.py:622
 msgid "Dringende Übergabe"
 msgstr "Urgent handover"
 
 #: core/display_views.py:426
-#: core/views.py:615
+#: core/views.py:622
 #: templates/core/account.html:75
 msgid "Dringende Übergaben"
 msgstr "Urgent handovers"
@@ -4601,7 +4603,7 @@ msgstr "You will receive a six-digit code via Signal. The number is only used af
 msgid "Du bist (noch) nicht für den Monatsbeitrag eingetragen. Sprich bitte den Kassenwart an."
 msgstr "You are not (yet) registered for the monthly fee. Please talk to the treasurer."
 
-#: templates/base.html:151
+#: templates/base.html:152
 msgid "Du bist da: %(title)s"
 msgstr "You are here: %(title)s"
 
@@ -4757,7 +4759,7 @@ msgstr "A backfill with “No” creates a defect. The device is only locked if 
 msgid "Ein QR-Code enthält nur diesen einmaligen Aktivierungslink, keine dauerhaften Zugangsdaten."
 msgstr "A QR code contains only this one-time activation link, no permanent credentials."
 
-#: templates/core/landing.html:142
+#: templates/core/landing.html:143
 msgid "Ein Server in der Wache oder bei euch – kein Anbieter, der eure Daten sieht."
 msgstr "One server in the station or with you – no provider who sees your data."
 
@@ -5038,7 +5040,7 @@ msgstr "Coffee fund settings changed"
 msgid "Einstellungen der Wache geändert"
 msgstr "Station settings changed"
 
-#: core/views.py:1405
+#: core/views.py:1432
 msgid "Einstellungen wurden gespeichert."
 msgstr "Settings were saved."
 
@@ -5111,10 +5113,13 @@ msgstr "Contact time (min)"
 msgid "Einwirkzeit (Minuten)"
 msgstr "Contact time (minutes)"
 
+#: core/shift_band.py:89
 #: templates/core/fleet_vehicle_detail.html:59
 msgid "Einwirkzeit abgelaufen – Freigabe durch die Besatzung"
 msgstr "Contact time elapsed – release by the crew"
 
+#: core/shift_band.py:85
+#: core/shift_band.py:198
 #: templates/core/fleet_dashboard.html:135
 msgid "Einwirkzeit läuft bis %(time)s Uhr"
 msgstr "Contact time running until %(time)s"
@@ -5148,8 +5153,8 @@ msgid "Empfohlen"
 msgstr "Recommended"
 
 #: core/forms.py:1130
-msgid "Empfohlen, sobald Wachwerk aus dem Internet erreichbar ist. Bei der nächsten Anmeldung richtet jede Person eine Authenticator-App ein (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS oder die Passwörter-App des iPhones)."
-msgstr "Recommended once Wachwerk is reachable from the internet. At the next sign-in everyone sets up an authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS or the iPhone Passwords app)."
+msgid "Empfohlen, sobald Staffeta aus dem Internet erreichbar ist. Bei der nächsten Anmeldung richtet jede Person eine Authenticator-App ein (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS oder die Passwörter-App des iPhones)."
+msgstr "Recommended once Staffeta is reachable from the internet. At the next sign-in everyone sets up an authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS or the iPhone Passwords app)."
 
 #: templates/core/coffee.html:101
 #: templates/core/secure_mail_inbox.html:48
@@ -5198,7 +5203,7 @@ msgid "Entschlüsseln fehlgeschlagen."
 msgstr "Decryption failed."
 
 #: core/templatetags/js_i18n.py:67
-#: templates/base.html:194
+#: templates/base.html:195
 msgid "Entsperren"
 msgstr "Unlock"
 
@@ -5316,7 +5321,7 @@ msgstr "Reminders"
 msgid "Erinnerungen gibt es nur für Dienstanweisungen in Kraft."
 msgstr "Reminders are only available for work instructions in force."
 
-#: templates/core/landing.html:82
+#: templates/core/landing.html:83
 msgid "Erinnerungen per Signal"
 msgstr "Reminders via Signal"
 
@@ -5357,7 +5362,7 @@ msgstr "Allowed values"
 #: core/feedback_models.py:31
 #: core/models.py:299
 #: core/wachalltag_models.py:58
-#: templates/core/dashboard.html:29
+#: templates/core/dashboard.html:32
 #: templates/core/defects.html:19
 #: templates/core/task_row.html:5
 #: templates/core/task_row.html:35
@@ -5497,8 +5502,8 @@ msgid "Es ist noch kein Monatsbeitrag festgelegt."
 msgstr "No monthly fee has been set yet."
 
 #: core/host_health.py:91
-msgid "Es laufen keine Dienste von Wachwerk."
-msgstr "No Wachwerk services are running."
+msgid "Es laufen keine Dienste von Staffeta."
+msgstr "No Staffeta services are running."
 
 #: templates/core/install_guide.html:59
 msgid "Es muss kein Raspberry Pi sein. Jeder sparsame 64-Bit-Rechner, der rund um die Uhr laufen darf, eignet sich – gebrauchte Thin Clients und Mini-PCs aus Büros sind oft die günstigste und robusteste Wahl."
@@ -5533,7 +5538,7 @@ msgstr "No medical devices have been added yet."
 msgid "Es werden keine externen Content Delivery Networks (CDNs), Tracking-Dienstleister oder extern gehostete Schriftarten (Fonts) eingebunden. Alle Schriftdateien (Atkinson Hyperlegible Next) und Stylesheets werden lokal vom selben Server ausgeliefert."
 msgstr "No external content delivery networks (CDNs), tracking providers, or externally hosted fonts are integrated. All font files (Atkinson Hyperlegible Next) and stylesheets are served locally from the same server."
 
-#: templates/core/_display_surface.html:105
+#: templates/core/_display_surface.html:121
 msgid "Esc beendet die Anzeige"
 msgstr "Esc closes the display"
 
@@ -5593,7 +5598,7 @@ msgstr "External data protection contact"
 msgid "FEFO-Bestand (CSV)"
 msgstr "FEFO stock (CSV)"
 
-#: templates/core/landing.html:105
+#: templates/core/landing.html:106
 #: templates/core/more.html:34
 msgid "Fachmodule"
 msgstr "Specialist modules"
@@ -5611,8 +5616,8 @@ msgid "Fahrgestell-Hersteller"
 msgstr "Chassis manufacturer"
 
 #: core/audit_labels.py:141
-#: core/module_overview.py:50
-#: core/module_overview.py:56
+#: core/module_overview.py:53
+#: core/module_overview.py:59
 #: core/paper.py:182
 #: core/wachalltag_models.py:61
 #: templates/core/fleet_dashboard.html:213
@@ -5696,9 +5701,10 @@ msgstr "Vehicle data is edited by shift leads and admins."
 #: core/defect_refs.py:200
 #: core/defect_refs.py:126
 #: core/masterdata_import.py:1862
-#: core/module_overview.py:50
-#: core/module_overview.py:56
-#: templates/core/_display_surface.html:47
+#: core/module_overview.py:53
+#: core/module_overview.py:59
+#: templates/core/_display_surface.html:63
+#: templates/core/dashboard.html:87
 #: templates/core/terminal_home.html:67
 msgid "Fahrzeuge"
 msgstr "Vehicles"
@@ -5707,7 +5713,7 @@ msgstr "Vehicles"
 msgid "Fahrzeuge & Geräte"
 msgstr "Vehicles & devices"
 
-#: templates/core/landing.html:108
+#: templates/core/landing.html:109
 msgid "Fahrzeuge & Hygiene"
 msgstr "Vehicles & hygiene"
 
@@ -5748,15 +5754,15 @@ msgstr "Vehicles/equipment"
 msgid "Fahrzeuge: %(vehicle_count)s"
 msgstr "Vehicles: %(vehicle_count)s"
 
-#: templates/core/landing.html:80
+#: templates/core/landing.html:81
 msgid "Fahrzeugfreigabe mit Desinfektionssperre"
 msgstr "Vehicle release with disinfection lock"
 
-#: core/module_overview.py:62
+#: core/module_overview.py:65
 msgid "Fahrzeugfrist"
 msgstr "vehicle deadline"
 
-#: core/module_overview.py:62
+#: core/module_overview.py:65
 msgid "Fahrzeugfristen"
 msgstr "vehicle deadlines"
 
@@ -5782,7 +5788,7 @@ msgstr "Vehicle condition"
 msgid "Fahrzeugzustand geändert"
 msgstr "Vehicle condition changed"
 
-#: templates/core/landing.html:79
+#: templates/core/landing.html:80
 msgid "Fahrzeugzustand, fällige Gerätefristen, Materialwarnungen, Termine und dringende Übergaben – aktualisiert sich von selbst."
 msgstr "Vehicle condition, due device deadlines, supply alerts, appointments and urgent handovers – updates itself."
 
@@ -5804,7 +5810,7 @@ msgstr "Vehicle handover backfilled from paper sheet"
 msgid "Fahrzeugübernahme, Desinfektion, Funktionskontrolle und Checklisten auf den Formularen in diesem Ordner eintragen."
 msgstr "Record vehicle takeover, disinfection, function checks and checklists on the forms in this folder."
 
-#: templates/core/landing.html:108
+#: templates/core/landing.html:109
 msgid "Fahrzeugübernahme, Desinfektionsprotokoll mit Einwirkzeit sowie Fristen für HU und UVV."
 msgstr "Vehicle check, disinfection log with contact time and deadlines for MOT and UVV."
 
@@ -5831,7 +5837,7 @@ msgstr "False (transmission not restricted to HTTPS)"
 msgid "Farblegende"
 msgstr "Color legend"
 
-#: templates/base.html:176
+#: templates/base.html:177
 #: templates/core/feedback.html:4
 #: templates/core/feedback.html:10
 msgid "Feedback"
@@ -5873,7 +5879,7 @@ msgid "Fehlerereignisse"
 msgstr "Error events"
 
 #: templates/core/calendar.html:21
-#: templates/core/dashboard.html:97
+#: templates/core/dashboard.html:115
 msgid "Feiertag"
 msgstr "Public holiday"
 
@@ -5919,7 +5925,7 @@ msgstr "The following contacts were provided for publication by the respective o
 msgid "Formulare, Fristenliste und Telefonbuch zum Ausdrucken"
 msgstr "Forms, deadline list and phone book to print"
 
-#: templates/core/_display_surface.html:38
+#: templates/core/_display_surface.html:54
 msgid "Fortschritt der Tagesaufgaben"
 msgstr "Progress of daily tasks"
 
@@ -5972,7 +5978,7 @@ msgstr "Freely usable for one-time station tasks without patient data."
 msgid "Freigabe"
 msgstr "Release"
 
-#: templates/core/_display_surface.html:48
+#: templates/core/_display_surface.html:64
 msgid "Freigabe durch die Besatzung offen"
 msgstr "Awaiting release by the crew"
 
@@ -6051,6 +6057,10 @@ msgstr "Deadline"
 #: templates/core/defect_form.html:138
 msgid "Frist (optional)"
 msgstr "Deadline (optional)"
+
+#: templates/core/_shift_band_key.html:8
+msgid "Frist fällig"
+msgstr "Deadline due"
 
 #: templates/core/fleet_dashboard.html:171
 msgid "Fristen & Prüfungen"
@@ -6262,13 +6272,13 @@ msgstr "For Gütersloh, no equivalent complete construction site feed has been v
 #: templates/core/_demo_tour.html:42
 #: templates/core/it_privacy.html:3
 #: templates/core/it_privacy.html:9
-#: templates/core/landing.html:137
+#: templates/core/landing.html:138
 msgid "Für IT und Datenschutz"
 msgstr "For IT and data protection"
 
 #: templates/core/landing.html:53
-msgid "Für IT und Datenschutz: so ist Wachwerk gebaut"
-msgstr "For IT and data protection: how Wachwerk is built"
+msgid "Für IT und Datenschutz: so ist Staffeta gebaut"
+msgstr "For IT and data protection: how Staffeta is built"
 
 #: core/checklists_service.py:283
 #: core/paper_backfill.py:66
@@ -6312,7 +6322,7 @@ msgstr "For the touch screen at the station. Do not tick on a laptop or phone."
 msgid "Für den nächsten Dienst"
 msgstr "For the next duty"
 
-#: templates/core/dashboard.html:20
+#: templates/core/dashboard.html:23
 msgid "Für dich"
 msgstr "For you"
 
@@ -6324,7 +6334,7 @@ msgstr "Only strictly necessary security cookies are used for sign-in."
 msgid "Für die Vorführung ist Hosting bei Hetzner vorgesehen, aber hier noch nicht als tatsächliche Bereitstellung bestätigt. Konkreter Dienst, Vertragspartei, Serverstandort, Administrationszugriffe und gegebenenfalls erforderliche Auftragsverarbeitung nach Art. 28 DSGVO müssen vor Veröffentlichung festgestellt und dokumentiert werden. Ein deutscher Serverstandort wird nicht ohne Beleg behauptet. Weitere Empfänger sowie mögliche Drittlandübermittlungen sind in die Bestandsaufnahme einzubeziehen."
 msgstr "Hosting with Hetzner is planned for the demonstration, but has not yet been confirmed here as an actual deployment. The specific service, contracting party, server location, administrative access, and any required data processing agreement under Art. 28 GDPR must be determined and documented prior to release. A German server location is not claimed without proof. Other recipients as well as possible third-country transfers must be included in the assessment."
 
-#: templates/core/landing.html:128
+#: templates/core/landing.html:129
 msgid "Für die Wache – nicht für den Einsatz"
 msgstr "For the station – not for missions"
 
@@ -6449,7 +6459,7 @@ msgstr "Whole number. Empty: 0."
 msgid "Ganze Zahl. Leer: wie Mindestbestand."
 msgstr "Whole number. Empty: same as minimum stock."
 
-#: templates/core/landing.html:69
+#: templates/core/landing.html:70
 msgid "Gebaut für die Wache, nicht fürs Büro"
 msgstr "Built for the station, not the office"
 
@@ -6462,11 +6472,11 @@ msgstr "Areas for public warnings"
 msgid "Gebraucht kosten sie oft nur einen zweistelligen Euro-Betrag – die Angebote schwanken stark, Preise vergleichen lohnt sich."
 msgstr "Used, they often cost only a two-digit euro amount – offers vary widely, so compare prices."
 
-#: templates/core/_display_surface.html:67
+#: templates/core/_display_surface.html:83
 #: templates/core/account.html:76
 #: templates/core/calendar.html:21
 #: templates/core/calendar.html:29
-#: templates/core/dashboard.html:97
+#: templates/core/dashboard.html:115
 msgid "Geburtstag"
 msgstr "Birthday"
 
@@ -6495,7 +6505,7 @@ msgstr "Birthday display removed on leaving"
 msgid "Geburtstagsanzeige geändert"
 msgstr "Birthday display changed"
 
-#: core/views.py:914
+#: core/views.py:941
 msgid "Geburtstagseinstellung wurde gespeichert."
 msgstr "Birthday setting was saved."
 
@@ -6604,6 +6614,10 @@ msgstr "Permanently decommission this device? It disappears from the overview, t
 msgid "Gerät freigeben"
 msgstr "Release device"
 
+#: templates/core/_shift_band_key.html:7
+msgid "Gerät gesperrt"
+msgstr "Device locked"
+
 #: core/demo_sandbox.py:759
 msgid "Gerät prüfen"
 msgstr "Check device"
@@ -6665,7 +6679,7 @@ msgid "Geräteeinweisungen je Person und Gerät"
 msgstr "Device training by person and device"
 
 #: core/display_views.py:391
-#: templates/core/_display_surface.html:71
+#: templates/core/_display_surface.html:87
 msgid "Gerätefristen"
 msgstr "Device deadlines"
 
@@ -6751,7 +6765,7 @@ msgstr "Only what you enter is stored, no IP address. The feedback is deleted af
 msgid "Gespeicherter Schlüsselumschlag ist beschädigt."
 msgstr "Saved key envelope is corrupted."
 
-#: templates/core/_display_surface.html:88
+#: templates/core/_display_surface.html:104
 #: templates/core/mpg_dashboard.html:62
 #: templates/core/mpg_dashboard.html:153
 #: templates/core/mpg_device_detail.html:79
@@ -6791,7 +6805,7 @@ msgstr "Counted cash in EUR"
 msgid "Gib die Chargennummer (Lot) aus der Behördenwarnung ein. Das System sperrt die Charge sekundenschnell für alle Fahrzeuge."
 msgstr "Enter the batch number (lot) from the authority warning. The system locks the batch within seconds for all vehicles."
 
-#: templates/base.html:188
+#: templates/base.html:189
 msgid "Gib die Passphrase für deinen Ende-zu-Ende-Schlüssel ein. Die Eingabe bleibt nur in diesem Browser."
 msgstr "Enter the passphrase for your end-to-end key. It will only stay in this browser."
 
@@ -6985,7 +6999,7 @@ msgstr "Vehicle inspection (HU)"
 msgid "HU (Hauptuntersuchung)"
 msgstr "HU (general vehicle inspection)"
 
-#: core/module_overview.py:63
+#: core/module_overview.py:66
 msgid "HU oder UVV fällig"
 msgstr "inspection due"
 
@@ -7050,7 +7064,7 @@ msgstr "Hardware"
 msgid "Hardware-Anforderungen"
 msgstr "Hardware requirements"
 
-#: templates/base.html:106
+#: templates/base.html:107
 msgid "Hauptnavigation"
 msgstr "Main navigation"
 
@@ -7096,7 +7110,8 @@ msgstr "Manufacturer:"
 msgid "Hetzner Storage Box"
 msgstr "Hetzner Storage Box"
 
-#: templates/core/_display_surface.html:22
+#: templates/core/_display_surface.html:38
+#: templates/core/_shift_band.html:9
 #: templates/core/tasks_today.html:25
 #: templates/core/terminal_home.html:48
 msgid "Heute"
@@ -7124,7 +7139,7 @@ msgid "Heutige Termine"
 msgstr "Today's appointments"
 
 #: core/navigation.py:35
-#: templates/base.html:181
+#: templates/base.html:182
 #: templates/core/help_article.html:3
 #: templates/core/help_article.html:6
 #: templates/core/help_index.html:3
@@ -7142,7 +7157,7 @@ msgstr "Search help"
 msgid "Hilfe-Artikelstand"
 msgstr "Help article revision"
 
-#: templates/core/dashboard.html:25
+#: templates/core/dashboard.html:28
 msgid "Hinweis"
 msgstr "Notice"
 
@@ -7300,7 +7315,7 @@ msgstr "ID"
 msgid "IP-Adresse des anfragenden Geräts"
 msgstr "IP address of the requesting device"
 
-#: templates/base.html:178
+#: templates/base.html:179
 msgid "IT & Datenschutz"
 msgstr "IT & data protection"
 
@@ -7335,8 +7350,8 @@ msgid "Ich möchte meinen Geburtstag freiwillig im Team anzeigen."
 msgstr "I would like to voluntarily show my birthday to the team."
 
 #: templates/core/it_privacy.html:115
-msgid "Ihr betreibt Wachwerk selbst: Es gibt keinen Anbieter, der eure Daten sieht, und keinen Vertrag mit uns. Nutzt ihr einen Hoster oder ein Rechenzentrum, schließt ihr mit diesem einen Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO)."
-msgstr "You run Wachwerk yourselves: there is no provider who sees your data and no contract with us. If you use a hosting provider or data centre, you sign a data processing agreement with them (Art. 28 GDPR)."
+msgid "Ihr betreibt Staffeta selbst: Es gibt keinen Anbieter, der eure Daten sieht, und keinen Vertrag mit uns. Nutzt ihr einen Hoster oder ein Rechenzentrum, schließt ihr mit diesem einen Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO)."
+msgstr "You run Staffeta yourselves: there is no provider who sees your data and no contract with us. If you use a hosting provider or data centre, you sign a data processing agreement with them (Art. 28 GDPR)."
 
 #: templates/core/wiki_form.html:16
 msgid "Ihre bisherigen Eingaben im Formular bleiben erhalten."
@@ -7354,7 +7369,7 @@ msgstr "Day to day"
 msgid "Im BIOS „Nach Stromausfall einschalten“ (AC Power Recovery) aktivieren, damit der Server nach einem Stromausfall von selbst wieder startet."
 msgstr "Enable “power on after power loss” (AC power recovery) in the BIOS so the server restarts by itself after a power cut."
 
-#: templates/core/landing.html:173
+#: templates/core/landing.html:174
 msgid "Im Demo-Banner wechselst du die Rolle: Master-Admin, Schichtleitung, Kassenwart, Mitglied oder Auditor."
 msgstr "Use the demo banner to switch roles: master admin, shift lead, cashier, member or auditor."
 
@@ -7375,8 +7390,8 @@ msgid "Im Voraus bezahlt bis einschließlich"
 msgstr "Paid in advance up to and including"
 
 #: templates/core/install_guide.html:197
-msgid "Im Wachen-Netz stellt Wachwerk ein eigenes Zertifikat aus. Das Stammzertifikat einmal auf jedem Gerät als vertrauenswürdig installieren. Der Installer zeigt den Befehl, mit dem du die Datei wachbuch-ca.crt erhältst."
-msgstr "On the station network Wachwerk issues its own certificate. Install the root certificate as trusted once on every device. The installer shows the command that gives you the file wachbuch-ca.crt."
+msgid "Im Wachen-Netz stellt Staffeta ein eigenes Zertifikat aus. Das Stammzertifikat einmal auf jedem Gerät als vertrauenswürdig installieren. Der Installer zeigt den Befehl, mit dem du die Datei wachbuch-ca.crt erhältst."
+msgstr "On the station network Staffeta issues its own certificate. Install the root certificate as trusted once on every device. The installer shows the command that gives you the file wachbuch-ca.crt."
 
 #: core/data_flows.py:311
 msgid "Images und Updates"
@@ -7395,7 +7410,7 @@ msgstr "Import"
 msgid "Importieren – alle Zeilen oder keine"
 msgstr "Import – all rows or none"
 
-#: templates/base.html:179
+#: templates/base.html:180
 #: templates/core/impressum.html:3
 #: templates/core/impressum.html:6
 msgid "Impressum"
@@ -7428,7 +7443,7 @@ msgstr "Legal notice and privacy changed"
 msgid "Impressum und Datenschutz prüfen"
 msgstr "Check legal notice and privacy"
 
-#: core/views.py:1356
+#: core/views.py:1383
 msgid "Impressum und Datenschutzangaben gespeichert."
 msgstr "Legal notice and privacy details saved."
 
@@ -7508,8 +7523,8 @@ msgid "In der App „Konto hinzufügen“ bzw. „+“ wählen und diesen Code s
 msgstr "In the app choose “Add account” or “+” and scan this code:"
 
 #: templates/registration/mfa_setup.html:24
-msgid "In der App „Schlüssel eingeben“ wählen, als Kontoname Wachwerk und diesen Schlüssel eintragen (zeitbasiert):"
-msgstr "In the app choose “Enter a setup key”, use Wachwerk as account name and enter this key (time-based):"
+msgid "In der App „Schlüssel eingeben“ wählen, als Kontoname Staffeta und diesen Schlüssel eintragen (zeitbasiert):"
+msgstr "In the app choose “Enter a setup key”, use Staffeta as account name and enter this key (time-based):"
 
 #: templates/core/display_tokens.html:120
 msgid "In der Demo gesperrt: Ein Bildschirm-Link würde ohne Anmeldung außerhalb deiner Demo-Wache funktionieren. Wie der Wandmonitor aussieht, zeigt die Vorschau."
@@ -7535,7 +7550,7 @@ msgstr "No external data flows are currently active in this installation (fully 
 msgid "In dieser Woche fällig"
 msgstr "Due this week"
 
-#: templates/core/landing.html:152
+#: templates/core/landing.html:153
 msgid "In drei Schritten startklar"
 msgstr "Ready in three steps"
 
@@ -7544,8 +7559,8 @@ msgid "In einer Sekunde startklar: eine eigene Demo-Wache mit Musterdaten, die n
 msgstr "Ready in a second: your own demo station with sample data that nobody else sees. Everything is deleted when you sign out."
 
 #: templates/core/chat_signal.html:26
-msgid "In einer echten Wache steht hier der QR-Code zur Signal-Gruppe. Auf Wunsch schickt Wachwerk kurze Hinweise in die Gruppe – ohne Namen, zum Beispiel:"
-msgstr "At a real station, the QR code for the Signal group appears here. If enabled, Wachwerk posts short notices to the group – without names, for example:"
+msgid "In einer echten Wache steht hier der QR-Code zur Signal-Gruppe. Auf Wunsch schickt Staffeta kurze Hinweise in die Gruppe – ohne Namen, zum Beispiel:"
+msgstr "At a real station, the QR code for the Signal group appears here. If enabled, Staffeta posts short notices to the group – without names, for example:"
 
 #: templates/core/tasks_manage.html:24
 #: templates/core/team.html:39
@@ -7617,11 +7632,11 @@ msgstr "Installation"
 msgid "Installer starten"
 msgstr "Start the installer"
 
-#: templates/core/landing.html:116
+#: templates/core/landing.html:117
 msgid "Installierbar als Web-App, dazu quelloffene Apps für iOS und Android über die versionierte API."
 msgstr "Installable as a web app, plus open-source apps for iOS and Android via the versioned API."
 
-#: templates/base.html:99
+#: templates/base.html:100
 msgid "Installieren"
 msgstr "Install"
 
@@ -7717,13 +7732,17 @@ msgstr "Everyone activates their account via a one-time link or QR code."
 msgid "Jede Person richtet bei der nächsten Anmeldung eine Authenticator-App ein (z. B. Google Authenticator, Microsoft Authenticator, Aegis, 2FAS)."
 msgstr "Everyone sets up an authenticator app at the next sign-in (e.g. Google Authenticator, Microsoft Authenticator, Aegis, 2FAS)."
 
-#: templates/core/landing.html:93
+#: templates/core/landing.html:94
 msgid "Jede Wache schaltet nur die Module ein, die sie wirklich nutzt. Die Oberfläche bleibt dadurch übersichtlich."
 msgstr "Each station enables only the modules it actually uses, which keeps the interface clear."
 
 #: templates/core/vorfuehrung.html:39
 msgid "Jede Übergabe trägt Priorität, Status und Verlauf. Die nächste Schicht sieht sofort, was dringend ist, und quittiert, was sie gelesen hat."
 msgstr "Every handover carries priority, status and history. The next shift sees at once what is urgent and acknowledges what it has read."
+
+#: templates/core/_shift_band_key.html:9
+msgid "Jetzt"
+msgstr "Now"
 
 #: templates/core/setup_done.html:48
 msgid "Jetzt anmelden"
@@ -7786,7 +7805,7 @@ msgstr "Coffee fund exported"
 msgid "Kaffeekasse in die Gruppe (einschaltbar unter Kaffeekasse → Einstellungen): monatliche Erinnerung und Kassensturz-Ergebnis – ohne Namen und ohne Beträge einzelner Personen."
 msgstr "Coffee fund to the group (enable under Coffee fund → Settings): monthly reminder and cash count result – without names and without individual amounts."
 
-#: templates/core/landing.html:81
+#: templates/core/landing.html:82
 msgid "Kaffeekasse ohne Zettel"
 msgstr "Coffee fund without paper slips"
 
@@ -7812,7 +7831,7 @@ msgstr "Coffee funds"
 #: templates/core/calendar.html:3
 #: templates/core/calendar.html:6
 #: templates/core/calendar_form.html:6
-#: templates/core/dashboard.html:89
+#: templates/core/dashboard.html:107
 #: templates/core/orga_dashboard.html:183
 #: templates/core/terminal_menu.html:24
 #: templates/core/terminal_menu.html:57
@@ -8181,7 +8200,7 @@ msgstr "No patient, mission, alerting or diagnosis data – the handover form po
 msgid "Keine Patientendaten"
 msgstr "No patient data"
 
-#: templates/core/landing.html:144
+#: templates/core/landing.html:145
 msgid "Keine Patientendaten, keine Telemetrie, keine externen Skripte."
 msgstr "No patient data, no telemetry, no external scripts."
 
@@ -8213,8 +8232,8 @@ msgstr "No speed-dial contacts stored."
 msgid "Keine Telemetrie, keine Tracker"
 msgstr "No telemetry, no trackers"
 
-#: templates/core/_display_surface.html:23
-#: templates/core/_display_surface.html:24
+#: templates/core/_display_surface.html:39
+#: templates/core/_display_surface.html:40
 #: templates/core/terminal_home.html:49
 #: templates/core/terminal_home.html:50
 msgid "Keine Termine"
@@ -8244,12 +8263,12 @@ msgstr "No active permission for this station."
 msgid "Keine aktiven Checklisten vorhanden."
 msgstr "No active checklists available."
 
-#: templates/core/dashboard.html:74
+#: templates/core/dashboard.html:78
 msgid "Keine aktiven Übergaben."
 msgstr "No active handovers."
 
 #: templates/core/calendar.html:37
-#: templates/core/dashboard.html:101
+#: templates/core/dashboard.html:119
 #: templates/core/orga_dashboard.html:183
 msgid "Keine anstehenden Termine."
 msgstr "No upcoming events."
@@ -8512,7 +8531,7 @@ msgid "Kosten"
 msgstr "Costs"
 
 #: core/fleet_forms.py:299
-#: templates/core/_display_surface.html:48
+#: templates/core/_display_surface.html:64
 #: templates/core/fleet_dashboard.html:143
 #: templates/core/fleet_vehicle_detail.html:114
 #: templates/core/fleet_vehicle_detail.html:351
@@ -8591,7 +8610,7 @@ msgstr "LAN port"
 
 #: core/navigation.py:23
 #: core/navigation.py:46
-#: templates/core/landing.html:110
+#: templates/core/landing.html:111
 #: templates/core/more.html:62
 #: templates/core/warehouse_dashboard.html:3
 #: templates/core/warehouse_dashboard.html:9
@@ -8629,8 +8648,8 @@ msgid "Lagerorte"
 msgstr "Storage locations"
 
 #: templates/core/masterdata_import_done.html:26
-msgid "Lagerorte bitte importieren, bevor das Lager zum ersten Mal geöffnet wird; sonst legt Wachwerk dort drei Beispiel-Lagerorte an."
-msgstr "Please import storage locations before the warehouse is opened for the first time; otherwise Wachwerk creates three sample storage locations there."
+msgid "Lagerorte bitte importieren, bevor das Lager zum ersten Mal geöffnet wird; sonst legt Staffeta dort drei Beispiel-Lagerorte an."
+msgstr "Please import storage locations before the warehouse is opened for the first time; otherwise Staffeta creates three sample storage locations there."
 
 #: core/audit_labels.py:126
 msgid "Lagerorte importiert"
@@ -8724,7 +8743,7 @@ msgstr "Empty: station."
 msgid "Leere Formulare"
 msgstr "Blank forms"
 
-#: templates/base.html:209
+#: templates/base.html:210
 msgid "Leertaste"
 msgstr "Space"
 
@@ -8937,7 +8956,7 @@ msgstr "Runs with a result per item (30 days): no runs yet"
 msgid "Läuft alles?"
 msgstr "Is everything running?"
 
-#: templates/core/landing.html:83
+#: templates/core/landing.html:84
 msgid "Läuft auch, wenn das Internet weg ist"
 msgstr "Keeps running when the internet is down"
 
@@ -8949,7 +8968,7 @@ msgstr "Once the station log runs again: enter the completed sheets as paper bac
 msgid "Lösch- und Aufbewahrungskonzept"
 msgstr "Deletion and retention concept"
 
-#: templates/base.html:207
+#: templates/base.html:208
 #: templates/core/feedback_inbox.html:41
 #: templates/core/orga_dashboard.html:161
 msgid "Löschen"
@@ -8963,7 +8982,7 @@ msgstr "MFA"
 msgid "MFA einrichten"
 msgstr "Set up MFA"
 
-#: core/views.py:1530
+#: core/views.py:1557
 msgid "MFA ist für diese Installation vorgeschrieben."
 msgstr "MFA is required for this installation."
 
@@ -9147,7 +9166,7 @@ msgstr "Master admin, shift lead, treasurer, member and auditor – each per sta
 #: core/models.py:287
 #: core/paper.py:232
 #: core/wachalltag_models.py:62
-#: templates/core/_display_surface.html:77
+#: templates/core/_display_surface.html:93
 #: templates/core/warehouse_dashboard.html:8
 msgid "Material"
 msgstr "Supplies"
@@ -9190,7 +9209,7 @@ msgid "Max. Tage ungekühlt bei Raumtemperatur (z. B. auf dem RTW):"
 msgstr "Max. days unrefrigerated at room temperature (e.g. on the RTW):"
 
 #: core/audit_labels.py:140
-#: core/module_overview.py:80
+#: core/module_overview.py:83
 #: core/paper.py:199
 msgid "Medizingerät"
 msgstr "Medical device"
@@ -9218,8 +9237,8 @@ msgstr "Medical device returned to service"
 #: core/defect_refs.py:222
 #: core/defect_refs.py:180
 #: core/masterdata_import.py:1791
-#: core/module_overview.py:80
-#: templates/core/landing.html:109
+#: core/module_overview.py:83
+#: templates/core/landing.html:110
 msgid "Medizingeräte"
 msgstr "Medical devices"
 
@@ -9269,7 +9288,7 @@ msgid "Mehr"
 msgstr "More"
 
 #: core/news_views.py:87
-#: core/views.py:778
+#: core/views.py:805
 msgid "Mehr Anhänge sind nicht möglich."
 msgstr "No more attachments are possible."
 
@@ -9469,7 +9488,7 @@ msgstr "Scan with your banking app"
 msgid "Mit der Signal-App scannen – oder den Button öffnen."
 msgstr "Scan with the Signal app – or use the button."
 
-#: templates/core/landing.html:155
+#: templates/core/landing.html:156
 msgid "Mit einem Befehl per Docker auf einem eigenen Server, einem Mini-PC oder einem Raspberry Pi in der Wache."
 msgstr "One command with Docker on your own server, a mini PC or a Raspberry Pi in the station."
 
@@ -9535,7 +9554,7 @@ msgstr "Membership approved again"
 msgid "Mitgliedschaft freigegeben"
 msgstr "Membership approved"
 
-#: core/views.py:1271
+#: core/views.py:1298
 msgid "Mitgliedschaft wurde aktualisiert."
 msgstr "Membership was updated."
 
@@ -9693,7 +9712,7 @@ msgstr "Monthly fee in cents"
 msgid "Monatsbeitrag in EUR"
 msgstr "Monthly fee in EUR"
 
-#: templates/core/landing.html:81
+#: templates/core/landing.html:82
 msgid "Monatsbeitrag, „Ich habe bezahlt“ mit einem Tipp, GiroCode für die Überweisung und ein Kassensturz, der aufgeht."
 msgstr "Monthly fee, “I have paid” with one tap, GiroCode for the bank transfer and a cash count that adds up."
 
@@ -9709,7 +9728,7 @@ msgstr "The screen stays black when reversing. Until it is repaired, have someon
 msgid "Musik"
 msgstr "Music"
 
-#: templates/core/landing.html:168
+#: templates/core/landing.html:169
 msgid "Musterdaten zum Testen – nicht für den Echtbetrieb."
 msgstr "Sample data for testing – not for production use."
 
@@ -9724,7 +9743,7 @@ msgstr "Sample data for testing – not for production use."
 msgid "Mängel"
 msgstr "Defects"
 
-#: templates/core/landing.html:107
+#: templates/core/landing.html:108
 msgid "Mängel & Ausstattung"
 msgstr "Defects & equipment"
 
@@ -9740,7 +9759,7 @@ msgstr "Defects from the run \"%(title)s\""
 msgid "Mängel filtern"
 msgstr "Filter defects"
 
-#: templates/core/landing.html:107
+#: templates/core/landing.html:108
 msgid "Mängel mit Frist, Foto und Verantwortlichen; Status von Geräten, Schlüsseln und Poolmaterial."
 msgstr "Defects with deadline, photo and owner; status of devices, keys and pool equipment."
 
@@ -9757,7 +9776,7 @@ msgid "Möchtest du diese Funktionskontrolle wirklich stornieren?"
 msgstr "Do you really want to void this function check?"
 
 #: templates/core/calendar.html:21
-#: templates/core/dashboard.html:97
+#: templates/core/dashboard.html:115
 msgid "Müll"
 msgstr "Waste"
 
@@ -9783,7 +9802,7 @@ msgstr "Waste calendar enabled"
 msgid "Müllkalender ist nicht eingerichtet (Einstellungen → Module)."
 msgstr "Waste calendar is not set up (Settings → Modules)."
 
-#: core/views.py:1407
+#: core/views.py:1434
 msgid "Müllkalender übernommen: %(count)s Termine."
 msgstr "Waste calendar imported: %(count)s dates."
 
@@ -9832,8 +9851,8 @@ msgid "Nach der Anmeldung gibt ein Wachen-Admin den Zugang frei. Keine Patienten
 msgstr "After registration, a station admin approves access. Do not enter patient or incident data."
 
 #: templates/core/setup_done.html:16
-msgid "Nach der Anmeldung zeigt Wachwerk einen QR-Code. Mit einer Authenticator-App scannen (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS oder die Passwörter-App des iPhones) und den sechsstelligen Code eingeben."
-msgstr "After signing in Wachwerk shows a QR code. Scan it with an authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS or the iPhone Passwords app) and enter the six-digit code."
+msgid "Nach der Anmeldung zeigt Staffeta einen QR-Code. Mit einer Authenticator-App scannen (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS oder die Passwörter-App des iPhones) und den sechsstelligen Code eingeben."
+msgstr "After signing in Staffeta shows a QR code. Scan it with an authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS or the iPhone Passwords app) and enter the six-digit code."
 
 #: templates/core/presentation.html:31
 msgid "Nach oben"
@@ -9931,7 +9950,7 @@ msgstr "At night, dark surfaces and muted signals so the screen does not glare; 
 msgid "Nachts mit Backup vorher; startet die neue Fassung nicht, läuft wieder die vorherige."
 msgstr "At night, with a backup first; if the new version does not start, the previous one runs again."
 
-#: templates/core/landing.html:118
+#: templates/core/landing.html:119
 msgid "Nachvollziehbar"
 msgstr "Traceable"
 
@@ -9939,7 +9958,7 @@ msgstr "Traceable"
 msgid "Nachvollziehbare Protokollierung der Änderungen für Prüfer und QM."
 msgstr "Traceable logging of changes for auditors and QM."
 
-#: templates/core/landing.html:118
+#: templates/core/landing.html:119
 msgid "Nachvollziehbares Audit-Log für Prüfer und QM"
 msgstr "Traceable audit log for auditors and QM"
 
@@ -10563,7 +10582,7 @@ msgstr "Next MTK:"
 msgid "Nächste STK:"
 msgstr "Next STK:"
 
-#: templates/core/dashboard.html:88
+#: templates/core/dashboard.html:106
 msgid "Nächste Termine"
 msgstr "Upcoming events"
 
@@ -10652,8 +10671,8 @@ msgid "Offen insgesamt"
 msgstr "Total outstanding"
 
 #: core/coffee.py:477
-msgid "Offen: %(amount)s (%(months)s Monat(e)). Bar in die Kasse oder per Überweisung, danach in Wachwerk abhaken."
-msgstr "Outstanding: %(amount)s (%(months)s month(s)). Cash into the box or by transfer, then tick it off in Wachwerk."
+msgid "Offen: %(amount)s (%(months)s Monat(e)). Bar in die Kasse oder per Überweisung, danach in Staffeta abhaken."
+msgstr "Outstanding: %(amount)s (%(months)s month(s)). Cash into the box or by transfer, then tick it off in Staffeta."
 
 #: templates/core/team.html:14
 #: templates/core/team_invites.html:3
@@ -10743,7 +10762,7 @@ msgstr "Offline – displayed data may be outdated"
 msgid "Offsite-Sicherung"
 msgstr "Offsite backup"
 
-#: templates/core/dashboard.html:54
+#: templates/core/dashboard.html:58
 msgid "Ohne Auffälligkeiten:"
 msgstr "Nothing to report:"
 
@@ -10779,7 +10798,7 @@ msgstr "Open source (AGPL-3.0)"
 msgid "Optional"
 msgstr "Optional"
 
-#: templates/core/landing.html:117
+#: templates/core/landing.html:118
 msgid "Optional Zwei-Faktor-Anmeldung und Passkeys"
 msgstr "Optional two-factor sign-in and passkeys"
 
@@ -10823,7 +10842,7 @@ msgstr "Organization & desk"
 msgid "Organisation & Dienstanweisungen"
 msgstr "Organisation & work instructions"
 
-#: templates/core/landing.html:100
+#: templates/core/landing.html:101
 msgid "Organisation & Wissen"
 msgstr "Organisation & knowledge"
 
@@ -10884,6 +10903,7 @@ msgid "Packungs- / Zähleinheit:"
 msgstr "Pack / counting unit:"
 
 #: core/paper_views.py:59
+#: templates/base.html:78
 #: templates/core/help_index.html:45
 #: templates/core/station_settings.html:21
 msgid "Papier-Rückfall"
@@ -10980,7 +11000,7 @@ msgstr "Passkeys"
 msgid "Passkeys sind hier nicht verfügbar."
 msgstr "Passkeys are not available here."
 
-#: templates/base.html:189
+#: templates/base.html:190
 #: templates/core/crypto_setup.html:23
 msgid "Passphrase"
 msgstr "Passphrase"
@@ -11086,7 +11106,7 @@ msgstr "People without a monthly fee or former members with an outstanding amoun
 msgid "Personenbezug:"
 msgstr "Personal data:"
 
-#: templates/core/landing.html:157
+#: templates/core/landing.html:158
 msgid "Persönliche Aktivierungslinks oder QR-Codes; die Wachleitung gibt den Zugang frei."
 msgstr "Personal activation links or QR codes; station management approves access."
 
@@ -11098,15 +11118,15 @@ msgstr "Personal activation links and QR codes for new colleagues."
 msgid "Persönliche Benachrichtigungen an Personen, die ihre Nummer unter Konto → Signal selbst bestätigt haben (derzeit %(n)s)."
 msgstr "Personal notifications to people who confirmed their own number under Account → Signal (currently %(n)s)."
 
-#: templates/core/landing.html:117
+#: templates/core/landing.html:118
 msgid "Persönliche Konten"
 msgstr "Personal accounts"
 
-#: templates/core/landing.html:143
+#: templates/core/landing.html:144
 msgid "Persönliche Konten mit Rollen je Wache, Zwei-Faktor-Anmeldung und Audit-Log."
 msgstr "Personal accounts with roles per station, two-factor sign-in and audit log."
 
-#: templates/core/landing.html:117
+#: templates/core/landing.html:118
 msgid "Persönliche Konten statt Sammel-Login, mit Rollen je Wache"
 msgstr "Personal accounts instead of shared logins, with roles per station"
 
@@ -11347,7 +11367,7 @@ msgstr "Inspector / specialist company:"
 msgid "Prüffrist fällig (HU/UVV)"
 msgstr "Inspection due (HU/UVV)"
 
-#: core/module_overview.py:81
+#: core/module_overview.py:84
 msgid "Prüffrist fällig oder gesperrt"
 msgstr "inspection due or locked"
 
@@ -11560,12 +11580,12 @@ msgstr "QR sticker"
 msgid "QR-Sticker drucken"
 msgstr "Print QR sticker"
 
-#: templates/base.html:174
+#: templates/base.html:175
 #: templates/core/vorfuehrung.html:136
 msgid "Quellcode (AGPL-3.0)"
 msgstr "Source code (AGPL-3.0)"
 
-#: templates/core/landing.html:205
+#: templates/core/landing.html:206
 msgid "Quellcode auf GitHub"
 msgstr "Source code on GitHub"
 
@@ -11585,7 +11605,7 @@ msgstr "Sources and timeliness"
 msgid "Quelloffen"
 msgstr "Open source"
 
-#: templates/core/landing.html:201
+#: templates/core/landing.html:202
 msgid "Quelloffen und nachprüfbar"
 msgstr "Open and verifiable"
 
@@ -11743,8 +11763,8 @@ msgid "Registrierungsanfrage abgelehnt"
 msgstr "Registration request rejected"
 
 #: templates/core/masterdata_import.html:27
-msgid "Reihenfolge: zuerst Lagerorte, dann Artikel, dann Bestand, danach Medizingeräte, Fahrzeuge und Einladungen. Lagerorte bitte importieren, bevor das Lager zum ersten Mal geöffnet wird; sonst legt Wachwerk dort drei Beispiel-Lagerorte an."
-msgstr "Order: storage locations first, then articles, then stock, then medical devices, vehicles and invitations. Please import storage locations before the warehouse is opened for the first time; otherwise Wachwerk creates three sample locations there."
+msgid "Reihenfolge: zuerst Lagerorte, dann Artikel, dann Bestand, danach Medizingeräte, Fahrzeuge und Einladungen. Lagerorte bitte importieren, bevor das Lager zum ersten Mal geöffnet wird; sonst legt Staffeta dort drei Beispiel-Lagerorte an."
+msgstr "Order: storage locations first, then articles, then stock, then medical devices, vehicles and invitations. Please import storage locations before the warehouse is opened for the first time; otherwise Staffeta creates three sample locations there."
 
 #: core/fleet_forms.py:255
 msgid "Reserve"
@@ -11827,7 +11847,7 @@ msgstr "Risk class per EU MDR:"
 msgid "Rolle"
 msgstr "Role"
 
-#: templates/base.html:133
+#: templates/base.html:134
 msgid "Rolle ansehen als"
 msgstr "View as role"
 
@@ -11856,7 +11876,7 @@ msgstr "Routine wipe disinfection"
 msgid "Rufnummer"
 msgstr "Phone number"
 
-#: templates/base.html:146
+#: templates/base.html:147
 msgid "Rundgang %(done)s/%(total)s"
 msgstr "Tour %(done)s/%(total)s"
 
@@ -11870,7 +11890,7 @@ msgstr "Tour completed"
 msgid "Rundgang geschafft – alle %(total)s Schritte erledigt! Auf der Übersicht siehst du, was dabei entstanden ist."
 msgstr "Tour completed – all %(total)s steps done! The overview shows what you created."
 
-#: templates/base.html:144
+#: templates/base.html:145
 msgid "Rundgang geschafft ✓"
 msgstr "Tour completed ✓"
 
@@ -11878,7 +11898,7 @@ msgstr "Tour completed ✓"
 msgid "Rundgang, Rückmeldungen und Bewertung: letzte 30 Tage. Ein Rundgang zählt, sobald die Demo-Wache gelöscht ist, und gehört zum Tag ihres Starts."
 msgstr "Tour, feedback and rating: last 30 days. A tour counts once the demo station has been deleted and belongs to the day it started."
 
-#: templates/base.html:146
+#: templates/base.html:147
 msgid "Rundgang: %(done)s von %(total)s erledigt"
 msgstr "Tour: %(done)s of %(total)s done"
 
@@ -12024,7 +12044,7 @@ msgstr "Inform the shift lead."
 msgid "Schichtübergabe"
 msgstr "Shift handover"
 
-#: templates/core/landing.html:99
+#: templates/core/landing.html:100
 msgid "Schichtübergaben mit Priorität und Quittierung, digitale Aufgabentafel und wiederkehrende Checklisten."
 msgstr "Shift handovers with priority and acknowledgement, digital task board and recurring checklists."
 
@@ -12080,7 +12100,7 @@ msgstr "Keys & pools"
 msgid "Schlüssel einrichten"
 msgstr "Set up keys"
 
-#: templates/base.html:187
+#: templates/base.html:188
 msgid "Schlüssel entsperren"
 msgstr "Unlock key"
 
@@ -12141,7 +12161,7 @@ msgid "Schreibvorgänge wie neue Übergaben, Statusänderungen oder Kassenbuchun
 msgstr "Write operations such as new handovers, status changes, or cash book entries are not possible offline."
 
 #: templates/core/it_privacy.html:146
-#: templates/core/landing.html:160
+#: templates/core/landing.html:161
 msgid "Schritt-für-Schritt-Anleitung"
 msgstr "Step-by-step guide"
 
@@ -12197,7 +12217,7 @@ msgstr "Page %(number)s of %(total)s"
 msgid "Seite neu laden"
 msgstr "Reload page"
 
-#: core/views.py:197
+#: core/views.py:196
 msgid "Seite veraltet"
 msgstr "Page out of date"
 
@@ -12217,7 +12237,7 @@ msgstr "Seconds"
 msgid "Selbst behoben:"
 msgstr "Fixed automatically:"
 
-#: templates/base.html:177
+#: templates/base.html:178
 #: templates/core/install_guide.html:4
 msgid "Selbst betreiben"
 msgstr "Run it yourself"
@@ -12231,7 +12251,7 @@ msgstr "Self-reported: %(method)s"
 msgid "Selbst eingetragene Zahlungen"
 msgstr "Self-reported payments"
 
-#: templates/core/landing.html:155
+#: templates/core/landing.html:156
 msgid "Selbst hosten"
 msgstr "Self-host"
 
@@ -12351,8 +12371,8 @@ msgid "Sicherheitstechnische Kontrolle (Monatsende: %(date)s) für „%(name)s�
 msgstr "Safety check (end of month: %(date)s) for “%(name)s”."
 
 #: templates/core/coffee_settings.html:16
-msgid "Sichtbar für alle im Team. Mit IBAN zeigt Wachwerk einen Überweisungs-QR (GiroCode) mit Betrag und Verwendungszweck. Am besten ein eigenes Konto der Kasse statt eines Privatkontos."
-msgstr "Visible to everyone on the team. With an IBAN, Wachwerk shows a transfer QR code (GiroCode) with amount and reference. Ideally a separate account for the fund instead of a private account."
+msgid "Sichtbar für alle im Team. Mit IBAN zeigt Staffeta einen Überweisungs-QR (GiroCode) mit Betrag und Verwendungszweck. Am besten ein eigenes Konto der Kasse statt eines Privatkontos."
+msgstr "Visible to everyone on the team. With an IBAN, Staffeta shows a transfer QR code (GiroCode) with amount and reference. Ideally a separate account for the fund instead of a private account."
 
 #: templates/core/birthdays.html:6
 msgid "Sichtbar sind nur freiwillig freigegebene Tage und Monate."
@@ -12367,7 +12387,7 @@ msgstr "Visual inspection & completeness (cables, sensors)"
 msgid "Sie kommen häufig mit sehr kleinem Flash-Speicher (8–32 GB) und 4 GB RAM. Eine M.2-SSD (SATA oder NVMe – je nach Gerät) und gegebenenfalls einen RAM-Riegel einplanen."
 msgstr "They often come with very small flash storage (8–32 GB) and 4 GB of RAM. Budget for an M.2 SSD (SATA or NVMe – depending on the device) and possibly a RAM module."
 
-#: templates/core/landing.html:80
+#: templates/core/landing.html:81
 msgid "Sieht die Desinfektion eine Einwirkzeit vor, bleibt das Fahrzeug bis zu ihrem Ende gesperrt; danach gibt die Besatzung es frei."
 msgstr "If the disinfection requires a contact time, the vehicle stays locked until it ends; the crew then releases it."
 
@@ -12473,8 +12493,8 @@ msgid "So geht es"
 msgstr "How it works"
 
 #: templates/core/_demo_tour.html:30
-msgid "So läuft ein Schichtwechsel mit Wachwerk."
-msgstr "That's how a shift change works with Wachwerk."
+msgid "So läuft ein Schichtwechsel mit Staffeta."
+msgstr "That's how a shift change works with Staffeta."
 
 #: templates/core/terminal_home.html:82
 msgid "So sieht das Touch-Terminal in der Fahrzeughalle aus – mit den Daten deiner Demo-Wache. Antippen öffnet den runden Ziffernblock für den Wachen-Code."
@@ -12563,7 +12583,7 @@ msgstr "Storage"
 msgid "Speichern"
 msgstr "Save"
 
-#: templates/core/landing.html:74
+#: templates/core/landing.html:75
 msgid "Sperrbildschirm des Touch-Terminals: Uhrzeit, Übergaben, Tagesaufgaben und Fahrzeugzustand auf Glas-Karten über einem Foto des Tages."
 msgstr "Lock screen of the touch terminal: time, handovers, daily tasks and vehicle condition on glass cards over the photo of the day."
 
@@ -12579,11 +12599,11 @@ msgstr "Lift lock"
 msgid "Sperre eines Wachenterminals aufgehoben"
 msgstr "Station terminal lock lifted"
 
-#: templates/base.html:87
+#: templates/base.html:88
 msgid "Sperren"
 msgstr "Lock"
 
-#: templates/base.html:81
+#: templates/base.html:82
 msgid "Sperrt sich nach Inaktivität in <strong data-idle-countdown aria-hidden=\"true\">%(seconds)s</strong> s"
 msgstr "Locks after inactivity in <strong data-idle-countdown aria-hidden=\"true\">%(seconds)s</strong> s"
 
@@ -12599,7 +12619,7 @@ msgstr "Language"
 msgid "Sprache der Benutzeroberfläche. Die Auswahl gilt für dein Konto in diesem Browser."
 msgstr "Language of the user interface. The choice applies to your account in this browser."
 
-#: templates/base.html:100
+#: templates/base.html:101
 msgid "Später"
 msgstr "Later"
 
@@ -12609,6 +12629,67 @@ msgstr "Later"
 #: templates/core/paper_vehicle_handover.html:41
 msgid "Später im Wachbuch als Nachtrag vom Papierbogen erfassen."
 msgstr "Later enter this in the station log as a paper backfill."
+
+#: templates/core/privacy.html:173
+msgid "Staffeta arbeitet nach dem Grundsatz des Inselbetriebs. Externe Dienste sind standardmäßig abgeschaltet. Die folgende Übersicht zeigt die für diese Installation erkannten externen Datenflüsse im aktuellen Betriebszustand:"
+msgstr "Staffeta follows the principle of isolated operation. External services are switched off by default. The following overview shows the external data flows detected for this installation in its current state:"
+
+#: templates/core/install_guide.html:11
+msgid "Staffeta auf deiner Wache betreiben"
+msgstr "Run Staffeta at your station"
+
+#: templates/core/it_privacy.html:10
+msgid "Staffeta auf einer Seite: Aufbau, Daten, Schutz."
+msgstr "Staffeta on one page: architecture, data, protection."
+
+#: templates/core/install_guide.html:213
+msgid "Staffeta auf neuer Hardware installieren, die gesicherte .env zurückkopieren und das letzte Backup wiederherstellen. Darum gehören .env und Backups auf einen Stick außerhalb des Rechners."
+msgstr "Install Staffeta on new hardware, copy back the saved .env and restore the latest backup. That is why .env and backups belong on a stick outside the computer."
+
+#: templates/core/privacy.html:44
+msgid "Staffeta ist eine selbst gehostete Organisationsanwendung. Verantwortlicher im Sinne der DSGVO ist grundsätzlich die Stelle, die den jeweiligen Staffeta-Server für ihre Organisation betreibt und über Zwecke und Mittel der Verarbeitung entscheidet. Der Betreiber muss insbesondere seine Identität, Kontaktdaten, Rechtsgrundlagen, Empfänger, Aufbewahrungsfristen und Betroffenenrechte in einer eigenen Betroffeneninformation festlegen."
+msgstr "Staffeta is a self-hosted organizational application. The controller within the meaning of the GDPR is generally the entity that operates the respective Staffeta server for its organization and decides on the purposes and means of processing. In particular, the operator must define its identity, contact details, legal bases, recipients, retention periods, and data subject rights in its own privacy notice."
+
+#: core/forms.py:1082
+msgid "Staffeta ist öffentlich im Internet erreichbar (eigene Domain)"
+msgstr "Staffeta is publicly reachable on the internet (own domain)"
+
+#: core/host_health.py:73
+msgid "Staffeta ist über die Adresse der Wache nicht erreichbar."
+msgstr "Staffeta cannot be reached at the station's address."
+
+#: templates/core/_demo_tour.html:33
+#: templates/core/landing.html:11
+msgid "Staffeta selbst betreiben"
+msgstr "Run Staffeta yourself"
+
+#: templates/core/masterdata_import.html:57
+msgid "Staffeta speichert die Datei nicht. Sie wird nur im Arbeitsspeicher gelesen; Zwischenpuffer des Proxys werden nach der Anfrage verworfen. Im Audit-Log stehen nur Anzahl und Prüfsumme."
+msgstr "Staffeta does not store the file. It is only read in memory; temporary buffers of the proxy are discarded after the request. The audit log only holds counts and the checksum."
+
+#: templates/core/privacy.html:222
+msgid "Staffeta stellt technische Lösch- und Bereinigungsmechanismen bereit, bestimmt aber nicht pauschal die rechtlich zulässigen Fristen. Der Betreiber muss vor einem Produktivbetrieb ein freigegebenes Lösch- und Aufbewahrungskonzept je Datenklasse festlegen."
+msgstr "Staffeta provides technical deletion and cleanup mechanisms, but does not determine legally permissible periods across the board. Prior to production operations, the operator must define an approved deletion and retention concept for each data class."
+
+#: templates/core/signal_admin.html:9
+msgid "Staffeta verschickt Erinnerungen und Hinweise über ein Signal-Konto der Wache – in die Wachengruppe (ohne Namen) und an Personen, die ihre Nummer selbst bestätigt haben."
+msgstr "Staffeta sends reminders and notices via a Signal account of the station – to the station group (without names) and to people who confirmed their own number."
+
+#: core/host_health.py:601
+msgid "Staffeta: Störung behoben"
+msgstr "Staffeta: problem resolved"
+
+#: core/signal_views.py:95
+msgid "Staffeta: Testnachricht – die Signal-Benachrichtigungen funktionieren."
+msgstr "Staffeta: test message – Signal notifications are working."
+
+#: core/host_health.py:590
+msgid "Staffeta: technische Störung"
+msgstr "Staffeta: technical problem"
+
+#: core/host_health.py:608
+msgid "Staffeta: Überwachung meldet sich nicht"
+msgstr "Staffeta: monitoring is silent"
 
 #: templates/core/warehouse_item_detail.html:36
 msgid "Stammdaten bearbeiten"
@@ -12671,7 +12752,7 @@ msgstr "Location / vehicle:"
 msgid "Standort: %(location)s"
 msgstr "Location: %(location)s"
 
-#: templates/base.html:84
+#: templates/base.html:85
 msgid "Start"
 msgstr "Home"
 
@@ -12733,7 +12814,7 @@ msgstr "Defect status changed"
 msgid "Status für diese Demonstration:"
 msgstr "Status for this demonstration:"
 
-#: core/views.py:847
+#: core/views.py:874
 msgid "Status konnte nicht aktualisiert werden."
 msgstr "Status could not be updated."
 
@@ -12745,7 +12826,7 @@ msgstr "Set status"
 msgid "Status von Geräten, Schlüsseln und Poolmaterial; Ausgabe und Rückgabe."
 msgstr "Status of devices, keys and pool equipment; issue and return."
 
-#: core/views.py:845
+#: core/views.py:872
 msgid "Status wurde aktualisiert."
 msgstr "Status was updated."
 
@@ -12907,7 +12988,7 @@ msgid "Tage"
 msgstr "Days"
 
 #: core/navigation.py:53
-#: templates/core/_display_surface.html:36
+#: templates/core/_display_surface.html:52
 #: templates/core/more.html:168
 #: templates/core/task_form.html:7
 #: templates/core/tasks_today.html:3
@@ -12925,11 +13006,11 @@ msgstr "Daily tasks & progress"
 msgid "Tank (%)"
 msgstr "Fuel (%)"
 
-#: templates/base.html:206
+#: templates/base.html:207
 msgid "Tastatur ausblenden"
 msgstr "Hide keyboard"
 
-#: templates/base.html:206
+#: templates/base.html:207
 msgid "Tastatur einblenden"
 msgstr "Show keyboard"
 
@@ -12946,7 +13027,7 @@ msgstr "Team & roles"
 msgid "Team &amp; Rollen"
 msgstr "Team &amp; roles"
 
-#: templates/core/landing.html:157
+#: templates/core/landing.html:158
 #: templates/core/vorfuehrung.html:115
 msgid "Team einladen"
 msgstr "Invite the team"
@@ -13042,6 +13123,8 @@ msgid "Telefonbucheinträge"
 msgstr "Phone book entries"
 
 #: core/audit_labels.py:146
+#: core/shift_band.py:151
+#: templates/core/_shift_band_key.html:6
 msgid "Termin"
 msgstr "Appointment"
 
@@ -13057,7 +13140,7 @@ msgstr "Appointment created"
 msgid "Termin anlegen"
 msgstr "Create appointment"
 
-#: core/views.py:886
+#: core/views.py:913
 msgid "Termin wurde angelegt."
 msgstr "Event was created."
 
@@ -13169,7 +13252,7 @@ msgstr "Touch terminal (preview)"
 msgid "Touch-Terminal der Wache"
 msgstr "The station's touch terminal"
 
-#: templates/core/landing.html:78
+#: templates/core/landing.html:79
 msgid "Touch-Terminal in der Fahrzeughalle"
 msgstr "Touch terminal in the vehicle bay"
 
@@ -13260,7 +13343,7 @@ msgstr "UVV inspection (DGUV Regulation 70) for %(call_sign)s (%(plate)s) due on
 msgid "Uhr mit Pufferbatterie (bei PCs eingebaut, beim Pi als Modul), „Nach Stromausfall einschalten“ im BIOS, kleine USV"
 msgstr "Clock with backup battery (built into PCs, a module for the Pi), “power on after power loss” in the BIOS, a small UPS"
 
-#: templates/core/landing.html:78
+#: templates/core/landing.html:79
 msgid "Uhr, Übergaben, Aufgaben und Fahrzeugzustand auf einen Blick. Der vierstellige Wachen-Code öffnet den Alltagsmodus – persönliche Konten bleiben auf dem eigenen Handy."
 msgstr "Clock, handovers, tasks and vehicle condition at a glance. The four-digit station code opens everyday mode – personal accounts stay on your own phone."
 
@@ -13303,7 +13386,7 @@ msgstr "VAT ID"
 msgid "Umsatzsteuer-Identifikationsnummer"
 msgstr "VAT identification number"
 
-#: templates/base.html:208
+#: templates/base.html:209
 msgid "Umschalttaste"
 msgstr "Shift"
 
@@ -13508,7 +13591,7 @@ msgstr "Encryption"
 
 #: core/orga_views.py:473
 #: core/orga_views.py:451
-#: templates/base.html:182
+#: templates/base.html:183
 #: templates/core/handover_detail.html:81
 #: templates/core/privacy.html:257
 #: templates/core/system_status.html:12
@@ -13547,7 +13630,7 @@ msgstr "Manage item data, PZN/GTIN identifiers, cold chain rules and minimum sto
 
 #: templates/core/install_guide.html:174
 msgid "Verwaltet wird mit dem Programm „wachbuch“ im Installationsordner. Unter Linux mit sudo und vollem Pfad wie unten, unter macOS ohne sudo als ~/wachbuch/wachbuch:"
-msgstr "Wachwerk is managed with the “wachbuch” program in the installation folder. On Linux use sudo and the full path as shown below; on macOS run ~/wachbuch/wachbuch without sudo:"
+msgstr "Staffeta is managed with the “wachbuch” program in the installation folder. On Linux use sudo and the full path as shown below; on macOS run ~/wachbuch/wachbuch without sudo:"
 
 #: templates/core/coffee.html:104
 #: templates/emails/coffee_reminder.html:21
@@ -13596,7 +13679,7 @@ msgstr "Start full screen"
 msgid "Vollbild-Monitor für die Fahrzeughalle: Fahrzeugzustand, Wetter, Hinweise und Fristen."
 msgstr "Full-screen monitor for the vehicle bay: vehicle condition, weather, notes and deadlines."
 
-#: templates/core/landing.html:101
+#: templates/core/landing.html:102
 msgid "Vollbildanzeige für Monitor oder Fernseher: Termine, Fristen, Wetter und dringende Hinweise."
 msgstr "Full-screen view for monitor or TV: appointments, deadlines, weather and urgent notes."
 
@@ -13642,13 +13725,13 @@ msgstr "Get instruction from the device officer before use!"
 msgid "Vor dem Kauf prüfen: 64 Bit, welcher M.2-Typ und welche Länge passt, wie viele RAM-Steckplätze, Netzteil dabei."
 msgstr "Check before buying: 64-bit, which M.2 type and length fits, how many RAM slots, power supply included."
 
-#: templates/base.html:175
+#: templates/base.html:176
 #: templates/core/vorfuehrung.html:4
 msgid "Vorführung"
 msgstr "Demonstration"
 
 #: templates/core/landing.html:37
-#: templates/core/landing.html:206
+#: templates/core/landing.html:207
 msgid "Vorführung ansehen"
 msgstr "View the presentation"
 
@@ -13687,10 +13770,6 @@ msgstr "Existing storage locations (same path) are skipped and not changed. Stor
 #: core/masterdata_import.py:1957
 msgid "Vorhandene Mitglieder und bereits offene Einladungen werden übersprungen und nicht geändert. Passwörter und Admin-Rollen können per CSV nicht importiert werden."
 msgstr "Existing members and open invitations are skipped and not changed. Passwords and admin roles cannot be imported via CSV."
-
-#: templates/core/vorfuehrung.html:159
-msgid "Vorherige Folie"
-msgstr "Previous slide"
 
 #: templates/core/tasks_week.html:20
 msgid "Vorherige Woche"
@@ -13793,7 +13872,7 @@ msgstr "Join Wi-Fi"
 #: templates/core/checklists.html:7
 #: templates/core/defect_form.html:7
 #: templates/core/defects.html:8
-#: templates/core/landing.html:97
+#: templates/core/landing.html:98
 #: templates/core/more.html:132
 #: templates/core/wachalltag_reports.html:7
 msgid "Wachalltag"
@@ -13876,7 +13955,7 @@ msgid "Wache ausstatten"
 msgstr "Equip the station"
 
 #: templates/core/install_guide.html:144
-#: templates/core/landing.html:156
+#: templates/core/landing.html:157
 #: templates/core/setup_token.html:7
 #: templates/core/vorfuehrung.html:114
 msgid "Wache einrichten"
@@ -13917,12 +13996,12 @@ msgstr "Station code changed"
 #: templates/core/display.html:10
 #: templates/core/display_tokens.html:3
 #: templates/core/display_tokens.html:9
-#: templates/core/landing.html:101
+#: templates/core/landing.html:102
 #: templates/core/more.html:104
 msgid "Wachen-Display"
 msgstr "Station display"
 
-#: templates/core/landing.html:79
+#: templates/core/landing.html:80
 msgid "Wachen-Display für Monitor und Fernseher"
 msgstr "Station display for monitor and TV"
 
@@ -13980,7 +14059,7 @@ msgid "Wachenorganisation"
 msgstr "Station organization"
 
 #: core/audit_labels.py:158
-#: templates/base.html:81
+#: templates/base.html:82
 #: templates/core/setup_done.html:29
 #: templates/core/team.html:15
 #: templates/core/terminal_admin.html:3
@@ -14031,67 +14110,6 @@ msgstr "Station management or practical instructor"
 #: templates/core/orga_dashboard.html:173
 msgid "Wachtermine & Schreibtisch"
 msgstr "Station appointments & desk"
-
-#: templates/core/privacy.html:173
-msgid "Wachwerk arbeitet nach dem Grundsatz des Inselbetriebs. Externe Dienste sind standardmäßig abgeschaltet. Die folgende Übersicht zeigt die für diese Installation erkannten externen Datenflüsse im aktuellen Betriebszustand:"
-msgstr "Wachwerk follows the principle of isolated operation. External services are switched off by default. The following overview shows the external data flows detected for this installation in its current state:"
-
-#: templates/core/install_guide.html:11
-msgid "Wachwerk auf deiner Wache betreiben"
-msgstr "Run Wachwerk at your station"
-
-#: templates/core/it_privacy.html:10
-msgid "Wachwerk auf einer Seite: Aufbau, Daten, Schutz."
-msgstr "Wachwerk on one page: architecture, data, protection."
-
-#: templates/core/install_guide.html:213
-msgid "Wachwerk auf neuer Hardware installieren, die gesicherte .env zurückkopieren und das letzte Backup wiederherstellen. Darum gehören .env und Backups auf einen Stick außerhalb des Rechners."
-msgstr "Install Wachwerk on new hardware, copy back the saved .env and restore the latest backup. That is why .env and backups belong on a stick outside the computer."
-
-#: templates/core/privacy.html:44
-msgid "Wachwerk ist eine selbst gehostete Organisationsanwendung. Verantwortlicher im Sinne der DSGVO ist grundsätzlich die Stelle, die den jeweiligen Wachwerk-Server für ihre Organisation betreibt und über Zwecke und Mittel der Verarbeitung entscheidet. Der Betreiber muss insbesondere seine Identität, Kontaktdaten, Rechtsgrundlagen, Empfänger, Aufbewahrungsfristen und Betroffenenrechte in einer eigenen Betroffeneninformation festlegen."
-msgstr "Wachwerk is a self-hosted organizational application. The controller within the meaning of the GDPR is generally the entity that operates the respective Wachwerk server for its organization and decides on the purposes and means of processing. In particular, the operator must define its identity, contact details, legal bases, recipients, retention periods, and data subject rights in its own privacy notice."
-
-#: core/forms.py:1082
-msgid "Wachwerk ist öffentlich im Internet erreichbar (eigene Domain)"
-msgstr "Wachwerk is publicly reachable on the internet (own domain)"
-
-#: core/host_health.py:73
-msgid "Wachwerk ist über die Adresse der Wache nicht erreichbar."
-msgstr "Wachwerk cannot be reached at the station's address."
-
-#: templates/core/_demo_tour.html:33
-#: templates/core/landing.html:11
-msgid "Wachwerk selbst betreiben"
-msgstr "Run Wachwerk yourself"
-
-#: templates/core/masterdata_import.html:57
-msgid "Wachwerk speichert die Datei nicht. Sie wird nur im Arbeitsspeicher gelesen; Zwischenpuffer des Proxys werden nach der Anfrage verworfen. Im Audit-Log stehen nur Anzahl und Prüfsumme."
-msgstr "Wachwerk does not store the file. It is only read in memory; temporary buffers of the proxy are discarded after the request. The audit log only holds counts and the checksum."
-
-#: templates/core/privacy.html:222
-msgid "Wachwerk stellt technische Lösch- und Bereinigungsmechanismen bereit, bestimmt aber nicht pauschal die rechtlich zulässigen Fristen. Der Betreiber muss vor einem Produktivbetrieb ein freigegebenes Lösch- und Aufbewahrungskonzept je Datenklasse festlegen."
-msgstr "Wachwerk provides technical deletion and cleanup mechanisms, but does not determine legally permissible periods across the board. Prior to production operations, the operator must define an approved deletion and retention concept for each data class."
-
-#: templates/core/signal_admin.html:9
-msgid "Wachwerk verschickt Erinnerungen und Hinweise über ein Signal-Konto der Wache – in die Wachengruppe (ohne Namen) und an Personen, die ihre Nummer selbst bestätigt haben."
-msgstr "Wachwerk sends reminders and notices via a Signal account of the station – to the station group (without names) and to people who confirmed their own number."
-
-#: core/host_health.py:601
-msgid "Wachwerk: Störung behoben"
-msgstr "Wachwerk: problem resolved"
-
-#: core/signal_views.py:95
-msgid "Wachwerk: Testnachricht – die Signal-Benachrichtigungen funktionieren."
-msgstr "Wachwerk: test message – Signal notifications are working."
-
-#: core/host_health.py:590
-msgid "Wachwerk: technische Störung"
-msgstr "Wachwerk: technical problem"
-
-#: core/host_health.py:608
-msgid "Wachwerk: Überwachung meldet sich nicht"
-msgstr "Wachwerk: monitoring is silent"
 
 #: templates/core/_demo_tour.html:41
 msgid "Wand-Display"
@@ -14147,9 +14165,9 @@ msgstr "Stretcher table service for %(call_sign)s (%(plate)s) due on %(date)s."
 msgid "Warum dürfen hier keine Einsatzdaten stehen?"
 msgstr "Why are incident data not allowed here?"
 
-#: templates/core/landing.html:70
-msgid "Was Wachwerk von einer Tabelle oder einem Gruppenchat unterscheidet."
-msgstr "What sets Wachwerk apart from a spreadsheet or a group chat."
+#: templates/core/landing.html:71
+msgid "Was Staffeta von einer Tabelle oder einem Gruppenchat unterscheidet."
+msgstr "What sets Staffeta apart from a spreadsheet or a group chat."
 
 #: templates/core/vorfuehrung.html:92
 msgid "Was bewusst nicht hineingehört"
@@ -14172,7 +14190,7 @@ msgstr "What you enter in the feedback form (type of feedback, message and, opti
 msgid "Was genau ist defekt? Fehlermeldung auf Display?"
 msgstr "What exactly is defective? Error message on the display?"
 
-#: templates/core/dashboard.html:39
+#: templates/core/dashboard.html:42
 msgid "Was jetzt Aufmerksamkeit braucht"
 msgstr "What needs attention now"
 
@@ -14201,10 +14219,10 @@ msgid "Was wurde gekauft?"
 msgstr "What was bought?"
 
 #: templates/core/feedback.html:11
-msgid "Was wünschst du dir von Wachwerk?"
-msgstr "What would you like from Wachwerk?"
+msgid "Was wünschst du dir von Staffeta?"
+msgstr "What would you like from Staffeta?"
 
-#: templates/core/landing.html:116
+#: templates/core/landing.html:117
 msgid "Web und Apps"
 msgstr "Web and apps"
 
@@ -14212,11 +14230,11 @@ msgstr "Web and apps"
 msgid "Web-Push"
 msgstr "Web push"
 
-#: templates/base.html:137
+#: templates/base.html:138
 msgid "Wechseln"
 msgstr "Switch"
 
-#: templates/base.html:207
+#: templates/base.html:208
 #: templates/core/diagnostics_events.html:55
 #: templates/core/feedback_inbox.html:51
 #: templates/core/pagination.html:6
@@ -14226,7 +14244,7 @@ msgstr "Switch"
 msgid "Weiter"
 msgstr "Next"
 
-#: templates/base.html:83
+#: templates/base.html:84
 msgid "Weiter arbeiten"
 msgstr "Continue working"
 
@@ -14239,8 +14257,8 @@ msgstr "Continue with: %(title)s"
 msgid "Weiter zur Bestätigung"
 msgstr "Proceed to confirmation"
 
-#: templates/base.html:149
-#: templates/base.html:153
+#: templates/base.html:150
+#: templates/base.html:154
 msgid "Weiter: %(title)s"
 msgstr "Next: %(title)s"
 
@@ -14264,7 +14282,7 @@ msgstr "Other accounts with a balance"
 msgid "Weitere Meldung der Überwachung."
 msgstr "Another message from the monitoring."
 
-#: templates/core/landing.html:187
+#: templates/core/landing.html:188
 msgid "Weitere Rollen zum Ausprobieren:"
 msgstr "More roles to try:"
 
@@ -14277,20 +14295,20 @@ msgid "Wenn etwas hakt"
 msgstr "If something goes wrong"
 
 #: templates/core/install_guide.html:46
-msgid "Wer Wachwerk in Ruhe auf dem eigenen Rechner ansehen möchte."
-msgstr "Anyone who wants to look at Wachwerk calmly on their own computer."
+msgid "Wer Staffeta in Ruhe auf dem eigenen Rechner ansehen möchte."
+msgstr "Anyone who wants to look at Staffeta calmly on their own computer."
 
 #: templates/core/install_guide.html:38
 msgid "Wer auch von unterwegs zugreifen möchte, etwa die Wachleitung."
 msgstr "Anyone who also wants access on the go, such as the station management."
 
 #: templates/core/setup_wizard.html:100
-msgid "Wer betreibt diese Wachwerk-Installation? Bei öffentlicher Erreichbarkeit verlangt § 5 DDG ein Impressum. Leere Felder übernehmen die Angaben der Wache bzw. des Admin-Kontos."
-msgstr "Who operates this Wachwerk installation? If it is publicly reachable, § 5 DDG requires a legal notice. Empty fields use the station or admin account details."
+msgid "Wer betreibt diese Staffeta-Installation? Bei öffentlicher Erreichbarkeit verlangt § 5 DDG ein Impressum. Leere Felder übernehmen die Angaben der Wache bzw. des Admin-Kontos."
+msgstr "Who operates this Staffeta installation? If it is publicly reachable, § 5 DDG requires a legal notice. Empty fields use the station or admin account details."
 
-#: templates/core/landing.html:138
-msgid "Wer entscheidet, ob eine Wache Wachwerk nutzen darf, findet alles Wichtige auf einer Seite: Aufbau, gespeicherte Daten, Verschlüsselung, Löschung und Vorlagen für das Verzeichnis der Verarbeitungstätigkeiten."
-msgstr "Whoever decides whether a station may use Wachwerk finds everything important on one page: architecture, stored data, encryption, deletion and templates for the record of processing activities."
+#: templates/core/landing.html:139
+msgid "Wer entscheidet, ob eine Wache Staffeta nutzen darf, findet alles Wichtige auf einer Seite: Aufbau, gespeicherte Daten, Verschlüsselung, Löschung und Vorlagen für das Verzeichnis der Verarbeitungstätigkeiten."
+msgstr "Whoever decides whether a station may use Staffeta finds everything important on one page: architecture, stored data, encryption, deletion and templates for the record of processing activities."
 
 #: templates/core/coffee_book.html:10
 msgid "Wer hat welchen Monat bezahlt? Einzahlungen tilgen immer den ältesten offenen Monat zuerst."
@@ -14340,7 +14358,7 @@ msgid "Wero-Links müssen mit https:// beginnen."
 msgstr "Wero links must start with https://."
 
 #: core/data_flows.py:209
-#: templates/core/_display_surface.html:57
+#: templates/core/_display_surface.html:73
 #: templates/core/terminal_home.html:22
 msgid "Wetter"
 msgstr "Weather"
@@ -14361,7 +14379,7 @@ msgstr "\\\"Weather could not be activated: %(error)s\\\""
 msgid "Wetter konnte nicht geladen werden (%(error)s). Die Installation ist davon nicht betroffen und kann ohne Wetter fortgesetzt werden."
 msgstr "Weather could not be loaded (%(error)s). The installation is unaffected and can proceed without weather."
 
-#: templates/core/_display_surface.html:63
+#: templates/core/_display_surface.html:79
 msgid "Wetter nicht aktiviert"
 msgstr "Weather not enabled"
 
@@ -14450,8 +14468,8 @@ msgid "Wie geht es weiter?"
 msgstr "What next?"
 
 #: core/feedback.py:47
-msgid "Wie gut gefällt dir Wachwerk? (1 = gar nicht, 5 = sehr)"
-msgstr "How much do you like Wachwerk? (1 = not at all, 5 = very much)"
+msgid "Wie gut gefällt dir Staffeta? (1 = gar nicht, 5 = sehr)"
+msgstr "How much do you like Staffeta? (1 = not at all, 5 = very much)"
 
 #: core/forms.py:217
 msgid "Wie hast du bezahlt?"
@@ -14634,8 +14652,8 @@ msgid "Wäsche / Müll"
 msgstr "Laundry / trash"
 
 #: templates/core/feedback.html:19
-msgid "Wünsche, Anregungen, Lob oder ein Fehler – jede Rückmeldung hilft, Wachwerk für den Wachalltag besser zu machen. Name und E-Mail sind freiwillig."
-msgstr "Wishes, suggestions, praise or a bug – every piece of feedback helps make Wachwerk better for everyday station work. Name and email are optional."
+msgid "Wünsche, Anregungen, Lob oder ein Fehler – jede Rückmeldung hilft, Staffeta für den Wachalltag besser zu machen. Name und E-Mail sind freiwillig."
+msgstr "Wishes, suggestions, praise or a bug – every piece of feedback helps make Staffeta better for everyday station work. Name and email are optional."
 
 #: templates/core/coffee_pay.html:40
 msgid "Zahlung eintragen"
@@ -14666,6 +14684,10 @@ msgstr "Payment method/pot"
 #: templates/core/coffee_settings.html:15
 msgid "Zahlungswege"
 msgstr "Payment methods"
+
+#: templates/core/_shift_band_key.html:3
+msgid "Zeichen im Zeitstab"
+msgstr "Marks in the time bar"
 
 #: templates/core/_masterdata_import_rows.html:7
 msgid "Zeile"
@@ -14722,7 +14744,7 @@ msgstr "Target group (role)"
 msgid "Zielkonto"
 msgstr "Destination account"
 
-#: templates/base.html:208
+#: templates/base.html:209
 msgid "Ziffern und Sonderzeichen"
 msgstr "Numbers and symbols"
 
@@ -14754,7 +14776,7 @@ msgstr "Too many requests."
 msgid "Zu viele Codes angefordert. Bitte in einer Stunde erneut versuchen."
 msgstr "Too many codes requested. Please try again in an hour."
 
-#: core/views.py:1461
+#: core/views.py:1488
 msgid "Zu viele Fehlversuche. Bitte erneut anmelden."
 msgstr "Too many failed attempts. Please sign in again."
 
@@ -14786,7 +14808,7 @@ msgstr "Grant access"
 msgid "Zugang für die Wachbuch-App (iOS/Android)"
 msgstr "Access for the Wachbuch app (iOS/Android)"
 
-#: templates/core/landing.html:114
+#: templates/core/landing.html:115
 msgid "Zugang und Betrieb"
 msgstr "Access and operations"
 
@@ -14838,6 +14860,7 @@ msgid "Zum Entsperren antippen"
 msgstr "Tap to unlock"
 
 #: core/masterdata_import.py:1927
+#: templates/core/dashboard.html:88
 msgid "Zum Fuhrpark"
 msgstr "To the fleet"
 
@@ -14845,7 +14868,7 @@ msgstr "To the fleet"
 msgid "Zum Inhalt"
 msgstr "Skip to content"
 
-#: templates/core/dashboard.html:101
+#: templates/core/dashboard.html:119
 msgid "Zum Kalender"
 msgstr "Open calendar"
 
@@ -14876,10 +14899,10 @@ msgid "Zur Import-Übersicht"
 msgstr "Back to the import overview"
 
 #: templates/emails/coffee_reminder.html:28
-msgid "Zur Kaffeekasse in Wachwerk"
-msgstr "Open the coffee fund in Wachwerk"
+msgid "Zur Kaffeekasse in Staffeta"
+msgstr "Open the coffee fund in Staffeta"
 
-#: templates/core/landing.html:139
+#: templates/core/landing.html:140
 msgid "Zur Seite für IT und Datenschutz"
 msgstr "Go to the page for IT and data protection"
 
@@ -15004,7 +15027,7 @@ msgstr "Back to account"
 msgid "Zurück zum Papier-Rückfall"
 msgstr "Back to paper fallback"
 
-#: templates/base.html:142
+#: templates/base.html:143
 msgid "Zurück zum Rundgang"
 msgstr "Back to the tour"
 
@@ -15230,7 +15253,7 @@ msgstr "Two-factor sign-in mandatory for all accounts"
 msgid "Zwei-Faktor-Anmeldung muss zuerst eingerichtet werden."
 msgstr "Two-factor authentication must be set up first."
 
-#: core/views.py:1292
+#: core/views.py:1319
 msgid "Zwei-Faktor-Anmeldung wurde zurückgesetzt."
 msgstr "Two-factor sign-in has been reset."
 
@@ -15242,11 +15265,11 @@ msgstr "Two-factor sign-in reset"
 msgid "Zwei-Faktor-Authentifizierung"
 msgstr "Two-factor authentication"
 
-#: core/views.py:1491
+#: core/views.py:1518
 msgid "Zwei-Faktor-Authentifizierung ist aktiv."
 msgstr "Two-factor authentication is active."
 
-#: core/views.py:1535
+#: core/views.py:1562
 msgid "Zwei-Faktor-Authentifizierung wurde deaktiviert."
 msgstr "Two-factor authentication was disabled."
 
@@ -15295,7 +15318,7 @@ msgstr "active batch(es)"
 msgid "aktive Geräte"
 msgstr "active devices"
 
-#: core/module_overview.py:63
+#: core/module_overview.py:66
 msgid "alle einsatzbereit"
 msgstr "all ready"
 
@@ -15397,7 +15420,7 @@ msgstr "the monitoring is silent"
 msgid "dringend"
 msgstr "urgent"
 
-#: templates/core/_display_surface.html:98
+#: templates/core/_display_surface.html:114
 msgid "dringende Übergaben"
 msgstr "urgent handovers"
 
@@ -15409,11 +15432,11 @@ msgstr "an exception to the consent requirement applies. The operator must re-ev
 msgid "eingerichtet"
 msgstr "set up"
 
-#: core/module_overview.py:57
+#: core/module_overview.py:60
 msgid "eingeschränkt einsatzbereit"
 msgstr "usable with restrictions"
 
-#: templates/base.html:128
+#: templates/base.html:129
 msgid "endet spätestens %(time)s Uhr"
 msgstr "ends at %(time)s at the latest"
 
@@ -15461,12 +15484,12 @@ msgstr[1] "due in %(days)d days"
 msgid "fällig oder überfällig"
 msgstr "due or overdue"
 
-#: core/views.py:616
+#: core/views.py:623
 msgid "für die nächste Schicht"
 msgstr "for the next shift"
 
 #: templates/core/calendar.html:19
-#: templates/core/dashboard.html:94
+#: templates/core/dashboard.html:112
 msgid "ganztägig"
 msgstr "all-day"
 
@@ -15486,7 +15509,7 @@ msgstr "changed"
 msgid "gilt nur für kühlpflichtige Artikel und wird nicht übernommen."
 msgstr "only applies to articles that need cooling and is not imported."
 
-#: templates/core/dashboard.html:83
+#: templates/core/dashboard.html:101
 msgid "heute erledigt"
 msgstr "completed today"
 
@@ -15610,7 +15633,7 @@ msgstr "not rated"
 msgid "nicht eingerichtet"
 msgstr "not set up"
 
-#: core/module_overview.py:51
+#: core/module_overview.py:54
 msgid "nicht einsatzbereit"
 msgstr "not ready"
 
@@ -15679,7 +15702,7 @@ msgid "nächste Fälligkeit"
 msgstr "next due date"
 
 #: core/views.py:580
-#: templates/core/_display_surface.html:37
+#: templates/core/_display_surface.html:53
 #: templates/core/coffee_book.html:47
 #: templates/core/tasks_today.html:12
 #: templates/core/terminal_home.html:31
@@ -15758,11 +15781,11 @@ msgstr "and without"
 msgid "unter 15 Watt im Leerlauf, am besten lüfterlos"
 msgstr "under 15 watts at idle, ideally fanless"
 
-#: core/module_overview.py:98
+#: core/module_overview.py:101
 msgid "unter Mindestbestand"
 msgstr "below minimum stock"
 
-#: core/module_overview.py:107
+#: core/module_overview.py:110
 msgid "verfallen in 30 Tagen"
 msgstr "expire within 30 days"
 
@@ -15790,7 +15813,8 @@ msgstr "complete"
 msgid "von"
 msgstr "from"
 
-#: core/module_overview.py:130
+#: core/module_overview.py:133
+#: core/views.py:635
 msgid "von dir noch nicht quittiert"
 msgstr "not yet acknowledged by you"
 
@@ -15997,6 +16021,8 @@ msgid "Überfällig / OOB"
 msgstr "Overdue / OOB"
 
 #: core/audit_labels.py:136
+#: core/views.py:634
+#: templates/core/_shift_band_key.html:4
 msgid "Übergabe"
 msgstr "Handover"
 
@@ -16010,7 +16036,7 @@ msgstr "Handover created"
 
 #: core/demo_sandbox.py:742
 #: templates/core/dashboard.html:11
-#: templates/core/dashboard.html:74
+#: templates/core/dashboard.html:78
 #: templates/core/handover_form.html:3
 #: templates/core/handover_form.html:6
 #: templates/core/handover_form.html:29
@@ -16039,11 +16065,11 @@ msgstr "Correct handover"
 msgid "Übergabe schreiben"
 msgstr "Write handover"
 
-#: core/views.py:748
+#: core/views.py:775
 msgid "Übergabe wurde angelegt."
 msgstr "Handover was created."
 
-#: core/views.py:830
+#: core/views.py:857
 msgid "Übergabe wurde korrigiert (neue Revision)."
 msgstr "Handover was corrected (new revision)."
 
@@ -16057,6 +16083,7 @@ msgstr "Handover list"
 
 #: core/audit_labels.py:194
 #: core/navigation.py:14
+#: core/views.py:634
 #: templates/core/handover_list.html:3
 #: templates/core/handover_list.html:6
 #: templates/core/offline.html:12
@@ -16065,7 +16092,7 @@ msgstr "Handover list"
 msgid "Übergaben"
 msgstr "Handovers"
 
-#: templates/core/landing.html:99
+#: templates/core/landing.html:100
 msgid "Übergaben & Aufgaben"
 msgstr "Handovers & tasks"
 
@@ -16116,8 +16143,8 @@ msgid "Übersicht der dokumentierten Anwender- und Multiplikatoreneinweisungen d
 msgstr "Overview of the documented user and multiplier instructions of the station team."
 
 #: templates/core/vorfuehrung.html:28
-msgid "Übersicht einer Wache am Desktop: fünf Punkte brauchen Aufmerksamkeit, darunter eine dringende Übergabe und fällige Fahrzeugfristen."
-msgstr "A station's overview on desktop: five items need attention, including an urgent handover and due vehicle deadlines."
+msgid "Übersicht einer Wache am Desktop: sieben Punkte brauchen Aufmerksamkeit, darunter zwei dringende Übergaben und fällige Fahrzeugfristen."
+msgstr "A station's overview on desktop: seven items need attention, including two urgent handovers and due vehicle deadlines."
 
 #: templates/core/landing.html:57
 msgid "Übersicht einer Wache: oben steht, wie viele Punkte Aufmerksamkeit brauchen, darunter dringende Übergaben, fällige Fristen und offene Dienstanweisungen."
@@ -16150,6 +16177,7 @@ msgstr "Bank transfer"
 msgid "Überweisungs-QR-Code (GiroCode)"
 msgstr "Transfer QR code (GiroCode)"
 
+#: core/shift_band.py:173
 #: templates/core/checklist_schedules.html:14
 #: templates/core/wachalltag_reports.html:10
 msgid "überfällig"
@@ -16292,8 +16320,8 @@ msgid "≤ 2 Tage / Frist"
 msgstr "≤ 2 days / deadline"
 
 #: core/coffee.py:509
-msgid "☕ Kaffeekasse: Der Beitrag für %(month)s (%(fee)s) ist fällig. Bar in die Kasse oder per Überweisung, danach in Wachwerk abhaken."
-msgstr "☕ Coffee fund: the fee for %(month)s (%(fee)s) is due. Cash into the box or by transfer, then tick it off in Wachwerk."
+msgid "☕ Kaffeekasse: Der Beitrag für %(month)s (%(fee)s) ist fällig. Bar in die Kasse oder per Überweisung, danach in Staffeta abhaken."
+msgstr "☕ Coffee fund: the fee for %(month)s (%(fee)s) is due. Cash into the box or by transfer, then tick it off in Staffeta."
 
 #: templates/core/chat_signal.html:29
 msgid "☕ Kaffeekasse: Der Beitrag für %(month)s ist fällig – 5 von 8 haben schon bezahlt."

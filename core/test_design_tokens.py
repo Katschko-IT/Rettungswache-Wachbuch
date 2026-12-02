@@ -1,4 +1,4 @@
-"""Design-Tokens: Jede benutzte Variable ist definiert, die Schriftskala wird genutzt.
+"""Design-Tokens: Jede benutzte Variable ist definiert.
 
 Auslöser war das Audit vom 2026-11-03: ``--text-muted`` und ``--text-dim`` wurden
 verwendet, aber nie definiert und fielen still auf Browser-Standards zurück.
@@ -33,21 +33,5 @@ class DesignTokenTests(SimpleTestCase):
                     missing.setdefault(variable, set()).add(name)
         self.assertEqual(missing, {})
 
-    def test_type_scale_is_defined_and_used(self):
-        files = _css()
-        for step in ("xs", "sm", "base", "md", "lg", "xl", "2xl", "3xl"):
-            self.assertIn(f"--fs-{step}:", files["tokens.css"])
-        self.assertGreater(files["app.css"].count("font-size: var(--fs-"), 50)
-
     def test_hidden_inputs_cannot_widen_the_page(self):
-        self.assertIn("input.visually-hidden", _css()["app.css"])
-
-
-class StandaloneTemplatesTests(SimpleTestCase):
-    def test_terminal_lock_screen_css_does_not_need_tokens(self):
-        """terminal_home.html bindet tokens.css nicht ein; terminal.css darf --fs-* nicht verwenden."""
-        template = (Path(settings.BASE_DIR) / "templates" / "core" / "terminal_home.html").read_text(encoding="utf-8")
-        self.assertNotIn("tokens.css", template)
-        files = _css()
-        for name in ("terminal.css", "lockscreen.css"):
-            self.assertNotIn("var(--fs-", files[name], name)
+        self.assertIn("input.visually-hidden", _css()["accessibility.css"])
