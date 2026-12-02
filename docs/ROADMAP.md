@@ -147,6 +147,7 @@ Wachwerk ist die quelloffene, selbst betriebene Wachenorganisation für Rettungs
 - Geführter Lagercheck mit Regal-Sperre und Freigabe.
 - Meldung von Beinaheunfällen im Arbeitsschutz an der Wache, nach Datenschutz- und Mitbestimmungsprüfung.
 - Vorlagen-Austausch als JSON, XLSX-Import (nach ADR), Wartungsbuch nur für Sonderfahrten, Import aus Herstellerportalen (nur Bereitschaftsdaten), Mehrsprachigkeit.
+- **PostgreSQL 18:** kein Image-Update, sondern eine Datenmigration. PostgreSQL 18 startet nicht auf dem Datenverzeichnis von 17, und das offizielle Image erwartet das Volume ab 18 unter `/var/lib/postgresql` statt `/var/lib/postgresql/data` (Dependabot #159: Dienst `db` startet nicht). Nötig: Schritt in `wachbuch update` (Sicherung mit 17, neues Volume, Wiederherstellung in 18, Prüfung, altes Volume bleibt als Rückweg), Restore-Test und Doku in `docs/OPERATIONS.md`. PostgreSQL 17 wird bis November 2029 gepflegt; Dependabot schlägt Hauptversionen bis dahin nicht mehr vor.
 
 ## Bewusst nicht (Produktgrenze)
 
