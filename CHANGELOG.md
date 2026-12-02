@@ -1,12 +1,20 @@
 # Changelog
 
-## Unreleased - Staffeta: neuer Markencode
+## [0.28.1] - 2026-12-02
+
+### Staffeta: neuer Markencode
 
 Der Produktname in allen sichtbaren Texten ist jetzt **Staffeta** (vorher
 „Wachwerk“). Repository, Dienst-, Datei- und Variablennamen (zum Beispiel
 `WACHWERK_HEALTH_DIR`, `wachwerk-health.service`) bleiben unverändert, damit
-bestehende Installationen und Skripte weiterlaufen. Die Versionsnummer ist
-noch nicht vergeben; `core/version.py` steht weiter auf 0.28.0.
+bestehende Installationen und Skripte weiterlaufen.
+
+0.28.1 ist die erste veröffentlichte Version seit 0.26.0: 0.26.1, 0.27.0 und
+0.28.0 standen im Changelog, wurden aber nie veröffentlicht (kein Tag, kein
+Release). Ein
+Update von 0.26.0 bringt deshalb auch alle Änderungen dieser Abschnitte mit;
+deren Upgrade-Hinweise gelten mit. Die CI prüft das Update von 0.26.0 mit
+Musterdaten (Job `django-postgres`, Update-Probe).
 
 **Upgrade-Hinweise:**
 
@@ -47,6 +55,24 @@ noch nicht vergeben; `core/version.py` steht weiter auf 0.28.0.
   `scrollable-region-focusable`), der Fokus geht bei Aktualisierung nicht
   verloren.
 - Rückweg-Hinweis der Migration 0079 nannte die falsche Zielmigration.
+
+### Korrekturen nach dem Review von 0.28 (#140)
+
+- Checklisten-Zwischenstände sind wieder unveränderlich: jeder Stand ist ein
+  neuer Datensatz. Vorher wurden Entwürfe überschrieben; mit der
+  eingeschränkten Datenbankrolle der App wäre der Abschluss auf PostgreSQL
+  mit einem Fehler 500 geendet.
+- Mangelformular ohne Inline-Skript und ohne `|safe` (CSP `script-src 'self'`).
+- Fristen-Erinnerungen laufen jetzt im Dienst `notify_crew`; vorher war der
+  Befehl nirgends eingeplant. Keine Erinnerungen für ausgemusterte Geräte
+  und leere Chargen.
+- Messwerte `nan` und `inf` werden abgewiesen. Auditoren und das
+  Terminalkonto zählen nicht mehr zur Lesequote.
+- Barrierefreiheit: Fokus bleibt in Dialogen, Fehlermeldungen sind mit ihrem
+  Feld verknüpft und stehen als Liste über dem Formular, das Wachenterminal
+  warnt 20 Sekunden vor der Sperre und lässt sich mit „Weiter arbeiten“
+  verlängern (WCAG 2.2.1), Tabellen haben Beschriftung und Spaltenköpfe.
+- Design „Klar 3“: Papier-Töne, Schriftskala, Segment-Chips in der Checkliste.
 
 ### Abhängigkeiten
 
