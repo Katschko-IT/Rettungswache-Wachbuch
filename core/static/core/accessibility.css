@@ -234,3 +234,9 @@ main .list-row a:not(.button) {
 
 /* Rechtsfuß der Vorführung: eigenständige Links, kein Satzbestandteil. */
 .demo-legal a { display: inline-block; min-height: 1.5rem; padding-block: .1rem; line-height: 1.3; }
+
+/* Terminal-Sperre: Vorwarnung (ui.js, data-idle-warning). */
+.idle-warning { font-weight: 700; color: var(--danger); }
+
+/* Unsichtbare Eingaben (z. B. Datei-Auswahl) dürfen die Seite nicht verbreitern. */
+main input.visually-hidden, main select.visually-hidden { width: 1px !important; height: 1px !important; min-height: 0 !important; }
