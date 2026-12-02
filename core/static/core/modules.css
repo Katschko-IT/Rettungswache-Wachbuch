@@ -707,5 +707,5 @@ body.has-open-modal { overflow: hidden; }
 }
 
 /* Fortschritt einer Checkliste (ui.js: data-checklist-progress) */
-.checklist-progress { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-3) 0; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+.checklist-progress { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-3) 0; font-size: .85rem; font-weight: 600; color: var(--muted); }
 .checklist-progress progress { width: min(14rem, 50%); height: .6rem; accent-color: var(--brand); }
