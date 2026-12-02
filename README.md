@@ -1,11 +1,12 @@
-# Rettungswache-Wachbuch (Wachwerk)
+# Staffeta (Rettungswache-Wachbuch)
 
 [![CI](https://github.com/Katschko-IT/Rettungswache-Wachbuch/actions/workflows/ci.yml/badge.svg)](https://github.com/Katschko-IT/Rettungswache-Wachbuch/actions/workflows/ci.yml)
 [![License: AGPL v3](https://img.shields.io/badge/License:AGPL_v3-blue.svg)](LICENSE)
 
-Ein selbst gehostetes, mobiles **Wachbuch** für die interne Organisation einer
-Rettungswache. Die Anwendung organisiert den Wachenalltag und ist **kein**
-Einsatzleit-, Alarmierungs-, Dienstplanungs- oder Patientendokumentationssystem.
+**Staffeta** (vorher „Wachwerk“) ist ein selbst gehostetes, mobiles **Wachbuch**
+für die interne Organisation einer Rettungswache. Die Anwendung organisiert den
+Wachenalltag und ist **kein** Einsatzleit-, Alarmierungs-, Dienstplanungs- oder
+Patientendokumentationssystem.
 
 > **Live ausprobieren: [demo.rwsth.de](https://demo.rwsth.de/)** – anmelden mit
 > **Demo** / **Demo**. Jeder Besuch bekommt eine eigene Wache mit erfundenen
