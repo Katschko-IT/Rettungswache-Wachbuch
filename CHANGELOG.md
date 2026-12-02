@@ -59,6 +59,13 @@ noch nicht vergeben; `core/version.py` steht weiter auf 0.28.0.
 - Die CI bricht jetzt ab, wenn eine Lock-Datei nicht zur Eingabedatei passt
   (`.github/scripts/check_lock.py`).
 
+### Barrierefreiheit
+
+- Vorführung: Der Knopf „Zurück“ hatte den abweichenden Screenreader-Namen
+  „Vorherige Folie“. Sprachsteuerung findet einen Knopf nur über den
+  sichtbaren Text (WCAG 2.5.3). Der Name ist jetzt der sichtbare Text, wie
+  bei „Weiter“. Gefunden von axe-core 4.14.
+
 ## [0.28.0] - 2026-11-09
 
 „Prüfen“: Prüfungen haben ein Ergebnis je Punkt, Mängel entstehen ohne

@@ -1,6 +1,7 @@
 """Öffentliche Demo: eigene Demo-Wache je Besuch, Löschung beim Abmelden."""
 from __future__ import annotations
 
+import re
 from datetime import timedelta
 from io import StringIO
 
@@ -525,6 +526,14 @@ class DemoRoleAndTourTests(TestCase):
         self.assertContains(page, 'class="demo-deck-bar"')
         css = (Path(__file__).resolve().parent / "static" / "core" / "demo.css").read_text()
         self.assertNotRegex(css, r"\.demo-bar\b")
+
+    def test_slide_deck_buttons_are_named_by_their_visible_text(self):
+        """WCAG 2.5.3: kein aria-label, das vom sichtbaren Text abweicht."""
+        html = self.client.get(reverse("vorfuehrung")).content.decode()
+        for marker in ("data-demo-prev", "data-demo-next"):
+            tag = re.search(rf"<button[^>]*{marker}[^>]*>", html)
+            self.assertIsNotNone(tag, marker)
+            self.assertNotIn("aria-label", tag.group(0))
 
 
 @override_settings(**SANDBOX_ON)
