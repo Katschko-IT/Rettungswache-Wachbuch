@@ -39,8 +39,9 @@ updates:
     ignore:
       # Eine neue PostgreSQL-Hauptversion startet nicht auf einem bestehenden
       # Datenverzeichnis (ab 18 zusätzlich anderer Einhängepunkt). Sie braucht
-      # einen geprüften Migrationsweg im Update-Skript, kein Image-Update
-      # (docs/ROADMAP.md, „Später“). Patch-Versionen kommen weiter.
+      # den Umzugsschritt aus `wachbuch update` und eigene Volumes, kein
+      # Image-Update (docs/OPERATIONS.md, „PostgreSQL-Hauptversion wechseln“).
+      # Patch-Versionen kommen weiter.
       - dependency-name: "postgres"
         update-types: ["version-update:semver-major"]
 

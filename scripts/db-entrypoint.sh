@@ -1,9 +1,10 @@
 #!/bin/sh
 # Start des db-Images (Dockerfile.backup, Ziel "db").
 #
-# Jede PostgreSQL-Hauptversion hat ihr eigenes Datenvolume; das der
-# vorherigen hängt nur lesbar unter /var/lib/postgresql-alt
-# (docker-compose.yml). Ohne diese Sperre legte das offizielle Image in einem
+# Jede PostgreSQL-Hauptversion hat ihr eigenes Datenvolume; nach einem
+# Wechsel hängt das der vorherigen nur lesbar unter /var/lib/postgresql-alt
+# (docker-compose.yml; bis PostgreSQL 17 gibt es keinen Vorgänger und die
+# Sperre tut nichts). Ohne sie legte das offizielle Image in einem
 # leeren neuen Volume stillschweigend eine leere Datenbank an – die Anwendung
 # liefe, alle Einträge schienen verschwunden, und neue landeten neben den
 # alten Daten. Die Daten überträgt `wachbuch update` (scripts/wachbuch,
