@@ -143,7 +143,7 @@ Ein Docker-Compose-Projekt startet alles:
 
 | Dienst | Aufgabe |
 | --- | --- |
-| `db` | PostgreSQL 17 mit getrennten App-/Feed-Rollen |
+| `db` | PostgreSQL 18 mit getrennten App-/Feed-Rollen |
 | `redis` | Cache und Rate-Limit-Zähler |
 | `migrate` | einmalige Schema- und Bootstrap-Migration |
 | `web` | Gunicorn/Django hinter Loopback-Port |
