@@ -1,4 +1,4 @@
-"""Datenkatalog: welche Daten Wachwerk speichert, wer sie sieht und wie lange.
+"""Datenkatalog: welche Daten Staffeta speichert, wer sie sieht und wie lange.
 
 Grundlage für Datenschutz (VVT, DSFA, Art.-13-Information) und Mitbestimmung
 (Anlage 1 einer Betriebs- oder Dienstvereinbarung). Aufbau:
@@ -364,6 +364,22 @@ GATES = {
 C = CONTENT
 CS = ("shift_lead", "admin")
 
+# Nachtrag vom Papierbogen (0.28, core/paper_backfill.py): an Übergabe,
+# Fahrzeugübernahme, Desinfektion und Funktionskontrolle.
+BACKFILL_NOTE = (
+    "Nachtrag vom Papierbogen: „Ereigniszeitpunkt (Papierbogen)“ nur mit Häkchen, nicht in der Zukunft und höchstens "
+    "365 Tage zurück; das bisherige Zeitfeld bleibt die Erfassung. Nicht am Wachenterminal. Das Audit nennt nur Häkchen "
+    "und Ereigniszeit."
+)
+BACKFILL_TIME_NOTE = "Zeit laut Papierbogen, nur bei einem Nachtrag gesetzt (Datenbank-Bedingung)"
+# Fahrzeugübernahme, Desinfektion und Funktionskontrolle: Die Person eines
+# Nachtrags ist, wer ihn erfasst, nicht das Kürzel laut Bogen.
+BACKFILL_PERSON_NOTE = (
+    "Als Person speichert ein Nachtrag, wer ihn erfasst (Anzeige „erfasst von …“); das Kürzel laut Bogen steht nur "
+    "auf dem Original."
+)
+BACKFILL_PERSON_FIELD_NOTE = "bei einem Nachtrag vom Papierbogen die Person, die ihn erfasst hat"
+
 MODULES = (
     ModuleSpec(
         "konto", "Konten, Anmeldung und Rollen",
@@ -378,7 +394,7 @@ MODULES = (
             ModelSpec("auth.User", "Benutzerkonto: Anmeldename, Name, E-Mail, Passwort-Hash", ("self", "admin", "auditor", "display", "superuser"), ("self", "admin", "superuser"), ("web", "app", "display"), "account",
                       note="Andere Inhaltsrollen sehen Vor- und Nachnamen dort, wo Einträge einer Person zugeordnet sind; der Auditor sieht Namen im Audit-Protokoll; "
                            "Display und Sperrbildschirm zeigen am Geburtstag Vorname und Anfangsbuchstaben (nur mit Einwilligung)."),
-            ModelSpec("auth.Group", "Django-Gruppen (in Wachwerk ungenutzt)", ("superuser",), ("superuser",), (), "technical"),
+            ModelSpec("auth.Group", "Django-Gruppen (in Staffeta ungenutzt)", ("superuser",), ("superuser",), (), "technical"),
             ModelSpec("auth.Permission", "Django-Rechte für den Django-Admin", ("superuser",), ("system",), (), "technical"),
             ModelSpec("core.UserProfile", "Sprache und Profilbild", ("self", "member", "shift_lead", "cashier", "admin", "terminal"), ("self",), ("web", "app", "terminal"), "account",
                       note="Profilbilder sehen Inhaltsrollen derselben Wache und das Wachenterminal (nur Anzeige)."),
@@ -462,8 +478,9 @@ MODULES = (
         models=(
             ModelSpec("core.HandoverEntry", "Übergabe: Titel, Text, Kategorie, Priorität, Status, Autor", C + ("terminal", "display"), C + ("terminal",), ("web", "app", "terminal", "display"),
                       "evidence", evidence=True,
-                      note="Display: nur die Zahl dringender offener Übergaben. Status und Bearbeitung: Schichtleitung und Master-Admin; "
-                           "jede Änderung bleibt als Version in core.HandoverRevision erhalten."),
+                      note="Display: nur die Zahl dringender offener Übergaben, ohne Nachträge vom Papierbogen. Status und Bearbeitung: "
+                           "Schichtleitung und Master-Admin; jede Änderung bleibt als Version in core.HandoverRevision erhalten. "
+                           f"{BACKFILL_NOTE}"),
             ModelSpec("core.HandoverRevision", "Versionen einer Übergabe (Schnappschuss, Person)", C, ("system",), ("web",), "evidence", evidence=True),
             ModelSpec("core.HandoverAttachment", "Anhänge (Bild ohne Metadaten oder PDF)", C + ("terminal",), C + ("terminal",), ("web", "app", "terminal"), "attachment", evidence=True),
             ModelSpec("core.HandoverAck", "Lesebestätigung: Person und Zeit", C + ("terminal",), C, ("web", "app", "terminal"), "evidence", evidence=True),
@@ -528,7 +545,7 @@ MODULES = (
         ),
         models=(
             ModelSpec("core.StationAsset", "Gerät mit Status und Notiz", C, CS + ("system",), ("web", "app"),
-                      note="Anlegen und Statuswechsel: Schichtleitung und Master-Admin. Bei Medizingeräten übernimmt Wachwerk den Status aus dem Modul Medizinprodukte."),
+                      note="Anlegen und Statuswechsel: Schichtleitung und Master-Admin. Bei Medizingeräten übernimmt Staffeta den Status aus dem Modul Medizinprodukte."),
             ModelSpec("core.AssetEvent", "Statusverlauf mit Person", C, ("system",), ("web",), "evidence", evidence=True),
             ModelSpec("core.InventoryItem", "Ausgabegegenstand mit aktueller Inhaberin oder aktuellem Inhaber", C, CS, ("web", "app"),
                       note="Anlegen: Schichtleitung und Master-Admin. Ausgabe und Rückgabe (Inhaberin oder Inhaber) tragen alle Inhaltsrollen ein."),
@@ -688,7 +705,7 @@ MODULES = (
                            "Mangel oder Dienstanweisung, aber keine anderen Personen. Per E-Mail nur nach eigener Wahl der Person. "
                            "Zeitgesteuert nur zwischen 06:00 und 22:00 Uhr (Ruhezeit). "
                            "Technische Hinweise zum Server (Art system_health, Host-Überwachung) erhalten nur Master-Admins echter Wachen: "
-                           "übersetzte Codes, Zeiten und Zahlen, keine Inhalte aus Wachwerk. Neben Posteingang und Push gehen sie an "
+                           "übersetzte Codes, Zeiten und Zahlen, keine Inhalte aus Staffeta. Neben Posteingang und Push gehen sie an "
                            "bestätigte Signal-Nummern und, wenn E-Mail eingerichtet ist, an die E-Mail-Adresse der Master-Admins und an "
                            "HEALTH_ALERT_EMAIL (docs/BETRIEB-PI-LAN.md)."),
             ModelSpec("core.MobilePushDevice", "App-Gerät für Push (Plattform, Geräte-Token, App-Version)", ("self",), ("self",), ("app",), "device_unregister"),
@@ -727,7 +744,10 @@ MODULES = (
                            "Nicht löschen, sondern außer Betrieb nehmen (Schichtleitung und Master-Admin); die Nachweise bleiben."),
             ModelSpec("core.MaintenanceLog", "STK/MTK/DGUV-Prüfung mit prüfender Stelle", C, CS, ("web",), "evidence", evidence=True),
             ModelSpec("core.DeviceTrainingRecord", "Einweisung: Person, einweisende Person, Datum", C, CS, ("web",), "evidence", evidence=True),
-            ModelSpec("core.DeviceRoutineCheck", "Funktionskontrolle mit Person und Ergebnis", C, C, ("web",), "evidence", evidence=True),
+            ModelSpec("core.DeviceRoutineCheck", "Funktionskontrolle mit Person und Ergebnis", C, C, ("web",), "evidence", evidence=True,
+                      note=f"{BACKFILL_NOTE} {BACKFILL_PERSON_NOTE} Ein Nachtrag prüft deshalb keine Geräteeinweisung. "
+                           "Ein nachgetragenes „Nein“ sperrt das Gerät nur, wenn keine neuere Kontrolle vorliegt. "
+                           "Das 5-Minuten-Storno zählt ab der Erfassung."),
         ),
     ),
     ModuleSpec(
@@ -742,7 +762,7 @@ MODULES = (
         ),
         models=(
             ModelSpec("core.StorageLocation", "Lagerort", C, ("system", "admin"), ("web", "export"),
-                      note="Die Standardlagerorte legt Wachwerk beim ersten Aufruf des Lagers an; weitere Lagerorte nur über den "
+                      note="Die Standardlagerorte legt Staffeta beim ersten Aufruf des Lagers an; weitere Lagerorte nur über den "
                            "Stammdaten-Import (Master-Admin). Eine Oberfläche zum Bearbeiten gibt es nicht."),
             ModelSpec("core.MedicalItem", "Artikel mit Mindestbestand", C + ("display",), CS, ("web", "display", "export"),
                       note="Anlegen: Schichtleitung und Master-Admin, auch über den Stammdaten-Import (Master-Admin)."),
@@ -774,19 +794,24 @@ MODULES = (
                            "Desinfektion und Mängelmeldung. Nicht löschen, sondern außer Betrieb nehmen (Schichtleitung und "
                            "Master-Admin); Übernahmen und Desinfektionen bleiben."),
             ModelSpec("core.DisinfectantMaster", "Desinfektionsmittel", C, ("system", "superuser"), ("web", "export"), "config",
-                      note="Das Standardmittel legt Wachwerk beim ersten Aufruf des Fuhrparks an; weitere Mittel nur im Django-Admin. "
+                      note="Das Standardmittel legt Staffeta beim ersten Aufruf des Fuhrparks an; weitere Mittel nur im Django-Admin. "
                            "Nicht löschen, sondern „In Gebrauch“ abwählen; ein Mittel bleibt immer in Gebrauch."),
             ModelSpec("core.DisinfectionLevel", "Stufe des Desinfektionsplans: Name, Mittel, Freigaberegel, Einwirkzeit, Bestätigung",
                       C, ("system",), ("web",),
-                      note="Kein Nachweis. Die Standardstufen legt Wachwerk an (Migration und erster Aufruf des Fuhrparks); eine "
+                      note="Kein Nachweis. Die Standardstufen legt Staffeta an (Migration und erster Aufruf des Fuhrparks); eine "
                            "Oberfläche zum Bearbeiten des Plans gibt es noch nicht. Die Namen der Stufen sehen alle Inhaltsrollen in "
                            "der Auswahl des Protokolls; welche Stufe eine Desinfektion hatte, sehen nur die durchführende Person, "
                            "Schichtleitung und Master-Admin (Entscheidung D2). Nicht löschen, sondern „In Verwendung“ abwählen."),
             ModelSpec("core.DisinfectionProtocol", "Desinfektion: Fahrzeug, Mittel, Stufe, Person, Beginn, Einwirkzeit", C, C, ("web",), "evidence", evidence=True,
                       note="Entscheidung D2: Stufe, Einwirkzeit, Sperre und Bemerkung sehen nur die durchführende Person, "
                            "Schichtleitung und Master-Admin; alle anderen Inhaltsrollen sehen „Desinfektion“ mit Datum, Mittel und "
-                           "Person. Display, Sperrbildschirm, Wachenterminal, App und CSV nennen nie eine Stufe."),
-            ModelSpec("core.VehicleHandover", "Fahrzeugübernahme: Person, Kilometerstand, Füllstände, Prüfpunkte", C, C, ("web",), "evidence", evidence=True),
+                           "Person. Display, Sperrbildschirm, Wachenterminal, App und CSV nennen nie eine Stufe. "
+                           f"{BACKFILL_NOTE} {BACKFILL_PERSON_NOTE} Bei einem Nachtrag ist „Beginn Desinfektion“ die Erfassung; der "
+                           "Beginn laut Bogen steht in der Ereigniszeit, und für Nachträge gilt dieselbe Sichtbarkeit (Entscheidung D2). "
+                           "Der Bogen nennt keine Stufe: Bei einem Nachtrag ist sie freiwillig, die Einwirkzeit ergibt sich aus "
+                           "„Frei ab“ laut Bogen."),
+            ModelSpec("core.VehicleHandover", "Fahrzeugübernahme: Person, Kilometerstand, Füllstände, Prüfpunkte", C, C, ("web",), "evidence", evidence=True,
+                      note=f"{BACKFILL_NOTE} {BACKFILL_PERSON_NOTE} Ein Nachtrag zählt niemanden zur Besatzung für Benachrichtigungen."),
         ),
     ),
     ModuleSpec(
@@ -924,7 +949,10 @@ FIELD_OVERRIDES = {
     "axes.AccessLog.path_info": ("Wert", "aufgerufene Anmeldeadresse"),
     "axes.AccessFailureLog.http_accept": ("Netzwerk/Gerät", ""),
     "axes.AccessFailureLog.path_info": ("Wert", "aufgerufene Anmeldeadresse"),
-    "core.DisinfectionProtocol.level": (None, D2_NOTE),
+    "core.DisinfectionProtocol.level": (None, f"{D2_NOTE}; bei einem Nachtrag vom Papierbogen freiwillig (der Bogen nennt keine Stufe)"),
+    "core.DisinfectionProtocol.performed_by": (None, BACKFILL_PERSON_FIELD_NOTE),
+    "core.VehicleHandover.crew_member": (None, BACKFILL_PERSON_FIELD_NOTE),
+    "core.DeviceRoutineCheck.performed_by": (None, BACKFILL_PERSON_FIELD_NOTE),
     "core.DisinfectionProtocol.exposure_minutes": (None, D2_NOTE),
     "core.DisinfectionProtocol.lock_timer_applied": (None, D2_NOTE),
     "core.DisinfectionProtocol.notes": (None, f"{D2_NOTE}; Bemerkungen von vor Migration 0067 (Feld „Transportgrund“) leert der einmalige Befehl `cleanup_legacy_data`"),
@@ -938,6 +966,15 @@ FIELD_OVERRIDES = {
     "core.ChecklistDraft.item_results": ("Freitext", "Ergebnis und Messwert je Prüfpunkt mit Begründung (Freitext bis 500 Zeichen) und Kopie des Prüfpunkts"),
     "core.Defect.source_checklist_run": (None, "Lauf, der den Mangel angelegt hat"),
     "core.Defect.source_item_text": (None, "Kopie des Prüfpunkts aus der Checkliste, kein Eintrag der Person"),
+    "core.Vehicle.last_disinfection": (None, "nach Beginn laut Bogen, wenn die neueste Desinfektion ein Nachtrag ist"),
+    "core.MedicalDevice.last_routine_check": (None, "nach Zeit laut Bogen, wenn die neueste Kontrolle ein Nachtrag ist"),
+    "core.HandoverEntry.occurred_at": (None, BACKFILL_TIME_NOTE),
+    "core.VehicleHandover.occurred_at": (None, BACKFILL_TIME_NOTE),
+    "core.VehicleHandover.performed_at": (None, "Erfassung im Wachbuch"),
+    "core.DisinfectionProtocol.occurred_at": (None, BACKFILL_TIME_NOTE),
+    "core.DisinfectionProtocol.started_at": (None, "Erfassung im Wachbuch; bei einem Nachtrag steht der Beginn laut Bogen in der Ereigniszeit"),
+    "core.DeviceRoutineCheck.occurred_at": (None, BACKFILL_TIME_NOTE),
+    "core.DeviceRoutineCheck.checked_at": (None, "Erfassung im Wachbuch; danach richtet sich das 5-Minuten-Storno"),
     "admin.LogEntry.object_repr": ("Freitext", "Bezeichnung des geänderten Objekts"),
     "admin.LogEntry.change_message": ("Freitext", "Beschreibung der Änderung im Django-Admin"),
 }
@@ -1434,7 +1471,7 @@ def _legend() -> list[str]:
         "## Nachweis und Löschschutz",
         "",
         "„Nachweis: ja“ heißt: Die Tabelle belegt, wer wann was getan, geprüft oder quittiert hat. Wie lange sie bleibt "
-        "und ob Wachwerk selbst etwas löscht, steht in „Frist technisch“. „append-only (Anwendung)“: Wachwerk verweigert "
+        "und ob Staffeta selbst etwas löscht, steht in „Frist technisch“. „append-only (Anwendung)“: Staffeta verweigert "
         "jede Änderung und jedes Löschen einer Zeile, Korrekturen sind neue Einträge. „und Datenbankrechte“: zusätzlich "
         "darf die Datenbankrolle der App die Tabelle weder ändern noch löschen (PostgreSQL nach `grant_database_access`). "
         "„Löschschutz“ sagt, was mit dem Nachweis geschieht, wenn ein verknüpfter Eintrag gelöscht wird, etwa ein Gerät "
@@ -1504,7 +1541,7 @@ def station_markdown(station) -> str:
         lines = [
             f"# Datenkatalog – {station.name}",
             "",
-            f"Stand: {timezone.localdate().strftime('%d.%m.%Y')} · Wachwerk {getattr(settings, 'APP_VERSION', '')}",
+            f"Stand: {timezone.localdate().strftime('%d.%m.%Y')} · Staffeta {getattr(settings, 'APP_VERSION', '')}",
             "",
             "Erzeugt mit `python manage.py data_catalog --station`. Der Katalog enthält nur Metadaten und "
             "Einstellungen, keine Inhalte. Aufgeführt sind die Module, die in dieser Wache eingeschaltet sind, "
