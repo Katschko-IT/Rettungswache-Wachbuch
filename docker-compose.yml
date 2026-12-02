@@ -65,6 +65,9 @@ services:
       timeout: 5s
       retries: 10
     volumes:
+      # Ein Volume je PostgreSQL-Hauptversion: Eine neue Hauptversion bekommt
+      # ein eigenes (postgres<Version>-data), dieses bleibt dann nur lesbar als
+      # Rückweg eingehängt (docs/OPERATIONS.md, „PostgreSQL-Hauptversion wechseln“).
       - postgres-data:/var/lib/postgresql/data
     networks:
       - app-db

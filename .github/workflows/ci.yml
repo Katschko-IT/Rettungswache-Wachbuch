@@ -184,7 +184,7 @@ jobs:
       - name: Lint installer and container scripts
         run: |
           shellcheck --version
-          shellcheck install.sh scripts/wachbuch scripts/backup-loop.sh scripts/init-db.sh \
+          shellcheck install.sh scripts/wachbuch scripts/backup-loop.sh scripts/init-db.sh scripts/db-entrypoint.sh \
             scripts/start-web.sh scripts/start-worker.sh scripts/start-push-worker.sh \
             scripts/migrate.sh scripts/restore-test.sh \
             deploy/hetzner/harden-host.sh deploy/hetzner/wachwerk-health.sh \

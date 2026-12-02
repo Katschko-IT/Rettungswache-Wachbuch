@@ -2,6 +2,15 @@
 
 ## [Unveröffentlicht]
 
+- **Betrieb, Wechsel der PostgreSQL-Hauptversion vorbereitet:** Die Datenbank bleibt bei
+  PostgreSQL 17. `wachbuch update` erkennt künftig, wenn eine Version eine neue Hauptversion bringt:
+  Es sichert mit der bisherigen Version, legt die neue Datenbank in einem eigenen Volume an, spielt
+  das Backup in einer Transaktion ein und prüft den Migrationsstand, bevor die Anwendung startet. Das
+  bisherige Volume bleibt unberührt und ist der Rückweg; das nächtliche Auto-Update überlässt einen
+  solchen Wechsel einem bewussten `wachbuch update`. Das db-Image legt nie eine leere Datenbank neben
+  vorhandenen Daten an (`scripts/db-entrypoint.sh`). Mit echten Containern von 17.12 auf 18.7
+  durchgespielt; Ergebnisse, Grenzen und die Voraussetzungen für das Umschalten:
+  `docs/OPERATIONS.md`, Abschnitt „PostgreSQL-Hauptversion wechseln“.
 - **Hinweise:** ein Baustein (`.notice`; `.message`, `.alert`, `.callout` sind Aliase) mit den Stufen
   info, success, warning und danger; Komponentenkatalog in `docs/DESIGN-SYSTEM.md`. Aussehen nach dem
   Staffeta-Markencode: ganzer Rand in der Farbe des Tons, kein Seitenstreifen.

@@ -22,6 +22,15 @@ Zustand liegt in $FAKE_DOCKER_STATE (JSON):
   caddy_config    Text                    Caddyfile, das der laufende Caddy
                                            sieht (Standard: die Datei im Ordner)
   setup_completed bool                    Ersteinrichtung abgeschlossen
+  pg_major        {Image-ID: "18"}        PostgreSQL-Hauptversion eines db- oder
+                                           Backup-Images (Standard "17")
+  active_major    Text                    Hauptversion der laufenden Datenbank
+  stores          {"17": Zahl}            Migrationen in den Datenvolumes der
+                                           anderen Hauptversionen (jede hat ihr
+                                           eigenes Volume)
+  migration_flags [Text, …]               WACHBUCH_DB_MIGRATION je `compose up`
+  reset_loses     Zahl                    Zurücksetzen meldet Erfolg, es fehlen
+                                           aber so viele Migrationen
 Ein Dump enthält "PGDMP migrations=<Zahl>"; das Zurücksetzen übernimmt die
 Zahl aus genau der eingespielten Datei (stdin oder /backups/NAME) und
 scheitert an allem anderen. Das zuletzt eingespielte steht unter "restored".
@@ -109,11 +118,37 @@ def reset(state, args):
     if state.get("reset_fails") or not match:
         print(f"pg_restore: error: could not read input file {source}", file=sys.stderr)
         return 1
-    state["migrations"] = int(match.group(1))
+    state["migrations"] = int(match.group(1)) - state.get("reset_loses", 0)
     state["restored"] = content
     state["resets"] = state.get("resets", 0) + 1
     save(state)
     return 0
+
+
+def major_of(state, image_id):
+    return state.get("pg_major", {}).get(image_id, "17")
+
+
+def switch_database(state, db_image_id):
+    """Jede PostgreSQL-Hauptversion hat ihr eigenes Datenvolume.
+
+    Wie scripts/db-entrypoint.sh: Ein leeres neues Volume neben vorhandenen
+    Daten startet nur mit WACHBUCH_DB_MIGRATION=1. Rückgabe False = kein Start.
+    """
+    flag = os.environ.get("WACHBUCH_DB_MIGRATION", "")
+    state.setdefault("migration_flags", []).append(flag)
+    active = state.get("active_major", "17")
+    wanted = major_of(state, db_image_id)
+    if wanted == active:
+        return True
+    stores = state.setdefault("stores", {})
+    if wanted not in stores and flag != "1":
+        print("db: alte Datenbank gefunden, neue ist leer", file=sys.stderr)
+        return False
+    stores[active] = state.get("migrations", 0)
+    state["migrations"] = stores.pop(wanted, 0)
+    state["active_major"] = wanted
+    return True
 
 
 def main(argv):
@@ -145,6 +180,12 @@ def main(argv):
             save(state)
             return 1 if state.get("caddy_fails") else 0
         if command == "up":
+            if not switch_database(state, state["images"].get(compose_images(version)[2])):
+                save(state)
+                return 1
+            save(state)
+            if args[-1] == "db":
+                return 1 if state.get("db_init_fails") else 0
             app = state["images"].get(compose_images(version)[0])
             if app in state.get("up_migrations", {}):
                 # migrate läuft vor web: Migrationen bleiben, auch wenn der Start scheitert.
@@ -158,7 +199,13 @@ def main(argv):
             return 0
         if command == "build":
             return 1 if state.get("build_fails") else 0
+        if command == "exec" and "db" in args and any("PG_MAJOR" in arg for arg in args):
+            print(state.get("active_major", "17"), end="")
+            return 0
         if command == "run" and "restore-test" in args:
+            if any("PG_MAJOR" in arg for arg in args):
+                print(major_of(state, state["images"].get(compose_images(version)[1])), end="")
+                return 0
             if any("django_migrations" in arg for arg in args):
                 print(state.get("migrations", 0))
                 return 0

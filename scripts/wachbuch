@@ -30,7 +30,10 @@ wachbuch – Verwaltung des Rettungswache-Wachbuchs
                       DATEI: Pfad auf diesem Rechner oder Name aus dem Backup-Volume
   update [VERSION]    neue Version laden, Anwendung anhalten, Backup, neu
                       starten; startet sie nicht, Rollback (bei schon
-                      migrierter Datenbank mit genau diesem Backup)
+                      migrierter Datenbank mit genau diesem Backup).
+                      Bringt die Version eine neue PostgreSQL-Hauptversion,
+                      wandern die Daten aus dem Backup in eine neue
+                      Datenbank; die bisherige bleibt als Rückweg erhalten.
   auto-update an [sicherheit|alle] [--zeit HH:MM]
                       nächtliche Updates einschalten (Standard: sicherheit, 03:30)
                         sicherheit: gleiche Version, neu gebaute Images
@@ -237,6 +240,46 @@ migration_count() {
         2>/dev/null | tr -cd '0-9'
 }
 
+# --- Wechsel der PostgreSQL-Hauptversion ---------------------------------------
+# PostgreSQL startet nicht auf dem Datenverzeichnis einer anderen
+# Hauptversion. Jede Hauptversion hat deshalb ihr eigenes Volume
+# (docker-compose.yml, Dienst db); `wachbuch update` überträgt die Daten aus
+# dem Backup vor dem Update in die neue Datenbank. Das Volume der bisherigen
+# Version fasst dabei niemand an: Es ist der Rückweg.
+
+# Hauptversion der laufenden Datenbank; leer, wenn sie nicht antwortet.
+# shellcheck disable=SC2016
+pg_major_running() {
+    dc exec -T db /bin/sh -c 'printf %s "$PG_MAJOR"' 2>/dev/null | tr -cd '0-9'
+}
+
+# Hauptversion der eingestellten Images. Über restore-test: Datenbank und
+# Backup entstehen aus einer Basis (Dockerfile.backup), und der Dienst hängt
+# kein Datenvolume ein.
+# shellcheck disable=SC2016
+pg_major_target() {
+    dc run --rm --no-deps -T --entrypoint /bin/sh restore-test -c 'printf %s "$PG_MAJOR"' 2>/dev/null | tr -cd '0-9'
+}
+
+# Setzt pg_old, pg_new und pg_migration (1 = die eingestellten Images bringen
+# eine andere Hauptversion als die laufende Datenbank). Ist eine Seite nicht
+# lesbar, bleibt es bei 0: Das db-Image startet nie leer neben vorhandenen
+# Daten (scripts/db-entrypoint.sh), ein Update scheitert dann am Start und
+# geht zurück.
+pg_migration=0
+pg_migrated=0
+pg_old=""
+pg_new=""
+detect_pg_migration() {
+    pg_migration=0
+    pg_migrated=0
+    pg_old=$(pg_major_running)
+    pg_new=$(pg_major_target)
+    if [ -n "$pg_old" ] && [ -n "$pg_new" ] && [ "$pg_old" != "$pg_new" ]; then
+        pg_migration=1
+    fi
+}
+
 cmd_restore() {
     [ $# -ge 1 ] || die "Aufruf: wachbuch restore DATEI"
     source_file="$1"
@@ -398,6 +441,16 @@ Migrationen von $current; die alte Version kann daran scheitern. Danach mit
     UPDATE_LOG=""
     dump=""
     migrations_before=""
+    detect_pg_migration
+    if [ "$pg_migration" -eq 1 ]; then
+        if [ "$pg_new" -lt "$pg_old" ]; then
+            abort_update || true
+            die "Version $target bringt PostgreSQL $pg_new, es läuft PostgreSQL $pg_old: Eine Datenbank geht nicht auf eine ältere Hauptversion zurück – nichts geändert. Rückweg: docs/OPERATIONS.md, Abschnitt 'PostgreSQL-Hauptversion wechseln'."
+        fi
+        say "Version $target wechselt von PostgreSQL $pg_old auf $pg_new: Die Daten kommen aus dem Backup in eine neue Datenbank; die bisherige bleibt als Rückweg erhalten."
+        # Ohne Migrationsstand und Backup keine Übertragung.
+        check_schema=1
+    fi
     if running db; then
         prepare_rollback || die "Update auf $target abgebrochen (Meldungen oben)."
     else
@@ -589,6 +642,13 @@ cmd_auto_update_run() {
         return 0
     fi
 
+    detect_pg_migration
+    if [ "$pg_migration" -eq 1 ]; then
+        # Längere Auszeit und doppelter Platzbedarf: nicht unbeaufsichtigt nachts.
+        abort_update || return 1
+        auto_log "Übersprungen: Version $target wechselt PostgreSQL von $pg_old auf $pg_new – bitte bewusst mit 'wachbuch update $target' einspielen."
+        return 0
+    fi
     check_schema=$new_version
     prepare_rollback || return 1
     if start_or_roll_back; then
@@ -682,6 +742,45 @@ prune_host_backups() {
     find backups -maxdepth 1 -type f -name 'rwsth-*.dump' -mtime +"$days" -exec rm -f {} + 2>/dev/null || true
 }
 
+# Überträgt den Stand aus $dump in die Datenbank der neuen Hauptversion.
+# Vorher steht alles, auch die bisherige Datenbank; ihr Volume bleibt, wie es
+# ist. Die neue startet leer in ihrem eigenen Volume (WACHBUCH_DB_MIGRATION=1
+# erlaubt genau das), bekommt den Dump in einer Transaktion und wird am
+# Migrationsstand geprüft. Rückgabe 1: nichts gestartet, Rückweg unberührt.
+# Erwartet: dump migrations_before pg_old pg_new
+migrate_pg_major() {
+    if [ -z "$dump" ] || [ -z "$migrations_before" ]; then
+        note "Ohne Backup und Migrationsstand keine Übertragung nach PostgreSQL $pg_new."
+        return 1
+    fi
+    note "PostgreSQL $pg_old → $pg_new: alles anhalten, neue Datenbank anlegen"
+    if ! quiet dc stop; then
+        note "Dienste nicht angehalten – keine Übertragung."
+        return 1
+    fi
+    export WACHBUCH_DB_MIGRATION=1
+    if ! quiet dc up -d --no-deps --wait --wait-timeout 300 db; then
+        unset WACHBUCH_DB_MIGRATION
+        note "Die Datenbank mit PostgreSQL $pg_new startet nicht (wachbuch logs db)."
+        return 1
+    fi
+    unset WACHBUCH_DB_MIGRATION
+    note "Daten aus $dump einspielen"
+    if ! quiet reset_database "$dump"; then
+        note "Einspielen in PostgreSQL $pg_new fehlgeschlagen (Platz? 'wachbuch logs db')."
+        return 1
+    fi
+    migrations_now=$(migration_count)
+    if [ "$migrations_now" != "$migrations_before" ]; then
+        note "Übertragung nicht vollständig: ${migrations_now:-keine} statt $migrations_before Migrationen in PostgreSQL $pg_new."
+        return 1
+    fi
+    # Statistiken für den Planer; ein Dump enthält keine.
+    quiet dc run --rm --no-deps -T --entrypoint psql restore-test -Xqc 'ANALYZE' || true
+    pg_migrated=1
+    note "Daten nach PostgreSQL $pg_new übertragen und geprüft ($migrations_now Migrationen)."
+}
+
 # Startet den eingestellten Stand. Scheitert der Start, geht es zurück auf
 # Images ($before), Dateien und WACHBUCH_VERSION ($current). Hat die neue
 # Fassung schon Migrationen eingespielt, kommt vorher die Datenbank aus dem
@@ -689,10 +788,16 @@ prune_host_backups() {
 # läuft nie auf einem neueren Datenbankstand. Was die neue Fassung bis dahin
 # geschrieben hat, wird vorher noch gesichert. Gelingt das Zurücksetzen
 # nicht, bleibt die neue Fassung eingestellt.
+# Bei einem Wechsel der PostgreSQL-Hauptversion (pg_migration=1) kommen vor
+# dem Start die Daten in die neue Datenbank (migrate_pg_major). Der Rückweg
+# ist dann die bisherige Datenbank in ihrem eigenen Volume: Sie steht seit
+# dem Backup still und wird nie zurückgesetzt.
 # Erwartet: before current target new_version check_schema dump migrations_before
+#           pg_migration pg_old pg_new
 start_or_roll_back() {
     note "Neustart mit Version $target"
-    if quiet dc up -d --remove-orphans --wait --wait-timeout 600 && refresh_caddy; then
+    if { [ "$pg_migration" -ne 1 ] || migrate_pg_major; } \
+        && quiet dc up -d --remove-orphans --wait --wait-timeout 600 && refresh_caddy; then
         rm -rf logs/rollback
         drop_rollback_images "$before"
         # Auch ältere Versionen der eigenen Images entfernen, nicht nur namenlose.
@@ -715,11 +820,17 @@ start_or_roll_back() {
         # Läuft die Datenbank nicht (z. B. neues db-Image defekt), konnte auch
         # migrate nicht laufen.
         migrations_now="$migrations_before"
-        if running db; then
+        # Nach einer gescheiterten Übertragung steht in der neuen Datenbank
+        # nichts, was zu sichern wäre.
+        if running db && { [ "$pg_migration" -ne 1 ] || [ "$pg_migrated" -eq 1 ]; }; then
             migrations_now=$(migration_count)
         fi
         if [ "$migrations_now" != "$migrations_before" ]; then
-            note "Version $target hat die Datenbank schon migriert (${migrations_now:-?} statt $migrations_before Migrationen) – Datenbank zurück auf $dump."
+            if [ "$pg_migration" -eq 1 ]; then
+                note "Version $target hat in PostgreSQL $pg_new schon migriert (${migrations_now:-?} statt $migrations_before Migrationen)."
+            else
+                note "Version $target hat die Datenbank schon migriert (${migrations_now:-?} statt $migrations_before Migrationen) – Datenbank zurück auf $dump."
+            fi
             # Was Version $target seit dem Backup geschrieben hat, nicht
             # spurlos verwerfen. Im Subshell: ein die bricht den Rollback nicht ab.
             rm -f logs/last-backup
@@ -730,13 +841,19 @@ start_or_roll_back() {
             else
                 note "Warnung: Stand von Version $target nicht gesichert – Änderungen seit $dump gehen verloren."
             fi
-            if ! quiet reset_database "$dump"; then
+            if [ "$pg_migration" -eq 1 ]; then
+                :
+            elif ! quiet reset_database "$dump"; then
                 note "FEHLER: Datenbank nicht zurückgesetzt. Version $target bleibt eingestellt, damit Version ${current:-?} nicht auf dem neueren Datenbankstand läuft. Prüfen: 'wachbuch logs migrate web'; dann 'wachbuch update $target' erneut oder zurück mit 'wachbuch update ${current:-VERSION}' und danach 'wachbuch restore $dump'."
                 quiet dc up -d --remove-orphans || true
                 return 1
+            else
+                note "Datenbank auf den Stand vor dem Update zurückgesetzt."
             fi
-            note "Datenbank auf den Stand vor dem Update zurückgesetzt."
         fi
+    fi
+    if [ "$pg_migration" -eq 1 ]; then
+        note "Die Datenbank mit PostgreSQL $pg_old ist unberührt (Stand vor dem Update) und startet wieder."
     fi
     # Nie mit halb zurückgesetzten Dateien oder falscher Version starten.
     roll_back_files_and_images || return 1
