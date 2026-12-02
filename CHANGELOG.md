@@ -48,6 +48,24 @@ noch nicht vergeben; `core/version.py` steht weiter auf 0.28.0.
   verloren.
 - Rückweg-Hinweis der Migration 0079 nannte die falsche Zielmigration.
 
+### Abhängigkeiten
+
+- `requirements.lock` und `requirements-ci.lock` passen wieder zu ihren
+  Eingabedateien. Dependabot hatte nur `requirements.txt` geändert, installiert
+  wird aber aus den Lock-Dateien: Django 6.1.3, certifi 2026.11.20,
+  pyotp 2.12.2 und ruff 0.17.6 waren deshalb gemergt, aber nicht im Einsatz.
+- psycopg 3.3.9; für die Barrierefreiheitsprüfung Playwright 1.65.1 und
+  @axe-core/playwright 4.14.0.
+- Die CI bricht jetzt ab, wenn eine Lock-Datei nicht zur Eingabedatei passt
+  (`.github/scripts/check_lock.py`).
+
+### Barrierefreiheit
+
+- Vorführung: Der Knopf „Zurück“ hatte den abweichenden Screenreader-Namen
+  „Vorherige Folie“. Sprachsteuerung findet einen Knopf nur über den
+  sichtbaren Text (WCAG 2.5.3). Der Name ist jetzt der sichtbare Text, wie
+  bei „Weiter“. Gefunden von axe-core 4.14.
+
 ## [0.28.0] - 2026-11-09
 
 „Prüfen“: Prüfungen haben ein Ergebnis je Punkt, Mängel entstehen ohne

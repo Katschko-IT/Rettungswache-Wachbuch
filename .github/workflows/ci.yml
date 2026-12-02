@@ -31,6 +31,12 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
+      - name: Lock files match their input files
+        run: |
+          python3 .github/scripts/check_lock.py \
+            requirements.txt requirements.lock \
+            requirements-ci.in requirements-ci.lock \
+            requirements-audit.in requirements-audit.lock
       - name: Install locked dependencies with hash verification
         run: pip install --require-hashes -r requirements.lock -r requirements-ci.lock
       - name: Compile Python sources
