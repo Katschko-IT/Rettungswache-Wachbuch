@@ -2,128 +2,147 @@
 {% load i18n %}
 {% block title %}{% translate "Erstinstallation" %} | {{ app_name }}{% endblock %}
 {% block content %}
-<header class="page-heading">
-  <p class="context-line">{% translate "Erstinstallation · Schritt 2 von 2" %}</p>
-  <h1>{% translate "Wache und Admin-Konto anlegen" %}</h1>
+<header class="page-heading wizard-heading">
+  <p class="context-line">{% translate "Erstinstallation" %}</p>
+  <h1>{% translate "Wache einrichten" %}</h1>
   <p class="lead">{% translate "Alles wird nur auf diesem Server gespeichert. Die Einrichtung lässt sich genau einmal abschließen; alles Weitere stellst du danach in der Verwaltung ein." %}</p>
 </header>
 
 {% if weather_error %}<div class="alert alert-error" role="alert">{{ weather_error }}</div>{% endif %}
 
-<form method="post" action="{% url 'setup_wizard' %}" class="form-card">
-  {% csrf_token %}
-  {% if form.non_field_errors %}<div class="alert alert-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-
-  <section class="section-block">
-    <h2>{% translate "Wachendaten" %}</h2>
-    {% for field in form %}
-      {% if field.name == "station_name" or field.name == "organization_profile" or field.name == "employee_count" or field.name == "street" or field.name == "postal_code" or field.name == "city" or field.name == "timezone_name" or field.name == "weather_enabled" %}
-        <p>
-          {{ field.label_tag }}
-          {{ field }}
-          {% if field.help_text %}<span class="help-text">{{ field.help_text }}</span>{% endif %}
-          {% for error in field.errors %}<span class="field-error" role="alert">{{ error }}</span>{% endfor %}
-        </p>
-      {% endif %}
-    {% endfor %}
-    {% if weather_preview %}
-      <div class="alert" role="status">
-        <strong>{% blocktranslate with label=weather_preview.label %}Wettervorschau ({{ label }}){% endblocktranslate %}</strong>
-        {% if weather_preview.stale %}<span> {% blocktranslate with date=weather_preview.fetched_at age=weather_preview.age_minutes %}Zwischengespeichert vom {{ date }} – Alter: {{ age }} Minuten, bitte als veraltet behandeln.{% endblocktranslate %}</span>{% else %}<span> {% blocktranslate with date=weather_preview.fetched_at age=weather_preview.age_minutes %}Abgerufen am {{ date }} (Alter: {{ age }} Minuten).{% endblocktranslate %}</span>{% endif %}
-        <table class="data-table">
-          <caption>{% translate "Nächste fünf lokale Tage am Wachenstandort (Open-Meteo)" %}</caption>
-          <thead><tr><th scope="col">{% translate "Datum" %}</th><th scope="col">{% translate "Min." %}</th><th scope="col">{% translate "Max." %}</th><th scope="col">{% translate "Niederschlag" %}</th></tr></thead>
-          <tbody>
-            {% for day in weather_preview.days %}
-              <tr><td>{{ day.date }}</td><td>{{ day.temperature_min }} °C</td><td>{{ day.temperature_max }} °C</td><td>{{ day.precipitation_mm }} mm</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    {% endif %}
-    <p class="help-text">{% translate "Wetter ist optional. Ohne Einwilligung wird die Anschrift nicht an einen externen Dienst übermittelt; die Installation funktioniert auch bei fehlendem Internet vollständig." %}</p>
-    <p>
-      <label><input type="checkbox" name="geo_consent" value="1"> {% translate "Ich bin einverstanden, dass die Anschrift einmalig an Open-Meteo übermittelt wird, um Koordinaten und eine 5-Tage-Vorhersage zu laden." %}</label>
-    </p>
-    <button class="button secondary" type="submit" formaction="{% url 'setup_weather_preview' %}">{% translate "Wetter prüfen (optional)" %}</button>
-  </section>
-
-  <section class="section-block">
-    <h2>{% translate "Verkehrslage (optional)" %}</h2>
-    <p class="help-text">{% translate "Alle Werte lassen sich später unter Einstellungen ändern. Kommunale Quellen sind nur dort wählbar." %}</p>
-    {% for field in form %}
-      {% if field.name == "traffic_enabled" or field.name == "traffic_roads" or field.name == "traffic_radius_km" or field.name == "traffic_warning_areas" %}
-        <p>
-          {{ field.label_tag }}
-          {{ field }}
-          {% if field.help_text %}<span class="help-text">{{ field.help_text }}</span>{% endif %}
-          {% for error in field.errors %}<span class="field-error" role="alert">{{ error }}</span>{% endfor %}
-        </p>
-      {% endif %}
-    {% endfor %}
-  </section>
-
-  <section class="section-block">
-    <h2>{% translate "Admin-Konto" %}</h2>
-    <p class="help-text">{% translate "Dein persönliches Konto mit allen Rechten. Die Besatzung bekommt später eigene Konten über Team → Einladungen." %}</p>
-    {% for field in form %}
-      {% if field.name == "admin_username" or field.name == "admin_first_name" or field.name == "admin_last_name" or field.name == "admin_email" or field.name == "password1" or field.name == "password2" or field.name == "bootstrap_token" %}
-        {% if field.name != "bootstrap_token" %}
-          <p>
-            {{ field.label_tag }}
-            {{ field }}
-            {% for error in field.errors %}<span class="field-error" role="alert">{{ error }}</span>{% endfor %}
-          </p>
-        {% endif %}
-      {% endif %}
-    {% endfor %}
-  </section>
-
-  {% if form.terminal_code %}
-    <section class="section-block">
-      <h2>{% translate "Wachenterminal (Touch-Bildschirm)" %}</h2>
-      <p class="help-text">{% translate "Optional. Der Bildschirm auf der Wache zeigt im Ruhezustand das Wachen-Display; mit dem gemeinsamen Wachen-Code öffnet die Besatzung Übergaben, Kalender, Aufgaben und Müllplan." %}</p>
-      {% for field in form %}
-        {% if field.name == "terminal_code" or field.name == "register_terminal" %}
-          <p>
-            {% if field.name == "register_terminal" %}<label>{{ field }} {{ field.label }}</label>{% else %}{{ field.label_tag }} {{ field }}{% endif %}
-            {% if field.help_text %}<span class="help-text">{{ field.help_text }}</span>{% endif %}
-            {% for error in field.errors %}<span class="field-error" role="alert">{{ error }}</span>{% endfor %}
-          </p>
-        {% endif %}
+<div class="wizard" data-wizard-shell>
+  <nav class="wizard-rail" aria-label="{% translate 'Schritte der Einrichtung' %}">
+    <progress class="wizard-bar" data-wizard-bar max="{{ wizard_steps|length }}" value="1" hidden>1</progress>
+    <p class="wizard-count" data-wizard-count data-template="{% translate 'Schritt {current} von {total}' %}" aria-live="polite" hidden></p>
+    <ol class="wizard-progress" data-wizard-progress>
+      {% for step in wizard_steps %}
+        <li><a href="#wizard-{{ step.key }}" data-wizard-link="{{ step.key }}"><span class="wizard-mark" aria-hidden="true">{{ forloop.counter }}</span><span>{{ step.title }}</span></a></li>
       {% endfor %}
+    </ol>
+  </nav>
+
+  <form method="post" action="{% url 'setup_wizard' %}" class="form-card wizard-form" data-wizard>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+
+    <section class="wizard-step" id="wizard-station" data-wizard-step="station">
+      <h2 tabindex="-1">{% translate "Wache" %}</h2>
+      <p class="help-text">{% translate "Name und Anschrift der Wache. Die Anschrift ist freiwillig; sie wird für Wetter und Impressum gebraucht." %}</p>
+      {% include "core/_setup_field.html" with field=form.station_name %}
+      {% include "core/_setup_field.html" with field=form.organization_profile %}
+      {% include "core/_setup_field.html" with field=form.employee_count %}
+      {% include "core/_setup_field.html" with field=form.street %}
+      {% include "core/_setup_field.html" with field=form.postal_code %}
+      {% include "core/_setup_field.html" with field=form.city %}
+      {% include "core/_setup_field.html" with field=form.timezone_name %}
     </section>
-  {% endif %}
 
-  <section class="section-block">
-    <h2>{% translate "Impressum (Anbieter)" %}</h2>
-    <p class="help-text">{% translate "Wer betreibt diese Staffeta-Installation? Bei öffentlicher Erreichbarkeit verlangt § 5 DDG ein Impressum. Leere Felder übernehmen die Angaben der Wache bzw. des Admin-Kontos." %}</p>
-    {% include "core/_setup_field.html" with field=form.public_site %}
-    {% include "core/_setup_field.html" with field=form.operator_name %}
-    {% include "core/_setup_field.html" with field=form.operator_represented_by %}
-    {% include "core/_setup_field.html" with field=form.operator_street %}
-    {% include "core/_setup_field.html" with field=form.operator_postal_code %}
-    {% include "core/_setup_field.html" with field=form.operator_city %}
-    {% include "core/_setup_field.html" with field=form.operator_email %}
-    {% include "core/_setup_field.html" with field=form.operator_phone %}
-  </section>
+    <section class="wizard-step" id="wizard-services" data-wizard-step="services"{% if weather_error or weather_preview %} data-wizard-current{% endif %}>
+      <h2 tabindex="-1">{% translate "Wetter und Verkehr" %}</h2>
+      <p class="help-text">{% translate "Beides ist freiwillig und lässt sich später unter Einstellungen ändern. Ohne Internet funktioniert die Wache vollständig weiter." %}</p>
+      <h3>{% translate "Wetter" %}</h3>
+      {% include "core/_setup_field.html" with field=form.weather_enabled %}
+      {% if weather_preview %}
+        <div class="alert" role="status">
+          <strong>{% blocktranslate with label=weather_preview.label %}Wettervorschau ({{ label }}){% endblocktranslate %}</strong>
+          {% if weather_preview.stale %}<span> {% blocktranslate with date=weather_preview.fetched_at age=weather_preview.age_minutes %}Zwischengespeichert vom {{ date }} – Alter: {{ age }} Minuten, bitte als veraltet behandeln.{% endblocktranslate %}</span>{% else %}<span> {% blocktranslate with date=weather_preview.fetched_at age=weather_preview.age_minutes %}Abgerufen am {{ date }} (Alter: {{ age }} Minuten).{% endblocktranslate %}</span>{% endif %}
+          <table class="data-table">
+            <caption>{% translate "Nächste fünf lokale Tage am Wachenstandort (Open-Meteo)" %}</caption>
+            <thead><tr><th scope="col">{% translate "Datum" %}</th><th scope="col">{% translate "Min." %}</th><th scope="col">{% translate "Max." %}</th><th scope="col">{% translate "Niederschlag" %}</th></tr></thead>
+            <tbody>
+              {% for day in weather_preview.days %}
+                <tr><td>{{ day.date }}</td><td>{{ day.temperature_min }} °C</td><td>{{ day.temperature_max }} °C</td><td>{{ day.precipitation_mm }} mm</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+      <p class="help-text">{% translate "Wetter ist optional. Ohne Einwilligung wird die Anschrift nicht an einen externen Dienst übermittelt; die Installation funktioniert auch bei fehlendem Internet vollständig." %}</p>
+      <p>
+        <label><input type="checkbox" name="geo_consent" value="1"> {% translate "Ich bin einverstanden, dass die Anschrift einmalig an Open-Meteo übermittelt wird, um Koordinaten und eine 5-Tage-Vorhersage zu laden." %}</label>
+      </p>
+      <p><button class="button secondary" type="submit" formaction="{% url 'setup_weather_preview' %}" formnovalidate>{% translate "Wetter prüfen (optional)" %}</button></p>
+      <h3>{% translate "Verkehrslage" %}</h3>
+      <p class="help-text">{% translate "Alle Werte lassen sich später unter Einstellungen ändern. Kommunale Quellen sind nur dort wählbar." %}</p>
+      {% include "core/_setup_field.html" with field=form.traffic_enabled %}
+      {% include "core/_setup_field.html" with field=form.traffic_roads %}
+      {% include "core/_setup_field.html" with field=form.traffic_radius_km %}
+      {% include "core/_setup_field.html" with field=form.traffic_warning_areas %}
+    </section>
 
-  <section class="section-block">
-    <h2>{% translate "Datenschutz" %}</h2>
-    <p class="help-text">{% translate "Diese Angaben erscheinen in der Datenschutzinformation (Art. 13 DSGVO). Verantwortlich ist der Anbieter aus dem Impressum." %}</p>
-    {% include "core/_setup_field.html" with field=form.dpo_name %}
-    {% include "core/_setup_field.html" with field=form.dpo_email %}
-    {% include "core/_setup_field.html" with field=form.server_location %}
-    {% include "core/_setup_field.html" with field=form.hosting_provider %}
-    {% include "core/_setup_field.html" with field=form.supervisory_authority %}
-  </section>
+    <section class="wizard-step" id="wizard-admin" data-wizard-step="admin">
+      <h2 tabindex="-1">{% translate "Admin-Konto" %}</h2>
+      <p class="help-text">{% translate "Dein persönliches Konto mit allen Rechten. Die Besatzung bekommt später eigene Konten über Team → Einladungen." %}</p>
+      {% include "core/_setup_field.html" with field=form.admin_username %}
+      {% include "core/_setup_field.html" with field=form.admin_first_name %}
+      {% include "core/_setup_field.html" with field=form.admin_last_name %}
+      {% include "core/_setup_field.html" with field=form.admin_email %}
+      {% include "core/_setup_field.html" with field=form.password1 %}
+      {% include "core/_setup_field.html" with field=form.password2 %}
+    </section>
 
-  <section class="section-block">
-    <h2>{% translate "Sicherheit" %}</h2>
-    {% include "core/_setup_field.html" with field=form.mfa_required %}
-  </section>
+    {% if form.terminal_code %}
+      <section class="wizard-step" id="wizard-terminal" data-wizard-step="terminal">
+        <h2 tabindex="-1">{% translate "Wachenterminal" %}</h2>
+        <p class="help-text">{% translate "Optional. Der Bildschirm auf der Wache zeigt im Ruhezustand das Wachen-Display; mit dem gemeinsamen Wachen-Code öffnet die Besatzung Übergaben, Kalender, Aufgaben und Müllplan." %}</p>
+        {% include "core/_setup_field.html" with field=form.terminal_code %}
+        {% include "core/_setup_field.html" with field=form.register_terminal %}
+      </section>
+    {% endif %}
 
-  <p class="help-text">{% translate "Angelegt werden genau eine Wache und dein Admin-Konto. Mitarbeitende erhalten danach persönliche Einladungslinks." %}</p>
-  <button class="button primary" type="submit">{% translate "Einrichtung abschließen" %}</button>
-</form>
+    <section class="wizard-step" id="wizard-operator" data-wizard-step="operator">
+      <h2 tabindex="-1">{% translate "Betreiber und Datenschutz" %}</h2>
+      <h3>{% translate "Impressum (Anbieter)" %}</h3>
+      <p class="help-text">{% translate "Wer betreibt diese Staffeta-Installation? Bei öffentlicher Erreichbarkeit verlangt § 5 DDG ein Impressum. Leere Felder übernehmen die Angaben der Wache bzw. des Admin-Kontos." %}</p>
+      {% include "core/_setup_field.html" with field=form.public_site %}
+      {% include "core/_setup_field.html" with field=form.operator_name %}
+      {% include "core/_setup_field.html" with field=form.operator_represented_by %}
+      {% include "core/_setup_field.html" with field=form.operator_street %}
+      {% include "core/_setup_field.html" with field=form.operator_postal_code %}
+      {% include "core/_setup_field.html" with field=form.operator_city %}
+      {% include "core/_setup_field.html" with field=form.operator_email %}
+      {% include "core/_setup_field.html" with field=form.operator_phone %}
+      <h3>{% translate "Datenschutz" %}</h3>
+      <p class="help-text">{% translate "Diese Angaben erscheinen in der Datenschutzinformation (Art. 13 DSGVO). Verantwortlich ist der Anbieter aus dem Impressum." %}</p>
+      {% include "core/_setup_field.html" with field=form.dpo_name %}
+      {% include "core/_setup_field.html" with field=form.dpo_email %}
+      {% include "core/_setup_field.html" with field=form.server_location %}
+      {% include "core/_setup_field.html" with field=form.hosting_provider %}
+      {% include "core/_setup_field.html" with field=form.supervisory_authority %}
+    </section>
+
+    <section class="wizard-step" id="wizard-security" data-wizard-step="security">
+      <h2 tabindex="-1">{% translate "Sicherheit" %}</h2>
+      {% include "core/_setup_field.html" with field=form.mfa_required %}
+    </section>
+
+    <section class="wizard-step" id="wizard-integrations" data-wizard-step="integrations">
+      <h2 tabindex="-1">{% translate "Anbindungen" %}</h2>
+      {% if form.smtp_host %}
+        <p class="help-text">{% translate "Freiwillig: E-Mail-Versand für Erinnerungen und Störungsmeldungen. Leer lassen und später unter Einstellungen → Anbindungen eintragen ist jederzeit möglich." %}</p>
+        {% include "core/_setup_field.html" with field=form.smtp_host %}
+        {% include "core/_setup_field.html" with field=form.smtp_port %}
+        {% include "core/_setup_field.html" with field=form.smtp_security %}
+        {% include "core/_setup_field.html" with field=form.smtp_user %}
+        {% include "core/_setup_field.html" with field=form.smtp_password %}
+        {% include "core/_setup_field.html" with field=form.smtp_from %}
+      {% else %}
+        <p class="help-text">{% translate "Der E-Mail-Versand ist in der Datei .env auf dem Server eingerichtet. Hier ist nichts zu tun." %}</p>
+      {% endif %}
+      <p class="help-text">{% translate "Signal, Müllkalender und weitere Dienste richtest du nach der Anmeldung unter Einstellungen ein." %}</p>
+    </section>
+
+    <section class="wizard-step" id="wizard-summary" data-wizard-step="summary">
+      <h2 tabindex="-1">{% translate "Zusammenfassung" %}</h2>
+      <p class="help-text">{% translate "Angelegt werden genau eine Wache und dein Admin-Konto. Mitarbeitende erhalten danach persönliche Einladungslinks." %}</p>
+      <div class="wizard-summary" data-wizard-summary data-yes="{% translate 'Ja' %}" data-secret="{% translate 'festgelegt' %}" hidden></div>
+    </section>
+
+    <div class="wizard-nav">
+      <button class="button secondary" type="button" data-wizard-back hidden>{% translate "Zurück" %}</button>
+      <button class="button primary" type="button" data-wizard-next hidden>{% translate "Weiter" %}</button>
+      <button class="button primary" type="submit" data-wizard-submit>{% translate "Einrichtung abschließen" %}</button>
+    </div>
+  </form>
+</div>
 {% endblock %}
