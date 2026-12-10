@@ -88,7 +88,6 @@ from .mfa import (
     provisioning_uri,
     totp_plaintext,
     user_has_confirmed_mfa,
-    verify_totp,
 )
 from .services import (
     acknowledge_handover,
@@ -1471,7 +1470,15 @@ def mfa_verify(request):
     if has_totp and request.method == "POST" and form.is_valid():
         device = TotpDevice.objects.filter(user=user, is_confirmed=True).first()
         failures = int(request.session.get("mfa_failures", 0))
-        if device and verify_totp(device, form.cleaned_data["token"]):
+        from .mfa import login_totp_attempt_allowed, verify_login_totp
+
+        if not login_totp_attempt_allowed(user):
+            request.session.pop("mfa_pending_user_id", None)
+            request.session.pop("mfa_next", None)
+            request.session.pop("mfa_failures", None)
+            messages.error(request, _("Zu viele Fehlversuche. Bitte in einigen Minuten erneut anmelden."))
+            return redirect("login")
+        if device and verify_login_totp(device, form.cleaned_data["token"]):
             from django.contrib.auth import login
 
             login(request, user, backend="django.contrib.auth.backends.ModelBackend")
@@ -1511,10 +1518,20 @@ def mfa_setup(request):
             "passkeys": passkeys,
             "webauthn_enabled": webauthn_enabled(),
         })
+    if existing:
+        # Ein bestätigter Faktor wird nie überschrieben; ersetzen heißt erst abschalten.
+        return redirect("mfa_setup")
+    if passkeys:
+        from .auth_session import stale_auth_redirect
+
+        stale = stale_auth_redirect(request, reverse("mfa_setup"))
+        if stale:
+            return stale
     device = pending_device(request.user)
     form = TotpConfirmForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         if confirm_device(device, form.cleaned_data["token"]):
+            _audit_mfa(request, "mfa.totp_confirmed")
             messages.success(request, _("Zwei-Faktor-Authentifizierung ist aktiv."))
             return redirect("mfa_setup")
         form.add_error("token", _("Code ungültig. Bitte erneut scannen und prüfen."))
@@ -1537,6 +1554,11 @@ def mfa_setup(request):
     return response
 
 
+def _audit_mfa(request, action):
+    membership = get_membership(request.user)
+    audit(request.user, membership.station if membership else None, action, request.user)
+
+
 def _qr_data_uri(payload: str) -> str:
     import base64
     import io
@@ -1556,9 +1578,14 @@ def mfa_disable(request):
     if mfa_required():
         messages.error(request, _("MFA ist für diese Installation vorgeschrieben."))
         return redirect("mfa_setup")
+    from .auth_session import stale_auth_redirect
     from .mfa import disable_all_mfa
 
+    stale = stale_auth_redirect(request, reverse("mfa_setup"))
+    if stale:
+        return stale
     disable_all_mfa(request.user)
+    _audit_mfa(request, "mfa.disabled")
     messages.success(request, _("Zwei-Faktor-Authentifizierung wurde deaktiviert."))
     return redirect("more")
 

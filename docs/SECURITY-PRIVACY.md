@@ -130,6 +130,10 @@ Unterlagen dafür:
   Teil des Vertrauensmodells; ein aktiv kompromittierter Server ist ohne
   unabhängige Schlüsselverifikation nicht durch das heutige Modell abgedeckt
 - Login-Passwörter mit **Argon2id**; TOTP-Geheimnisse AES-256-GCM at rest
+- Änderungen am zweiten Faktor (abschalten, Passkey hinzufügen oder entfernen)
+  nur mit einer höchstens 15 Minuten alten Anmeldung; ein bestätigter
+  TOTP-Faktor wird nie überschrieben; TOTP-Codes beim Login gelten einmal und
+  sind je Konto auf 10 Versuche in 15 Minuten begrenzt
 - Krypto-Zuordnung und Bedrohungsmodell: [`CRYPTO-BSI.md`](CRYPTO-BSI.md)
 - sichere Session-Cookies, CSRF-Schutz, CSP (`connect-src` nur `'self'` und
   Hosts aus `PUSH_ALLOWED_ENDPOINT_HOSTS`) und restriktive Browser-Header

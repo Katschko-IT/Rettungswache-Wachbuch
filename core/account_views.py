@@ -20,6 +20,7 @@ from webauthn.helpers import bytes_to_base64url
 
 from .access import CONTENT_ROLES, get_membership, membership_required, station_module_required
 from .api.views import generate_api_token
+from .auth_session import STEP_UP_MAX_AGE_SECONDS, is_auth_fresh, stale_auth_redirect
 from .mfa import mfa_enabled, mfa_required, user_has_confirmed_mfa, user_has_totp
 from .models import (
     ApiToken,
@@ -49,6 +50,12 @@ def _json_body(request):
         return json.loads(request.body.decode("utf-8") or "{}")
     except json.JSONDecodeError:
         return None
+
+
+def _stale_json():
+    return JsonResponse(
+        {"ok": False, "error": "Bitte erneut anmelden, um den zweiten Faktor zu ändern."}, status=403,
+    )
 
 
 def _mfa_failure(request):
@@ -200,6 +207,8 @@ def passkey_mfa_verify(request):
 def passkey_register_options(request):
     if not webauthn_enabled() or not request.user.is_authenticated:
         raise Http404
+    if not is_auth_fresh(request, STEP_UP_MAX_AGE_SECONDS):
+        return _stale_json()
     options, options_json = registration_options_for(request.user)
     request.session["webauthn_register_challenge"] = bytes_to_base64url(options.challenge)
     return HttpResponse(options_json, content_type="application/json")
@@ -209,6 +218,8 @@ def passkey_register_options(request):
 def passkey_register_verify(request):
     if not webauthn_enabled() or not request.user.is_authenticated:
         raise Http404
+    if not is_auth_fresh(request, STEP_UP_MAX_AGE_SECONDS):
+        return _stale_json()
     challenge = request.session.get("webauthn_register_challenge")
     body = _json_body(request)
     if not challenge or not body or "credential" not in body:
@@ -236,11 +247,18 @@ def passkey_delete(request, pk):
     if not webauthn_enabled() or not request.user.is_authenticated:
         raise Http404
     credential = get_object_or_404(WebAuthnCredential, pk=pk, user=request.user)
+    stale = stale_auth_redirect(request, reverse("mfa_setup"))
+    if stale:
+        return stale
     if mfa_required() and not user_has_totp(request.user):
         remaining = WebAuthnCredential.objects.filter(user=request.user).exclude(pk=pk).count()
         if remaining == 0:
             messages.error(request, _("Mindestens ein zweiter Faktor muss erhalten bleiben."))
             return redirect("mfa_setup")
+    membership = get_membership(request.user)
+    audit(request.user, membership.station if membership else None, "webauthn.deleted", credential, {
+        "fields": ["credential_id"],
+    })
     credential.delete()
     messages.success(request, _("Passkey wurde entfernt."))
     return redirect("mfa_setup")

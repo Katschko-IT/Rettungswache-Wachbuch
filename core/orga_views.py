@@ -1,7 +1,6 @@
 """Views für Organisation, SOPs & Dienstanweisungen und Stations-Telefonbuch."""
 from __future__ import annotations
 
-import csv
 import hashlib
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -14,6 +13,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .access import CONTENT_ROLES, membership_required, station_module_required
+from .csv_safety import safe_csv_writer
 from .models import CalendarEvent, Membership, Station
 from .orga_forms import SOPDocumentForm, SOPRevisionForm, StationContactForm
 from .orga_models import (
@@ -437,10 +437,10 @@ def export_sop_receipts_csv(request, slug: str):
         messages.error(request, _("Den Quittierungsnachweis exportiert die Wachleitung."))
         return redirect("sop_detail", slug=sop.slug)
 
-    response = HttpResponse(content_type="text/csv; charset=utf-8-sig")
+    response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="QM_Audit_{sop.doc_number}_{timezone.localdate().isoformat()}.csv"'
 
-    writer = csv.writer(response, delimiter=";")
+    writer = safe_csv_writer(response, delimiter=";")
     if not station.sop_receipt_names_agreed:
         # „Namen nur nach Vereinbarung“: ohne Vereinbarung nur Anzahlen je
         # Version, keine Personen (Station.sop_receipt_names_agreed).

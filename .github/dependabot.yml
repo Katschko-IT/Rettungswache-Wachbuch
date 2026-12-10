@@ -44,6 +44,11 @@ updates:
       # Patch-Versionen kommen weiter.
       - dependency-name: "postgres"
         update-types: ["version-update:semver-major"]
+      # Python wechselt nur von Hand auf eine neue Version (Lock-Dateien, CI und
+      # Runtime-Image gemeinsam). Ohne diese Regel schlägt Dependabot auch
+      # Vorabversionen vor (z. B. 3.16.0a2). Patch-Versionen kommen weiter.
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   # axe-core-Prüfung der CI (tests/a11y, gesperrt über package-lock.json)
   - package-ecosystem: "npm"

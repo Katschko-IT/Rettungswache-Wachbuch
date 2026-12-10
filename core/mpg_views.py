@@ -4,7 +4,6 @@ Erfüllt MPDG, MPBetreibV (§§ 6, 11-14) und DIN EN 62353.
 """
 from __future__ import annotations
 
-import csv
 from datetime import timedelta
 from io import BytesIO
 from django.contrib import messages
@@ -18,6 +17,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .access import CONTENT_ROLES, membership_required, station_module_required
+from .csv_safety import safe_csv_writer
 from .evidence import RETIRE_ROLES, device_must_be_in_service, is_device_retired
 from .models import Membership, Station
 from .mpg_forms import (
@@ -689,10 +689,10 @@ def mpg_export_bestandsverzeichnis(request):
     station = request.membership.station
     devices = MedicalDevice.objects.filter(station=station).order_by("category", "name")
 
-    response = HttpResponse(content_type="text/csv; charset=utf-8-sig")
+    response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="MPG_Bestandsverzeichnis_{station.slug}_{timezone.localdate().isoformat()}.csv"'
 
-    writer = csv.writer(response, delimiter=";")
+    writer = safe_csv_writer(response, delimiter=";")
     writer.writerow([
         "Inventarnummer",
         "Gerätebezeichnung",

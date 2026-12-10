@@ -2,6 +2,25 @@
 
 ## [Unveröffentlicht]
 
+- **Sicherheit, zweiter Faktor:** Ein bestätigter TOTP-Faktor lässt sich nicht mehr durch erneutes
+  Absenden der Einrichtung überschreiben. Zweite Faktoren abschalten, einen Passkey hinzufügen oder
+  entfernen und TOTP neben einem Passkey einrichten verlangt eine Anmeldung, die höchstens
+  15 Minuten alt ist; sonst folgt die Abmeldung mit der Bitte, sich erneut anzumelden. Einrichten,
+  Abschalten und Entfernen stehen im Audit-Log (`mfa.totp_confirmed`, `mfa.disabled`,
+  `webauthn.deleted`).
+- **Sicherheit, Anmeldung mit Code:** Die Code-Prüfung beim Login zählt je Konto über alle Sitzungen
+  (höchstens 10 Versuche in 15 Minuten), und jeder Code gilt nur einmal – wie bisher schon beim
+  QR-Login.
+- **Sicherheit, CSV-Exporte:** Fuhrpark, Bestandsverzeichnis, FEFO-Liste, Bestellvorschlag und
+  Lesebestätigungen stellen Text, der wie eine Formel beginnt, ein Apostroph voran
+  (`core/csv_safety.py`, `safe_csv_writer`). **Behoben:** Diese Exporte schrieben das BOM vor jede
+  Zeile statt einmal an den Dateianfang.
+- **Sicherheit, Push:** Dringende Übergaben gehen per Web-Push nur noch an aktive Mitglieder der
+  Wache; ein Abo eines ausgeschiedenen oder gesperrten Kontos wird nicht mehr bedient.
+- **Sicherheit, Profilbild:** Bilder mit mehr als 25 Millionen Bildpunkten und beschädigte Dateien
+  werden mit einer Meldung im Formular abgelehnt, statt den Arbeitsspeicher zu füllen.
+- **Dependabot:** Python wechselt nur noch von Hand auf eine neue Minor- oder Hauptversion; damit
+  entfallen Vorschläge für Vorabversionen (z. B. 3.16.0a2).
 - **Befehl `staffeta`:** Die Verwaltung im Installationsordner heißt jetzt `staffeta`
   (`./staffeta status`, `update`, `backup` …). Der bisherige Befehl `wachbuch` funktioniert
   unverändert weiter; Zeitpläne für das Auto-Update und eigene Skripte müssen nicht angepasst

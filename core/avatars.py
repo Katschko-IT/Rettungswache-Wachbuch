@@ -14,6 +14,9 @@ ALLOWED_CONTENT_TYPES = {
     "image/webp": "WEBP",
 }
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024
+# Obergrenze vor dem Dekodieren: ein kleines, stark komprimiertes Bild kann sonst
+# mehrere hundert MB Arbeitsspeicher belegen (Raspberry Pi).
+MAX_AVATAR_PIXELS = 25_000_000
 AVATAR_SIZE = 192
 OUTPUT_CONTENT_TYPE = "image/jpeg"
 
@@ -33,8 +36,11 @@ def process_avatar_upload(uploaded_file):
         raise ValidationError("Das Bild darf höchstens 2 MB groß sein.")
     try:
         image = Image.open(BytesIO(raw))
+        width, height = image.size
+        if width <= 0 or height <= 0 or width * height > MAX_AVATAR_PIXELS:
+            raise ValidationError("Das Bild hat zu viele Bildpunkte. Bitte ein kleineres Bild wählen.")
         image.load()
-    except UnidentifiedImageError as exc:
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
         raise ValidationError("Die Datei ist kein gültiges Bild.") from exc
     if image.mode not in {"RGB", "L"}:
         image = image.convert("RGBA")
