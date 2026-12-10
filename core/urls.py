@@ -12,6 +12,7 @@ from . import (
     fleet_views,
     help_views,
     i18n_views,
+    integration_views,
     masterdata_import_views,
     module_views,
     mpg_views,
@@ -221,6 +222,7 @@ urlpatterns = [
     path("team/<int:pk>/zwei-faktor-zuruecksetzen/", views.membership_mfa_reset, name="membership_mfa_reset"),
     path("einstellungen/", views.station_settings, name="station_settings"),
     path("einstellungen/impressum/", views.legal_settings, name="legal_settings"),
+    path("einstellungen/anbindungen/", integration_views.integrations_page, name="integrations"),
     path("einstellungen/import/", masterdata_import_views.masterdata_import, name="masterdata_import"),
     path(
         "einstellungen/import/<slug:kind>/",

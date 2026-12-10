@@ -539,7 +539,9 @@ def _deliver(memberships, key: str, title: str, body: str, outbox: list) -> int:
             created_count += 1
             if membership.user.email:
                 outbox.append((title, body, [membership.user.email]))
-    extra = list(getattr(settings, "HEALTH_ALERT_EMAIL", []) or [])
+    from .integrations import health_alert_recipients
+
+    extra = health_alert_recipients()
     if created_count and extra:
         outbox.append((title, body, extra))
     return created_count

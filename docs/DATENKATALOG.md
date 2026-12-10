@@ -589,6 +589,32 @@ Abschluss der Ersteinrichtung
 | `bootstrap_fingerprint` |  | Geheimnis/Prüfwert |  |
 | `created_at` |  | Zeitpunkt |  |
 
+### core.IntegrationConfig
+
+Anbindungen: SMTP-Zugang, Empfänger für Störungsmeldungen, Signal-Absendernummer
+
+- Lesen: Master-Admin
+- Schreiben: Master-Admin
+- Zugriffswege: Web
+- Nachweis: nein
+- Frist technisch: solange die Installation besteht; Änderung durch Master-Admin
+- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
+- Hinweis: Das SMTP-Passwort liegt verschlüsselt in der Datenbank und wird nie angezeigt; Änderungen stehen ohne Werte im Audit. Werte aus der Datei .env haben Vorrang.
+
+| Feld | Bezeichnung | Art | Hinweis |
+| --- | --- | --- | --- |
+| `singleton` |  | Wert |  |
+| `email_host` | SMTP-Server | Freitext |  |
+| `email_port` | SMTP-Port | Wert |  |
+| `email_security` | Verschlüsselung | Auswahl |  |
+| `email_user` | Benutzername | Freitext |  |
+| `email_password` |  | Geheimnis/Prüfwert |  |
+| `email_from` | Absenderadresse | Kontakt/Name |  |
+| `health_alert_email` | Weitere Empfänger für Störungsmeldungen | Freitext |  |
+| `signal_number` | Signal-Absendernummer | Wert |  |
+| `updated_at` |  | Zeitpunkt |  |
+| `updated_by` |  | Person (Konto) |  |
+
 ### core.SiteProfile
 
 Betreiberangaben für Impressum und Datenschutzinformation

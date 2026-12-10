@@ -18,6 +18,7 @@ from ...crypto_at_rest import (
     is_encrypted,
     try_decrypt_with_key,
 )
+from ...integration_models import IntegrationConfig
 from ...models import TotpDevice
 
 
@@ -65,18 +66,18 @@ class Command(BaseCommand):
         except MasterKeyError:
             previous_key = None
 
-        devices = TotpDevice.objects.all()
-        if not devices.exists():
-            self.stdout.write(self.style.SUCCESS(
-                "Keine TOTP-Geräte vorhanden – nichts zu rotieren."
-            ))
-            return
+        def targets():
+            for device in TotpDevice.objects.all().iterator():
+                yield device, "secret"
+            # SMTP-Passwort aus Einstellungen → Anbindungen.
+            for config in IntegrationConfig.objects.exclude(email_password=""):
+                yield config, "email_password"
 
         scanned = pending = stale = broken = 0
 
-        for device in devices.iterator():
+        for device, field in targets():
             scanned += 1
-            current = device.secret or ""
+            current = getattr(device, field) or ""
 
             if is_encrypted(current):
                 # Already encrypted: decide whether the active key opens it.
@@ -100,8 +101,8 @@ class Command(BaseCommand):
                 continue
 
             new_envelope = encrypt_secret(plaintext)
-            device.secret = new_envelope
-            device.save(update_fields=["secret"])
+            setattr(device, field, new_envelope)
+            device.save(update_fields=[field])
             pending += 1
 
         if options["dry_run"]:

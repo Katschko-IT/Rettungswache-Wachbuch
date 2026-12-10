@@ -316,7 +316,7 @@ in [OPERATIONS.md](OPERATIONS.md). Häufig angepasst:
 | `POSTGRES_SHARED_BUFFERS` u. a. | `128MB` … | PostgreSQL-Speicher, siehe OPERATIONS.md |
 | `BACKUP_RETENTION_DAYS` | `7` | lokale Aufbewahrung der Dumps |
 | `BACKUP_OFFSITE_DIR` / `BACKUP_OFF_TARGET` | leer | Offsite-Kopie (Host-Ordner als `/offsite`) |
-| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | leer, 587 | SMTP für E-Mails (Kaffeekassen-Erinnerung mit GiroCode); 587 = STARTTLS, 465 = SSL; leer = keine E-Mails |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | leer, 587 | SMTP für E-Mails (Kaffeekassen-Erinnerung mit GiroCode); 587 = STARTTLS, 465 = SSL; leer = keine E-Mails Alternativ ohne `.env` unter Einstellungen → Anbindungen; die `.env` hat Vorrang. |
 | `SIGNAL_API_URL` / `SIGNAL_NUMBER` | leer | Signal-Benachrichtigungen (Profil `signal`, `docs/SIGNAL.md`) |
 | `WACHWERK_HEALTH_DIR` | leer | Zustand der Host-Überwachung (`wachwerk-health`) in Wachwerk anzeigen und melden; `deploy/lan/setup-monitoring.sh` bzw. `setup-pi.sh` setzen `/var/lib/wachwerk-health` ([BETRIEB-PI-LAN.md](BETRIEB-PI-LAN.md)) |
 | `HEALTH_ALERT_EMAIL` | leer | zusätzliche Adresse(n) für Störungsmeldungen per E-Mail, unabhängig von Konten; braucht `EMAIL_HOST` |

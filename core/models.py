@@ -1870,6 +1870,7 @@ from .terminal_models import StationTerminal, StationTerminalCode, TerminalPairi
 
 # Betreiberangaben (Impressum, Datenschutz-Information, 2FA-Pflicht)
 from .site_profile import SiteProfile  # noqa: E402,F401
+from .integration_models import IntegrationConfig  # noqa: E402,F401
 
 # Kaffeekasse: Monatsbeitrag, Teilnehmende und Kassenbewegungen
 from .coffee_models import CoffeeCashMovement, CoffeeFund, CoffeeParticipant  # noqa: E402,F401
