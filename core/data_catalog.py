@@ -439,6 +439,9 @@ MODULES = (
                            "„Namen bei Lesebestätigungen anzeigen“ (Standard aus) schaltet nur der Master-Admin, wenn eine "
                            "Vereinbarung mit der Beschäftigtenvertretung das erlaubt; die Änderung steht im Audit."),
             ModelSpec("core.SiteProfile", "Betreiberangaben für Impressum und Datenschutzinformation", ("public",), ("admin",), ("public", "terminal"), "config"),
+            ModelSpec("core.IntegrationConfig", "Anbindungen: SMTP-Zugang, Empfänger für Störungsmeldungen, Signal-Absendernummer", ("admin",), ("admin",), ("web",), "config",
+                      note="Das SMTP-Passwort liegt verschlüsselt in der Datenbank und wird nie angezeigt; Änderungen stehen ohne Werte im Audit. "
+                           "Werte aus der Datei .env haben Vorrang."),
             ModelSpec("core.DataProtectionOfficer", "Kontakt der Datenschutzbeauftragten", ("public", "admin", "superuser"), ("admin", "superuser"), ("public", "terminal"), "config",
                       note="Öffentlich nur, wenn „in der Datenschutzinformation veröffentlichen“ gesetzt ist; interne Notizen nie."),
             ModelSpec("core.InstallationSetup", "Abschluss der Ersteinrichtung", ("system",), ("system",), (), "config"),

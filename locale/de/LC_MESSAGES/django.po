@@ -17,6 +17,10 @@ msgid_plural "%(app)s: %(count)d Fristen-Erinnerungen"
 msgstr[0] "%(app)s: %(count)d Fristen-Erinnerung"
 msgstr[1] "%(app)s: %(count)d Fristen-Erinnerungen"
 
+#: core/integration_views.py:31
+msgid "%(app)s: Test der E-Mail-Anbindung"
+msgstr "%(app)s: Test der E-Mail-Anbindung"
+
 #: templates/base.html:96
 msgid "%(app_name)s auf dem Gerät"
 msgstr "%(app_name)s auf dem Gerät"
@@ -106,7 +110,7 @@ msgstr "%(ok)s in Ordnung · %(not_ok)s nicht in Ordnung · %(na)s entfällt · 
 msgid "%(paid)s von %(total)s bezahlt"
 msgstr "%(paid)s von %(total)s bezahlt"
 
-#: core/coffee.py:513
+#: core/coffee.py:515
 msgid "%(paid)s von %(total)s haben schon bezahlt."
 msgstr "%(paid)s von %(total)s haben schon bezahlt."
 
@@ -512,6 +516,10 @@ msgstr "Abschalten und Nummer löschen"
 msgid "Absenden"
 msgstr "Absenden"
 
+#: core/integration_models.py:33
+msgid "Absenderadresse"
+msgstr "Absenderadresse"
+
 #: core/mpg_views.py:374
 msgid "Achtung: Für „%(name)s“ ist keine gültige Geräteeinweisung für dich hinterlegt! Die MPG-Beauftragten wurden benachrichtigt."
 msgstr "Achtung: Für „%(name)s“ ist keine gültige Geräteeinweisung für dich hinterlegt! Die MPG-Beauftragten wurden benachrichtigt."
@@ -575,7 +583,7 @@ msgstr "Aktion"
 msgid "Aktionen und strukturierte Vorher/Nachher-Werte, ohne fachliche Freitexte."
 msgstr "Aktionen und strukturierte Vorher/Nachher-Werte, ohne fachliche Freitexte."
 
-#: core/audit_labels.py:190
+#: core/audit_labels.py:195
 #: templates/core/defects.html:15
 #: templates/core/display_token_config.html:24
 #: templates/core/display_tokens.html:42
@@ -907,11 +915,11 @@ msgstr "Als „%(label)s“ markieren"
 msgid "Altbestand"
 msgstr "Altbestand"
 
-#: core/audit_labels.py:128
+#: core/audit_labels.py:133
 msgid "Altbestand ins Lager übernommen"
 msgstr "Altbestand ins Lager übernommen"
 
-#: core/audit_labels.py:124
+#: core/audit_labels.py:129
 msgid "Altdaten einmalig bereinigt"
 msgstr "Altdaten einmalig bereinigt"
 
@@ -935,6 +943,10 @@ msgstr "Amtliches Kennzeichen*"
 msgid "Amtliches Kennzeichen, z. B. „M-RK 8301“."
 msgstr "Amtliches Kennzeichen, z. B. „M-RK 8301“."
 
+#: templates/core/_integration_state.html:1
+msgid "An"
+msgstr "An"
+
 #: core/reminder_views.py:28
 msgid "An die E-Mail-Adresse deines Kontos, eine E-Mail je Lauf mit allen neuen Erinnerungen."
 msgstr "An die E-Mail-Adresse deines Kontos, eine E-Mail je Lauf mit allen neuen Erinnerungen."
@@ -950,6 +962,14 @@ msgstr "Anbieter (Name oder Organisation)"
 #: core/forms.py:1087
 msgid "Anbieter (Träger, Verein oder Person)"
 msgstr "Anbieter (Träger, Verein oder Person)"
+
+#: core/integration_models.py:46
+#: core/integration_models.py:47
+#: templates/core/integrations.html:3
+#: templates/core/integrations.html:8
+#: templates/core/station_settings.html:19
+msgid "Anbindungen"
+msgstr "Anbindungen"
 
 #: templates/core/masterdata_import_preview.html:79
 msgid "Andere Datei prüfen"
@@ -1104,27 +1124,27 @@ msgstr "Anmeldung konnte nicht abgeschlossen werden."
 msgid "Anmeldung mit manuellem Code"
 msgstr "Anmeldung mit manuellem Code"
 
-#: core/audit_labels.py:165
+#: core/audit_labels.py:170
 msgid "Anmeldung per QR-Code"
 msgstr "Anmeldung per QR-Code"
 
-#: core/audit_labels.py:105
+#: core/audit_labels.py:110
 msgid "Anmeldung per QR-Code abgelehnt"
 msgstr "Anmeldung per QR-Code abgelehnt"
 
-#: core/audit_labels.py:106
+#: core/audit_labels.py:111
 msgid "Anmeldung per QR-Code abgeschlossen"
 msgstr "Anmeldung per QR-Code abgeschlossen"
 
-#: core/audit_labels.py:103
+#: core/audit_labels.py:108
 msgid "Anmeldung per QR-Code angefordert"
 msgstr "Anmeldung per QR-Code angefordert"
 
-#: core/audit_labels.py:104
+#: core/audit_labels.py:109
 msgid "Anmeldung per QR-Code bestätigt"
 msgstr "Anmeldung per QR-Code bestätigt"
 
-#: core/audit_labels.py:107
+#: core/audit_labels.py:112
 msgid "Anmeldung per QR-Code widerrufen"
 msgstr "Anmeldung per QR-Code widerrufen"
 
@@ -1204,7 +1224,7 @@ msgstr "App per QR-Code ohne Passwort anmelden"
 msgid "App verbinden"
 msgstr "App verbinden"
 
-#: core/data_flows.py:388
+#: core/data_flows.py:390
 msgid "App-Stores"
 msgstr "App-Stores"
 
@@ -1227,7 +1247,7 @@ msgstr "App-Tokens"
 msgid "App-Tokens / API"
 msgstr "App-Tokens / API"
 
-#: core/audit_labels.py:163
+#: core/audit_labels.py:168
 msgid "App-Zugang"
 msgstr "App-Zugang"
 
@@ -1288,7 +1308,7 @@ msgstr "Art des Lagerorts. Leer: Sonstiger Lagerort."
 msgid "Artikel"
 msgstr "Artikel"
 
-#: core/audit_labels.py:127
+#: core/audit_labels.py:132
 msgid "Artikel importiert"
 msgstr "Artikel importiert"
 
@@ -1343,11 +1363,11 @@ msgstr "Auch eine Vorführung mit fiktiven Fachinhalten verarbeitet echte Verbin
 msgid "Audit"
 msgstr "Audit"
 
-#: core/audit_labels.py:205
+#: core/audit_labels.py:210
 msgid "Audit-Einträge mit früheren Einsatzphasen (neutralisiert)"
 msgstr "Audit-Einträge mit früheren Einsatzphasen (neutralisiert)"
 
-#: core/audit_labels.py:206
+#: core/audit_labels.py:211
 msgid "Audit-Einträge nur mit Wechsel der Einsatzphase (gelöscht)"
 msgstr "Audit-Einträge nur mit Wechsel der Einsatzphase (gelöscht)"
 
@@ -1383,6 +1403,10 @@ msgstr "Auf dem Konto"
 #: templates/core/terminal_unregistered.html:21
 msgid "Auf dem Raspberry Pi (Kommandozeile)"
 msgstr "Auf dem Raspberry Pi (Kommandozeile)"
+
+#: templates/core/integrations.html:109
+msgid "Auf dem Server eingerichtet"
+msgstr "Auf dem Server eingerichtet"
 
 #: templates/core/signal_admin.html:15
 msgid "Auf dem Server: in der Datei .env SIGNAL_NUMBER=+49… (Nummer des Wachen-Handys) eintragen und „docker compose --profile signal up -d“ ausführen. Anleitung: docs/SIGNAL.md."
@@ -1464,6 +1488,10 @@ msgstr "Aufgabenansicht"
 msgid "Aufgedrucktes MHD; „05/2027“ gilt als Monatsende."
 msgstr "Aufgedrucktes MHD; „05/2027“ gilt als Monatsende."
 
+#: templates/core/_integration_state.html:1
+msgid "Aus"
+msgstr "Aus"
+
 #: core/mpg_models.py:74
 msgid "Aus Altbestand übernommen am"
 msgstr "Aus Altbestand übernommen am"
@@ -1512,7 +1540,7 @@ msgstr "Ausgeschaltet"
 msgid "Ausgewählt:"
 msgstr "Ausgewählt:"
 
-#: core/audit_labels.py:154
+#: core/audit_labels.py:159
 msgid "Aushang"
 msgstr "Aushang"
 
@@ -1557,7 +1585,7 @@ msgstr "Aushänge"
 msgid "Aussagekräftiger Titel des Eintrags (max. 160 Zeichen)."
 msgstr "Aussagekräftiger Titel des Eintrags (max. 160 Zeichen)."
 
-#: core/audit_labels.py:138
+#: core/audit_labels.py:143
 #: core/views.py:577
 msgid "Ausstattung"
 msgstr "Ausstattung"
@@ -1644,7 +1672,7 @@ msgstr "Außer Betrieb genommene Medizingeräte"
 msgid "Außer Betrieb nehmen"
 msgstr "Außer Betrieb nehmen"
 
-#: core/audit_labels.py:220
+#: core/audit_labels.py:225
 #: core/fleet_models.py:53
 #: templates/core/fleet_vehicle_detail.html:102
 msgid "Außer Dienst"
@@ -1860,6 +1888,10 @@ msgstr "Bei jeder Anmeldung fragt Staffeta zusätzlich nach einem sechsstelligen
 msgid "Bei offenem Beitrag an die E-Mail-Adresse im Konto – mit Überweisungs-QR (GiroCode), IBAN und Betrag."
 msgstr "Bei offenem Beitrag an die E-Mail-Adresse im Konto – mit Überweisungs-QR (GiroCode), IBAN und Betrag."
 
+#: templates/core/integrations.html:60
+msgid "Bei vollem Speicher, ausgefallener Sicherung oder ähnlichen Störungen geht eine E-Mail an die Master-Admins. Hier lassen sich weitere Adressen ergänzen."
+msgstr "Bei vollem Speicher, ausgefallener Sicherung oder ähnlichen Störungen geht eine E-Mail an die Master-Admins. Hier lassen sich weitere Adressen ergänzen."
+
 #: templates/core/paper_device_checks.html:42
 msgid "Bei „Nein“ das Gerät nicht verwenden, kennzeichnen und die Schichtleitung informieren."
 msgstr "Bei „Nein“ das Gerät nicht verwenden, kennzeichnen und die Schichtleitung informieren."
@@ -1983,6 +2015,7 @@ msgid "Benutzerkonto"
 msgstr "Benutzerkonto"
 
 #: core/forms.py:1281
+#: core/integration_models.py:31
 #: core/orga_views.py:475
 msgid "Benutzername"
 msgstr "Benutzername"
@@ -2168,7 +2201,7 @@ msgstr "Bestätigt von"
 msgid "Bestätigungscode"
 msgstr "Bestätigungscode"
 
-#: core/audit_labels.py:191
+#: core/audit_labels.py:196
 #: templates/core/coffee.html:103
 #: templates/core/coffee.html:146
 #: templates/core/coffee.html:152
@@ -2229,7 +2262,7 @@ msgstr "Betriebsbereit"
 msgid "Betriebsbereit & STK OK"
 msgstr "Betriebsbereit & STK OK"
 
-#: core/data_flows.py:355
+#: core/data_flows.py:357
 msgid "Betriebssystem"
 msgstr "Betriebssystem"
 
@@ -2347,6 +2380,10 @@ msgstr "Bildschirmtastatur"
 #: templates/core/calendar.html:24
 msgid "Bis"
 msgstr "Bis"
+
+#: core/integration_forms.py:60
+msgid "Bis zu fünf E-Mail-Adressen, durch Komma getrennt. Master-Admins erhalten die Meldungen ohnehin."
+msgstr "Bis zu fünf E-Mail-Adressen, durch Komma getrennt. Master-Admins erhalten die Meldungen ohnehin."
 
 #: templates/core/warehouse_item_detail.html:137
 msgid "Bisher keine Bewegungen."
@@ -2470,6 +2507,10 @@ msgstr "Bitte eine gültige Handynummer eingeben, z. B. 0171 2345678."
 msgid "Bitte eine gültige IBAN eingeben."
 msgstr "Bitte eine gültige IBAN eingeben."
 
+#: core/integration_forms.py:93
+msgid "Bitte eine gültige Telefonnummer eintragen."
+msgstr "Bitte eine gültige Telefonnummer eintragen."
+
 #: core/forms.py:744
 msgid "Bitte eine gültige deutsche IBAN (DE + 20 Ziffern) angeben."
 msgstr "Bitte eine gültige deutsche IBAN (DE + 20 Ziffern) angeben."
@@ -2539,6 +2580,10 @@ msgstr "Bitte nimm die Dienstanweisung „%(title)s“ (Frist: %(date)s) zur Ken
 #: core/orga_views.py:245
 msgid "Bitte nimm die Dienstanweisung „%(title)s“ zur Kenntnis und bestätige sie."
 msgstr "Bitte nimm die Dienstanweisung „%(title)s“ zur Kenntnis und bestätige sie."
+
+#: core/integration_forms.py:43
+msgid "Bitte nur den Namen des Servers eintragen, z. B. smtp.example.org."
+msgstr "Bitte nur den Namen des Servers eintragen, z. B. smtp.example.org."
 
 #: core/masterdata_import.py:839
 msgid "Bitte ohne „→“ oder „>“ (Trennzeichen für Pfade)."
@@ -2747,7 +2792,7 @@ msgstr "Chargennummer (Lot):"
 msgid "Chargennummer wie auf der Packung."
 msgstr "Chargennummer wie auf der Packung."
 
-#: core/audit_labels.py:198
+#: core/audit_labels.py:203
 msgid "Chat"
 msgstr "Chat"
 
@@ -2773,15 +2818,15 @@ msgstr "Chat-Schlüssel (E2EE)"
 msgid "Chat-Schlüssel einrichten"
 msgstr "Chat-Schlüssel einrichten"
 
-#: core/audit_labels.py:167
+#: core/audit_labels.py:172
 msgid "Chatgruppe"
 msgstr "Chatgruppe"
 
-#: core/audit_labels.py:111
+#: core/audit_labels.py:116
 msgid "Chatgruppe angelegt"
 msgstr "Chatgruppe angelegt"
 
-#: core/audit_labels.py:153
+#: core/audit_labels.py:158
 msgid "Chatnachricht"
 msgstr "Chatnachricht"
 
@@ -2793,7 +2838,7 @@ msgstr "Chatnachricht ausgeblendet"
 msgid "Chatnachricht gesendet"
 msgstr "Chatnachricht gesendet"
 
-#: core/audit_labels.py:145
+#: core/audit_labels.py:150
 #: core/checklists_views.py:346
 #: core/deadline_reminders.py:468
 #: core/shift_band.py:171
@@ -2820,7 +2865,7 @@ msgstr "Checkliste wurde als erledigt vermerkt."
 msgid "Checkliste: %(checklist)s"
 msgstr "Checkliste: %(checklist)s"
 
-#: core/audit_labels.py:197
+#: core/audit_labels.py:202
 #: core/navigation.py:31
 #: core/navigation.py:58
 #: core/paper_views.py:89
@@ -2840,7 +2885,7 @@ msgstr "Checklisten"
 msgid "Checklisten mit Nachweischarakter sind am Wachenterminal gesperrt. Bitte persönlich anmelden."
 msgstr "Checklisten mit Nachweischarakter sind am Wachenterminal gesperrt. Bitte persönlich anmelden."
 
-#: core/audit_labels.py:143
+#: core/audit_labels.py:148
 msgid "Checklisten-Abschluss"
 msgstr "Checklisten-Abschluss"
 
@@ -2853,7 +2898,7 @@ msgstr "Checklisten-Lauf"
 msgid "Checklisten-Läufe exportiert"
 msgstr "Checklisten-Läufe exportiert"
 
-#: core/audit_labels.py:160
+#: core/audit_labels.py:165
 msgid "Checklisten-Rhythmus"
 msgstr "Checklisten-Rhythmus"
 
@@ -2865,7 +2910,7 @@ msgstr "Checklisten-Rhythmus entfernt"
 msgid "Checklisten-Rhythmus geändert"
 msgstr "Checklisten-Rhythmus geändert"
 
-#: core/audit_labels.py:144
+#: core/audit_labels.py:149
 msgid "Checklisten-Zwischenstand"
 msgstr "Checklisten-Zwischenstand"
 
@@ -2948,6 +2993,10 @@ msgstr "DSGVO-Vorlagen inklusive"
 #: templates/core/_demo_tour.html:31
 msgid "Dabei sind entstanden: eine Übergabe mit Lesebestätigung, der Nachweis einer Funktionskontrolle, ein gemeldeter Mangel und eine Zahlung in der Kaffeekasse. Jeder Schritt steht mit Zeit und Person im Audit-Log."
 msgstr "Dabei sind entstanden: eine Übergabe mit Lesebestätigung, der Nachweis einer Funktionskontrolle, ein gemeldeter Mangel und eine Zahlung in der Kaffeekasse. Jeder Schritt steht mit Zeit und Person im Audit-Log."
+
+#: templates/core/integrations.html:42
+msgid "Dafür muss in deinem Konto eine E-Mail-Adresse stehen."
+msgstr "Dafür muss in deinem Konto eine E-Mail-Adresse stehen."
 
 #: templates/core/account.html:67
 msgid "Damit Admin und Server keine Klartexte lesen"
@@ -3525,6 +3574,10 @@ msgstr "Der Code wird nur jetzt angezeigt. Persönlich an die Besatzung weiterge
 msgid "Der E-Mail-Versand ist auf diesem Server nicht eingerichtet. Dafür in der Datei .env EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD und DEFAULT_FROM_EMAIL setzen (docs/DEPLOYMENT.md)."
 msgstr "Der E-Mail-Versand ist auf diesem Server nicht eingerichtet. Dafür in der Datei .env EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD und DEFAULT_FROM_EMAIL setzen (docs/DEPLOYMENT.md)."
 
+#: core/integration_views.py:65
+msgid "Der E-Mail-Versand ist noch nicht eingerichtet."
+msgstr "Der E-Mail-Versand ist noch nicht eingerichtet."
+
 #: templates/core/landing.html:157
 msgid "Der Einrichtungsassistent führt durch Name, Module und das erste Admin-Konto."
 msgstr "Der Einrichtungsassistent führt durch Name, Module und das erste Admin-Konto."
@@ -3607,6 +3660,10 @@ msgstr "Der Server steht in der Wache: Fällt die Leitung aus, arbeiten alle im 
 #: templates/core/privacy.html:165
 msgid "Der Server wird bei %(provider)s als Auftragsverarbeiter (Art. 28 DSGVO) betrieben."
 msgstr "Der Server wird bei %(provider)s als Auftragsverarbeiter (Art. 28 DSGVO) betrieben."
+
+#: templates/core/integrations.html:92
+msgid "Der Signal-Dienst ist ein eigener Container und wird auf dem Server gestartet (SIGNAL_API_URL in der Datei .env, Anleitung: docs/SIGNAL.md)."
+msgstr "Der Signal-Dienst ist ein eigener Container und wird auf dem Server gestartet (SIGNAL_API_URL in der Datei .env, Anleitung: docs/SIGNAL.md)."
 
 #: templates/core/signal_admin.html:23
 msgid "Der Signal-Dienst konnte keinen Kopplungscode erzeugen. Hat der Container Internetzugang? Details:"
@@ -3755,7 +3812,7 @@ msgstr "Desinfektionen werden nicht übernommen"
 msgid "Desinfektions-Einwirkzeit läuft"
 msgstr "Desinfektions-Einwirkzeit läuft"
 
-#: core/audit_labels.py:208
+#: core/audit_labels.py:213
 msgid "Desinfektionsbemerkungen aus der Zeit vor 0.26.1"
 msgstr "Desinfektionsbemerkungen aus der Zeit vor 0.26.1"
 
@@ -3832,7 +3889,7 @@ msgstr "Desinfektionsstufen mit Mittel, Freigaberegel und Einwirkzeit"
 msgid "Desinfektor / Personal"
 msgstr "Desinfektor / Personal"
 
-#: core/audit_labels.py:184
+#: core/audit_labels.py:189
 #: templates/core/_host_health_banner.html:12
 #: templates/core/mpg_dashboard.html:168
 #: templates/core/warehouse_reorder.html:68
@@ -3858,6 +3915,10 @@ msgstr "Dezimalgrad, z. B. 8.4200."
 #: templates/core/system_status.html:71
 msgid "Diagnose"
 msgstr "Diagnose"
+
+#: templates/core/integrations.html:83
+msgid "Die Absendernummer steht in der Datei .env auf dem Server (SIGNAL_NUMBER) und wird dort geändert."
+msgstr "Die Absendernummer steht in der Datei .env auf dem Server (SIGNAL_NUMBER) und wird dort geändert."
 
 #: templates/errors/400.html:9
 msgid "Die Anfrage konnte nicht verarbeitet werden. Bitte prüfe Eingaben oder Link."
@@ -3971,6 +4032,14 @@ msgstr "Die Desinfektionsstufe konnte nicht bestätigt werden. Bitte die Angaben
 msgid "Die E-Mail konnte nicht gesendet werden. Bitte die E-Mail-Einstellungen prüfen."
 msgstr "Die E-Mail konnte nicht gesendet werden. Bitte die E-Mail-Einstellungen prüfen."
 
+#: core/integration_views.py:117
+msgid "Die E-Mail-Anbindung steht in der Datei .env und wird dort geändert."
+msgstr "Die E-Mail-Anbindung steht in der Datei .env und wird dort geändert."
+
+#: templates/core/integrations.html:62
+msgid "Die Empfänger stehen in der Datei .env auf dem Server (HEALTH_ALERT_EMAIL) und werden dort geändert."
+msgstr "Die Empfänger stehen in der Datei .env auf dem Server (HEALTH_ALERT_EMAIL) und werden dort geändert."
+
 #: templates/core/coffee_settings.html:26
 msgid "Die Erinnerung enthält Betrag, offene Monate, IBAN, Verwendungszweck und den Überweisungs-QR (GiroCode). Schick dir zuerst eine Test-E-Mail."
 msgstr "Die Erinnerung enthält Betrag, offene Monate, IBAN, Verwendungszweck und den Überweisungs-QR (GiroCode). Schick dir zuerst eine Test-E-Mail."
@@ -4048,6 +4117,10 @@ msgstr "Die Spalte „%(header)s“ kommt doppelt vor (auch als „%(other)s“)
 msgid "Die Systemplatte ist zu %(param)s Prozent belegt."
 msgstr "Die Systemplatte ist zu %(param)s Prozent belegt."
 
+#: templates/core/integrations.html:21
+msgid "Die Verbindung zu %(host)s steht in der Datei .env auf dem Server und wird dort geändert."
+msgstr "Die Verbindung zu %(host)s steht in der Datei .env auf dem Server und wird dort geändert."
+
 #: core/masterdata_import_views.py:143
 msgid "Die Vorschau ist abgelaufen oder die Datei wurde verändert. Bitte erneut prüfen."
 msgstr "Die Vorschau ist abgelaufen oder die Datei wurde verändert. Bitte erneut prüfen."
@@ -4124,7 +4197,7 @@ msgstr "Die Übersicht zeigt zuerst, was Aufmerksamkeit braucht: dringende Über
 msgid "Die Überwachung des Servers ist nicht eingerichtet oder hat noch nichts gemeldet."
 msgstr "Die Überwachung des Servers ist nicht eingerichtet oder hat noch nichts gemeldet."
 
-#: core/host_health.py:598
+#: core/host_health.py:600
 msgid "Die Überwachung meldet seit %(time)s Uhr wieder alles in Ordnung."
 msgstr "Die Überwachung meldet seit %(time)s Uhr wieder alles in Ordnung."
 
@@ -4156,7 +4229,7 @@ msgstr "Dienst „%(param)s“ reagierte nicht und wurde neu gestartet."
 msgid "Dienst „%(param)s“ startet ständig neu."
 msgstr "Dienst „%(param)s“ startet ständig neu."
 
-#: core/audit_labels.py:142
+#: core/audit_labels.py:147
 #: core/module_overview.py:132
 #: core/paper.py:204
 msgid "Dienstanweisung"
@@ -4203,9 +4276,21 @@ msgstr "Dienstanweisungen mit Versionen und Lesebestätigung, Wiki, Neuigkeiten 
 msgid "Dienstanweisungen werden nicht gelöscht. „Außer Kraft“ nimmt sie aus der Pflichtlektüre; Versionen und Quittierungen bleiben als Nachweis erhalten."
 msgstr "Dienstanweisungen werden nicht gelöscht. „Außer Kraft“ nimmt sie aus der Pflichtlektüre; Versionen und Quittierungen bleiben als Nachweis erhalten."
 
+#: templates/core/integrations.html:97
+msgid "Dienste der Wache"
+msgstr "Dienste der Wache"
+
+#: templates/core/integrations.html:9
+msgid "Dienste, mit denen Staffeta nach außen spricht. Alles hier ist freiwillig: Ohne Anbindung läuft die Wache im eigenen Netz weiter."
+msgstr "Dienste, mit denen Staffeta nach außen spricht. Alles hier ist freiwillig: Ohne Anbindung läuft die Wache im eigenen Netz weiter."
+
 #: core/views.py:517
 msgid "Dienststellen-Aufgaben"
 msgstr "Dienststellen-Aufgaben"
+
+#: templates/core/integrations.html:110
+msgid "Diese Anbindungen brauchen Schlüssel oder eigene Dienste und stehen deshalb in der Datei .env auf dem Server."
+msgstr "Diese Anbindungen brauchen Schlüssel oder eigene Dienste und stehen deshalb in der Datei .env auf dem Server."
 
 #: templates/core/setup_wizard.html:113
 msgid "Diese Angaben erscheinen in der Datenschutzinformation (Art. 13 DSGVO). Verantwortlich ist der Anbieter aus dem Impressum."
@@ -4269,6 +4354,10 @@ msgstr "Diese Dienstanweisung ist noch ein Entwurf und kann noch nicht bestätig
 msgid "Diese Dienstanweisung richtet sich nicht an dich. Du kannst sie freiwillig als gelesen bestätigen; das zählt nicht zur Lesequote."
 msgstr "Diese Dienstanweisung richtet sich nicht an dich. Du kannst sie freiwillig als gelesen bestätigen; das zählt nicht zur Lesequote."
 
+#: templates/core/integrations.html:98
+msgid "Diese Dienste werden in den Einstellungen der Wache ein- und ausgeschaltet."
+msgstr "Diese Dienste werden in den Einstellungen der Wache ein- und ausgeschaltet."
+
 #: templates/core/privacy.html:20
 msgid "Diese Dokumentation ist eine rein technische Vorab-Information für die Demonstrationsumgebung von Staffeta und stellt"
 msgstr "Diese Dokumentation ist eine rein technische Vorab-Information für die Demonstrationsumgebung von Staffeta und stellt"
@@ -4306,7 +4395,11 @@ msgstr "Diese Instanz ist mit fiktiven Musterdaten befüllt. Ein Klick genügt �
 msgid "Diese Instanz ist nicht im Demo-Modus konfiguriert. Daraus folgt weder, dass die Inhalte fiktiv sind, noch eine Freigabe für dienstliche Nutzung. Für eine Vorführung muss ein getrennter, geprüfter synthetischer Datenbestand eingerichtet werden."
 msgstr "Diese Instanz ist nicht im Demo-Modus konfiguriert. Daraus folgt weder, dass die Inhalte fiktiv sind, noch eine Freigabe für dienstliche Nutzung. Für eine Vorführung muss ein getrennter, geprüfter synthetischer Datenbestand eingerichtet werden."
 
-#: core/host_health.py:558
+#: core/integration_views.py:32
+msgid "Diese Nachricht bestätigt, dass der E-Mail-Versand eingerichtet ist."
+msgstr "Diese Nachricht bestätigt, dass der E-Mail-Versand eingerichtet ist."
+
+#: core/host_health.py:560
 msgid "Diese Nachricht geht an die Master-Admins dieser Staffeta-Installation. Sie enthält keine Inhalte aus Staffeta, nur den technischen Zustand des Servers."
 msgstr "Diese Nachricht geht an die Master-Admins dieser Staffeta-Installation. Sie enthält keine Inhalte aus Staffeta, nur den technischen Zustand des Servers."
 
@@ -4505,7 +4598,7 @@ msgstr "Direkt hier am Bildschirm"
 msgid "Direkte Teamabsprachen und optionale Signal-Gruppen-Anbindung."
 msgstr "Direkte Teamabsprachen und optionale Signal-Gruppen-Anbindung."
 
-#: core/audit_labels.py:169
+#: core/audit_labels.py:174
 msgid "Direktnachricht"
 msgstr "Direktnachricht"
 
@@ -4574,7 +4667,7 @@ msgstr "Dringende Übergaben"
 msgid "Dringender Mangel #%(id)s: %(title)s"
 msgstr "Dringender Mangel #%(id)s: %(title)s"
 
-#: core/audit_labels.py:181
+#: core/audit_labels.py:186
 #: templates/core/fleet_vehicle_detail.html:319
 msgid "Dringlichkeit"
 msgstr "Dringlichkeit"
@@ -4635,11 +4728,12 @@ msgstr "Du hast keine Berechtigung für diese Seite. Falls du Mitglied dieser Wa
 msgid "Durchgeführt (Kürzel)"
 msgstr "Durchgeführt (Kürzel)"
 
-#: core/data_flows.py:297
+#: core/data_flows.py:299
 #: core/site_profile.py:35
 #: templates/core/coffee_book.html:68
 #: templates/core/coffee_settings.html:24
 #: templates/core/impressum.html:21
+#: templates/core/integrations.html:15
 #: templates/core/privacy.html:50
 #: templates/core/reminder_settings.html:29
 msgid "E-Mail"
@@ -4665,6 +4759,30 @@ msgstr "E-Mail für eine Antwort"
 #: templates/core/reminder_settings.html:38
 msgid "E-Mail ist auf diesem Server nicht eingerichtet. Erinnerungen kommen in den Posteingang und, wenn eingerichtet, per Push oder Signal."
 msgstr "E-Mail ist auf diesem Server nicht eingerichtet. Erinnerungen kommen in den Posteingang und, wenn eingerichtet, per Push oder Signal."
+
+#: templates/core/integrations.html:49
+msgid "E-Mail-Anbindung entfernen"
+msgstr "E-Mail-Anbindung entfernen"
+
+#: core/audit_labels.py:104
+msgid "E-Mail-Anbindung entfernt"
+msgstr "E-Mail-Anbindung entfernt"
+
+#: core/integration_views.py:60
+msgid "E-Mail-Anbindung entfernt. Das gespeicherte Passwort ist gelöscht."
+msgstr "E-Mail-Anbindung entfernt. Das gespeicherte Passwort ist gelöscht."
+
+#: core/integration_views.py:48
+msgid "E-Mail-Anbindung gespeichert. Jetzt am besten eine Test-E-Mail senden."
+msgstr "E-Mail-Anbindung gespeichert. Jetzt am besten eine Test-E-Mail senden."
+
+#: core/audit_labels.py:105
+msgid "E-Mail-Anbindung getestet"
+msgstr "E-Mail-Anbindung getestet"
+
+#: core/audit_labels.py:103
+msgid "E-Mail-Anbindung geändert"
+msgstr "E-Mail-Anbindung geändert"
 
 #: templates/core/coffee.html:67
 msgid "E-Mail-Erinnerung abbestellen"
@@ -4754,6 +4872,10 @@ msgstr "Ein Nachtrag löst keine Push-Benachrichtigung aus und zählt auf dem Wa
 #: templates/core/mpg_device_detail.html:347
 msgid "Ein Nachtrag mit „Nein“ legt einen Mangel an. Gesperrt wird das Gerät nur, wenn keine neuere Kontrolle vorliegt. Eine Geräteeinweisung prüft ein Nachtrag nicht."
 msgstr "Ein Nachtrag mit „Nein“ legt einen Mangel an. Gesperrt wird das Gerät nur, wenn keine neuere Kontrolle vorliegt. Eine Geräteeinweisung prüft ein Nachtrag nicht."
+
+#: templates/core/integrations.html:32
+msgid "Ein Passwort ist gespeichert."
+msgstr "Ein Passwort ist gespeichert."
 
 #: templates/core/activate_account.html:24
 msgid "Ein QR-Code enthält nur diesen einmaligen Aktivierungslink, keine dauerhaften Zugangsdaten."
@@ -4859,6 +4981,12 @@ msgstr "Einen Monitor mit HDMI oder DisplayPort und USB-Touch, 15 bis 22 Zoll"
 msgid "Einen USB-Stick oder eine zweite Festplatte, die sicher verwahrt wird"
 msgstr "Einen USB-Stick oder eine zweite Festplatte, die sicher verwahrt wird"
 
+#: templates/core/integrations.html:16
+#: templates/core/integrations.html:57
+#: templates/core/integrations.html:77
+msgid "Eingerichtet"
+msgstr "Eingerichtet"
+
 #: core/fleet_models.py:50
 #: templates/core/fleet_dashboard.html:43
 #: templates/core/fleet_dashboard.html:67
@@ -4902,7 +5030,7 @@ msgstr "Einkauf eingetragen. Den Beleg bitte in die Kasse legen."
 msgid "Einkauf eintragen"
 msgstr "Einkauf eintragen"
 
-#: core/audit_labels.py:162
+#: core/audit_labels.py:167
 msgid "Einladung"
 msgstr "Einladung"
 
@@ -4922,7 +5050,7 @@ msgstr "Einladung widerrufen"
 msgid "Einladungen"
 msgstr "Einladungen"
 
-#: core/audit_labels.py:131
+#: core/audit_labels.py:136
 msgid "Einladungen importiert"
 msgstr "Einladungen importiert"
 
@@ -4976,10 +5104,10 @@ msgstr "Einrichtungscode"
 msgid "Einrichtungscode eingeben"
 msgstr "Einrichtungscode eingeben"
 
-#: core/audit_labels.py:216
-#: core/audit_labels.py:217
-#: core/audit_labels.py:218
-#: core/audit_labels.py:219
+#: core/audit_labels.py:221
+#: core/audit_labels.py:222
+#: core/audit_labels.py:223
+#: core/audit_labels.py:224
 #: core/fleet_models.py:49
 #: templates/core/fleet_dashboard.html:39
 #: templates/core/fleet_dashboard.html:66
@@ -5014,6 +5142,7 @@ msgstr "Einstellung speichern"
 #: templates/core/coffee_settings.html:3
 #: templates/core/coffee_settings.html:8
 #: templates/core/feedback_inbox.html:6
+#: templates/core/integrations.html:7
 #: templates/core/signal_admin.html:7
 #: templates/core/station_settings.html:3
 #: templates/core/station_settings.html:8
@@ -5162,6 +5291,14 @@ msgstr "Empfohlen, sobald Staffeta aus dem Internet erreichbar ist. Bei der näc
 #: templates/emails/coffee_reminder.txt:10
 msgid "Empfänger"
 msgstr "Empfänger"
+
+#: core/audit_labels.py:106
+msgid "Empfänger für Störungsmeldungen geändert"
+msgstr "Empfänger für Störungsmeldungen geändert"
+
+#: core/integration_views.py:124
+msgid "Empfänger gespeichert."
+msgstr "Empfänger gespeichert."
 
 #: core/templatetags/js_i18n.py:47
 msgid "Empfänger und Text sind nötig."
@@ -5329,6 +5466,10 @@ msgstr "Erinnerungen per Signal"
 msgid "Erinnerungen und Hinweise per Signal"
 msgstr "Erinnerungen und Hinweise per Signal"
 
+#: templates/core/integrations.html:81
+msgid "Erinnerungen und Hinweise über ein Signal-Konto der Wache."
+msgstr "Erinnerungen und Hinweise über ein Signal-Konto der Wache."
+
 #: core/reminder_views.py:27
 msgid "Erinnerungen zusätzlich per E-Mail"
 msgstr "Erinnerungen zusätzlich per E-Mail"
@@ -5354,6 +5495,10 @@ msgstr "Erlaubt sind %(min)s bis %(max)s."
 #: core/attachments.py:24
 msgid "Erlaubt sind JPEG, PNG, WebP und PDF."
 msgstr "Erlaubt sind JPEG, PNG, WebP und PDF."
+
+#: templates/core/integrations.html:115
+msgid "Erlaubte Quellen für externe Meldungen"
+msgstr "Erlaubte Quellen für externe Meldungen"
 
 #: templates/core/masterdata_import_kind.html:45
 msgid "Erlaubte Werte"
@@ -5382,7 +5527,7 @@ msgstr "Erledigt von"
 msgid "Erledigte Prüfungen im Wachbuch eintragen. Erst dann verschiebt sich die nächste Frist."
 msgstr "Erledigte Prüfungen im Wachbuch eintragen. Erst dann verschiebt sich die nächste Frist."
 
-#: core/audit_labels.py:148
+#: core/audit_labels.py:153
 msgid "Erledigte Wachaufgabe"
 msgstr "Erledigte Wachaufgabe"
 
@@ -5590,6 +5735,10 @@ msgstr "Externe Dienste wie Wetter, Verkehrslage, Müllkalender, Signal oder Pus
 msgid "Externe Kalender-Apps"
 msgstr "Externe Kalender-Apps"
 
+#: templates/core/integrations.html:103
+msgid "Externe Meldungen"
+msgstr "Externe Meldungen"
+
 #: templates/core/privacy.html:69
 msgid "Externer Datenschutzkontakt"
 msgstr "Externer Datenschutzkontakt"
@@ -5615,7 +5764,7 @@ msgstr "Fahrgestell / Basisfahrzeug, höchstens 120 Zeichen."
 msgid "Fahrgestell-Hersteller"
 msgstr "Fahrgestell-Hersteller"
 
-#: core/audit_labels.py:141
+#: core/audit_labels.py:146
 #: core/module_overview.py:53
 #: core/module_overview.py:59
 #: core/paper.py:182
@@ -5721,7 +5870,7 @@ msgstr "Fahrzeuge & Hygiene"
 msgid "Fahrzeuge gesamt"
 msgstr "Fahrzeuge gesamt"
 
-#: core/audit_labels.py:130
+#: core/audit_labels.py:135
 msgid "Fahrzeuge importiert"
 msgstr "Fahrzeuge importiert"
 
@@ -5774,7 +5923,7 @@ msgstr "Fahrzeugstammdaten & Kennzeichnung"
 msgid "Fahrzeugtyp"
 msgstr "Fahrzeugtyp"
 
-#: core/audit_labels.py:187
+#: core/audit_labels.py:192
 #: core/display_views.py:384
 #: core/fleet_models.py:78
 #: core/models.py:286
@@ -6048,7 +6197,7 @@ msgstr "Freiwillige Anzeige"
 msgid "Freiwillige Teamfunktion"
 msgstr "Freiwillige Teamfunktion"
 
-#: core/audit_labels.py:186
+#: core/audit_labels.py:191
 #: templates/core/defect_detail.html:20
 #: templates/core/task_row.html:16
 msgid "Frist"
@@ -6265,6 +6414,10 @@ msgstr "Für Backups"
 msgid "Für E-Mail-Erinnerungen fehlt eine E-Mail-Adresse in deinem Profil."
 msgstr "Für E-Mail-Erinnerungen fehlt eine E-Mail-Adresse in deinem Profil."
 
+#: templates/core/integrations.html:19
+msgid "Für Erinnerungen an Fristen, die Kaffeekasse und Störungsmeldungen des Servers."
+msgstr "Für Erinnerungen an Fristen, die Kaffeekasse und Störungsmeldungen des Servers."
+
 #: templates/core/feeds.html:5
 msgid "Für Gütersloh ist kein gleichwertiger vollständiger Baustellenfeed verifiziert; die Anzeige beschränkt sich auf freigegebene Quellen."
 msgstr "Für Gütersloh ist kein gleichwertiger vollständiger Baustellenfeed verifiziert; die Anzeige beschränkt sich auf freigegebene Quellen."
@@ -6301,6 +6454,10 @@ msgstr "Für das Touch-Terminal"
 #: core/coffee_views.py:332
 msgid "Für dein Konto ist keine E-Mail-Adresse hinterlegt oder der E-Mail-Versand ist nicht eingerichtet."
 msgstr "Für dein Konto ist keine E-Mail-Adresse hinterlegt oder der E-Mail-Versand ist nicht eingerichtet."
+
+#: core/integration_views.py:68
+msgid "Für dein Konto ist keine E-Mail-Adresse hinterlegt."
+msgstr "Für dein Konto ist keine E-Mail-Adresse hinterlegt."
 
 #: templates/core/mpg_geraetepass.html:40
 msgid "Für deinen Benutzer sind aktuell keine Geräteeinweisungen eingetragen. Bitte wende dich an den MPG-Beauftragten deiner Wache."
@@ -6493,11 +6650,11 @@ msgstr "Geburtstag einstellen"
 msgid "Geburtstage"
 msgstr "Geburtstage"
 
-#: core/audit_labels.py:157
+#: core/audit_labels.py:162
 msgid "Geburtstagsanzeige"
 msgstr "Geburtstagsanzeige"
 
-#: core/audit_labels.py:110
+#: core/audit_labels.py:115
 msgid "Geburtstagsanzeige beim Austritt entfernt"
 msgstr "Geburtstagsanzeige beim Austritt entfernt"
 
@@ -6699,7 +6856,7 @@ msgstr "Gerätepass & Schulungen"
 msgid "Gerätestammdaten & Identifikation"
 msgstr "Gerätestammdaten & Identifikation"
 
-#: core/audit_labels.py:188
+#: core/audit_labels.py:193
 msgid "Gerätestatus"
 msgstr "Gerätestatus"
 
@@ -6908,7 +7065,7 @@ msgstr "Gruppe einweisen"
 msgid "Gruppe für Kaffeekasse und Hinweise"
 msgstr "Gruppe für Kaffeekasse und Hinweise"
 
-#: core/audit_labels.py:168
+#: core/audit_labels.py:173
 msgid "Gruppennachricht"
 msgstr "Gruppennachricht"
 
@@ -7080,7 +7237,7 @@ msgstr "Hauptuntersuchung (§ 29 StVZO)"
 msgid "Hauptuntersuchung (§ 29 StVZO) für %(call_sign)s (%(plate)s) fällig am %(date)s."
 msgstr "Hauptuntersuchung (§ 29 StVZO) für %(call_sign)s (%(plate)s) fällig am %(date)s."
 
-#: core/data_flows.py:322
+#: core/data_flows.py:324
 msgid "Healthcheck-Ping"
 msgstr "Healthcheck-Ping"
 
@@ -7234,7 +7391,7 @@ msgstr "Hochladen"
 msgid "Host / Ursprung"
 msgstr "Host / Ursprung"
 
-#: core/data_flows.py:366
+#: core/data_flows.py:368
 msgid "Hosting"
 msgstr "Hosting"
 
@@ -7289,6 +7446,10 @@ msgstr "Höchstens 120 Zeichen."
 #: core/masterdata_import.py:1812
 msgid "Höchstens 80 Zeichen."
 msgstr "Höchstens 80 Zeichen."
+
+#: core/integration_forms.py:67
+msgid "Höchstens fünf Adressen."
+msgstr "Höchstens fünf Adressen."
 
 #: core/forms.py:280
 #: core/forms.py:555
@@ -7393,7 +7554,7 @@ msgstr "Im Voraus bezahlt bis einschließlich"
 msgid "Im Wachen-Netz stellt Staffeta ein eigenes Zertifikat aus. Das Stammzertifikat einmal auf jedem Gerät als vertrauenswürdig installieren. Der Installer zeigt den Befehl, mit dem du die Datei wachbuch-ca.crt erhältst."
 msgstr "Im Wachen-Netz stellt Staffeta ein eigenes Zertifikat aus. Das Stammzertifikat einmal auf jedem Gerät als vertrauenswürdig installieren. Der Installer zeigt den Befehl, mit dem du die Datei wachbuch-ca.crt erhältst."
 
-#: core/data_flows.py:311
+#: core/data_flows.py:313
 msgid "Images und Updates"
 msgstr "Images und Updates"
 
@@ -7431,7 +7592,7 @@ msgstr "Impressum (Anbieter)"
 msgid "Impressum ansehen"
 msgstr "Impressum ansehen"
 
-#: core/audit_labels.py:166
+#: core/audit_labels.py:171
 msgid "Impressum und Datenschutz"
 msgstr "Impressum und Datenschutz"
 
@@ -7537,6 +7698,11 @@ msgstr "In der HTML-Ansicht dieser E-Mail steckt ein QR-Code (GiroCode) für die
 #: templates/core/install_guide.html:28
 msgid "In der Wache (Insellösung)"
 msgstr "In der Wache (Insellösung)"
+
+#: core/integration_views.py:113
+#: templates/core/integrations.html:11
+msgid "In der öffentlichen Demo lassen sich Anbindungen nicht ändern."
+msgstr "In der öffentlichen Demo lassen sich Anbindungen nicht ändern."
 
 #: templates/core/handover_list.html:28
 msgid "In dieser Ansicht gibt es keine Übergaben."
@@ -7760,9 +7926,9 @@ msgstr "KW %(week)s"
 msgid "KW %(week)s · %(start)s bis %(end)s"
 msgstr "KW %(week)s · %(start)s bis %(end)s"
 
-#: core/audit_labels.py:149
-#: core/audit_labels.py:151
-#: core/audit_labels.py:196
+#: core/audit_labels.py:154
+#: core/audit_labels.py:156
+#: core/audit_labels.py:201
 #: core/coffee_models.py:52
 #: core/navigation.py:28
 #: core/navigation.py:56
@@ -7784,11 +7950,11 @@ msgstr "KW %(week)s · %(start)s bis %(end)s"
 msgid "Kaffeekasse"
 msgstr "Kaffeekasse"
 
-#: core/coffee.py:426
+#: core/coffee.py:428
 msgid "Kaffeekasse %(station)s: %(amount)s offen"
 msgstr "Kaffeekasse %(station)s: %(amount)s offen"
 
-#: core/coffee.py:429
+#: core/coffee.py:431
 msgid "Kaffeekasse %(station)s: Zahlungsangaben"
 msgstr "Kaffeekasse %(station)s: Zahlungsangaben"
 
@@ -7814,7 +7980,7 @@ msgstr "Kaffeekasse ohne Zettel"
 msgid "Kaffeekasse · nur für den Kassenwart"
 msgstr "Kaffeekasse · nur für den Kassenwart"
 
-#: core/coffee.py:476
+#: core/coffee.py:478
 msgid "Kaffeekasse: Beitrag offen"
 msgstr "Kaffeekasse: Beitrag offen"
 
@@ -7826,7 +7992,7 @@ msgstr "Kaffeekasse: Beiträge und Zahlungen der Teilnehmenden."
 msgid "Kaffeekassen"
 msgstr "Kaffeekassen"
 
-#: core/audit_labels.py:195
+#: core/audit_labels.py:200
 #: core/navigation.py:15
 #: templates/core/calendar.html:3
 #: templates/core/calendar.html:6
@@ -7905,7 +8071,7 @@ msgstr "Kasse stimmte."
 msgid "Kasse verwalten"
 msgstr "Kasse verwalten"
 
-#: core/audit_labels.py:150
+#: core/audit_labels.py:155
 msgid "Kassenbewegung"
 msgstr "Kassenbewegung"
 
@@ -7985,7 +8151,7 @@ msgstr "Kassensturz-Ergebnis in die Signal-Gruppe"
 msgid "Kassenwart"
 msgstr "Kassenwart"
 
-#: core/audit_labels.py:182
+#: core/audit_labels.py:187
 #: templates/core/defect_form.html:92
 #: templates/core/handover_form.html:11
 #: templates/core/mpg_dashboard.html:69
@@ -8064,6 +8230,10 @@ msgstr "Kein einziger Artikel unterschreitet den Mindestbestand. Aktuell ist kei
 #: templates/core/terminal_admin.html:137
 msgid "Kein lokales Zertifikat hinterlegt: Die App erwartet ein öffentlich gültiges Zertifikat (z. B. Let's Encrypt)."
 msgstr "Kein lokales Zertifikat hinterlegt: Die App erwartet ein öffentlich gültiges Zertifikat (z. B. Let's Encrypt)."
+
+#: templates/core/integrations.html:116
+msgid "Keine"
+msgstr "Keine"
 
 #: templates/core/terminal_home.html:58
 #: templates/core/terminal_home.html:59
@@ -8437,7 +8607,7 @@ msgstr "Konten anlegen, freigeben und Rollen zuweisen."
 msgid "Konten: Name, Benutzername, Rolle je Wache, optional ein kleines Profilbild."
 msgstr "Konten: Name, Benutzername, Rolle je Wache, optional ein kleines Profilbild."
 
-#: core/audit_labels.py:161
+#: core/audit_labels.py:166
 #: core/coffee_models.py:97
 #: templates/core/reminder_settings.html:7
 #: templates/core/signal_account.html:7
@@ -8502,6 +8672,10 @@ msgstr "Kopieren"
 #: core/templatetags/js_i18n.py:49
 msgid "Kopiert"
 msgstr "Kopiert"
+
+#: templates/core/integrations.html:93
+msgid "Koppeln und Wachengruppe wählen"
+msgstr "Koppeln und Wachengruppe wählen"
 
 #: templates/core/handover_edit.html:16
 msgid "Korrektur speichern"
@@ -8651,7 +8825,7 @@ msgstr "Lagerorte"
 msgid "Lagerorte bitte importieren, bevor das Lager zum ersten Mal geöffnet wird; sonst legt Staffeta dort drei Beispiel-Lagerorte an."
 msgstr "Lagerorte bitte importieren, bevor das Lager zum ersten Mal geöffnet wird; sonst legt Staffeta dort drei Beispiel-Lagerorte an."
 
-#: core/audit_labels.py:126
+#: core/audit_labels.py:131
 msgid "Lagerorte importiert"
 msgstr "Lagerorte importiert"
 
@@ -8710,6 +8884,10 @@ msgstr "Leer = Name der Wache."
 #: core/orga_forms.py:32
 msgid "Leer = alle aktiven Mitglieder der Wache"
 msgstr "Leer = alle aktiven Mitglieder der Wache"
+
+#: core/integration_forms.py:32
+msgid "Leer = der Benutzername, falls er eine E-Mail-Adresse ist."
+msgstr "Leer = der Benutzername, falls er eine E-Mail-Adresse ist."
 
 #: templates/core/defect_form.html:128
 msgid "Leer lassen: Der Titel wird aus Kategorie und Bezug gebildet."
@@ -8780,7 +8958,7 @@ msgstr "Lesebestätigungen gibt es nur mit dem eigenen Konto."
 msgid "Lesebestätigungen je Version (CSV, ohne Namen)"
 msgstr "Lesebestätigungen je Version (CSV, ohne Namen)"
 
-#: core/audit_labels.py:207
+#: core/audit_labels.py:212
 msgid "Lesebestätigungen mit IP-Adresse oder Browser"
 msgstr "Lesebestätigungen mit IP-Adresse oder Browser"
 
@@ -8832,7 +9010,7 @@ msgstr "Letzte Materialbewegungen (Audit-Journal)"
 msgid "Letzte Prüfung"
 msgstr "Letzte Prüfung"
 
-#: core/host_health.py:605
+#: core/host_health.py:607
 msgid "Letzte Prüfung um %(time)s Uhr. Bitte den Server prüfen (sudo wachwerk-health --verbose)."
 msgstr "Letzte Prüfung um %(time)s Uhr. Bitte den Server prüfen (sudo wachwerk-health --verbose)."
 
@@ -8896,7 +9074,7 @@ msgstr "Link der Signal-Gruppe, z. B. https://signal.group/#…"
 msgid "Link zur Online-Gebrauchsanweisung:"
 msgstr "Link zur Online-Gebrauchsanweisung:"
 
-#: core/data_flows.py:377
+#: core/data_flows.py:379
 msgid "Links für Nutzende"
 msgstr "Links für Nutzende"
 
@@ -9037,7 +9215,7 @@ msgstr "MTK-Pflicht. Leer: Nein."
 msgid "Mail nicht entschlüsselbar."
 msgstr "Mail nicht entschlüsselbar."
 
-#: core/audit_labels.py:137
+#: core/audit_labels.py:142
 #: core/checklists_views.py:348
 #: core/views.py:580
 #: templates/core/checklist_run_detail.html:42
@@ -9208,7 +9386,7 @@ msgstr "Max."
 msgid "Max. Tage ungekühlt bei Raumtemperatur (z. B. auf dem RTW):"
 msgstr "Max. Tage ungekühlt bei Raumtemperatur (z. B. auf dem RTW):"
 
-#: core/audit_labels.py:140
+#: core/audit_labels.py:145
 #: core/module_overview.py:83
 #: core/paper.py:199
 msgid "Medizingerät"
@@ -9242,7 +9420,7 @@ msgstr "Medizingerät wieder in Betrieb genommen"
 msgid "Medizingeräte"
 msgstr "Medizingeräte"
 
-#: core/audit_labels.py:129
+#: core/audit_labels.py:134
 msgid "Medizingeräte importiert (Altbestand)"
 msgstr "Medizingeräte importiert (Altbestand)"
 
@@ -9346,7 +9524,7 @@ msgstr "Melde dich jetzt mit dem Admin-Konto „%(admin)s“ an. Diese Schritte 
 msgid "Meldet Warnung, wenn unterschritten"
 msgstr "Meldet Warnung, wenn unterschritten"
 
-#: core/data_flows.py:242
+#: core/data_flows.py:244
 #: core/navigation.py:30
 msgid "Meldungen"
 msgstr "Meldungen"
@@ -9538,11 +9716,11 @@ msgstr "Mitglied"
 msgid "Mitglied bearbeiten"
 msgstr "Mitglied bearbeiten"
 
-#: core/audit_labels.py:112
+#: core/audit_labels.py:117
 msgid "Mitglieder einer Chatgruppe geändert"
 msgstr "Mitglieder einer Chatgruppe geändert"
 
-#: core/audit_labels.py:156
+#: core/audit_labels.py:161
 msgid "Mitgliedschaft"
 msgstr "Mitgliedschaft"
 
@@ -9626,7 +9804,7 @@ msgstr "Modulare Bausteine & Bildschirmzonen"
 msgid "Modulare Vollbild-Anzeige für Wandmonitore und Einsatzdisplays nach MagicMirror²-Architektur. Alle Bausteine, Zonen und Inhalte lassen sich frei zusammenstellen."
 msgstr "Modulare Vollbild-Anzeige für Wandmonitore und Einsatzdisplays nach MagicMirror²-Architektur. Alle Bausteine, Zonen und Inhalte lassen sich frei zusammenstellen."
 
-#: core/audit_labels.py:203
+#: core/audit_labels.py:208
 msgid "Module"
 msgstr "Module"
 
@@ -9732,7 +9910,7 @@ msgstr "Musik"
 msgid "Musterdaten zum Testen – nicht für den Echtbetrieb."
 msgstr "Musterdaten zum Testen – nicht für den Echtbetrieb."
 
-#: core/audit_labels.py:202
+#: core/audit_labels.py:207
 #: core/navigation.py:20
 #: core/navigation.py:50
 #: core/views.py:580
@@ -9790,7 +9968,8 @@ msgstr "Müllabfuhr"
 msgid "Müllabfuhr (externe ICS-Quelle)"
 msgstr "Müllabfuhr (externe ICS-Quelle)"
 
-#: core/data_flows.py:253
+#: core/data_flows.py:255
+#: templates/core/integrations.html:102
 msgid "Müllkalender"
 msgstr "Müllkalender"
 
@@ -9826,7 +10005,7 @@ msgstr "Müllkalender-URLs dürfen nur HTTPS-Port 443 verwenden."
 msgid "Müllkalender-URLs müssen mit https:// beginnen."
 msgstr "Müllkalender-URLs müssen mit https:// beginnen."
 
-#: templates/core/station_settings.html:27
+#: templates/core/station_settings.html:28
 msgid "Müllkalender: Entweder eine HTTPS-ICS-Adresse eintragen oder eine ICS-Datei hochladen. Die Datei wird beim Speichern eingelesen und ersetzt die bisherigen Abfuhrtermine."
 msgstr "Müllkalender: Entweder eine HTTPS-ICS-Adresse eintragen oder eine ICS-Datei hochladen. Die Datei wird beim Speichern eingelesen und ersetzt die bisherigen Abfuhrtermine."
 
@@ -9887,7 +10066,7 @@ msgstr "Nachname der Person."
 msgid "Nachricht"
 msgstr "Nachricht"
 
-#: core/audit_labels.py:113
+#: core/audit_labels.py:118
 msgid "Nachricht in einer Chatgruppe gesendet"
 msgstr "Nachricht in einer Chatgruppe gesendet"
 
@@ -9991,6 +10170,10 @@ msgstr "Name der Wache"
 #: templates/core/install_guide.html:141
 msgid "Name der Wache und Betriebsart: „local“ (nur dieser Rechner), „lan“ (im Netz der Wache) oder „domain“ (im Internet mit eigener Domain). Der Installer prüft alles, erzeugt sämtliche Schlüssel und zeigt am Ende die Adresse und den Einrichtungscode."
 msgstr "Name der Wache und Betriebsart: „local“ (nur dieser Rechner), „lan“ (im Netz der Wache) oder „domain“ (im Internet mit eigener Domain). Der Installer prüft alles, erzeugt sämtliche Schlüssel und zeigt am Ende die Adresse und den Einrichtungscode."
+
+#: core/integration_forms.py:31
+msgid "Name des Servers, z. B. smtp.example.org – ohne https:// und ohne Port."
+msgstr "Name des Servers, z. B. smtp.example.org – ohne https:// und ohne Port."
 
 #: core/coffee_models.py:34
 msgid "Name für den Überweisungs-QR (GiroCode). Am besten ein eigenes Konto der Kasse."
@@ -10192,7 +10375,7 @@ msgstr "Neueste verschlüsselte Kopie:"
 msgid "Neuestes Backup"
 msgstr "Neuestes Backup"
 
-#: core/audit_labels.py:155
+#: core/audit_labels.py:160
 msgid "Neuigkeit"
 msgstr "Neuigkeit"
 
@@ -10210,7 +10393,7 @@ msgstr "Neuigkeit veröffentlicht"
 msgid "Neuigkeit wurde veröffentlicht."
 msgstr "Neuigkeit wurde veröffentlicht."
 
-#: core/audit_labels.py:199
+#: core/audit_labels.py:204
 #: core/navigation.py:17
 #: core/navigation.py:61
 #: templates/core/more.html:285
@@ -10228,6 +10411,8 @@ msgstr "Nicht bestanden"
 msgid "Nicht bestätigt"
 msgstr "Nicht bestätigt"
 
+#: templates/core/integrations.html:17
+#: templates/core/integrations.html:79
 #: templates/core/terminal_home.html:25
 msgid "Nicht eingerichtet"
 msgstr "Nicht eingerichtet"
@@ -10479,6 +10664,10 @@ msgstr "Notiz:"
 msgid "Nr."
 msgstr "Nr."
 
+#: core/integration_forms.py:81
+msgid "Nummer des Wachen-Handys, z. B. +49 151 1234567. Leer = Signal aus."
+msgstr "Nummer des Wachen-Handys, z. B. +49 151 1234567. Leer = Signal aus."
+
 #: core/fleet_models.py:432
 msgid "Nur Angaben zur Desinfektion. Keine Namen, Diagnosen, Transportziele oder Einsatzdaten eintragen."
 msgstr "Nur Angaben zur Desinfektion. Keine Namen, Diagnosen, Transportziele oder Einsatzdaten eintragen."
@@ -10490,6 +10679,10 @@ msgstr "Nur Informationen zur Wachenorganisation, zu Material, Fahrzeugen oder G
 #: core/forms.py:457
 msgid "Nur Kennungen wie A2, A33 oder B61 (höchstens %(max)s), durch Komma getrennt."
 msgstr "Nur Kennungen wie A2, A33 oder B61 (höchstens %(max)s), durch Komma getrennt."
+
+#: templates/core/integrations.html:58
+msgid "Nur Master-Admins"
+msgstr "Nur Master-Admins"
 
 #: templates/core/private_chat_home.html:6
 msgid "Nur Teilnehmer"
@@ -10670,7 +10863,7 @@ msgstr "Offen"
 msgid "Offen insgesamt"
 msgstr "Offen insgesamt"
 
-#: core/coffee.py:477
+#: core/coffee.py:479
 msgid "Offen: %(amount)s (%(months)s Monat(e)). Bar in die Kasse oder per Überweisung, danach in Staffeta abhaken."
 msgstr "Offen: %(amount)s (%(months)s Monat(e)). Bar in die Kasse oder per Überweisung, danach in Staffeta abhaken."
 
@@ -10758,7 +10951,7 @@ msgstr "Offline ausprobieren: Flugmodus an und die Übersicht neu laden – zule
 msgid "Offline – angezeigte Daten können veraltet sein"
 msgstr "Offline – angezeigte Daten können veraltet sein"
 
-#: core/data_flows.py:333
+#: core/data_flows.py:335
 msgid "Offsite-Sicherung"
 msgstr "Offsite-Sicherung"
 
@@ -10905,7 +11098,7 @@ msgstr "Packungs- / Zähleinheit:"
 #: core/paper_views.py:59
 #: templates/base.html:78
 #: templates/core/help_index.html:45
-#: templates/core/station_settings.html:21
+#: templates/core/station_settings.html:22
 msgid "Papier-Rückfall"
 msgstr "Papier-Rückfall"
 
@@ -10913,7 +11106,7 @@ msgstr "Papier-Rückfall"
 msgid "Papierbogen nachtragen"
 msgstr "Papierbogen nachtragen"
 
-#: core/audit_labels.py:164
+#: core/audit_labels.py:169
 #: templates/registration/mfa_setup.html:44
 msgid "Passkey"
 msgstr "Passkey"
@@ -11027,6 +11220,7 @@ msgstr "Passt für"
 
 #: core/forms.py:770
 #: core/forms.py:1077
+#: core/integration_forms.py:22
 #: templates/core/account.html:56
 msgid "Passwort"
 msgstr "Passwort"
@@ -11080,7 +11274,7 @@ msgstr "PayPal.me-Link"
 msgid "PayPal.me-Links müssen mit https:// beginnen."
 msgstr "PayPal.me-Links müssen mit https:// beginnen."
 
-#: core/audit_labels.py:193
+#: core/audit_labels.py:198
 #: core/checklists_views.py:346
 #: core/coffee_views.py:685
 #: core/coffee_views.py:691
@@ -11191,7 +11385,7 @@ msgstr "Pflichtspalte fehlt: %(headers)s."
 msgid "Pharmazentralnummer; fehlende führende Nullen werden ergänzt."
 msgstr "Pharmazentralnummer; fehlende führende Nullen werden ergänzt."
 
-#: core/audit_labels.py:200
+#: core/audit_labels.py:205
 #: core/navigation.py:19
 #: core/navigation.py:60
 #: templates/core/more.html:232
@@ -11211,7 +11405,7 @@ msgstr "Polizei"
 msgid "Pool-/Schlüsselobjekt anlegen"
 msgstr "Pool-/Schlüsselobjekt anlegen"
 
-#: core/audit_labels.py:139
+#: core/audit_labels.py:144
 msgid "Poolartikel"
 msgstr "Poolartikel"
 
@@ -11331,11 +11525,11 @@ msgstr "Profilbild"
 msgid "Profilbild entfernen"
 msgstr "Profilbild entfernen"
 
-#: core/audit_labels.py:109
+#: core/audit_labels.py:114
 msgid "Profilbild entfernt"
 msgstr "Profilbild entfernt"
 
-#: core/audit_labels.py:108
+#: core/audit_labels.py:113
 msgid "Profilbild geändert"
 msgstr "Profilbild geändert"
 
@@ -11462,11 +11656,11 @@ msgstr "Push konnte nicht aktiviert werden."
 msgid "Push konnte nicht deaktiviert werden."
 msgstr "Push konnte nicht deaktiviert werden."
 
-#: core/audit_labels.py:174
+#: core/audit_labels.py:179
 msgid "Push-Benachrichtigung"
 msgstr "Push-Benachrichtigung"
 
-#: core/audit_labels.py:123
+#: core/audit_labels.py:128
 msgid "Push-Benachrichtigung nicht zustellbar"
 msgstr "Push-Benachrichtigung nicht zustellbar"
 
@@ -11480,11 +11674,19 @@ msgstr "Push-Benachrichtigungen"
 msgid "Push-Benachrichtigungen deaktiviert."
 msgstr "Push-Benachrichtigungen deaktiviert."
 
+#: templates/core/integrations.html:112
+msgid "Push-Benachrichtigungen im Browser"
+msgstr "Push-Benachrichtigungen im Browser"
+
+#: templates/core/integrations.html:113
+msgid "Push-Benachrichtigungen in der App"
+msgstr "Push-Benachrichtigungen in der App"
+
 #: templates/core/more.html:470
 msgid "Push-Mitteilungen"
 msgstr "Push-Mitteilungen"
 
-#: core/data_flows.py:275
+#: core/data_flows.py:277
 msgid "Push-Relay"
 msgstr "Push-Relay"
 
@@ -11839,7 +12041,7 @@ msgstr "Rhythmus: %(interval)s"
 msgid "Risikoklasse gem. EU-MDR:"
 msgstr "Risikoklasse gem. EU-MDR:"
 
-#: core/audit_labels.py:189
+#: core/audit_labels.py:194
 #: core/forms.py:364
 #: core/forms.py:386
 #: core/forms.py:408
@@ -11910,7 +12112,7 @@ msgstr "Rundgang: Schritt %(number)s von %(total)s geschafft. Als Nächstes: %(n
 msgid "Rückfahrkamera RTW 83-1 zeigt kein Bild"
 msgstr "Rückfahrkamera RTW 83-1 zeigt kein Bild"
 
-#: core/audit_labels.py:173
+#: core/audit_labels.py:178
 msgid "Rückmeldung"
 msgstr "Rückmeldung"
 
@@ -11918,7 +12120,7 @@ msgstr "Rückmeldung"
 msgid "Rückmeldung endgültig löschen?"
 msgstr "Rückmeldung endgültig löschen?"
 
-#: core/audit_labels.py:122
+#: core/audit_labels.py:127
 msgid "Rückmeldung gelöscht"
 msgstr "Rückmeldung gelöscht"
 
@@ -11931,7 +12133,7 @@ msgstr "Rückmeldung gelöscht."
 #: templates/core/_demo_stats_card.html:20
 #: templates/core/feedback_inbox.html:3
 #: templates/core/feedback_inbox.html:7
-#: templates/core/station_settings.html:20
+#: templates/core/station_settings.html:21
 msgid "Rückmeldungen"
 msgstr "Rückmeldungen"
 
@@ -11947,6 +12149,15 @@ msgstr "Rückrufsperre aktivieren"
 #: core/orga_views.py:452
 msgid "SHA-256-Prüfsumme"
 msgstr "SHA-256-Prüfsumme"
+
+#: core/integration_forms.py:19
+#: core/integration_models.py:27
+msgid "SMTP-Port"
+msgstr "SMTP-Port"
+
+#: core/integration_models.py:26
+msgid "SMTP-Server"
+msgstr "SMTP-Server"
 
 #: templates/core/orga_dashboard.html:73
 msgid "SOP Ansicht"
@@ -11964,6 +12175,10 @@ msgstr "SP"
 #: core/paper.py:171
 msgid "SP (Sicherheitsprüfung)"
 msgstr "SP (Sicherheitsprüfung)"
+
+#: core/integration_models.py:21
+msgid "STARTTLS (üblich bei Port 587)"
+msgstr "STARTTLS (üblich bei Port 587)"
 
 #: core/deadline_reminders.py:303
 msgid "STK"
@@ -12108,11 +12323,11 @@ msgstr "Schlüssel entsperren"
 msgid "Schlüssel entsperrt."
 msgstr "Schlüssel entsperrt."
 
-#: core/audit_labels.py:171
+#: core/audit_labels.py:176
 msgid "Schlüssel für verschlüsselte Nachrichten"
 msgstr "Schlüssel für verschlüsselte Nachrichten"
 
-#: core/audit_labels.py:116
+#: core/audit_labels.py:121
 msgid "Schlüssel für verschlüsselte Nachrichten hinterlegt"
 msgstr "Schlüssel für verschlüsselte Nachrichten hinterlegt"
 
@@ -12281,6 +12496,7 @@ msgid "Senden fehlgeschlagen."
 msgstr "Senden fehlgeschlagen."
 
 #: core/coffee_views.py:338
+#: core/integration_views.py:80
 #: core/signal_views.py:97
 msgid "Senden fehlgeschlagen: %(error)s"
 msgstr "Senden fehlgeschlagen: %(error)s"
@@ -12391,10 +12607,11 @@ msgstr "Sie kommen häufig mit sehr kleinem Flash-Speicher (8–32 GB) und 4 GB 
 msgid "Sieht die Desinfektion eine Einwirkzeit vor, bleibt das Fahrzeug bis zu ihrem Ende gesperrt; danach gibt die Besatzung es frei."
 msgstr "Sieht die Desinfektion eine Einwirkzeit vor, bleibt das Fahrzeug bis zu ihrem Ende gesperrt; danach gibt die Besatzung es frei."
 
-#: core/data_flows.py:286
+#: core/data_flows.py:288
+#: templates/core/integrations.html:76
 #: templates/core/signal_admin.html:3
 #: templates/core/signal_admin.html:8
-#: templates/core/station_settings.html:19
+#: templates/core/station_settings.html:20
 msgid "Signal"
 msgstr "Signal"
 
@@ -12418,6 +12635,19 @@ msgstr "Signal ist gerade nicht erreichbar. Bitte später erneut versuchen."
 msgid "Signal ist quelloffen, verschlüsselt Ende-zu-Ende und speichert kaum Metadaten. Den Einladungslink teile bitte nur innerhalb der Wache."
 msgstr "Signal ist quelloffen, verschlüsselt Ende-zu-Ende und speichert kaum Metadaten. Den Einladungslink teile bitte nur innerhalb der Wache."
 
+#: core/integration_forms.py:80
+#: core/integration_models.py:38
+msgid "Signal-Absendernummer"
+msgstr "Signal-Absendernummer"
+
+#: core/integration_views.py:127
+msgid "Signal-Absendernummer gespeichert."
+msgstr "Signal-Absendernummer gespeichert."
+
+#: core/audit_labels.py:107
+msgid "Signal-Absendernummer geändert"
+msgstr "Signal-Absendernummer geändert"
+
 #: templates/core/account.html:74
 #: templates/core/signal_account.html:3
 #: templates/core/signal_account.html:8
@@ -12427,6 +12657,14 @@ msgstr "Signal-Benachrichtigungen"
 #: templates/core/signal_account.html:14
 msgid "Signal-Benachrichtigungen abschalten und Nummer löschen?"
 msgstr "Signal-Benachrichtigungen abschalten und Nummer löschen?"
+
+#: templates/core/integrations.html:114
+msgid "Signal-Dienst"
+msgstr "Signal-Dienst"
+
+#: templates/core/integrations.html:78
+msgid "Signal-Dienst läuft nicht"
+msgstr "Signal-Dienst läuft nicht"
 
 #: templates/core/signal_admin.html:13
 msgid "Signal-Dienst starten"
@@ -12444,7 +12682,7 @@ msgstr "Signal-Gruppe entfernt."
 msgid "Signal-Gruppe gespeichert."
 msgstr "Signal-Gruppe gespeichert."
 
-#: core/audit_labels.py:120
+#: core/audit_labels.py:125
 msgid "Signal-Gruppe geändert"
 msgstr "Signal-Gruppe geändert"
 
@@ -12456,15 +12694,15 @@ msgstr "Signal-Gruppe oder interner Chat"
 msgid "Signal-Gruppe öffnen"
 msgstr "Signal-Gruppe öffnen"
 
-#: core/audit_labels.py:172
+#: core/audit_labels.py:177
 msgid "Signal-Kontakt"
 msgstr "Signal-Kontakt"
 
-#: core/audit_labels.py:118
+#: core/audit_labels.py:123
 msgid "Signal-Kontakt bestätigt"
 msgstr "Signal-Kontakt bestätigt"
 
-#: core/audit_labels.py:119
+#: core/audit_labels.py:124
 msgid "Signal-Kontakt entfernt"
 msgstr "Signal-Kontakt entfernt"
 
@@ -12572,12 +12810,15 @@ msgstr "Speicher"
 #: templates/core/checklist_schedules.html:22
 #: templates/core/coffee_settings.html:19
 #: templates/core/defect_detail.html:30
+#: templates/core/integrations.html:34
+#: templates/core/integrations.html:68
+#: templates/core/integrations.html:89
 #: templates/core/legal_settings.html:46
 #: templates/core/mpg_device_detail.html:351
 #: templates/core/pinboard_form.html:20
 #: templates/core/reminder_settings.html:42
 #: templates/core/signal_admin.html:41
-#: templates/core/station_settings.html:29
+#: templates/core/station_settings.html:30
 #: templates/core/task_form.html:23
 #: templates/core/wiki_form.html:30
 msgid "Speichern"
@@ -12675,7 +12916,7 @@ msgstr "Staffeta stellt technische Lösch- und Bereinigungsmechanismen bereit, b
 msgid "Staffeta verschickt Erinnerungen und Hinweise über ein Signal-Konto der Wache – in die Wachengruppe (ohne Namen) und an Personen, die ihre Nummer selbst bestätigt haben."
 msgstr "Staffeta verschickt Erinnerungen und Hinweise über ein Signal-Konto der Wache – in die Wachengruppe (ohne Namen) und an Personen, die ihre Nummer selbst bestätigt haben."
 
-#: core/host_health.py:601
+#: core/host_health.py:603
 msgid "Staffeta: Störung behoben"
 msgstr "Staffeta: Störung behoben"
 
@@ -12683,11 +12924,11 @@ msgstr "Staffeta: Störung behoben"
 msgid "Staffeta: Testnachricht – die Signal-Benachrichtigungen funktionieren."
 msgstr "Staffeta: Testnachricht – die Signal-Benachrichtigungen funktionieren."
 
-#: core/host_health.py:590
+#: core/host_health.py:592
 msgid "Staffeta: technische Störung"
 msgstr "Staffeta: technische Störung"
 
-#: core/host_health.py:608
+#: core/host_health.py:610
 msgid "Staffeta: Überwachung meldet sich nicht"
 msgstr "Staffeta: Überwachung meldet sich nicht"
 
@@ -12776,7 +13017,7 @@ msgstr "Stations-Telefonbuch"
 msgid "Stationsübersicht"
 msgstr "Stationsübersicht"
 
-#: core/audit_labels.py:180
+#: core/audit_labels.py:185
 #: templates/core/assets_inventory.html:20
 #: templates/core/defect_detail.html:14
 #: templates/core/defect_detail.html:28
@@ -12798,7 +13039,7 @@ msgstr "Status der Ausstattung geändert"
 msgid "Status einer Dienstanweisung geändert"
 msgstr "Status einer Dienstanweisung geändert"
 
-#: core/audit_labels.py:121
+#: core/audit_labels.py:126
 msgid "Status einer Rückmeldung geändert"
 msgstr "Status einer Rückmeldung geändert"
 
@@ -12907,6 +13148,10 @@ msgstr "Stunden"
 msgid "Stände und Buchungen einzelner Personen sieht nur der Kassenwart. Wer Kassenwart ist, legst du unter Team fest."
 msgstr "Stände und Buchungen einzelner Personen sieht nur der Kassenwart. Wer Kassenwart ist, legst du unter Team fest."
 
+#: templates/core/integrations.html:56
+msgid "Störungsmeldungen des Servers"
+msgstr "Störungsmeldungen des Servers"
+
 #: templates/core/warehouse_dashboard.html:68
 #: templates/core/warehouse_dashboard.html:68
 msgid "Suche nach Artikelname, PZN, GTIN, Lot-Nr..."
@@ -12932,7 +13177,7 @@ msgstr "Suche nach Titel, SOP-Nummer, Stichwort..."
 msgid "Suchen"
 msgstr "Suchen"
 
-#: core/data_flows.py:399
+#: core/data_flows.py:401
 msgid "Supportbericht"
 msgstr "Supportbericht"
 
@@ -12944,6 +13189,10 @@ msgstr "Supportbericht herunterladen"
 #: templates/core/fleet_vehicle_detail.html:329
 msgid "Symptome, betroffene Baugruppe, Fehlermeldungen im Cockpit..."
 msgstr "Symptome, betroffene Baugruppe, Fehlermeldungen im Cockpit..."
+
+#: core/integration_models.py:22
+msgid "TLS von Beginn an (üblich bei Port 465)"
+msgstr "TLS von Beginn an (üblich bei Port 465)"
 
 #: templates/core/it_privacy.html:139
 msgid "TOM nach Art. 32 DSGVO"
@@ -13073,7 +13322,7 @@ msgstr "Technische und organisatorische Maßnahmen"
 msgid "Technischer Fahrzeugcheck"
 msgstr "Technischer Fahrzeugcheck"
 
-#: core/audit_labels.py:152
+#: core/audit_labels.py:157
 msgid "Teilnahme Kaffeekasse"
 msgstr "Teilnahme Kaffeekasse"
 
@@ -13122,7 +13371,7 @@ msgstr "Telefonbuch"
 msgid "Telefonbucheinträge"
 msgstr "Telefonbucheinträge"
 
-#: core/audit_labels.py:146
+#: core/audit_labels.py:151
 #: core/shift_band.py:151
 #: templates/core/_shift_band_key.html:6
 msgid "Termin"
@@ -13157,12 +13406,17 @@ msgid "Termine der Wache, Feiertage und Kalender-Abo für das Handy."
 msgstr "Termine der Wache, Feiertage und Kalender-Abo für das Handy."
 
 #: core/coffee_views.py:340
+#: core/integration_views.py:82
 msgid "Test-E-Mail an %(email)s gesendet."
 msgstr "Test-E-Mail an %(email)s gesendet."
 
 #: templates/core/coffee_settings.html:29
 msgid "Test-E-Mail an mich"
 msgstr "Test-E-Mail an mich"
+
+#: templates/core/integrations.html:41
+msgid "Test-E-Mail an mich senden"
+msgstr "Test-E-Mail an mich senden"
 
 #: core/host_health.py:111
 msgid "Testmeldung der Überwachung."
@@ -13203,7 +13457,7 @@ msgstr "Tiefenreinigung / Wochenabschluss"
 msgid "Tipps für gebrauchte Thin Clients und Mini-PCs"
 msgstr "Tipps für gebrauchte Thin Clients und Mini-PCs"
 
-#: core/audit_labels.py:183
+#: core/audit_labels.py:188
 #: core/orga_views.py:472
 #: core/orga_views.py:450
 #: core/wiki_forms.py:15
@@ -13463,7 +13717,7 @@ msgstr "User-Agent (Browsertyp, Betriebssystem) und Referrer-URL (sofern vom Bro
 msgid "Validierung"
 msgstr "Validierung"
 
-#: core/audit_labels.py:185
+#: core/audit_labels.py:190
 msgid "Verantwortlich"
 msgstr "Verantwortlich"
 
@@ -13524,14 +13778,18 @@ msgstr "Vergleiche diese Sicherheitsnummer persönlich mit Kolleginnen und Kolle
 msgid "Vergleichen Sie das Prüfwort"
 msgstr "Vergleichen Sie das Prüfwort"
 
-#: core/data_flows.py:220
+#: core/data_flows.py:222
 #: templates/core/feeds.html:6
 msgid "Verkehr"
 msgstr "Verkehr"
 
-#: core/data_flows.py:231
+#: core/data_flows.py:233
 msgid "Verkehr lokal"
 msgstr "Verkehr lokal"
+
+#: templates/core/integrations.html:101
+msgid "Verkehrslage"
+msgstr "Verkehrslage"
 
 #: core/display_views.py:405
 msgid "Verkehrslage & Sperrungen"
@@ -13572,18 +13830,19 @@ msgstr "Verschlüsselt senden"
 msgid "Verschlüsselt – nicht entschlüsselbar (fehlende Schlüssel)."
 msgstr "Verschlüsselt – nicht entschlüsselbar (fehlende Schlüssel)."
 
-#: core/audit_labels.py:114
+#: core/audit_labels.py:119
 msgid "Verschlüsselte Direktnachricht gesendet"
 msgstr "Verschlüsselte Direktnachricht gesendet"
 
-#: core/audit_labels.py:170
+#: core/audit_labels.py:175
 msgid "Verschlüsselte Nachricht"
 msgstr "Verschlüsselte Nachricht"
 
-#: core/audit_labels.py:115
+#: core/audit_labels.py:120
 msgid "Verschlüsselte Nachricht gesendet"
 msgstr "Verschlüsselte Nachricht gesendet"
 
+#: core/integration_models.py:29
 #: templates/core/crypto_setup.html:3
 #: templates/core/it_privacy.html:102
 msgid "Verschlüsselung"
@@ -13882,7 +14141,7 @@ msgstr "Wachalltag"
 msgid "Wachalltag: Übergaben, Mängel, Aufgaben, Checklisten und Termine mit Zeitstempel und Autor."
 msgstr "Wachalltag: Übergaben, Mängel, Aufgaben, Checklisten und Termine mit Zeitstempel und Autor."
 
-#: core/audit_labels.py:147
+#: core/audit_labels.py:152
 msgid "Wachaufgabe"
 msgstr "Wachaufgabe"
 
@@ -13934,7 +14193,7 @@ msgstr "Wachbuch-Vorführung"
 msgid "Wachdienst-Aufgaben"
 msgstr "Wachdienst-Aufgaben"
 
-#: core/audit_labels.py:135
+#: core/audit_labels.py:140
 #: core/models.py:285
 #: core/wiki_models.py:30
 #: templates/core/chat.html:11
@@ -14058,7 +14317,7 @@ msgstr "Wachenkalender"
 msgid "Wachenorganisation"
 msgstr "Wachenorganisation"
 
-#: core/audit_labels.py:158
+#: core/audit_labels.py:163
 #: templates/base.html:82
 #: templates/core/setup_done.html:29
 #: templates/core/team.html:15
@@ -14226,7 +14485,7 @@ msgstr "Was wünschst du dir von Staffeta?"
 msgid "Web und Apps"
 msgstr "Web und Apps"
 
-#: core/data_flows.py:264
+#: core/data_flows.py:266
 msgid "Web-Push"
 msgstr "Web-Push"
 
@@ -14269,6 +14528,11 @@ msgstr "Weitere"
 #: core/site_profile.py:46
 msgid "Weitere Angaben im Impressum"
 msgstr "Weitere Angaben im Impressum"
+
+#: core/integration_forms.py:59
+#: core/integration_models.py:36
+msgid "Weitere Empfänger für Störungsmeldungen"
+msgstr "Weitere Empfänger für Störungsmeldungen"
 
 #: templates/core/install_guide.html:216
 msgid "Weitere Fragen oder ein Fehler? Ausführliche Anleitung:"
@@ -14357,7 +14621,7 @@ msgstr "Wero-Link"
 msgid "Wero-Links müssen mit https:// beginnen."
 msgstr "Wero-Links müssen mit https:// beginnen."
 
-#: core/data_flows.py:209
+#: core/data_flows.py:211
 #: templates/core/_display_surface.html:73
 #: templates/core/terminal_home.html:22
 msgid "Wetter"
@@ -14395,7 +14659,7 @@ msgstr "Wetter prüfen (optional)"
 msgid "Wetter, Verkehr, Müllkalender, Signal, Push"
 msgstr "Wetter, Verkehr, Müllkalender, Signal, Push"
 
-#: templates/core/station_settings.html:24
+#: templates/core/station_settings.html:25
 msgid "Wetter: Bei aktivierter Wettervorhersage wird die Adresse automatisch per OpenStreetMap und Open-Meteo geocodiert und auf dem Wachen-Display angezeigt."
 msgstr "Wetter: Bei aktivierter Wettervorhersage wird die Adresse automatisch per OpenStreetMap und Open-Meteo geocodiert und auf dem Wachen-Display angezeigt."
 
@@ -14404,6 +14668,7 @@ msgid "Wetterfester QR-Code für Geräteaufkleber"
 msgstr "Wetterfester QR-Code für Geräteaufkleber"
 
 #: core/display_views.py:356
+#: templates/core/integrations.html:100
 msgid "Wettervorhersage"
 msgstr "Wettervorhersage"
 
@@ -14517,12 +14782,12 @@ msgstr "Wiederkehrende Kontrollen täglich, wöchentlich oder monatlich planen."
 msgid "Wiederkehrende Prüfungen im Wachbetrieb abarbeiten und dokumentieren."
 msgstr "Wiederkehrende Prüfungen im Wachbetrieb abarbeiten und dokumentieren."
 
-#: core/audit_labels.py:201
+#: core/audit_labels.py:206
 #: core/navigation.py:18
 msgid "Wiki"
 msgstr "Wiki"
 
-#: core/audit_labels.py:159
+#: core/audit_labels.py:164
 #: core/wiki_models.py:83
 #: core/wiki_models.py:84
 msgid "Wiki-Artikel"
@@ -14588,9 +14853,17 @@ msgstr "Wird nur abgefragt, wenn kein QR-Code gescannt wurde."
 msgid "Wird nur als Notiz gespeichert und nicht ausgewertet."
 msgstr "Wird nur als Notiz gespeichert und nicht ausgewertet."
 
+#: core/integration_forms.py:24
+msgid "Wird verschlüsselt gespeichert und nie wieder angezeigt. Leer lassen = unverändert."
+msgstr "Wird verschlüsselt gespeichert und nie wieder angezeigt. Leer lassen = unverändert."
+
 #: core/forms.py:1039
 msgid "Wird vom Betreiber außerhalb der Anwendung gesetzt (SETUP_BOOTSTRAP_TOKEN)."
 msgstr "Wird vom Betreiber außerhalb der Anwendung gesetzt (SETUP_BOOTSTRAP_TOKEN)."
+
+#: templates/core/integrations.html:71
+msgid "Wirkt erst, wenn E-Mail eingerichtet ist."
+msgstr "Wirkt erst, wenn E-Mail eingerichtet ist."
 
 #: core/forms.py:1111
 msgid "Wo läuft der Server?"
@@ -14663,7 +14936,7 @@ msgstr "Zahlung eintragen"
 msgid "Zahlung in der Kaffeekasse gemeldet"
 msgstr "Zahlung in der Kaffeekasse gemeldet"
 
-#: core/audit_labels.py:117
+#: core/audit_labels.py:122
 msgid "Zahlungserinnerung der Kaffeekasse per E-Mail gesendet"
 msgstr "Zahlungserinnerung der Kaffeekasse per E-Mail gesendet"
 
@@ -14671,7 +14944,7 @@ msgstr "Zahlungserinnerung der Kaffeekasse per E-Mail gesendet"
 msgid "Zahlungshinweis"
 msgstr "Zahlungshinweis"
 
-#: core/audit_labels.py:192
+#: core/audit_labels.py:197
 #: core/forms.py:170
 msgid "Zahlungsweg"
 msgstr "Zahlungsweg"
@@ -14717,7 +14990,7 @@ msgstr "Zeitpunkt"
 msgid "Zeitzone"
 msgstr "Zeitzone"
 
-#: core/data_flows.py:344
+#: core/data_flows.py:346
 msgid "Zertifikate"
 msgstr "Zertifikate"
 
@@ -14756,6 +15029,10 @@ msgstr "Zu den Einladungen"
 msgid "Zu den Einstellungen"
 msgstr "Zu den Einstellungen"
 
+#: templates/core/integrations.html:105
+msgid "Zu den Einstellungen der Wache"
+msgstr "Zu den Einstellungen der Wache"
+
 #: core/masterdata_import.py:1858
 msgid "Zu den Medizingeräten"
 msgstr "Zu den Medizingeräten"
@@ -14779,6 +15056,10 @@ msgstr "Zu viele Codes angefordert. Bitte in einer Stunde erneut versuchen."
 #: core/views.py:1488
 msgid "Zu viele Fehlversuche. Bitte erneut anmelden."
 msgstr "Zu viele Fehlversuche. Bitte erneut anmelden."
+
+#: core/integration_views.py:72
+msgid "Zu viele Tests. Bitte in einigen Minuten erneut versuchen."
+msgstr "Zu viele Tests. Bitte in einigen Minuten erneut versuchen."
 
 #: templates/core/setup_token.html:13
 msgid "Zu viele Versuche. Bitte in 15 Minuten erneut versuchen."
@@ -14992,6 +15273,7 @@ msgstr "Zurück zu Tagesaufgaben"
 msgid "Zurück zu Team & Rollen"
 msgstr "Zurück zu Team & Rollen"
 
+#: templates/core/integrations.html:5
 #: templates/core/signal_admin.html:5
 msgid "Zurück zu den Einstellungen"
 msgstr "Zurück zu den Einstellungen"
@@ -15541,7 +15823,7 @@ msgstr "in der Kaffeekasse der %(station)s sind %(amount)s € offen."
 msgid "ist angegeben, aber Anlage 2 (MTK) steht auf Nein."
 msgstr "ist angegeben, aber Anlage 2 (MTK) steht auf Nein."
 
-#: core/audit_labels.py:262
+#: core/audit_labels.py:267
 #: core/checklists_views.py:356
 #: core/checklists_views.py:366
 #: templates/core/system_status.html:40
@@ -15614,7 +15896,7 @@ msgstr "mitgezählt"
 msgid "nach Fehlversuchen gesperrt bis"
 msgstr "nach Fehlversuchen gesperrt bis"
 
-#: core/audit_labels.py:264
+#: core/audit_labels.py:269
 #: core/checklists_views.py:356
 #: core/checklists_views.py:366
 #: templates/core/system_status.html:40
@@ -16020,7 +16302,7 @@ msgstr "Über https mit einem kostenlosen Let’s-Encrypt-Zertifikat."
 msgid "Überfällig / OOB"
 msgstr "Überfällig / OOB"
 
-#: core/audit_labels.py:136
+#: core/audit_labels.py:141
 #: core/views.py:634
 #: templates/core/_shift_band_key.html:4
 msgid "Übergabe"
@@ -16081,7 +16363,7 @@ msgstr "Übergabebuch"
 msgid "Übergabeliste"
 msgstr "Übergabeliste"
 
-#: core/audit_labels.py:194
+#: core/audit_labels.py:199
 #: core/navigation.py:14
 #: core/views.py:634
 #: templates/core/handover_list.html:3
@@ -16198,6 +16480,10 @@ msgstr "– keine Einzahlung –"
 #: templates/core/defect_form.html:49
 msgid "— Kein bestimmtes Bezugsobjekt —"
 msgstr "— Kein bestimmtes Bezugsobjekt —"
+
+#: core/integration_forms.py:73
+msgid "„%(address)s“ ist keine gültige E-Mail-Adresse."
+msgstr "„%(address)s“ ist keine gültige E-Mail-Adresse."
 
 #: core/wachalltag_web.py:269
 msgid "„%(device)s“ ist gesperrt, bis der Mangel erledigt ist und die Schichtleitung das Gerät im Medizinproduktebuch freigibt."
@@ -16319,7 +16605,7 @@ msgstr[1] "… und %(count)d weitere Fristen"
 msgid "≤ 2 Tage / Frist"
 msgstr "≤ 2 Tage / Frist"
 
-#: core/coffee.py:509
+#: core/coffee.py:511
 msgid "☕ Kaffeekasse: Der Beitrag für %(month)s (%(fee)s) ist fällig. Bar in die Kasse oder per Überweisung, danach in Staffeta abhaken."
 msgstr "☕ Kaffeekasse: Der Beitrag für %(month)s (%(fee)s) ist fällig. Bar in die Kasse oder per Überweisung, danach in Staffeta abhaken."
 
@@ -16327,11 +16613,11 @@ msgstr "☕ Kaffeekasse: Der Beitrag für %(month)s (%(fee)s) ist fällig. Bar i
 msgid "☕ Kaffeekasse: Der Beitrag für %(month)s ist fällig – 5 von 8 haben schon bezahlt."
 msgstr "☕ Kaffeekasse: Der Beitrag für %(month)s ist fällig – 5 von 8 haben schon bezahlt."
 
-#: core/coffee.py:527
+#: core/coffee.py:529
 msgid "☕ Kaffeekasse: Kassensturz am %(date)s – Differenz %(diff)s."
 msgstr "☕ Kaffeekasse: Kassensturz am %(date)s – Differenz %(diff)s."
 
-#: core/coffee.py:531
+#: core/coffee.py:533
 msgid "☕ Kaffeekasse: Kassensturz am %(date)s – die Kasse stimmt."
 msgstr "☕ Kaffeekasse: Kassensturz am %(date)s – die Kasse stimmt."
 

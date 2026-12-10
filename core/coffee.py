@@ -400,7 +400,9 @@ class HtmlWithImages(EmailMultiAlternatives):
 
 
 def email_enabled() -> bool:
-    return bool(getattr(settings, "EMAIL_HOST", ""))
+    from . import integrations
+
+    return integrations.email_enabled()
 
 
 def send_reminder_email(station, user, *, fund=None, status=None) -> bool:
