@@ -220,7 +220,7 @@ class FleetModuleTests(TestCase):
     def test_fleet_csv_and_qr_export(self):
         csv_resp = self.client.get(reverse("fleet_export_csv"))
         self.assertEqual(csv_resp.status_code, 200)
-        self.assertEqual(csv_resp["Content-Type"], "text/csv; charset=utf-8-sig")
+        self.assertEqual(csv_resp["Content-Type"], "text/csv; charset=utf-8")
         self.assertIn(self.vehicle.call_sign.encode("utf-8"), csv_resp.content)
 
         qr_resp = self.client.get(reverse("fleet_vehicle_qr", args=[self.vehicle.slug]))

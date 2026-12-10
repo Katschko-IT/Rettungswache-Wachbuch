@@ -62,3 +62,27 @@ def is_auth_fresh(request, max_age_seconds: int) -> bool:
     if age is None:
         return False
     return age <= max_age_seconds
+
+
+# Änderungen am zweiten Faktor verlangen eine Anmeldung, die höchstens so alt ist.
+STEP_UP_MAX_AGE_SECONDS = 15 * 60
+
+
+def stale_auth_redirect(request, next_url: str, max_age_seconds: int = STEP_UP_MAX_AGE_SECONDS):
+    """None bei frischer Anmeldung; sonst abmelden und zur Anmeldung leiten.
+
+    Schützt Änderungen am zweiten Faktor vor einer offen gelassenen Sitzung
+    (z. B. am Wachen-PC): Wer die Sitzung nur vorfindet, muss Passwort und
+    zweiten Faktor erneut vorweisen.
+    """
+    if is_auth_fresh(request, max_age_seconds):
+        return None
+    from django.contrib import messages
+    from django.contrib.auth import logout
+    from django.contrib.auth.views import redirect_to_login
+    from django.urls import reverse
+    from django.utils.translation import gettext as _
+
+    logout(request)
+    messages.info(request, _("Zur Sicherheit bitte erneut anmelden, um den zweiten Faktor zu ändern."))
+    return redirect_to_login(next_url, reverse("login"))

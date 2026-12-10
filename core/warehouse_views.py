@@ -5,7 +5,6 @@ BfArM-Rückrufsperre und 1-Scan GS1-DataMatrix Support).
 """
 from __future__ import annotations
 
-import csv
 from datetime import date, timedelta
 from django.contrib import messages
 from django.db import transaction
@@ -17,6 +16,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .access import CONTENT_ROLES, membership_required, station_module_required
+from .csv_safety import safe_csv_writer
 from .models import Membership, Station, StationTask
 from .warehouse_forms import (
     BatchRecallForm,
@@ -471,10 +471,10 @@ def export_fefo_csv(request):
         "item", "batch", "location"
     ).order_by("batch__calculated_exp_date", "item__name")
 
-    response = HttpResponse(content_type="text/csv; charset=utf-8-sig")
+    response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="FEFO_Lagerbestand_{station.slug}_{timezone.localdate().isoformat()}.csv"'
 
-    writer = csv.writer(response, delimiter=";")
+    writer = safe_csv_writer(response, delimiter=";")
     writer.writerow([
         "Artikel",
         "Kategorie",
@@ -534,9 +534,9 @@ def warehouse_reorder_proposal(request):
     action = request.POST.get("action") or request.GET.get("action")
 
     if action == "export_csv" or request.GET.get("export") == "csv":
-        response = HttpResponse(content_type="text/csv; charset=utf-8-sig")
+        response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
         response["Content-Disposition"] = f'attachment; filename="Apotheken_Bestellung_{station.slug}_{timezone.localdate().isoformat()}.csv"'
-        writer = csv.writer(response, delimiter=";")
+        writer = safe_csv_writer(response, delimiter=";")
         writer.writerow(["PZN", "Artikelbezeichnung", "Kategorie", "Bestellmenge", "Einheit", "Ist-Bestand", "Mindestbestand", "Sollbestand"])
         for p in low_stock_proposals:
             writer.writerow([
