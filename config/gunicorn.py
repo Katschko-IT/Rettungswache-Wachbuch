@@ -30,6 +30,31 @@ threads = int(os.getenv("GUNICORN_THREADS", 4))
 # Maximum number of simultaneous clients per worker
 worker_connections = int(os.getenv("GUNICORN_WORKER_CONNECTIONS", 1000))
 
+# Shared memory between workers
+# -----------------------------
+# Die Anwendung wird einmal im Hauptprozess geladen; die Worker entstehen per
+# fork und teilen sich diese Speicherseiten, solange sie sie nicht ändern.
+# Ohne Vorladen lädt jeder Worker Django und alle Module für sich. Einschalten
+# mit GUNICORN_PRELOAD=true; das Pi-Profil tut das. Der Standard bleibt aus,
+# bis die Ersparnis auf dem Zielgerät gemessen ist (docs/DEPLOYMENT.md).
+preload_app = os.getenv("GUNICORN_PRELOAD", "false").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def pre_fork(server, worker):
+    # Alles bisher Geladene aus der Speicherbereinigung nehmen: Sonst schreibt
+    # der erste Durchlauf im Worker in fast jede geteilte Seite und kopiert sie.
+    import gc
+
+    gc.freeze()
+
+
+def post_fork(server, worker):
+    # Ein Worker darf keine Datenbankverbindung des Hauptprozesses erben.
+    from django.db import connections
+
+    connections.close_all()
+
+
 # Performance Settings
 # --------------------
 # Maximum number of requests a worker will process before restarting

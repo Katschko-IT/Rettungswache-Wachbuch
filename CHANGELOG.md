@@ -2,6 +2,12 @@
 
 ## [Unveröffentlicht]
 
+- **Weniger Arbeitsspeicher je Prozess:** Die Bibliotheken für Passkeys, QR-Codes und Einmalcodes
+  werden erst geladen, wenn eine Seite sie braucht, statt beim Start jedes Web-Workers und jedes
+  Hintergrunddienstes (lokal gemessen: rund 8 MB weniger je Web-Prozess). Neu ist der Schalter
+  `GUNICORN_PRELOAD`: Mit `true` lädt Gunicorn die Anwendung einmal, und die Worker teilen sich den
+  Speicher. Er ist im Pi-Profil eingeschaltet und sonst aus; die Ersparnis ist auf dem Zielgerät
+  noch nicht gemessen.
 - **Befehl `staffeta`:** Die Verwaltung im Installationsordner heißt jetzt `staffeta`
   (`./staffeta status`, `update`, `backup` …). Der bisherige Befehl `wachbuch` funktioniert
   unverändert weiter; Zeitpläne für das Auto-Update und eigene Skripte müssen nicht angepasst
