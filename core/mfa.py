@@ -1,4 +1,3 @@
-import pyotp
 from django.conf import settings
 from django.utils import timezone
 
@@ -41,6 +40,8 @@ def totp_plaintext(device):
 
 
 def provisioning_uri(device, issuer=None):
+    import pyotp
+
     issuer = issuer or settings.APP_NAME
     return pyotp.TOTP(totp_plaintext(device)).provisioning_uri(
         name=user_label(device.user),
@@ -53,6 +54,8 @@ def user_label(user):
 
 
 def create_pending_device(user):
+    import pyotp
+
     secret = pyotp.random_base32()
     device, _ = TotpDevice.objects.update_or_create(
         user=user,
@@ -75,6 +78,8 @@ def verify_totp(device, token):
     token = (token or "").strip().replace(" ", "")
     if not token.isdigit():
         return False
+    import pyotp
+
     totp = pyotp.TOTP(totp_plaintext(device))
     return totp.verify(token, valid_window=1)
 

@@ -5,7 +5,6 @@ import io
 from datetime import timedelta
 from urllib.parse import urlencode, urlparse
 
-import qrcode
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
@@ -87,6 +86,8 @@ def connect_link(request, *, pair: str = "") -> str:
 
 
 def _qr_png(payload: str) -> HttpResponse:
+    import qrcode
+
     image = qrcode.make(payload, box_size=8, border=2)
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")

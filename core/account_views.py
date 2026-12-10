@@ -6,7 +6,6 @@ import io
 import json
 import secrets
 
-import qrcode
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.models import User
@@ -16,7 +15,6 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
-from webauthn.helpers import bytes_to_base64url
 
 from .access import CONTENT_ROLES, get_membership, membership_required, station_module_required
 from .api.views import generate_api_token
@@ -33,6 +31,7 @@ from .push import push_endpoint_allowed, vapid_public_key, web_push_enabled
 from .services import audit
 from .webauthn_auth import (
     authentication_options,
+    bytes_to_base64url,
     registration_options_for,
     user_has_passkey,
     verify_and_store_registration,
@@ -414,6 +413,8 @@ def mobile_setup_qr(request):
         setup_url = connect_link(request)
     else:
         setup_url = request.build_absolute_uri("/").rstrip("/")
+    import qrcode
+
     image = qrcode.make(setup_url, box_size=6, border=2)
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
