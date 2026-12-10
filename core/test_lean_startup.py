@@ -82,3 +82,19 @@ class GunicornPreloadTests(SimpleTestCase):
         config = Config()
         for name in ("preload_app", "pre_fork", "post_fork"):
             config.set(name, self._config()[name])
+
+    def test_post_fork_laeuft_ohne_geladenes_django(self):
+        # Ohne Vorladen läuft post_fork, bevor der Worker config.wsgi importiert:
+        # DJANGO_SETTINGS_MODULE ist dann noch nicht gesetzt.
+        probe = (
+            "import runpy\n"
+            "import core.gunicorn_logging  # lädt Teile von Django, wie im Hauptprozess\n"
+            "ns = runpy.run_path('config/gunicorn.py')\n"
+            "ns['post_fork'](None, None)\n"
+        )
+        env = {key: value for key, value in os.environ.items() if key != "DJANGO_SETTINGS_MODULE"}
+        result = subprocess.run(
+            [sys.executable, "-c", probe], cwd=REPO_ROOT, env=env,
+            capture_output=True, text=True, timeout=60, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr[-2000:])

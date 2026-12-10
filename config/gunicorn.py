@@ -49,7 +49,13 @@ def pre_fork(server, worker):
 
 
 def post_fork(server, worker):
-    # Ein Worker darf keine Datenbankverbindung des Hauptprozesses erben.
+    # Ein Worker darf keine Datenbankverbindung des Hauptprozesses erben. Ohne
+    # Vorladen ist Django hier noch nicht geladen (der Worker importiert
+    # config.wsgi erst danach); dann gibt es nichts zu schließen.
+    from django.apps import apps
+
+    if not apps.ready:
+        return
     from django.db import connections
 
     connections.close_all()
