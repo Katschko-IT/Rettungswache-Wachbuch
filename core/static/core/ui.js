@@ -714,6 +714,173 @@
     window.setInterval(tick, 20000);
   }
 
+  /* Einrichtungsassistent: ein Formular, in Schritten gezeigt. Ohne JavaScript
+     bleibt es die lange Seite; geprüft und gespeichert wird nur auf dem Server. */
+  function setupWizard(form) {
+    var steps = Array.prototype.slice.call(form.querySelectorAll("[data-wizard-step]"));
+    if (steps.length < 2) return;
+    var shell = form.closest("[data-wizard-shell]") || document;
+    var links = Array.prototype.slice.call(shell.querySelectorAll("[data-wizard-link]"));
+    var bar = shell.querySelector("[data-wizard-bar]");
+    var count = shell.querySelector("[data-wizard-count]");
+    var back = form.querySelector("[data-wizard-back]");
+    var next = form.querySelector("[data-wizard-next]");
+    var submit = form.querySelector("[data-wizard-submit]");
+    var summary = form.querySelector("[data-wizard-summary]");
+    var last = steps.length - 1;
+    var index = 0;
+
+    function controls(step) {
+      return Array.prototype.slice.call(step.querySelectorAll("input, select, textarea")).filter(function (control) {
+        return control.type !== "hidden" && !control.disabled;
+      });
+    }
+
+    function firstInvalid(step) {
+      var list = controls(step);
+      for (var i = 0; i < list.length; i += 1) {
+        if (!list[i].checkValidity()) return list[i];
+      }
+      return null;
+    }
+
+    function blockedBefore(target) {
+      for (var i = 0; i < target; i += 1) {
+        if (firstInvalid(steps[i])) return i;
+      }
+      return -1;
+    }
+
+    function labelFor(control) {
+      var label = control.id ? form.querySelector('label[for="' + control.id + '"]') : null;
+      label = label || control.closest("label");
+      return label ? label.textContent.replace(/[:\s]+$/, "").trim() : control.name;
+    }
+
+    function valueOf(control) {
+      if (control.type === "checkbox") return control.checked ? summary.getAttribute("data-yes") : "";
+      if (!control.value) return "";
+      if (control.hasAttribute("data-wizard-secret") || control.type === "password") {
+        return summary.getAttribute("data-secret");
+      }
+      if (control.tagName === "SELECT") {
+        var option = control.options[control.selectedIndex];
+        return option ? option.textContent.trim() : "";
+      }
+      return control.value;
+    }
+
+    function buildSummary() {
+      if (!summary) return;
+      summary.textContent = "";
+      steps.slice(0, last).forEach(function (step) {
+        var rows = [];
+        controls(step).forEach(function (control) {
+          var value = valueOf(control);
+          if (value) rows.push([labelFor(control), value]);
+        });
+        if (!rows.length) return;
+        var heading = document.createElement("h3");
+        var title = step.querySelector("h2");
+        heading.textContent = title ? title.textContent : "";
+        var list = document.createElement("dl");
+        rows.forEach(function (row) {
+          var term = document.createElement("dt");
+          var detail = document.createElement("dd");
+          term.textContent = row[0];
+          detail.textContent = row[1];
+          list.appendChild(term);
+          list.appendChild(detail);
+        });
+        summary.appendChild(heading);
+        summary.appendChild(list);
+      });
+      summary.hidden = false;
+    }
+
+    function show(target, focus) {
+      index = Math.max(0, Math.min(last, target));
+      steps.forEach(function (step, i) { step.hidden = i !== index; });
+      links.forEach(function (link, i) {
+        var item = link.closest("li");
+        if (item) {
+          item.classList.toggle("is-current", i === index);
+          item.classList.toggle("is-done", i < index);
+        }
+        if (i === index) link.setAttribute("aria-current", "step");
+        else link.removeAttribute("aria-current");
+      });
+      if (bar) { bar.hidden = false; bar.max = steps.length; bar.value = index + 1; bar.textContent = String(index + 1); }
+      if (count) {
+        count.hidden = false;
+        count.textContent = (count.getAttribute("data-template") || "")
+          .replace("{current}", String(index + 1)).replace("{total}", String(steps.length));
+      }
+      if (back) back.hidden = index === 0;
+      if (next) next.hidden = index === last;
+      if (submit) submit.hidden = index !== last;
+      if (index === last) buildSummary();
+      if (focus) {
+        var heading = steps[index].querySelector("h2");
+        if (heading) heading.focus({ preventScroll: true });
+        if (shell !== document && shell.scrollIntoView) shell.scrollIntoView({ block: "start" });
+      }
+    }
+
+    function go(target) {
+      if (target > index) {
+        var blocked = blockedBefore(target);
+        if (blocked !== -1) {
+          show(blocked, false);
+          var control = firstInvalid(steps[blocked]);
+          if (control) control.reportValidity();
+          return;
+        }
+      }
+      show(target, true);
+    }
+
+    function startIndex() {
+      for (var i = 0; i < steps.length; i += 1) {
+        if (steps[i].querySelector(".field-error")) return i;
+      }
+      for (var j = 0; j < steps.length; j += 1) {
+        if (steps[j].hasAttribute("data-wizard-current")) return j;
+      }
+      return 0;
+    }
+
+    form.noValidate = true;
+    form.classList.add("is-stepped");
+    if (shell !== document) shell.classList.add("is-stepped");
+    if (back) back.addEventListener("click", function () { go(index - 1); });
+    if (next) next.addEventListener("click", function () { go(index + 1); });
+    links.forEach(function (link, i) {
+      link.addEventListener("click", function (event) {
+        event.preventDefault();
+        go(i);
+      });
+    });
+    form.addEventListener("submit", function (event) {
+      var submitter = event.submitter;
+      if (submitter && submitter.hasAttribute("formnovalidate")) return;
+      if (index !== last) {
+        // Eingabetaste in einem Feld: zum nächsten Schritt statt absenden.
+        event.preventDefault();
+        go(index + 1);
+        return;
+      }
+      var blocked = blockedBefore(steps.length);
+      if (blocked !== -1) {
+        event.preventDefault();
+        show(blocked, false);
+        var control = firstInvalid(steps[blocked]);
+        if (control) control.reportValidity();
+      }
+    });
+    show(startIndex(), false);
+  }
+
   function init() {
     applyLayoutHints(document);
     each("[data-shift-band]", document, setupShiftBand);
@@ -726,6 +893,7 @@
     each("[data-pin-dots]", document, setupPinDots);
     each("[data-lock-screen]", document, setupLockScreen);
     each("form[data-idle-logout]", document, setupIdleLogout);
+    each("form[data-wizard]", document, setupWizard);
   }
 
   if (document.readyState === "loading") {

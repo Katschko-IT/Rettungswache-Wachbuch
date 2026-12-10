@@ -325,7 +325,7 @@ msgstr "4. Cookies &amp; Browser-Speicherung"
 msgid "4. Cookies und Browser-Speicherung (TDDDG / DSGVO)"
 msgstr "4. Cookies und Browser-Speicherung (TDDDG / DSGVO)"
 
-#: core/forms.py:1054
+#: core/forms.py:1064
 msgid "5-Tage-Wetter am Wachenstandort anzeigen"
 msgstr "5-Tage-Wetter am Wachenstandort anzeigen"
 
@@ -470,7 +470,7 @@ msgstr "Abgelaufen"
 msgid "Abgelaufen / Gesperrt"
 msgstr "Abgelaufen / Gesperrt"
 
-#: templates/core/setup_wizard.html:32
+#: templates/core/setup_wizard.html:48
 msgid "Abgerufen am %(date)s (Alter: %(age)s Minuten)."
 msgstr "Abgerufen am %(date)s (Alter: %(age)s Minuten)."
 
@@ -544,7 +544,8 @@ msgstr "AdBlue: Entfällt (kein AdBlue-Tank)"
 msgid "Admin- und Auditor-Rollen können nicht per CSV importiert werden. Konten werden nur als Einladungen ohne Admin-Rolle angelegt."
 msgstr "Admin- und Auditor-Rollen können nicht per CSV importiert werden. Konten werden nur als Einladungen ohne Admin-Rolle angelegt."
 
-#: templates/core/setup_wizard.html:67
+#: core/setup_views.py:147
+#: templates/core/setup_wizard.html:74
 msgid "Admin-Konto"
 msgstr "Admin-Konto"
 
@@ -625,11 +626,11 @@ msgstr "Aktivierungslink"
 msgid "Aktivierungslink für"
 msgstr "Aktivierungslink für"
 
-#: core/setup_views.py:538
+#: core/setup_views.py:567
 msgid "Aktivierungslink war bereits verbraucht oder widerrufen."
 msgstr "Aktivierungslink war bereits verbraucht oder widerrufen."
 
-#: core/setup_views.py:536
+#: core/setup_views.py:565
 msgid "Aktivierungslink wurde widerrufen."
 msgstr "Aktivierungslink wurde widerrufen."
 
@@ -777,7 +778,7 @@ msgstr "Alle Skripte und Schriften lokal, keine externen CDNs"
 msgid "Alle Teile laufen als Docker-Container auf einem Rechner: einem Mini-PC oder Raspberry Pi in der Wache oder einem Server bei euch. Es gibt keine Cloud dahinter, keinen Anbieter-Zugang und kein Nach-Hause-Telefonieren."
 msgstr "Alle Teile laufen als Docker-Container auf einem Rechner: einem Mini-PC oder Raspberry Pi in der Wache oder einem Server bei euch. Es gibt keine Cloud dahinter, keinen Anbieter-Zugang und kein Nach-Hause-Telefonieren."
 
-#: templates/core/setup_wizard.html:53
+#: templates/core/setup_wizard.html:66
 msgid "Alle Werte lassen sich später unter Einstellungen ändern. Kommunale Quellen sind nur dort wählbar."
 msgstr "Alle Werte lassen sich später unter Einstellungen ändern. Kommunale Quellen sind nur dort wählbar."
 
@@ -959,14 +960,16 @@ msgstr "Anbieter"
 msgid "Anbieter (Name oder Organisation)"
 msgstr "Anbieter (Name oder Organisation)"
 
-#: core/forms.py:1087
+#: core/forms.py:1097
 msgid "Anbieter (Träger, Verein oder Person)"
 msgstr "Anbieter (Träger, Verein oder Person)"
 
 #: core/integration_models.py:46
 #: core/integration_models.py:47
+#: core/setup_views.py:154
 #: templates/core/integrations.html:3
 #: templates/core/integrations.html:8
+#: templates/core/setup_wizard.html:120
 #: templates/core/station_settings.html:19
 msgid "Anbindungen"
 msgstr "Anbindungen"
@@ -1003,7 +1006,7 @@ msgstr "Angaben gemäß § 5 Digitale-Dienste-Gesetz (DDG)"
 msgid "Angelegt von"
 msgstr "Angelegt von"
 
-#: templates/core/setup_wizard.html:126
+#: templates/core/setup_wizard.html:137
 msgid "Angelegt werden genau eine Wache und dein Admin-Konto. Mitarbeitende erhalten danach persönliche Einladungslinks."
 msgstr "Angelegt werden genau eine Wache und dein Admin-Konto. Mitarbeitende erhalten danach persönliche Einladungslinks."
 
@@ -1180,7 +1183,7 @@ msgstr "Anregung"
 msgid "Anschaffungsdatum:"
 msgstr "Anschaffungsdatum:"
 
-#: core/forms.py:1095
+#: core/forms.py:1105
 msgid "Anschrift des Anbieters: Straße und Hausnummer"
 msgstr "Anschrift des Anbieters: Straße und Hausnummer"
 
@@ -1626,7 +1629,7 @@ msgid "Autobahnen im Umkreis brauchen Koordinaten der Wache (Wettervorhersage mi
 msgstr "Autobahnen im Umkreis brauchen Koordinaten der Wache (Wettervorhersage mit Anschrift oder Breiten- und Längengrad)."
 
 #: core/forms.py:547
-#: core/forms.py:1059
+#: core/forms.py:1069
 msgid "Autobahnen und Bundesstraßen"
 msgstr "Autobahnen und Bundesstraßen"
 
@@ -1856,7 +1859,7 @@ msgstr "Bei Anlage 2 (MTK) bitte das MTK-Intervall angeben."
 msgid "Bei Freigabe nach Einwirkzeit ist die Dauer in Minuten erforderlich."
 msgstr "Bei Freigabe nach Einwirkzeit ist die Dauer in Minuten erforderlich."
 
-#: core/forms.py:1092
+#: core/forms.py:1102
 msgid "Bei Vereinen und Gesellschaften: Vorstand oder Geschäftsführung."
 msgstr "Bei Vereinen und Gesellschaften: Vorstand oder Geschäftsführung."
 
@@ -1876,7 +1879,7 @@ msgstr "Bei einer Web-PWA bleiben der ausgelieferte Webclient und der Server Tei
 msgid "Bei einwilligungsbasierter Verarbeitung besteht ein Widerrufsrecht für die Zukunft; dies unterstellt nicht, dass der Demobesuch eine Einwilligung erfordert. Es besteht ein Beschwerderecht bei einer Datenschutzaufsichtsbehörde nach Art. 77 DSGVO. Die konkrete Art.-13-/Art.-14-Information des Betreibers muss Kontaktweg, Rechtsgrundlagen, Empfänger, Fristen und die tatsächlich zuständige Aufsichtsbehörde benennen."
 msgstr "Bei einwilligungsbasierter Verarbeitung besteht ein Widerrufsrecht für die Zukunft; dies unterstellt nicht, dass der Demobesuch eine Einwilligung erfordert. Es besteht ein Beschwerderecht bei einer Datenschutzaufsichtsbehörde nach Art. 77 DSGVO. Die konkrete Art.-13-/Art.-14-Information des Betreibers muss Kontaktweg, Rechtsgrundlagen, Empfänger, Fristen und die tatsächlich zuständige Aufsichtsbehörde benennen."
 
-#: core/forms.py:1115
+#: core/forms.py:1125
 msgid "Bei gemietetem Server: Name und Sitz, z. B. „Hetzner Online GmbH, Gunzenhausen“. Mit ihm ist ein Vertrag zur Auftragsverarbeitung nötig."
 msgstr "Bei gemietetem Server: Name und Sitz, z. B. „Hetzner Online GmbH, Gunzenhausen“. Mit ihm ist ein Vertrag zur Auftragsverarbeitung nötig."
 
@@ -1915,6 +1918,10 @@ msgstr "Bei „aufs Konto eingezahlt“ immer die Kasse."
 #: templates/core/paper_checklists.html:38
 msgid "Bei „nicht in Ordnung“ die Schichtleitung informieren und den Mangel im Wachbuch melden, sobald es wieder läuft."
 msgstr "Bei „nicht in Ordnung“ die Schichtleitung informieren und den Mangel im Wachbuch melden, sobald es wieder läuft."
+
+#: templates/core/setup_wizard.html:42
+msgid "Beides ist freiwillig und lässt sich später unter Einstellungen ändern. Ohne Internet funktioniert die Wache vollständig weiter."
+msgstr "Beides ist freiwillig und lässt sich später unter Einstellungen ändern. Ohne Internet funktioniert die Wache vollständig weiter."
 
 #: templates/core/privacy.html:158
 msgid "Beim Abmelden (Logout) werden die Sitzungsdaten serverseitig invalidiert. Für ein vollständiges Bereinigen lokaler temporärer Daten empfiehlt sich das Leeren des Browser-Caches."
@@ -2014,7 +2021,7 @@ msgstr "Benutzer anlegen"
 msgid "Benutzerkonto"
 msgstr "Benutzerkonto"
 
-#: core/forms.py:1281
+#: core/forms.py:1336
 #: core/integration_models.py:31
 #: core/orga_views.py:475
 msgid "Benutzername"
@@ -2033,7 +2040,7 @@ msgstr "Benutzername Demo, Passwort Demo – die Felder sind schon ausgefüllt. 
 msgid "Benutzername darf keine Leerzeichen enthalten."
 msgstr "Benutzername darf keine Leerzeichen enthalten."
 
-#: core/forms.py:1073
+#: core/forms.py:1083
 msgid "Benutzername für die Anmeldung"
 msgstr "Benutzername für die Anmeldung"
 
@@ -2091,7 +2098,7 @@ msgstr "Bereits vorhanden – wird übersprungen"
 msgid "Bereitstellung der Netzwerkverbindung, Stabilität, Fehlersuche sowie Erkennung und Abwehr böswilliger Angriffe (z. B. Rate-Limiting und Brute-Force-Schutz)."
 msgstr "Bereitstellung der Netzwerkverbindung, Stabilität, Fehlersuche sowie Erkennung und Abwehr böswilliger Angriffe (z. B. Rate-Limiting und Brute-Force-Schutz)."
 
-#: templates/core/setup_done.html:24
+#: templates/core/setup_done.html:30
 msgid "Besatzung einladen"
 msgstr "Besatzung einladen"
 
@@ -2232,6 +2239,11 @@ msgstr "Betreff"
 #: templates/core/fleet_vehicle_detail.html:314
 msgid "Betreff des Mangels"
 msgstr "Betreff des Mangels"
+
+#: core/setup_views.py:152
+#: templates/core/setup_wizard.html:94
+msgid "Betreiber und Datenschutz"
+msgstr "Betreiber und Datenschutz"
 
 #: core/site_profile.py:82
 #: core/site_profile.py:83
@@ -2414,8 +2426,8 @@ msgstr "Bitte Fahrzeug prüfen und den Zustand selbst setzen. Die Besatzung wurd
 msgid "Bitte Ja oder Nein wählen."
 msgstr "Bitte Ja oder Nein wählen."
 
-#: core/forms.py:1241
-#: core/forms.py:1346
+#: core/forms.py:1296
+#: core/forms.py:1401
 msgid "Bitte Name und E-Mail der/des Datenschutzbeauftragten angeben."
 msgstr "Bitte Name und E-Mail der/des Datenschutzbeauftragten angeben."
 
@@ -2454,6 +2466,10 @@ msgstr "Bitte den Füllstand wählen."
 #: core/fleet_views.py:376
 msgid "Bitte den Grund der Einschränkung als Mangel melden."
 msgstr "Bitte den Grund der Einschränkung als Mangel melden."
+
+#: core/forms.py:1257
+msgid "Bitte den SMTP-Server eintragen oder die übrigen Angaben leeren."
+msgstr "Bitte den SMTP-Server eintragen oder die übrigen Angaben leeren."
 
 #: core/fleet_forms.py:297
 msgid "Bitte den Sauerstoffdruck eintragen."
@@ -2515,8 +2531,8 @@ msgstr "Bitte eine gültige Telefonnummer eintragen."
 msgid "Bitte eine gültige deutsche IBAN (DE + 20 Ziffern) angeben."
 msgstr "Bitte eine gültige deutsche IBAN (DE + 20 Ziffern) angeben."
 
-#: core/forms.py:1217
-#: core/forms.py:1197
+#: core/forms.py:1245
+#: core/forms.py:1225
 msgid "Bitte eine vier- oder fünfstellige Postleitzahl angeben."
 msgstr "Bitte eine vier- oder fünfstellige Postleitzahl angeben."
 
@@ -2532,7 +2548,7 @@ msgstr "Bitte einen Tag zwischen 1 und 28 wählen (0 = keine Erinnerung)."
 msgid "Bitte einen Titel, einen Bezug, eine Beschreibung oder ein Foto angeben."
 msgstr "Bitte einen Titel, einen Bezug, eine Beschreibung oder ein Foto angeben."
 
-#: core/forms.py:1189
+#: core/forms.py:1217
 msgid "Bitte einen aussagekräftigen Wachennamen angeben."
 msgstr "Bitte einen aussagekräftigen Wachennamen angeben."
 
@@ -2609,7 +2625,7 @@ msgstr "Bitte wählen"
 msgid "Bitte zuerst"
 msgstr "Bitte zuerst"
 
-#: core/setup_views.py:201
+#: core/setup_views.py:220
 msgid "Bitte zuerst die Wettervorschau laden oder die Wetteranzeige abwählen."
 msgstr "Bitte zuerst die Wettervorschau laden oder die Wetteranzeige abwählen."
 
@@ -3006,7 +3022,7 @@ msgstr "Damit Admin und Server keine Klartexte lesen"
 msgid "Damit Leitung oder Administration deiner Wache helfen können: Nenne ihnen die obenstehende Korrelations-ID sowie ungefähr die durchgeführte Aktion."
 msgstr "Damit Leitung oder Administration deiner Wache helfen können: Nenne ihnen die obenstehende Korrelations-ID sowie ungefähr die durchgeführte Aktion."
 
-#: core/forms.py:1159
+#: core/forms.py:1182
 msgid "Damit entsperrt die Besatzung das Wachenterminal. Leer lassen und später unter Team → Wachenterminal festlegen."
 msgstr "Damit entsperrt die Besatzung das Wachenterminal. Leer lassen und später unter Team → Wachenterminal festlegen."
 
@@ -3030,7 +3046,7 @@ msgstr "Danke! Deine Zahlung ist eingetragen."
 msgid "Dann sind Impressum und vollständige Kontaktangaben Pflicht."
 msgstr "Dann sind Impressum und vollständige Kontaktangaben Pflicht."
 
-#: core/forms.py:1084
+#: core/forms.py:1094
 msgid "Dann zeigt Staffeta ein Impressum; Anbieter, Anschrift und E-Mail sind Pflicht."
 msgstr "Dann zeigt Staffeta ein Impressum; Anbieter, Anschrift und E-Mail sind Pflicht."
 
@@ -3251,7 +3267,7 @@ msgstr "Datenbank"
 
 #: templates/core/feedback.html:61
 #: templates/core/legal_settings.html:32
-#: templates/core/setup_wizard.html:112
+#: templates/core/setup_wizard.html:105
 msgid "Datenschutz"
 msgstr "Datenschutz"
 
@@ -3288,11 +3304,11 @@ msgstr "Datenschutz- und Cookie-Informationen"
 msgid "Datenschutzbeauftragte / Datenschutzkontakte"
 msgstr "Datenschutzbeauftragte / Datenschutzkontakte"
 
-#: core/forms.py:1323
+#: core/forms.py:1378
 msgid "Datenschutzbeauftragte/r"
 msgstr "Datenschutzbeauftragte/r"
 
-#: core/forms.py:1107
+#: core/forms.py:1117
 msgid "Datenschutzbeauftragte/r (falls bestellt)"
 msgstr "Datenschutzbeauftragte/r (falls bestellt)"
 
@@ -3323,7 +3339,7 @@ msgstr "Datenschutzkonforme Geburtstagsanzeige von Teammitgliedern (nur mit Einw
 #: templates/core/paper_device_checks.html:10
 #: templates/core/paper_disinfection.html:16
 #: templates/core/paper_vehicle_handover.html:17
-#: templates/core/setup_wizard.html:35
+#: templates/core/setup_wizard.html:51
 msgid "Datum"
 msgstr "Datum"
 
@@ -3386,7 +3402,7 @@ msgstr "Deaktivieren"
 msgid "Dein Profilbild"
 msgstr "Dein Profilbild"
 
-#: templates/core/setup_wizard.html:68
+#: templates/core/setup_wizard.html:75
 msgid "Dein persönliches Konto mit allen Rechten. Die Besatzung bekommt später eigene Konten über Team → Einladungen."
 msgstr "Dein persönliches Konto mit allen Rechten. Die Besatzung bekommt später eigene Konten über Team → Einladungen."
 
@@ -3574,6 +3590,10 @@ msgstr "Der Code wird nur jetzt angezeigt. Persönlich an die Besatzung weiterge
 msgid "Der E-Mail-Versand ist auf diesem Server nicht eingerichtet. Dafür in der Datei .env EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD und DEFAULT_FROM_EMAIL setzen (docs/DEPLOYMENT.md)."
 msgstr "Der E-Mail-Versand ist auf diesem Server nicht eingerichtet. Dafür in der Datei .env EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD und DEFAULT_FROM_EMAIL setzen (docs/DEPLOYMENT.md)."
 
+#: templates/core/setup_wizard.html:130
+msgid "Der E-Mail-Versand ist in der Datei .env auf dem Server eingerichtet. Hier ist nichts zu tun."
+msgstr "Der E-Mail-Versand ist in der Datei .env auf dem Server eingerichtet. Hier ist nichts zu tun."
+
 #: core/integration_views.py:65
 msgid "Der E-Mail-Versand ist noch nicht eingerichtet."
 msgstr "Der E-Mail-Versand ist noch nicht eingerichtet."
@@ -3709,7 +3729,7 @@ msgstr "Der Umkreis muss zwischen %(min)s und %(max)s km liegen."
 msgid "Der Verbindungs-QR enthält den Fingerabdruck des lokalen Zertifikats. Die App vertraut dann genau diesem Zertifikat, ohne dass auf den Handys etwas installiert werden muss."
 msgstr "Der Verbindungs-QR enthält den Fingerabdruck des lokalen Zertifikats. Die App vertraut dann genau diesem Zertifikat, ohne dass auf den Handys etwas installiert werden muss."
 
-#: templates/core/setup_done.html:31
+#: templates/core/setup_done.html:37
 msgid "Der Wachen-Code ist festgelegt."
 msgstr "Der Wachen-Code ist festgelegt."
 
@@ -3932,7 +3952,7 @@ msgstr "Die Angaben stehen jetzt öffentlich unter Impressum und Datenschutz. Un
 msgid "Die Angaben stehen unter Datenschutz und lassen sich unter Einstellungen → Impressum & Datenschutz ergänzen."
 msgstr "Die Angaben stehen unter Datenschutz und lassen sich unter Einstellungen → Impressum & Datenschutz ergänzen."
 
-#: core/setup_views.py:185
+#: core/setup_views.py:204
 msgid "Die Anschrift wurde nach der Wettervorschau geändert. Bitte die Wettervorschau für die aktuelle Anschrift erneut laden."
 msgstr "Die Anschrift wurde nach der Wettervorschau geändert. Bitte die Wettervorschau für die aktuelle Anschrift erneut laden."
 
@@ -3952,7 +3972,7 @@ msgstr "Die BIC hat 8 oder 11 Zeichen."
 msgid "Die Begründung für „%(item)s“ muss Text sein."
 msgstr "Die Begründung für „%(item)s“ muss Text sein."
 
-#: templates/core/setup_done.html:35
+#: templates/core/setup_done.html:41
 msgid "Die Besatzung verbindet die App über das WLAN der Wache: QR-Code „App verbinden“ auf dem Sperrbildschirm scannen, danach mit dem eigenen Konto anmelden oder koppeln."
 msgstr "Die Besatzung verbindet die App über das WLAN der Wache: QR-Code „App verbinden“ auf dem Sperrbildschirm scannen, danach mit dem eigenen Konto anmelden oder koppeln."
 
@@ -4066,11 +4086,11 @@ msgstr "Die Kasse"
 msgid "Die Kopie außer Haus ist noch nie gelungen."
 msgstr "Die Kopie außer Haus ist noch nie gelungen."
 
-#: core/forms.py:1120
+#: core/forms.py:1130
 msgid "Die Landesdatenschutzbehörde am Sitz des Anbieters. Bei kirchlichen Trägern die zuständige kirchliche Datenschutzaufsicht (z. B. nach KDG oder DSG-EKD)."
 msgstr "Die Landesdatenschutzbehörde am Sitz des Anbieters. Bei kirchlichen Trägern die zuständige kirchliche Datenschutzaufsicht (z. B. nach KDG oder DSG-EKD)."
 
-#: core/forms.py:1337
+#: core/forms.py:1392
 msgid "Die Landesdatenschutzbehörde am Sitz des Betreibers oder die kirchliche Datenschutzaufsicht (z. B. nach KDG oder DSG-EKD)."
 msgstr "Die Landesdatenschutzbehörde am Sitz des Betreibers oder die kirchliche Datenschutzaufsicht (z. B. nach KDG oder DSG-EKD)."
 
@@ -4092,8 +4112,8 @@ msgstr "Die Passphrase ist nicht dein Login-Passwort. Ohne sie sind verschlüsse
 
 #: core/forms.py:399
 #: core/forms.py:790
-#: core/forms.py:1202
-#: core/forms.py:1269
+#: core/forms.py:1230
+#: core/forms.py:1324
 msgid "Die Passwörter stimmen nicht überein."
 msgstr "Die Passwörter stimmen nicht überein."
 
@@ -4129,7 +4149,7 @@ msgstr "Die Vorschau ist abgelaufen oder die Datei wurde verändert. Bitte erneu
 msgid "Die Vorschau zeigt jede Zeile als neu, vorhanden oder fehlerhaft."
 msgstr "Die Vorschau zeigt jede Zeile als neu, vorhanden oder fehlerhaft."
 
-#: core/setup_views.py:322
+#: core/setup_views.py:351
 msgid "Die Wettervorschau ist nur sinnvoll, wenn die Wetteranzeige aktiviert ist. Bitte zuerst „5-Tage-Wetter … anzeigen“ auswählen."
 msgstr "Die Wettervorschau ist nur sinnvoll, wenn die Wetteranzeige aktiviert ist. Bitte zuerst „5-Tage-Wetter … anzeigen“ auswählen."
 
@@ -4292,7 +4312,7 @@ msgstr "Dienststellen-Aufgaben"
 msgid "Diese Anbindungen brauchen Schlüssel oder eigene Dienste und stehen deshalb in der Datei .env auf dem Server."
 msgstr "Diese Anbindungen brauchen Schlüssel oder eigene Dienste und stehen deshalb in der Datei .env auf dem Server."
 
-#: templates/core/setup_wizard.html:113
+#: templates/core/setup_wizard.html:106
 msgid "Diese Angaben erscheinen in der Datenschutzinformation (Art. 13 DSGVO). Verantwortlich ist der Anbieter aus dem Impressum."
 msgstr "Diese Angaben erscheinen in der Datenschutzinformation (Art. 13 DSGVO). Verantwortlich ist der Anbieter aus dem Impressum."
 
@@ -4475,13 +4495,13 @@ msgstr "Dieser Assistent läuft vollständig auf dem lokalen Wachenserver. Für 
 
 #: core/forms.py:391
 #: core/forms.py:782
-#: core/forms.py:1175
-#: core/forms.py:1306
+#: core/forms.py:1203
+#: core/forms.py:1361
 #: core/masterdata_import.py:1628
 msgid "Dieser Benutzername ist bereits vergeben."
 msgstr "Dieser Benutzername ist bereits vergeben."
 
-#: core/forms.py:1173
+#: core/forms.py:1201
 msgid "Dieser Benutzername ist reserviert."
 msgstr "Dieser Benutzername ist reserviert."
 
@@ -4545,11 +4565,11 @@ msgstr "Dieses Fahrzeug ist in Betrieb."
 msgid "Dieses Gerät als Terminal einrichten"
 msgstr "Dieses Gerät als Terminal einrichten"
 
-#: core/forms.py:1162
+#: core/forms.py:1185
 msgid "Dieses Gerät als Wachenterminal einrichten"
 msgstr "Dieses Gerät als Wachenterminal einrichten"
 
-#: templates/core/setup_done.html:30
+#: templates/core/setup_done.html:36
 msgid "Dieses Gerät ist als Terminal eingerichtet."
 msgstr "Dieses Gerät ist als Terminal eingerichtet."
 
@@ -4634,7 +4654,7 @@ msgstr "Docker mit Compose v2 (ab 2.20)"
 msgid "Dokumentennummer*"
 msgstr "Dokumentennummer*"
 
-#: templates/core/setup_done.html:31
+#: templates/core/setup_done.html:37
 msgid "Dort auch den vierstelligen Wachen-Code festlegen."
 msgstr "Dort auch den vierstelligen Wachen-Code festlegen."
 
@@ -4739,16 +4759,16 @@ msgstr "Durchgeführt (Kürzel)"
 msgid "E-Mail"
 msgstr "E-Mail"
 
-#: core/forms.py:1076
+#: core/forms.py:1086
 msgid "E-Mail (optional)"
 msgstr "E-Mail (optional)"
 
-#: core/forms.py:1109
-#: core/forms.py:1324
+#: core/forms.py:1119
+#: core/forms.py:1379
 msgid "E-Mail der/des Datenschutzbeauftragten"
 msgstr "E-Mail der/des Datenschutzbeauftragten"
 
-#: core/forms.py:1101
+#: core/forms.py:1111
 msgid "E-Mail des Anbieters"
 msgstr "E-Mail des Anbieters"
 
@@ -4791,6 +4811,10 @@ msgstr "E-Mail-Erinnerung abbestellen"
 #: core/coffee_views.py:355
 msgid "E-Mail-Erinnerung abbestellt."
 msgstr "E-Mail-Erinnerung abbestellt."
+
+#: templates/core/setup_done.html:25
+msgid "E-Mail-Versand prüfen"
+msgstr "E-Mail-Versand prüfen"
 
 #: templates/core/chat.html:37
 #: templates/core/secure_mail_inbox.html:27
@@ -5090,12 +5114,12 @@ msgstr "Einrichten: im Wachen-Netz und auf dem Raspberry Pi mit deploy/lan/setup
 msgid "Einrichtung abgeschlossen"
 msgstr "Einrichtung abgeschlossen"
 
-#: templates/core/setup_wizard.html:127
+#: templates/core/setup_wizard.html:144
 msgid "Einrichtung abschließen"
 msgstr "Einrichtung abschließen"
 
-#: core/forms.py:1037
-#: templates/core/setup_done.html:43
+#: core/forms.py:1047
+#: templates/core/setup_done.html:49
 #: templates/core/setup_token.html:22
 msgid "Einrichtungscode"
 msgstr "Einrichtungscode"
@@ -5281,7 +5305,7 @@ msgstr "Empfangen"
 msgid "Empfohlen"
 msgstr "Empfohlen"
 
-#: core/forms.py:1130
+#: core/forms.py:1140
 msgid "Empfohlen, sobald Staffeta aus dem Internet erreichbar ist. Bei der nächsten Anmeldung richtet jede Person eine Authenticator-App ein (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS oder die Passwörter-App des iPhones)."
 msgstr "Empfohlen, sobald Staffeta aus dem Internet erreichbar ist. Bei der nächsten Anmeldung richtet jede Person eine Authenticator-App ein (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS oder die Passwörter-App des iPhones)."
 
@@ -5603,6 +5627,7 @@ msgstr "Erstfassung / Inhalt (Version 1.0)"
 
 #: templates/core/setup_token.html:3
 #: templates/core/setup_wizard.html:3
+#: templates/core/setup_wizard.html:6
 msgid "Erstinstallation"
 msgstr "Erstinstallation"
 
@@ -5613,10 +5638,6 @@ msgstr "Erstinstallation abgeschlossen"
 #: templates/core/setup_token.html:6
 msgid "Erstinstallation · Schritt 1 von 2"
 msgstr "Erstinstallation · Schritt 1 von 2"
-
-#: templates/core/setup_wizard.html:6
-msgid "Erstinstallation · Schritt 2 von 2"
-msgstr "Erstinstallation · Schritt 2 von 2"
 
 #: templates/core/terminal_admin.html:106
 msgid "Erzeugt einen persönlichen QR-Code (2 Minuten gültig, einmalig). Die Person scannt ihn mit der Wachbuch-App und ist ohne Passwort mit ihrem eigenen Konto angemeldet."
@@ -5890,7 +5911,7 @@ msgstr "Fahrzeuge nehmen Schichtleitung und Admin wieder in Betrieb."
 msgid "Fahrzeuge, Geräte-Fristen und Material auf einen Blick für den Monitor in der Halle"
 msgstr "Fahrzeuge, Geräte-Fristen und Material auf einen Blick für den Monitor in der Halle"
 
-#: templates/core/setup_done.html:40
+#: templates/core/setup_done.html:46
 msgid "Fahrzeuge, Medizingeräte, Aufgaben und Müllabfuhr-Termine anlegen; Module wie Müllkalender, Aufgaben und Wetter unter Einstellungen ein- oder ausschalten."
 msgstr "Fahrzeuge, Medizingeräte, Aufgaben und Müllabfuhr-Termine anlegen; Module wie Müllkalender, Aufgaben und Wetter unter Einstellungen ein- oder ausschalten."
 
@@ -6185,6 +6206,10 @@ msgstr "Freiwillig – nur nötig, wenn du eine Antwort möchtest."
 msgid "Freiwillig."
 msgstr "Freiwillig."
 
+#: templates/core/setup_wizard.html:122
+msgid "Freiwillig: E-Mail-Versand für Erinnerungen und Störungsmeldungen. Leer lassen und später unter Einstellungen → Anbindungen eintragen ist jederzeit möglich."
+msgstr "Freiwillig: E-Mail-Versand für Erinnerungen und Störungsmeldungen. Leer lassen und später unter Einstellungen → Anbindungen eintragen ist jederzeit möglich."
+
 #: templates/core/signal_account.html:9
 msgid "Freiwillig: Hinterlege deine Handynummer, dann bekommst du deine Benachrichtigungen (z. B. offener Kaffeekassen-Beitrag, Fahrzeug kann freigegeben werden) zusätzlich per Signal – nur an dich, nie in eine Gruppe."
 msgstr "Freiwillig: Hinterlege deine Handynummer, dann bekommst du deine Benachrichtigungen (z. B. offener Kaffeekassen-Beitrag, Fahrzeug kann freigegeben werden) zusätzlich per Signal – nur an dich, nie in eine Gruppe."
@@ -6471,7 +6496,7 @@ msgstr "Für den Internet-Weg"
 msgid "Für den Raspberry Pi in der Wache gibt es ein eigenes Skript, das zusätzlich WLAN, Zertifikat und Touch-Terminal einrichtet – siehe „Raspberry Pi“ weiter unten."
 msgstr "Für den Raspberry Pi in der Wache gibt es ein eigenes Skript, das zusätzlich WLAN, Zertifikat und Touch-Terminal einrichtet – siehe „Raspberry Pi“ weiter unten."
 
-#: core/forms.py:1164
+#: core/forms.py:1187
 msgid "Für den Touch-Bildschirm auf der Wache. Auf einem Laptop oder Handy nicht ankreuzen."
 msgstr "Für den Touch-Bildschirm auf der Wache. Auf einem Laptop oder Handy nicht ankreuzen."
 
@@ -6564,13 +6589,13 @@ msgstr "Für diesen Filter gibt es keine Mängel."
 msgid "Für dieses Objekt gibt es bereits offene Meldungen. Bitte prüfe, ob der Mangel schon erfasst ist:"
 msgstr "Für dieses Objekt gibt es bereits offene Meldungen. Bitte prüfe, ob der Mangel schon erfasst ist:"
 
-#: core/forms.py:1245
-#: core/forms.py:1349
+#: core/forms.py:1300
+#: core/forms.py:1404
 msgid "Für ein öffentliches Impressum ist eine E-Mail-Adresse Pflicht."
 msgstr "Für ein öffentliches Impressum ist eine E-Mail-Adresse Pflicht."
 
-#: core/forms.py:1248
-#: core/forms.py:1352
+#: core/forms.py:1303
+#: core/forms.py:1407
 msgid "Für ein öffentliches Impressum ist eine vollständige Anschrift Pflicht."
 msgstr "Für ein öffentliches Impressum ist eine vollständige Anschrift Pflicht."
 
@@ -6621,7 +6646,7 @@ msgid "Gebaut für die Wache, nicht fürs Büro"
 msgstr "Gebaut für die Wache, nicht fürs Büro"
 
 #: core/forms.py:549
-#: core/forms.py:1068
+#: core/forms.py:1078
 msgid "Gebiete für Bevölkerungswarnungen"
 msgstr "Gebiete für Bevölkerungswarnungen"
 
@@ -7207,7 +7232,7 @@ msgstr "Handy-QR zeigen"
 msgid "Handys der Besatzung verbinden"
 msgstr "Handys der Besatzung verbinden"
 
-#: templates/core/setup_done.html:34
+#: templates/core/setup_done.html:40
 msgid "Handys verbinden"
 msgstr "Handys verbinden"
 
@@ -7395,7 +7420,7 @@ msgstr "Host / Ursprung"
 msgid "Hosting"
 msgstr "Hosting"
 
-#: core/forms.py:1114
+#: core/forms.py:1124
 #: core/site_profile.py:58
 msgid "Hosting-Anbieter"
 msgstr "Hosting-Anbieter"
@@ -7488,7 +7513,7 @@ msgstr "IT oder Datenschutz"
 msgid "Ich bin"
 msgstr "Ich bin"
 
-#: templates/core/setup_wizard.html:46
+#: templates/core/setup_wizard.html:62
 msgid "Ich bin einverstanden, dass die Anschrift einmalig an Open-Meteo übermittelt wird, um Koordinaten und eine 5-Tage-Vorhersage zu laden."
 msgstr "Ich bin einverstanden, dass die Anschrift einmalig an Open-Meteo übermittelt wird, um Koordinaten und eine 5-Tage-Vorhersage zu laden."
 
@@ -7584,7 +7609,7 @@ msgid "Impressum & Datenschutz"
 msgstr "Impressum & Datenschutz"
 
 #: templates/core/legal_settings.html:15
-#: templates/core/setup_wizard.html:99
+#: templates/core/setup_wizard.html:95
 msgid "Impressum (Anbieter)"
 msgstr "Impressum (Anbieter)"
 
@@ -7868,6 +7893,7 @@ msgstr "JPEG, PNG, WebP oder PDF, maximal %(max_upload_mb)s MB."
 #: core/mpg_forms.py:122
 #: templates/core/_paper_choice.html:1
 #: templates/core/masterdata_import_kind.html:52
+#: templates/core/setup_wizard.html:138
 msgid "Ja"
 msgstr "Ja"
 
@@ -7910,7 +7936,7 @@ msgstr "Jede Übergabe trägt Priorität, Status und Verlauf. Die nächste Schic
 msgid "Jetzt"
 msgstr "Jetzt"
 
-#: templates/core/setup_done.html:48
+#: templates/core/setup_done.html:54
 msgid "Jetzt anmelden"
 msgstr "Jetzt anmelden"
 
@@ -8532,7 +8558,7 @@ msgstr "Komma (,)"
 msgid "Kommagetrennt, z. B. A2, A33 (höchstens 6). Benötigt Koordinaten der Wache."
 msgstr "Kommagetrennt, z. B. A2, A33 (höchstens 6). Benötigt Koordinaten der Wache."
 
-#: core/forms.py:1062
+#: core/forms.py:1072
 msgid "Kommagetrennt, z. B. A2, A33. Benötigt Koordinaten: Wettervorschau laden oder später unter Einstellungen eintragen."
 msgstr "Kommagetrennt, z. B. A2, A33. Benötigt Koordinaten: Wettervorschau laden oder später unter Einstellungen eintragen."
 
@@ -8540,7 +8566,7 @@ msgstr "Kommagetrennt, z. B. A2, A33. Benötigt Koordinaten: Wettervorschau lade
 msgid "Kommagetrennte Orts- oder Kreisnamen für BBK-Warnungen. Leer: Ort der Wache; ohne Ort keine Warnungen."
 msgstr "Kommagetrennte Orts- oder Kreisnamen für BBK-Warnungen. Leer: Ort der Wache; ohne Ort keine Warnungen."
 
-#: core/forms.py:1071
+#: core/forms.py:1081
 msgid "Kommagetrennte Orts- oder Kreisnamen. Leer: Ort der Wache."
 msgstr "Kommagetrennte Orts- oder Kreisnamen. Leer: Ort der Wache."
 
@@ -8621,7 +8647,7 @@ msgstr "Konto"
 msgid "Konto aktivieren"
 msgstr "Konto aktivieren"
 
-#: core/setup_views.py:459
+#: core/setup_views.py:488
 msgid "Konto aktiviert. Bitte jetzt mit dem neuen Passwort anmelden."
 msgstr "Konto aktiviert. Bitte jetzt mit dem neuen Passwort anmelden."
 
@@ -8865,11 +8891,11 @@ msgstr "Laut Buchungen sollten %(amount)s in der Kasse sein. Bitte zählen und d
 msgid "Laut Datei eingeschränkt. Der Status wird nicht übernommen; nach dem Import bitte prüfen und bei Bedarf einen Mangel melden."
 msgstr "Laut Datei eingeschränkt. Der Status wird nicht übernommen; nach dem Import bitte prüfen und bei Bedarf einen Mangel melden."
 
-#: core/forms.py:1096
+#: core/forms.py:1106
 msgid "Leer = Anschrift der Wache."
 msgstr "Leer = Anschrift der Wache."
 
-#: core/forms.py:1101
+#: core/forms.py:1111
 msgid "Leer = E-Mail des Admin-Kontos."
 msgstr "Leer = E-Mail des Admin-Kontos."
 
@@ -8877,7 +8903,7 @@ msgstr "Leer = E-Mail des Admin-Kontos."
 msgid "Leer = E-Mail des Anbieters."
 msgstr "Leer = E-Mail des Anbieters."
 
-#: core/forms.py:1088
+#: core/forms.py:1098
 msgid "Leer = Name der Wache."
 msgstr "Leer = Name der Wache."
 
@@ -9378,7 +9404,7 @@ msgstr "Materialwarnungen"
 msgid "Materialwirtschaft & Beschaffung"
 msgstr "Materialwirtschaft & Beschaffung"
 
-#: templates/core/setup_wizard.html:35
+#: templates/core/setup_wizard.html:51
 msgid "Max."
 msgstr "Max."
 
@@ -9591,7 +9617,7 @@ msgstr "Metadaten & Gültigkeit"
 msgid "Metadaten bearbeiten"
 msgstr "Metadaten bearbeiten"
 
-#: templates/core/setup_wizard.html:35
+#: templates/core/setup_wizard.html:51
 msgid "Min."
 msgstr "Min."
 
@@ -9695,7 +9721,7 @@ msgstr "Mitarbeiter-Quittierungsbuch (Audit Trail)"
 msgid "Mitarbeiter:"
 msgstr "Mitarbeiter:"
 
-#: core/forms.py:1045
+#: core/forms.py:1055
 msgid "Mitarbeiterzahl"
 msgstr "Mitarbeiterzahl"
 
@@ -10050,8 +10076,8 @@ msgid "Nachbestellung & Bestellschein"
 msgstr "Nachbestellung & Bestellschein"
 
 #: core/forms.py:379
-#: core/forms.py:1075
-#: core/forms.py:1283
+#: core/forms.py:1085
+#: core/forms.py:1338
 msgid "Nachname"
 msgstr "Nachname"
 
@@ -10163,7 +10189,7 @@ msgstr "Name / Einrichtung*"
 msgid "Name der Organisationseinheit"
 msgstr "Name der Organisationseinheit"
 
-#: core/forms.py:1041
+#: core/forms.py:1051
 msgid "Name der Wache"
 msgstr "Name der Wache"
 
@@ -10195,6 +10221,10 @@ msgstr "Name oder Pfad eines vorhandenen Lagerorts oder einer Zeile dieser Datei
 #: core/masterdata_import.py:1767
 msgid "Name oder Pfad eines vorhandenen Lagerorts, z. B. „RTW 1 → Fach 3“."
 msgstr "Name oder Pfad eines vorhandenen Lagerorts, z. B. „RTW 1 → Fach 3“."
+
+#: templates/core/setup_wizard.html:30
+msgid "Name und Anschrift der Wache. Die Anschrift ist freiwillig; sie wird für Wetter und Impressum gebraucht."
+msgstr "Name und Anschrift der Wache. Die Anschrift ist freiwillig; sie wird für Wetter und Impressum gebraucht."
 
 #: core/site_profile.py:59
 msgid "Name und Sitz des Rechenzentrums (Auftragsverarbeiter), leer bei eigenem Server."
@@ -10359,7 +10389,7 @@ msgstr "Neues Konto"
 msgid "Neues Konto registrieren"
 msgstr "Neues Konto registrieren"
 
-#: core/forms.py:1253
+#: core/forms.py:1308
 msgid "Neues Passwort"
 msgstr "Neues Passwort"
 
@@ -10433,7 +10463,7 @@ msgstr "Nicht gefunden."
 msgid "Nicht in der Zukunft und höchstens 365 Tage zurück."
 msgstr "Nicht in der Zukunft und höchstens 365 Tage zurück."
 
-#: templates/core/setup_done.html:44
+#: templates/core/setup_done.html:50
 msgid "Nicht nötig: Der Assistent ist ab jetzt gesperrt. Wer mag, leert SETUP_BOOTSTRAP_TOKEN in der Datei .env."
 msgstr "Nicht nötig: Der Assistent ist ab jetzt gesperrt. Wer mag, leert SETUP_BOOTSTRAP_TOKEN in der Datei .env."
 
@@ -10449,7 +10479,7 @@ msgstr "Nichts Dringendes offen"
 msgid "Nichts Neues zu importieren"
 msgstr "Nichts Neues zu importieren"
 
-#: templates/core/setup_wizard.html:35
+#: templates/core/setup_wizard.html:51
 msgid "Niederschlag"
 msgstr "Niederschlag"
 
@@ -10788,7 +10818,7 @@ msgstr "Nächste UVV (DGUV V70)"
 msgid "Nächste Woche"
 msgstr "Nächste Woche"
 
-#: templates/core/setup_wizard.html:34
+#: templates/core/setup_wizard.html:50
 msgid "Nächste fünf lokale Tage am Wachenstandort (Open-Meteo)"
 msgstr "Nächste fünf lokale Tage am Wachenstandort (Open-Meteo)"
 
@@ -10979,7 +11009,7 @@ msgstr "Ohne Namen: „Der Beitrag für November ist fällig – 5 von 12 haben 
 msgid "Ohne Standort"
 msgstr "Ohne Standort"
 
-#: core/setup_views.py:332
+#: core/setup_views.py:361
 msgid "Ohne ausdrückliche Einwilligung wird die Anschrift nicht an den Wetterdienst übermittelt. Die Wachendaten werden ausschließlich lokal gespeichert."
 msgstr "Ohne ausdrückliche Einwilligung wird die Anschrift nicht an den Wetterdienst übermittelt. Die Wachendaten werden ausschließlich lokal gespeichert."
 
@@ -11007,7 +11037,7 @@ msgstr "Optional, 8 oder 11 Zeichen."
 msgid "Optional, nur wenn eingeschaltet"
 msgstr "Optional, nur wenn eingeschaltet"
 
-#: templates/core/setup_wizard.html:85
+#: templates/core/setup_wizard.html:87
 msgid "Optional. Der Bildschirm auf der Wache zeigt im Ruhezustand das Wachen-Display; mit dem gemeinsamen Wachen-Code öffnet die Besatzung Übergaben, Kalender, Aufgaben und Müllplan."
 msgstr "Optional. Der Bildschirm auf der Wache zeigt im Ruhezustand das Wachen-Display; mit dem gemeinsamen Wachen-Code öffnet die Besatzung Übergaben, Kalender, Aufgaben und Müllplan."
 
@@ -11047,7 +11077,7 @@ msgstr "Organisationsaufgaben"
 msgid "Organisationseinheit"
 msgstr "Organisationseinheit"
 
-#: core/forms.py:1043
+#: core/forms.py:1053
 msgid "Organisationsprofil"
 msgstr "Organisationsprofil"
 
@@ -11060,7 +11090,7 @@ msgid "Originalbetrag"
 msgstr "Originalbetrag"
 
 #: core/forms.py:546
-#: core/forms.py:1048
+#: core/forms.py:1058
 #: core/site_profile.py:33
 msgid "Ort"
 msgstr "Ort"
@@ -11069,7 +11099,7 @@ msgstr "Ort"
 msgid "Ort der Wache für die Wetterabfrage."
 msgstr "Ort der Wache für die Wetterabfrage."
 
-#: core/forms.py:1099
+#: core/forms.py:1109
 msgid "Ort des Anbieters"
 msgstr "Ort des Anbieters"
 
@@ -11219,7 +11249,7 @@ msgid "Passt für"
 msgstr "Passt für"
 
 #: core/forms.py:770
-#: core/forms.py:1077
+#: core/forms.py:1087
 #: core/integration_forms.py:22
 #: templates/core/account.html:56
 msgid "Passwort"
@@ -11230,8 +11260,8 @@ msgid "Passwort setzen und Konto aktivieren"
 msgstr "Passwort setzen und Konto aktivieren"
 
 #: core/forms.py:771
-#: core/forms.py:1078
-#: core/forms.py:1256
+#: core/forms.py:1088
+#: core/forms.py:1311
 msgid "Passwort wiederholen"
 msgstr "Passwort wiederholen"
 
@@ -11441,7 +11471,7 @@ msgid "Post"
 msgstr "Post"
 
 #: core/forms.py:545
-#: core/forms.py:1047
+#: core/forms.py:1057
 #: core/site_profile.py:32
 msgid "Postleitzahl"
 msgstr "Postleitzahl"
@@ -11450,7 +11480,7 @@ msgstr "Postleitzahl"
 msgid "Postleitzahl der Wache."
 msgstr "Postleitzahl der Wache."
 
-#: core/forms.py:1098
+#: core/forms.py:1108
 msgid "Postleitzahl des Anbieters"
 msgstr "Postleitzahl des Anbieters"
 
@@ -12045,7 +12075,7 @@ msgstr "Risikoklasse gem. EU-MDR:"
 #: core/forms.py:364
 #: core/forms.py:386
 #: core/forms.py:408
-#: core/forms.py:1285
+#: core/forms.py:1340
 msgid "Rolle"
 msgstr "Rolle"
 
@@ -12375,10 +12405,18 @@ msgstr "Schon vor dieser Woche fällig"
 msgid "Schreibvorgänge wie neue Übergaben, Statusänderungen oder Kassenbuchungen sind offline nicht möglich."
 msgstr "Schreibvorgänge wie neue Übergaben, Statusänderungen oder Kassenbuchungen sind offline nicht möglich."
 
+#: templates/core/setup_wizard.html:16
+msgid "Schritt {current} von {total}"
+msgstr "Schritt {current} von {total}"
+
 #: templates/core/it_privacy.html:146
 #: templates/core/landing.html:161
 msgid "Schritt-für-Schritt-Anleitung"
 msgstr "Schritt-für-Schritt-Anleitung"
+
+#: templates/core/setup_wizard.html:14
+msgid "Schritte der Einrichtung"
+msgstr "Schritte der Einrichtung"
 
 #: templates/core/mpg_device_detail.html:516
 #: templates/core/mpg_geraetepass.html:29
@@ -12543,9 +12581,10 @@ msgstr "Setzt nur noch offene Punkte ohne Messwert auf „in Ordnung“. Messpun
 msgid "Sichere Zugangs-Links für Wachenmonitore und Wand-TVs erzeugen und widerrufen."
 msgstr "Sichere Zugangs-Links für Wachenmonitore und Wand-TVs erzeugen und widerrufen."
 
+#: core/setup_views.py:153
 #: core/wachalltag_models.py:63
 #: templates/core/legal_settings.html:42
-#: templates/core/setup_wizard.html:122
+#: templates/core/setup_wizard.html:115
 msgid "Sicherheit"
 msgstr "Sicherheit"
 
@@ -12634,6 +12673,10 @@ msgstr "Signal ist gerade nicht erreichbar. Bitte später erneut versuchen."
 #: templates/core/chat_signal.html:38
 msgid "Signal ist quelloffen, verschlüsselt Ende-zu-Ende und speichert kaum Metadaten. Den Einladungslink teile bitte nur innerhalb der Wache."
 msgstr "Signal ist quelloffen, verschlüsselt Ende-zu-Ende und speichert kaum Metadaten. Den Einladungslink teile bitte nur innerhalb der Wache."
+
+#: templates/core/setup_wizard.html:132
+msgid "Signal, Müllkalender und weitere Dienste richtest du nach der Anmeldung unter Einstellungen ein."
+msgstr "Signal, Müllkalender und weitere Dienste richtest du nach der Anmeldung unter Einstellungen ein."
 
 #: core/integration_forms.py:80
 #: core/integration_models.py:38
@@ -12891,7 +12934,7 @@ msgstr "Staffeta auf neuer Hardware installieren, die gesicherte .env zurückkop
 msgid "Staffeta ist eine selbst gehostete Organisationsanwendung. Verantwortlicher im Sinne der DSGVO ist grundsätzlich die Stelle, die den jeweiligen Staffeta-Server für ihre Organisation betreibt und über Zwecke und Mittel der Verarbeitung entscheidet. Der Betreiber muss insbesondere seine Identität, Kontaktdaten, Rechtsgrundlagen, Empfänger, Aufbewahrungsfristen und Betroffenenrechte in einer eigenen Betroffeneninformation festlegen."
 msgstr "Staffeta ist eine selbst gehostete Organisationsanwendung. Verantwortlicher im Sinne der DSGVO ist grundsätzlich die Stelle, die den jeweiligen Staffeta-Server für ihre Organisation betreibt und über Zwecke und Mittel der Verarbeitung entscheidet. Der Betreiber muss insbesondere seine Identität, Kontaktdaten, Rechtsgrundlagen, Empfänger, Aufbewahrungsfristen und Betroffenenrechte in einer eigenen Betroffeneninformation festlegen."
 
-#: core/forms.py:1082
+#: core/forms.py:1092
 msgid "Staffeta ist öffentlich im Internet erreichbar (eigene Domain)"
 msgstr "Staffeta ist öffentlich im Internet erreichbar (eigene Domain)"
 
@@ -13104,7 +13147,7 @@ msgid "Storno ist nur innerhalb von 5 Minuten nach der Erfassung möglich."
 msgstr "Storno ist nur innerhalb von 5 Minuten nach der Erfassung möglich."
 
 #: core/forms.py:544
-#: core/forms.py:1046
+#: core/forms.py:1056
 #: core/site_profile.py:31
 msgid "Straße und Hausnummer"
 msgstr "Straße und Hausnummer"
@@ -13285,7 +13328,7 @@ msgstr "Team einladen"
 msgid "Team einladen und absichern"
 msgstr "Team einladen und absichern"
 
-#: templates/core/setup_done.html:25
+#: templates/core/setup_done.html:31
 msgid "Team → Einladungen: Für jede Person einen Einladungslink oder QR-Code erzeugen. Jede Person legt dabei ihr eigenes Passwort fest; das passiert nur einmal."
 msgstr "Team → Einladungen: Für jede Person einen Einladungslink oder QR-Code erzeugen. Jede Person legt dabei ihr eigenes Passwort fest; das passiert nur einmal."
 
@@ -13353,11 +13396,11 @@ msgstr "Teilnehmende eintragen"
 msgid "Telefon"
 msgstr "Telefon"
 
-#: core/forms.py:1325
+#: core/forms.py:1380
 msgid "Telefon der/des Datenschutzbeauftragten"
 msgstr "Telefon der/des Datenschutzbeauftragten"
 
-#: core/forms.py:1103
+#: core/forms.py:1113
 msgid "Telefon des Anbieters (optional)"
 msgstr "Telefon des Anbieters (optional)"
 
@@ -13620,7 +13663,7 @@ msgid "Umbuchen"
 msgstr "Umbuchen"
 
 #: core/forms.py:548
-#: core/forms.py:1065
+#: core/forms.py:1075
 msgid "Umkreis in km"
 msgstr "Umkreis in km"
 
@@ -13677,6 +13720,10 @@ msgstr "Unten rechts"
 msgid "Unten steht das Deckblatt für den Ordner. „Drucken“ druckt nur das Deckblatt."
 msgstr "Unten steht das Deckblatt für den Ordner. „Drucken“ druckt nur das Deckblatt."
 
+#: templates/core/setup_done.html:26
+msgid "Unter Einstellungen → Anbindungen eine Test-E-Mail an die eigene Adresse senden."
+msgstr "Unter Einstellungen → Anbindungen eine Test-E-Mail an die eigene Adresse senden."
+
 #: templates/core/warehouse_dashboard.html:53
 msgid "Unter Mindestbestand"
 msgstr "Unter Mindestbestand"
@@ -13685,7 +13732,7 @@ msgstr "Unter Mindestbestand"
 msgid "Unter Mindestbestand (%(stock)s von %(minimum)s)"
 msgstr "Unter Mindestbestand (%(stock)s von %(minimum)s)"
 
-#: templates/core/setup_done.html:30
+#: templates/core/setup_done.html:36
 msgid "Unter Team → Wachenterminal den Touch-Bildschirm einrichten."
 msgstr "Unter Team → Wachenterminal den Touch-Bildschirm einrichten."
 
@@ -13788,6 +13835,7 @@ msgid "Verkehr lokal"
 msgstr "Verkehr lokal"
 
 #: templates/core/integrations.html:101
+#: templates/core/setup_wizard.html:65
 msgid "Verkehrslage"
 msgstr "Verkehrslage"
 
@@ -13795,13 +13843,9 @@ msgstr "Verkehrslage"
 msgid "Verkehrslage & Sperrungen"
 msgstr "Verkehrslage & Sperrungen"
 
-#: core/forms.py:1056
+#: core/forms.py:1066
 msgid "Verkehrslage (Baustellen und Sperrungen) anzeigen"
 msgstr "Verkehrslage (Baustellen und Sperrungen) anzeigen"
-
-#: templates/core/setup_wizard.html:52
-msgid "Verkehrslage (optional)"
-msgstr "Verkehrslage (optional)"
 
 #: templates/core/defect_detail.html:52
 msgid "Verlauf"
@@ -13873,7 +13917,7 @@ msgstr "Version und Systemstatus"
 msgid "Versionierte Dienstanweisungen (SOPs), Lesequittierungen und Notfall-Telefonliste."
 msgstr "Versionierte Dienstanweisungen (SOPs), Lesequittierungen und Notfall-Telefonliste."
 
-#: core/forms.py:1091
+#: core/forms.py:1101
 #: core/site_profile.py:28
 #: templates/core/impressum.html:17
 msgid "Vertreten durch"
@@ -14073,8 +14117,8 @@ msgstr "Vorlagen und Unterlagen"
 
 #: core/forms.py:378
 #: core/forms.py:756
-#: core/forms.py:1074
-#: core/forms.py:1282
+#: core/forms.py:1084
+#: core/forms.py:1337
 msgid "Vorname"
 msgstr "Vorname"
 
@@ -14195,12 +14239,14 @@ msgstr "Wachdienst-Aufgaben"
 
 #: core/audit_labels.py:140
 #: core/models.py:285
+#: core/setup_views.py:145
 #: core/wiki_models.py:30
 #: templates/core/chat.html:11
 #: templates/core/pinboard.html:6
 #: templates/core/private_chat_home.html:11
 #: templates/core/private_chat_thread.html:12
 #: templates/core/secure_mail_inbox.html:11
+#: templates/core/setup_wizard.html:29
 #: templates/registration/qr_confirm.html:16
 msgid "Wache"
 msgstr "Wache"
@@ -14209,13 +14255,14 @@ msgstr "Wache"
 msgid "Wache %(station)s ist eingerichtet"
 msgstr "Wache %(station)s ist eingerichtet"
 
-#: templates/core/setup_done.html:39
+#: templates/core/setup_done.html:45
 msgid "Wache ausstatten"
 msgstr "Wache ausstatten"
 
 #: templates/core/install_guide.html:144
 #: templates/core/landing.html:157
 #: templates/core/setup_token.html:7
+#: templates/core/setup_wizard.html:7
 #: templates/core/vorfuehrung.html:114
 msgid "Wache einrichten"
 msgstr "Wache einrichten"
@@ -14223,10 +14270,6 @@ msgstr "Wache einrichten"
 #: templates/core/terminal_home.html:19
 msgid "Wache heute"
 msgstr "Wache heute"
-
-#: templates/core/setup_wizard.html:7
-msgid "Wache und Admin-Konto anlegen"
-msgstr "Wache und Admin-Konto anlegen"
 
 #: templates/core/install_guide.html:30
 msgid "Wachen, deren Daten das Haus nicht verlassen sollen – auch ohne Internet."
@@ -14237,7 +14280,7 @@ msgstr "Wachen, deren Daten das Haus nicht verlassen sollen – auch ohne Intern
 msgid "Wachen-Code"
 msgstr "Wachen-Code"
 
-#: core/forms.py:1153
+#: core/forms.py:1176
 msgid "Wachen-Code (4 Ziffern)"
 msgstr "Wachen-Code (4 Ziffern)"
 
@@ -14295,10 +14338,6 @@ msgstr "Wachen-Wiki & Dokumente"
 msgid "Wachenchat"
 msgstr "Wachenchat"
 
-#: templates/core/setup_wizard.html:18
-msgid "Wachendaten"
-msgstr "Wachendaten"
-
 #: templates/core/more.html:431
 msgid "Wacheneinstellungen"
 msgstr "Wacheneinstellungen"
@@ -14318,8 +14357,10 @@ msgid "Wachenorganisation"
 msgstr "Wachenorganisation"
 
 #: core/audit_labels.py:163
+#: core/setup_views.py:150
 #: templates/base.html:82
-#: templates/core/setup_done.html:29
+#: templates/core/setup_done.html:35
+#: templates/core/setup_wizard.html:86
 #: templates/core/team.html:15
 #: templates/core/terminal_admin.html:3
 #: templates/core/terminal_admin.html:7
@@ -14329,10 +14370,6 @@ msgstr "Wachenorganisation"
 #: templates/core/terminal_unregistered.html:6
 msgid "Wachenterminal"
 msgstr "Wachenterminal"
-
-#: templates/core/setup_wizard.html:84
-msgid "Wachenterminal (Touch-Bildschirm)"
-msgstr "Wachenterminal (Touch-Bildschirm)"
 
 #: core/audit_labels.py:82
 msgid "Wachenterminal angelegt"
@@ -14498,6 +14535,7 @@ msgstr "Wechseln"
 #: templates/core/feedback_inbox.html:51
 #: templates/core/pagination.html:6
 #: templates/core/setup_token.html:27
+#: templates/core/setup_wizard.html:143
 #: templates/core/vorfuehrung.html:163
 #: templates/core/wiki_index.html:69
 msgid "Weiter"
@@ -14566,7 +14604,7 @@ msgstr "Wer Staffeta in Ruhe auf dem eigenen Rechner ansehen möchte."
 msgid "Wer auch von unterwegs zugreifen möchte, etwa die Wachleitung."
 msgstr "Wer auch von unterwegs zugreifen möchte, etwa die Wachleitung."
 
-#: templates/core/setup_wizard.html:100
+#: templates/core/setup_wizard.html:96
 msgid "Wer betreibt diese Staffeta-Installation? Bei öffentlicher Erreichbarkeit verlangt § 5 DDG ein Impressum. Leere Felder übernehmen die Angaben der Wache bzw. des Admin-Kontos."
 msgstr "Wer betreibt diese Staffeta-Installation? Bei öffentlicher Erreichbarkeit verlangt § 5 DDG ein Impressum. Leere Felder übernehmen die Angaben der Wache bzw. des Admin-Kontos."
 
@@ -14623,15 +14661,16 @@ msgstr "Wero-Links müssen mit https:// beginnen."
 
 #: core/data_flows.py:211
 #: templates/core/_display_surface.html:73
+#: templates/core/setup_wizard.html:43
 #: templates/core/terminal_home.html:22
 msgid "Wetter"
 msgstr "Wetter"
 
-#: core/setup_views.py:207
+#: core/setup_views.py:226
 msgid "Wetter ist aktiviert, aber es liegen keine Koordinaten vor."
 msgstr "Wetter ist aktiviert, aber es liegen keine Koordinaten vor."
 
-#: templates/core/setup_wizard.html:44
+#: templates/core/setup_wizard.html:60
 msgid "Wetter ist optional. Ohne Einwilligung wird die Anschrift nicht an einen externen Dienst übermittelt; die Installation funktioniert auch bei fehlendem Internet vollständig."
 msgstr "Wetter ist optional. Ohne Einwilligung wird die Anschrift nicht an einen externen Dienst übermittelt; die Installation funktioniert auch bei fehlendem Internet vollständig."
 
@@ -14639,7 +14678,7 @@ msgstr "Wetter ist optional. Ohne Einwilligung wird die Anschrift nicht an einen
 msgid "Wetter konnte nicht aktiviert werden: %(error)s"
 msgstr "Wetter konnte nicht aktiviert werden: %(error)s"
 
-#: core/setup_views.py:351
+#: core/setup_views.py:380
 msgid "Wetter konnte nicht geladen werden (%(error)s). Die Installation ist davon nicht betroffen und kann ohne Wetter fortgesetzt werden."
 msgstr "Wetter konnte nicht geladen werden (%(error)s). Die Installation ist davon nicht betroffen und kann ohne Wetter fortgesetzt werden."
 
@@ -14651,9 +14690,14 @@ msgstr "Wetter nicht aktiviert"
 msgid "Wetter nicht eingerichtet"
 msgstr "Wetter nicht eingerichtet"
 
-#: templates/core/setup_wizard.html:48
+#: templates/core/setup_wizard.html:64
 msgid "Wetter prüfen (optional)"
 msgstr "Wetter prüfen (optional)"
+
+#: core/setup_views.py:146
+#: templates/core/setup_wizard.html:41
+msgid "Wetter und Verkehr"
+msgstr "Wetter und Verkehr"
 
 #: templates/core/it_privacy.html:55
 msgid "Wetter, Verkehr, Müllkalender, Signal, Push"
@@ -14676,11 +14720,11 @@ msgstr "Wettervorhersage"
 msgid "Wettervorhersage aktiviert (Open-Meteo)"
 msgstr "Wettervorhersage aktiviert (Open-Meteo)"
 
-#: templates/core/setup_wizard.html:31
+#: templates/core/setup_wizard.html:47
 msgid "Wettervorschau (%(label)s)"
 msgstr "Wettervorschau (%(label)s)"
 
-#: core/setup_views.py:192
+#: core/setup_views.py:211
 msgid "Wettervorschau passt nicht zur eingegebenen Anschrift."
 msgstr "Wettervorschau passt nicht zur eingegebenen Anschrift."
 
@@ -14857,7 +14901,7 @@ msgstr "Wird nur als Notiz gespeichert und nicht ausgewertet."
 msgid "Wird verschlüsselt gespeichert und nie wieder angezeigt. Leer lassen = unverändert."
 msgstr "Wird verschlüsselt gespeichert und nie wieder angezeigt. Leer lassen = unverändert."
 
-#: core/forms.py:1039
+#: core/forms.py:1049
 msgid "Wird vom Betreiber außerhalb der Anwendung gesetzt (SETUP_BOOTSTRAP_TOKEN)."
 msgstr "Wird vom Betreiber außerhalb der Anwendung gesetzt (SETUP_BOOTSTRAP_TOKEN)."
 
@@ -14865,7 +14909,7 @@ msgstr "Wird vom Betreiber außerhalb der Anwendung gesetzt (SETUP_BOOTSTRAP_TOK
 msgid "Wirkt erst, wenn E-Mail eingerichtet ist."
 msgstr "Wirkt erst, wenn E-Mail eingerichtet ist."
 
-#: core/forms.py:1111
+#: core/forms.py:1121
 msgid "Wo läuft der Server?"
 msgstr "Wo läuft der Server?"
 
@@ -14986,7 +15030,7 @@ msgstr "Zeit"
 msgid "Zeitpunkt"
 msgstr "Zeitpunkt"
 
-#: core/forms.py:1050
+#: core/forms.py:1060
 msgid "Zeitzone"
 msgstr "Zeitzone"
 
@@ -15159,7 +15203,7 @@ msgstr "Zum Kalender"
 msgid "Zum Lager"
 msgstr "Zum Lager"
 
-#: templates/core/setup_done.html:49
+#: templates/core/setup_done.html:55
 msgid "Zum Sperrbildschirm"
 msgstr "Zum Sperrbildschirm"
 
@@ -15211,6 +15255,7 @@ msgstr "Zur Übersicht"
 #: templates/core/fleet_vehicle_form.html:7
 #: templates/core/mpg_device_form.html:7
 #: templates/core/pagination.html:4
+#: templates/core/setup_wizard.html:142
 #: templates/core/sop_form.html:7
 #: templates/core/vorfuehrung.html:159
 #: templates/core/warehouse_item_form.html:7
@@ -15424,6 +15469,11 @@ msgstr "Zurückgeben"
 msgid "Zurücksetzen"
 msgstr "Zurücksetzen"
 
+#: core/setup_views.py:155
+#: templates/core/setup_wizard.html:136
+msgid "Zusammenfassung"
+msgstr "Zusammenfassung"
+
 #: templates/core/_system_operations.html:12
 msgid "Zustand"
 msgstr "Zustand"
@@ -15456,7 +15506,7 @@ msgstr "Zuständige Aufsichtsbehörde"
 msgid "Zuständige Datenschutz-Aufsichtsbehörde"
 msgstr "Zuständige Datenschutz-Aufsichtsbehörde"
 
-#: core/forms.py:1119
+#: core/forms.py:1129
 msgid "Zuständige Datenschutz-Aufsichtsbehörde (optional)"
 msgstr "Zuständige Datenschutz-Aufsichtsbehörde (optional)"
 
@@ -15527,7 +15577,7 @@ msgstr "Zwei-Faktor-Anmeldung erforderlich."
 msgid "Zwei-Faktor-Anmeldung für alle Konten"
 msgstr "Zwei-Faktor-Anmeldung für alle Konten"
 
-#: core/forms.py:1128
+#: core/forms.py:1138
 msgid "Zwei-Faktor-Anmeldung für alle Konten verpflichtend"
 msgstr "Zwei-Faktor-Anmeldung für alle Konten verpflichtend"
 
@@ -15559,7 +15609,7 @@ msgstr "Zwei-Faktor-Authentifizierung wurde deaktiviert."
 msgid "Zweitnummer"
 msgstr "Zweitnummer"
 
-#: templates/core/setup_wizard.html:32
+#: templates/core/setup_wizard.html:48
 msgid "Zwischengespeichert vom %(date)s – Alter: %(age)s Minuten, bitte als veraltet behandeln."
 msgstr "Zwischengespeichert vom %(date)s – Alter: %(age)s Minuten, bitte als veraltet behandeln."
 
@@ -15755,6 +15805,10 @@ msgstr "fehlgeschlagen"
 #: core/masterdata_import.py:1347
 msgid "fehlt, obwohl das Gerät unter Anlage 1 fällt."
 msgstr "fehlt, obwohl das Gerät unter Anlage 1 fällt."
+
+#: templates/core/setup_wizard.html:138
+msgid "festgelegt"
+msgstr "festgelegt"
 
 #: core/deadline_reminders.py:162
 msgid "fällig in %(days)d Tag"
