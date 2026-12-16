@@ -2,6 +2,11 @@
 
 ## [Unveröffentlicht]
 
+- **Sicherheit, Django 6.1.4:** Update von 6.1.3 auf das Sicherheitsrelease vom 2. Dezember 2026
+  (sieben CVEs, zwei davon von Django als hoch eingestuft, darunter eine mögliche SQL-Injection in
+  `range`- und `in`-Abfragen). `requirements.txt` und `requirements.lock` sind gemeinsam angehoben;
+  in der Lock-Datei ändern sich nur die Zeilen für Django. `pip-audit --strict` meldet danach keine
+  bekannte Lücke mehr. Kein geändertes Verhalten, keine Migration.
 - **Befehl `staffeta`:** Die Verwaltung im Installationsordner heißt jetzt `staffeta`
   (`./staffeta status`, `update`, `backup` …). Der bisherige Befehl `wachbuch` funktioniert
   unverändert weiter; Zeitpläne für das Auto-Update und eigene Skripte müssen nicht angepasst
