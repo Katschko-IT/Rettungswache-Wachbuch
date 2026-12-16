@@ -7,7 +7,7 @@ revisionssicherem Desinfektionsprotokoll und automatischem Einwirkzeit-Sperrtime
 from __future__ import annotations
 
 import re
-from datetime import date, timedelta
+from datetime import timedelta
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models

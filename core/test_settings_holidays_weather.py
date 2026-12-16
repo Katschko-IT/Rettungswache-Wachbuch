@@ -7,17 +7,13 @@ from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 
-from core.forms import StationSettingsForm
 from core.holidays import (
     GERMAN_STATES,
-    Holiday,
-    holidays_between,
     holidays_for_year,
-    normalize_state,
     nrw_holidays_for_year,
     station_agenda,
 )
-from core.models import AuditEvent, Membership, Station, User
+from core.models import Membership, Station, User
 from core.weather import WeatherServiceUnreachable, WeatherUnavailable
 
 

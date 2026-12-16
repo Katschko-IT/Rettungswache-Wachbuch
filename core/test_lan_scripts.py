@@ -6,7 +6,6 @@ Attrappen in einem Temp-Ordner; das System bleibt unberührt.
 from __future__ import annotations
 
 from pathlib import Path
-import re
 import subprocess
 import tempfile
 

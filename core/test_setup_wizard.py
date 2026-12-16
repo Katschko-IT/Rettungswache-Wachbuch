@@ -25,7 +25,6 @@ from core.models import (
     InstallationSetup,
     Membership,
     Station,
-    TotpDevice,
 )
 from core.setup_wizard import create_activation, hash_token
 

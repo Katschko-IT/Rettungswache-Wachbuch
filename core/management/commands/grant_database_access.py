@@ -32,8 +32,8 @@ class Command(BaseCommand):
             for role, password_env in role_passwords
         ]
         statements += [
-            f"REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC",
-            f"REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC",
+            "REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC",
+            "REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC",
             f"GRANT CONNECT ON DATABASE {database} TO {app_role}, {feed_role}, {backup_role}, {push_role}",
             f"GRANT USAGE ON SCHEMA public TO {app_role}, {feed_role}, {backup_role}, {push_role}",
             f"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {app_role}",

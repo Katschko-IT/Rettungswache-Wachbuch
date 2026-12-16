@@ -18,6 +18,10 @@
   vorhandenen Daten an (`scripts/db-entrypoint.sh`). Mit echten Containern von 17.12 auf 18.7
   durchgespielt; Ergebnisse, Grenzen und die Voraussetzungen für das Umschalten:
   `docs/OPERATIONS.md`, Abschnitt „PostgreSQL-Hauptversion wechseln“.
+- **Codepflege:** Die CI prüft jetzt alle Pyflakes-Regeln von Ruff (`F`), nicht mehr nur Syntax
+  und undefinierte Namen. Dafür sind 123 ungenutzte Importe und 11 ungenutzte Variablen entfernt
+  sowie ein doppelt gesetzter Schlüssel in der Fuhrpark-Übersicht bereinigt. Kein geändertes
+  Verhalten. Migrationen bleiben unverändert (`ruff.toml`).
 - **Hinweise:** ein Baustein (`.notice`; `.message`, `.alert`, `.callout` sind Aliase) mit den Stufen
   info, success, warning und danger; Komponentenkatalog in `docs/DESIGN-SYSTEM.md`. Aussehen nach dem
   Staffeta-Markencode: ganzer Rand in der Farbe des Tons, kein Seitenstreifen.

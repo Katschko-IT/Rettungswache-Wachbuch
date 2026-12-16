@@ -18,7 +18,7 @@ from urllib.parse import quote
 
 from PIL import Image, UnidentifiedImageError
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Sum
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime

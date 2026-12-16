@@ -23,7 +23,7 @@ def current_membership(request):
             .count()
         )
     from .host_health import banner_for
-    from .navigation import CATALOG, more_config, nav_config
+    from .navigation import more_config, nav_config
 
     station = membership.station if membership else None
     config = nav_config(station)

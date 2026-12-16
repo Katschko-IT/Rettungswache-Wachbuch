@@ -8,7 +8,6 @@ address, no real Open-Meteo call.
 from __future__ import annotations
 
 import logging
-import re
 from datetime import datetime, timedelta, timezone as dt_timezone
 from unittest import mock
 

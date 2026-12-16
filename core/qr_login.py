@@ -19,7 +19,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from .auth_session import get_auth_method, get_auth_time
-from .mfa import mfa_enabled, mfa_required, totp_plaintext, user_has_confirmed_mfa
+from .mfa import totp_plaintext, user_has_confirmed_mfa
 from .models import Membership, QrLoginRequest, QrTotpUse, Station, TotpDevice
 from .rate_limit import consume
 from .services import audit

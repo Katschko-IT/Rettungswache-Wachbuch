@@ -13,7 +13,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth.views import LogoutView
 from django.db.models import F
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -31,7 +31,6 @@ from .qr_login import (
     create_qr_login_request,
     deny_qr_request,
     exchange_qr_request,
-    get_canonical_origin,
     get_external_state,
     hash_manual_code,
     is_qr_login_enabled,

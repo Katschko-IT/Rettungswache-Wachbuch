@@ -3,7 +3,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 
 from core.models import Membership, Station
-from core.navigation import more_config, nav_config, parse_order, parse_order_more
+from core.navigation import more_config, nav_config, parse_order
 
 
 class NavigationOrderTests(TestCase):

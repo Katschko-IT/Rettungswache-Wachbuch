@@ -20,14 +20,13 @@ bestehen und zeigt die übrigen Quellen. Es gibt keine erfundenen Ersatzdaten.
 from __future__ import annotations
 
 import hashlib
-import html
 import json
 import math
 import re
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date, timedelta
 from html.parser import HTMLParser
 

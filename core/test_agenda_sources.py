@@ -1,5 +1,5 @@
 """Kalender führt alle Quellen zusammen: Termine, Feiertage, Müll, Geburtstage."""
-from datetime import date, timedelta
+from datetime import timedelta
 
 from django.contrib.auth.models import User
 from django.test import TestCase

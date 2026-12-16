@@ -1,13 +1,12 @@
 """Module dashboards for dedicated Hauptreiter (MPG, Lager, Fuhrpark, Organisation)."""
 from __future__ import annotations
 
-from django.contrib import messages
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from .access import CONTENT_ROLES, membership_required, station_module_required
-from .models import CalendarEvent, Membership, Station
+from .models import CalendarEvent, Membership
 from .wachalltag_models import Defect, InventoryItem, StationAsset
 from .wiki_models import WikiArticle
 

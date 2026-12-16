@@ -12,7 +12,7 @@ import uuid
 from typing import Any, Mapping, Optional
 
 from django.conf import settings
-from django.http import HttpRequest, JsonResponse
+from django.http import JsonResponse
 from django.utils.translation import gettext_lazy as _
 
 CORRELATION_HEADER = "HTTP_X_CORRELATION_ID"

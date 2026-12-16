@@ -9,19 +9,16 @@ Covers:
 from __future__ import annotations
 
 import base64
-import ipaddress
 import json
 from io import BytesIO
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 import urllib.error
 import urllib.request
 
-from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
-from django.test import Client, TestCase, TransactionTestCase, override_settings
-from django.urls import reverse
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 from PIL import Image
 
@@ -30,7 +27,6 @@ from core.management.commands.push_worker import (
     RejectRedirectHandler,
     _claim_batch,
     _deliver_relay,
-    _resolve_public_ips,
     process_once,
 )
 from core.models import ApiToken, Membership, PushOutbox, Station, TotpDevice
@@ -69,7 +65,7 @@ class PushWorkerSecurityTests(TransactionTestCase):
     @override_settings(**WEB_PUSH_SETTINGS)
     def test_process_once_does_not_hold_atomic_block_during_delivery(self):
         """Worker must not hold DB transaction locks while making network requests."""
-        outbox = PushOutbox.objects.create(
+        PushOutbox.objects.create(
             station=self.station,
             user=self.user,
             device=self.device,

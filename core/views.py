@@ -48,7 +48,6 @@ from .forms import (
     MembershipEditForm,
     MasterAdminCreateUserForm,
     PinboardNoteForm,
-    ShiftHandoverForm,
     StationSettingsForm,
     StationTaskForm,
     TotpConfirmForm,
@@ -57,8 +56,6 @@ from .models import (
     AuditEvent,
     BirthdayPreference,
     CalendarEvent,
-    Checklist,
-    ChecklistCompletion,
     FeedItem,
     FeedSource,
     HandoverAttachment,
@@ -66,7 +63,6 @@ from .models import (
     Membership,
     PinboardAttachment,
     PinboardNote,
-    ShiftHandover,
     Station,
     StationTask,
     TotpDevice,
@@ -87,7 +83,6 @@ from .mfa import (
     mfa_required,
     provisioning_uri,
     totp_plaintext,
-    user_has_confirmed_mfa,
     verify_totp,
 )
 from .services import (
@@ -1324,7 +1319,7 @@ def membership_mfa_reset(request, pk):
 @require_http_methods(["GET", "POST"])
 def presentation_settings(request):
     """Bereiche in die Leiste holen bzw. unter 'Mehr' belassen und sortieren."""
-    from .navigation import CATALOG, MORE_ITEMS, PINNED, nav_config, parse_order_more
+    from .navigation import CATALOG, PINNED, nav_config, parse_order_more
 
     station = request.membership.station
     if request.method == "POST":
@@ -1501,7 +1496,7 @@ def mfa_setup(request):
         raise Http404
     if not request.user.is_authenticated:
         return redirect(f"{reverse('login')}?{urlencode({'next': reverse('mfa_setup')})}")
-    from .webauthn_auth import user_has_passkey, webauthn_enabled
+    from .webauthn_auth import webauthn_enabled
 
     existing = TotpDevice.objects.filter(user=request.user, is_confirmed=True).first()
     passkeys = list(WebAuthnCredential.objects.filter(user=request.user)) if webauthn_enabled() else []

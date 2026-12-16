@@ -1,0 +1,4 @@
+# Regeln wählt die CI auf der Kommandozeile (.github/workflows/ci.yml).
+# Migrationen bleiben, wie Django sie erzeugt hat.
+[lint.per-file-ignores]
+"core/migrations/*" = ["F401"]

@@ -773,7 +773,7 @@ class DeviceImportTests(ImportTestCase):
         self.assertEqual(existing.manufacturer, "Weinmann")
 
     def test_existing_device_skipped_when_incoming_has_blank_manufacturer(self):
-        existing = MedicalDevice.objects.create(
+        MedicalDevice.objects.create(
             station=self.station, slug="defi", name="Defi", serial_number="SN-UNIQUE",
             manufacturer="Weinmann", next_stk_date=date(2027, 1, 31),
         )
