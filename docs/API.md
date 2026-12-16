@@ -178,8 +178,8 @@ außerhalb der Produktgrenze. Der Server liefert das Feld nur noch als leere
 Liste (`"defects_by_owner": []`), damit ältere Clients nicht brechen.
 Ältere App-Versionen zeigen unter der Überschrift zu den Mängeln je Person
 dann „Keine Mängel“, auch wenn Mängel offen sind – maßgeblich ist die Zahl
-`open_defects`. Die App im Ordner `clients/wachbuch-mobile` blendet den
-Abschnitt bei leerer Liste aus. Clients sollen das Feld nicht mehr
+`open_defects`. Die App (Wachbuch-Client ab 1.1) zeigt den
+Abschnitt nicht mehr. Clients sollen das Feld nicht mehr
 auswerten und den Abschnitt entfernen. Das Feld entfällt in einer späteren
 API-Version. Eine Auswertung je Person gibt es nicht, auch nicht als
 Ersatzfeld.
