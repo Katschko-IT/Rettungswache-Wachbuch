@@ -199,6 +199,13 @@ Wachen-WLAN teilen sich hinter NAT eine Adresse). Nur Anmeldung und
 Token-Ausgabe zählen zusätzlich nach Client-IP. Eine `429`-Antwort enthält
 `Retry-After` in Sekunden.
 
+`POST /api/v1/token/` (Alias `/anmeldung/`) hat zwei Grenzen je Minute: 30
+Anfragen je Adresse (IPv6: je /64-Netz), gleich mit welchem Benutzernamen, und
+10 je Adresse und Benutzername. Die Grenze je Adresse wird zuerst geprüft; eine
+abgelehnte Anfrage erreicht weder die Passwortprüfung noch den zweiten Zähler.
+Apps melden sich einmal je Gerät an, eine Wache hinter einer gemeinsamen
+Adresse erreicht die Grenze im Alltag nicht.
+
 ## Retry-Regeln für Clients
 
 Clients dürfen GETs sowie nachweislich idempotente Operationen erneut senden. Nicht-idempotente Mutationen wie Token-Erzeugung, Mangelanlage, Foto-Upload, Asset-/Inventar-Stammdaten oder Checklistenabschluss dürfen bei verlorener Antwort **nicht automatisch wiederholt** werden. Checkout/Checkin, identische Statussetzung und Quittierung besitzen serverseitige Idempotenz-/Zustandsregeln.
