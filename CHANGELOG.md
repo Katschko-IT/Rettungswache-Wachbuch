@@ -28,6 +28,11 @@
 - **Python 3.15:** Das Runtime-Image baut auf `python:3.15.1-slim-trixie` (vorher 3.14.9). CI,
   Projektseite, Sicherheitsscan und Abhängigkeits-Update laufen ebenfalls mit Python 3.15; die
   Lock-Dateien sind damit neu erzeugt (keine Versionsänderung). Django unterstützt Python 3.15 ab 6.1.3.
+- **Sicherheit, Django 6.1.4:** Update von 6.1.3 auf das Sicherheitsrelease vom 2. Dezember 2026
+  (sieben CVEs, zwei davon von Django als hoch eingestuft, darunter eine mögliche SQL-Injection in
+  `range`- und `in`-Abfragen). `requirements.txt` und `requirements.lock` sind gemeinsam angehoben;
+  in der Lock-Datei ändern sich nur die Zeilen für Django. `pip-audit --strict` meldet danach keine
+  bekannte Lücke mehr. Kein geändertes Verhalten, keine Migration.
 
 ## [0.28.1] - 2026-12-02
 
