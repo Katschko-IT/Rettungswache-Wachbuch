@@ -1,6 +1,10 @@
 import json
+from datetime import datetime
+from types import SimpleNamespace
+from unittest import mock
 
 from django.test import RequestFactory, TestCase, override_settings
+from django.utils import timezone
 
 from .api.views import API_RATE_LIMITS, _token_rate_limit_key
 from .middleware import ClientIPMiddleware
@@ -114,6 +118,14 @@ class TokenEndpointAddressLimitTests(TestCase):
     """Regression: /token/ zählte nur je Adresse *und* Benutzername. Mit immer
     neuen Namen lief eine Adresse deshalb unbegrenzt durch, und jede Anfrage
     legte eine Zeile in ``RateLimit`` an."""
+
+    def setUp(self):
+        # Feste Uhr für die Zähler: Die Fenster sind an die volle Minute
+        # gebunden. Wechselt sie mitten im Test, beginnt ein neuer Zähler.
+        frozen = timezone.make_aware(datetime(2026, 11, 3, 12, 0, 30))
+        patcher = mock.patch("core.rate_limit.timezone", SimpleNamespace(now=lambda: frozen))
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def _post(self, username, ip="203.0.113.9", path="/api/v1/token/"):
         return self.client.post(
