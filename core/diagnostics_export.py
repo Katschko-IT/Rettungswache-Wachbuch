@@ -70,6 +70,8 @@ def _check_migrations() -> tuple[str, str]:
 def _check_cache() -> str:
     try:
         backend_path = settings.CACHES["default"]["BACKEND"]
+        if not isinstance(backend_path, str):
+            return "nicht ermittelbar"
         backend_name = backend_path.split(".")[-1]
         if not backend_name:
             return "nicht ermittelbar"

@@ -13,10 +13,12 @@ select = [
     "DJ",              # Django-Regeln, u. a. kein fields = "__all__"
     "UP",              # veraltete Syntax für Python 3.15
     "C4",              # unnötige Umwege bei Listen, Dicts und Sets
+    "SIM",             # flake8-simplify: einfachere Kontrollflüsse und Context-Manager
     "PIE",
     "PLE",             # Pylint-Fehlerregeln
     "T10", "T20",      # kein Debugger, kein print() im Servercode
     "EXE", "ASYNC", "LOG", "G", "INT",
+    "DTZ",             # flake8-datetimez: keine naiven Datum-/Zeitwerte im Servercode
 ]
 ignore = [
     "DJ008",  # __str__ für jedes Modell: eigener Schritt
@@ -26,11 +28,12 @@ ignore = [
 
 [lint.per-file-ignores]
 # Migrationen bleiben, wie Django sie erzeugt hat.
-"core/migrations/*" = ["F401", "W", "B", "S", "UP", "C4", "PIE", "DJ"]
-# Tests: assert, Testpasswörter und Hilfsfunktionen in Schleifen mit subTest.
-"core/test_*.py" = ["S", "B023"]
-"core/**/test_*.py" = ["S", "B023"]
-"core/tests.py" = ["S", "B023"]
+"core/migrations/*" = ["F401", "W", "B", "S", "UP", "C4", "SIM", "PIE", "DJ"]
+# Tests: assert, Testpasswörter, Hilfsfunktionen in Schleifen mit subTest, Stilregeln
+# (u. a. verschachtelte with) und feste Testdaten ohne Zeitzone.
+"core/test_*.py" = ["S", "B023", "DTZ", "SIM117", "SIM118", "SIM300"]
+"core/**/test_*.py" = ["S", "B023", "DTZ", "SIM117", "SIM118", "SIM300"]
+"core/tests.py" = ["S", "B023", "DTZ", "SIM117", "SIM118", "SIM300"]
 # Löschbefehle der Demo: Die Platzhalterliste besteht nur aus "%s", die Werte
 # gehen als Parameter an die Datenbank (core/demo.py, reset_demo_data).
 "core/demo.py" = ["S608"]

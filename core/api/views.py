@@ -1322,9 +1322,11 @@ def check_update(request):
         force_update = latest_version_obj.is_forced
 
         # Check if current version is below minimum required
-        if latest_version_obj.min_required_version:
-            if _compare_versions(current_version, latest_version_obj.min_required_version) < 0:
-                force_update = True
+        if (
+            latest_version_obj.min_required_version
+            and _compare_versions(current_version, latest_version_obj.min_required_version) < 0
+        ):
+            force_update = True
 
         return JsonResponse({
             "ok": True,

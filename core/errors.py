@@ -12,7 +12,6 @@ import uuid
 from typing import Any
 from collections.abc import Mapping
 
-from django.conf import settings
 from django.http import JsonResponse
 from django.utils.translation import gettext_lazy as _
 
@@ -202,7 +201,3 @@ __all__ = [
     "log_exception",
     "redact_request_path",
 ]
-
-
-if settings.configured:
-    _ = ERROR_CODES

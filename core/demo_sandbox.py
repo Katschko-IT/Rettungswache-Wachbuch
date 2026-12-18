@@ -25,6 +25,7 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.db import DatabaseError, connection, models, transaction
 from django.db.models import Exists, F, OuterRef
+from django.db.models.fields.files import FieldFile
 from django.db.models.functions import Length
 from django.shortcuts import redirect
 from django.urls import Resolver404, resolve, reverse
@@ -393,6 +394,12 @@ def can_purge_here() -> bool:
         return bool(cursor.fetchone()[0])
 
 
+def _schedule_file_delete(stored: FieldFile) -> None:
+    name = stored.name
+    if name:
+        transaction.on_commit(lambda: stored.storage.delete(name))
+
+
 def _delete_files(model, pks) -> None:
     file_fields = [f for f in model._meta.concrete_fields if isinstance(f, models.FileField)]
     if not file_fields:
@@ -401,7 +408,7 @@ def _delete_files(model, pks) -> None:
         for field in file_fields:
             stored = getattr(row, field.attname)
             if stored:
-                transaction.on_commit(lambda f=stored: f.storage.delete(f.name))
+                _schedule_file_delete(stored)
 
 
 def _delete_login_records(usernames) -> None:
@@ -623,7 +630,7 @@ class DemoSandboxMiddleware:
 
 
 def _role_label(role) -> str:
-    return Membership.Role(role).label
+    return str(Membership.Role(role).label)
 
 
 # Rollen im Banner, mit Vornamen: „Mitglied (Mara)“ – der Rundgang spricht von Mara.
