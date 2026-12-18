@@ -127,10 +127,10 @@ class Problem:
 
     @property
     def text(self) -> str:
-        template = PROBLEM_TEXTS.get((self.area, self.issue))
-        if template is None:
+        raw = PROBLEM_TEXTS.get((self.area, self.issue))
+        if raw is None:
             return str(GENERIC_TEXT)
-        template = str(template)
+        template = str(raw)
         if "%(param)s" not in template:
             return template
         if not self.param:
@@ -234,7 +234,7 @@ def _code(value) -> str:
 def _problems(value) -> tuple[Problem, ...]:
     if not isinstance(value, list):
         return ()
-    result = []
+    result: list[Problem] = []
     for item in value:
         if len(result) >= MAX_PROBLEMS:
             break
@@ -253,7 +253,7 @@ def _problems(value) -> tuple[Problem, ...]:
 def _media(value) -> tuple[Medium, ...]:
     if not isinstance(value, list):
         return ()
-    result = []
+    result: list[Medium] = []
     for item in value:
         if len(result) >= MAX_MEDIA:
             break
@@ -306,9 +306,12 @@ def parse_status(data) -> HostHealth:
         state = "problem" if problems else "ok"
     alert = data.get("alert")
     last_alert = data.get("last_alert")
-    backup = data.get("backup") if isinstance(data.get("backup"), dict) else {}
-    offsite = data.get("offsite") if isinstance(data.get("offsite"), dict) else {}
-    offsite_kind = offsite.get("kind") if offsite.get("kind") in OFFSITE_KIND_LABELS else ""
+    raw_backup = data.get("backup")
+    backup = raw_backup if isinstance(raw_backup, dict) else {}
+    raw_offsite = data.get("offsite")
+    offsite = raw_offsite if isinstance(raw_offsite, dict) else {}
+    raw_kind = offsite.get("kind")
+    offsite_kind = raw_kind if isinstance(raw_kind, str) and raw_kind in OFFSITE_KIND_LABELS else ""
     if not offsite_kind:
         offsite = {}
     return HostHealth(
@@ -498,7 +501,7 @@ def _compact(moment: datetime) -> str:
 
 
 def _alert_body(health: HostHealth, now: datetime) -> str:
-    since = health.failing_since or health.checked_at
+    since = health.failing_since or health.checked_at or now
     texts = [problem.text for problem in health.problems[:3]] or [str(GENERIC_TEXT)]
     body = _("Seit %(time)s Uhr: %(problems)s") % {"time": _clock(since, now), "problems": " ".join(texts)}
     rest = len(health.problems) - 3
@@ -584,6 +587,9 @@ def _send_emails(outbox: list) -> None:
 def _notify(health: HostHealth, now: datetime, stale: bool, allow_stale_alert: bool) -> int:
     from .notification_models import UserNotification
 
+    checked_at = health.checked_at
+    if checked_at is None:
+        return 0
     kind = UserNotification.Kind.SYSTEM_HEALTH
     recipients = admin_recipients()
     outbox: list = []
@@ -598,15 +604,15 @@ def _notify(health: HostHealth, now: datetime, stale: bool, allow_stale_alert: b
         )
         if alerted:
             body = _("Die Überwachung meldet seit %(time)s Uhr wieder alles in Ordnung.") % {
-                "time": _clock(health.checked_at, now)}
+                "time": _clock(checked_at, now)}
             created += _deliver([m for m in recipients if m.user_id in alerted], f"{alert_key}:ok",
                                 _("Staffeta: Störung behoben"), body, outbox)
             UserNotification.objects.filter(kind=kind, dedupe_key=alert_key, read_at__isnull=True).update(
                 read_at=now)
     if stale and allow_stale_alert:
         body = _("Letzte Prüfung um %(time)s Uhr. Bitte den Server prüfen (sudo wachwerk-health --verbose).") % {
-            "time": _clock(health.checked_at, now)}
-        created += _deliver(recipients, f"host_health_stale:{_compact(health.checked_at)}",
+            "time": _clock(checked_at, now)}
+        created += _deliver(recipients, f"host_health_stale:{_compact(checked_at)}",
                             _("Staffeta: Überwachung meldet sich nicht"), body, outbox)
     elif not stale:
         # Die Überwachung meldet sich wieder: offene Hinweise darauf sind erledigt.
@@ -638,7 +644,7 @@ def notify_host_health(now: datetime | None = None, *, allow_stale_alert: bool =
     """
     path = path or status_path()
     health = read_host_health(path)
-    if not health.available or _shared_demo():
+    if not health.available or health.checked_at is None or _shared_demo():
         return 0
     now = now or timezone.now()
     stale = health.is_stale(now)
