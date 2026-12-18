@@ -46,7 +46,7 @@ class RuffGateTests(unittest.TestCase):
 
     def test_ci_takes_rules_only_from_ruff_toml(self):
         lines = [line for line in CI.read_text(encoding="utf-8").splitlines() if "ruff check" in line]
-        self.assertEqual(lines, ["        run: ruff check config core --output-format=concise"])
+        self.assertEqual(lines, ["        run: ruff check config core scripts .github/scripts manage.py --output-format=concise"])
 
     def test_pre_commit_uses_the_ci_version_without_legacy_linters(self):
         pinned = re.search(r"^ruff==(\S+)$", (ROOT / "requirements-ci.in").read_text(encoding="utf-8"), re.M)

@@ -43,10 +43,14 @@ def download(title: str) -> bytes:
         "iiprop": "url", "iiurlwidth": "1280", "format": "json",
     })
     request = urllib.request.Request(f"https://commons.wikimedia.org/w/api.php?{query}", headers={"User-Agent": UA})
-    pages = json.load(urllib.request.urlopen(request, timeout=30))["query"]["pages"]
+    pages = json.load(urllib.request.urlopen(request, timeout=30))["query"]["pages"]  # noqa: S310 – fester https-Host
     url = next(iter(pages.values()))["imageinfo"][0]["thumburl"]
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != "https" or not (parts.hostname or "").endswith(".wikimedia.org"):
+        raise ValueError(f"Unerwartete Bild-URL von Wikimedia Commons: {url}")
     time.sleep(2)
-    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=60).read()
+    image_request = urllib.request.Request(url, headers={"User-Agent": UA})  # noqa: S310 – https und *.wikimedia.org oben geprüft
+    return urllib.request.urlopen(image_request, timeout=60).read()  # noqa: S310 – dito
 
 
 def process(raw: bytes) -> bytes:
