@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Unterweisungen" %} | {{ app_name }}{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb-nav" aria-label="{% translate 'Brotkrumen' %}">
+  <a class="back-link" href="{% url 'safety_dashboard' %}">{% include "core/_icon.html" with name="back" %}{% translate "Zurück zu Arbeitssicherheit" %}</a>
+</nav>
+
+<header class="page-heading heading-with-action">
+  <div>
+    <p class="context-line">{{ current_membership.station.name }} &middot; {% translate "Arbeitssicherheit" %}</p>
+    <h1>{% translate "Unterweisungen" %}</h1>
+    <p class="lead">{% translate "Bestätige hier, dass du unterwiesen wurdest. Der Nachweis bleibt erhalten." %}</p>
+  </div>
+  {% if manager %}
+  <div class="page-actions-bar">
+    <a class="button primary" href="{% url 'safety_form_create' %}">{% include "core/_icon.html" with name="plus" %}{% translate "Neue Formularvorlage" %}</a>
+  </div>
+  {% endif %}
+</header>
+
+{% if rows %}
+<div class="table-wrap" tabindex="0" role="region" aria-label="{% translate 'Unterweisungen der Wache' %}">
+  <table class="responsive-table">
+    <caption class="visually-hidden">{% translate "Unterweisungen der Wache" %}</caption>
+    <thead>
+      <tr>
+        <th scope="col">{% translate "Unterweisung" %}</th>
+        <th scope="col">{% translate "Rechtsgrundlage" %}</th>
+        <th scope="col">{% translate "Dein Stand" %}</th>
+        <th scope="col">{% translate "Fällig am" %}</th>
+        {% if manager %}
+        <th scope="col">{% translate "Status" %}</th>
+        <th scope="col">{% translate "Wache" %}</th>
+        <th scope="col">{% translate "Verwalten" %}</th>
+        {% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td data-label="{% translate 'Unterweisung' %}"><a href="{% url 'safety_training_detail' row.form.pk %}">{{ row.form.title }}</a></td>
+        <td data-label="{% translate 'Rechtsgrundlage' %}">{{ row.form.legal_basis|default:"–" }}</td>
+        <td data-label="{% translate 'Dein Stand' %}">
+          {% if row.due %}
+            {% if row.due.state == "open" %}<span class="status-label danger">{% translate "offen" %}</span>
+            {% elif row.due.state == "due_soon" %}<span class="status-label warning">{% translate "bald fällig" %}</span>
+            {% else %}<span class="status-label success">{% translate "erledigt" %}</span>{% endif %}
+          {% else %}–{% endif %}
+        </td>
+        <td data-label="{% translate 'Fällig am' %}">{% if row.due.due_on %}{{ row.due.due_on|date:"d.m.Y" }}{% else %}–{% endif %}</td>
+        {% if manager %}
+        <td data-label="{% translate 'Status' %}">{{ row.form.get_status_display }}</td>
+        <td data-label="{% translate 'Wache' %}">
+          {% if row.trained is not None %}{% blocktranslate with n=row.trained m=row.total %}{{ n }} von {{ m }} unterwiesen{% endblocktranslate %}{% else %}–{% endif %}
+        </td>
+        <td data-label="{% translate 'Verwalten' %}">
+          <a href="{% url 'safety_form_edit' row.form.pk %}">{% translate "Bearbeiten" %}</a>
+          {% if row.form.status == "active" %}
+          &middot; <a href="{% url 'safety_session_create' row.form.pk %}">{% translate "Termin" %}</a>
+          &middot; <a href="{% url 'safety_training_status' row.form.pk %}">{% translate "Stand" %}</a>
+          {% endif %}
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="empty-state">{% translate "Noch keine Unterweisung in Kraft." %}</p>
+{% endif %}
+{% endblock %}

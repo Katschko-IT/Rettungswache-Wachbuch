@@ -145,9 +145,12 @@ class SafetyCardTests(SafetyModuleBase):
         self.station.refresh_from_db()
         self.assertNotIn("safety", self.cards(self.member))
 
-    def test_placeholder_route_is_404(self):
+    def test_trainings_list_opens_for_member(self):
+        self.training("Brandschutz")
         self.client.force_login(self.member)
-        self.assertEqual(self.client.get(reverse("safety_trainings")).status_code, 404)
+        response = self.client.get(reverse("safety_trainings"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Brandschutz")
 
 
 class NavigationIconTests(TestCase):

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Stand der Wache" %} | {{ app_name }}{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb-nav" aria-label="{% translate 'Brotkrumen' %}">
+  <a class="back-link" href="{% url 'safety_training_detail' form.pk %}">{% include "core/_icon.html" with name="back" %}{% translate "Zurück zur Unterweisung" %}</a>
+</nav>
+
+<header class="page-heading">
+  <p class="context-line">{{ current_membership.station.name }} &middot; {% translate "Unterweisung" %}</p>
+  <h1>{{ form.title }}</h1>
+  <p class="lead">{% translate "Stand der Wache" %}</p>
+</header>
+
+{% if active %}
+<section class="section-block">
+  <p><strong>{% blocktranslate with n=trained m=total %}{{ n }} von {{ m }} unterwiesen{% endblocktranslate %}</strong></p>
+  <p>{% blocktranslate with n=opened %}{{ n }} offen{% endblocktranslate %}</p>
+  {% if show_names %}
+    {% if names %}
+    <h2>{% translate "Offen sind" %}</h2>
+    <ul>{% for name in names %}<li>{{ name }}</li>{% endfor %}</ul>
+    {% endif %}
+  {% else %}
+    <p class="helptext">{% translate "Namen sind ausgeblendet. Die Wache kann sie unter Einstellungen einschalten." %}</p>
+  {% endif %}
+</section>
+{% else %}
+<p class="empty-state">{% translate "Einen Stand gibt es nur für Formularvorlagen „In Kraft“." %}</p>
+{% endif %}
+{% endblock %}
