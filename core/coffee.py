@@ -199,8 +199,8 @@ class MemberStatus:
 
 
 def _status_from_rows(rows) -> MemberStatus:
-    fees = defaultdict(int)
-    waivers = defaultdict(int)
+    fees: defaultdict[dt.date, int] = defaultdict(int)
+    waivers: defaultdict[dt.date, int] = defaultdict(int)
     pool = 0
     balance = 0
     for kind, period, amount in rows:
@@ -247,7 +247,7 @@ def year_months(year: int) -> list:
     return [dt.date(year, month, 1) for month in range(1, 13)]
 
 
-def year_cells(status: "MemberStatus", year: int, current: dt.date) -> list:
+def year_cells(status: MemberStatus, year: int, current: dt.date) -> list:
     cells = []
     for month in year_months(year):
         if month > current:

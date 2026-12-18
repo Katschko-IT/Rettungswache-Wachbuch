@@ -50,7 +50,7 @@ class IntegrationConfig(models.Model):
         return "Anbindungen"
 
     @classmethod
-    def load(cls) -> "IntegrationConfig":
+    def load(cls) -> IntegrationConfig:
         return cls.objects.filter(pk=1).first() or cls(pk=1)
 
     def save(self, *args, **kwargs):

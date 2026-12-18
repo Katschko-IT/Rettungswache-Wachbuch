@@ -5,7 +5,7 @@ sudo, passwd, pg_dump) in einem Temp-Ordner; das System bleibt unberührt.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 import fnmatch
 import json
 import os
@@ -870,7 +870,7 @@ if remote[0] == "ls":
         )
 
     def remote(self, *days_ago: int) -> list[str]:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         names = [f"rwsth-{(now - timedelta(days=d)).strftime('%Y%m%dT%H%M%SZ')}.dump.gpg" for d in days_ago]
         self.listing.write_text("\n".join(names + ["README.txt"]) + "\n")
         return names
@@ -894,7 +894,7 @@ if remote[0] == "ls":
         self.assertTrue((self.root / "state" / "offsite-sync.ok").exists())
 
     def test_only_expired_copies_are_pruned(self):
-        names = self.remote(*range(0, 10), 40, 41, 42)
+        names = self.remote(*range(10), 40, 41, 42)
         result, _, removed = self.run_sync()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(sorted(removed), sorted(names[10:]))
@@ -995,7 +995,7 @@ class ComposeNoNewPrivilegesTests(SimpleTestCase):
         text = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
         body = text.split("\nservices:\n", 1)[1].split("\nnetworks:\n", 1)[0]
         parts = re.split(r"^  ([a-z0-9-]+):\n", body, flags=re.M)
-        return dict(zip(parts[1::2], parts[2::2]))
+        return dict(zip(parts[1::2], parts[2::2], strict=True))
 
     def test_every_service_sets_no_new_privileges_itself(self):
         services = self.services()

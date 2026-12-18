@@ -64,7 +64,7 @@ MAX_COLUMNS = 50
 MAX_CELL_CHARS = 1000
 # Übliche Platzhalter für „leer“ in Excel-Listen.
 EMPTY_PLACEHOLDERS = frozenset({"-", "–", "—"})
-TOKEN_SALT = "core.masterdata_import"
+TOKEN_SALT = "core.masterdata_import"  # noqa: S105 – Namensraum für signing, kein Geheimnis
 TOKEN_MAX_AGE = 3600
 # Größe des Base64-Inhalts im Bestätigungsformular (1 MiB Datei → 1 398 104 Zeichen).
 MAX_PAYLOAD_CHARS = 1_400_000
@@ -263,7 +263,7 @@ class ImportReport:
 def decode_upload(raw: bytes) -> tuple[str, str]:
     if not raw or not raw.strip():
         raise ImportFileError(_("Die Datei ist leer."))
-    if raw.startswith(b"PK\x03\x04") or raw.startswith(b"\xd0\xcf\x11\xe0"):
+    if raw.startswith((b"PK\x03\x04", b"\xd0\xcf\x11\xe0")):
         raise ImportFileError(
             _("Das ist eine Excel-Datei. Bitte in Excel „Speichern unter“ → „CSV UTF-8 (durch Trennzeichen getrennt)“ wählen.")
         )
@@ -1403,7 +1403,7 @@ class MedicalDeviceHandler(KindHandler):
 
     def apply_all(self, entries) -> None:
         super().apply_all(entries)
-        for result, plan in entries:
+        for _result, plan in entries:
             if plan.get("update_existing"):
                 dev, mfg = plan["update_existing"]
                 dev.manufacturer = mfg

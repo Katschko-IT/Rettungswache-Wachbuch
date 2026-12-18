@@ -28,7 +28,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
+from collections.abc import Callable
 
 from django.conf import settings
 
@@ -1346,7 +1346,8 @@ def deletion_guard_text(model) -> str:
     relations = [f for f in model._meta.concrete_fields if f.is_relation]
     if not relations:
         return "keine Verknüpfungen"
-    cascade, released = [], []
+    cascade: list[str] = []
+    released: list[str] = []
     for f in relations:
         on_delete = f.remote_field.on_delete
         if on_delete in (models.PROTECT, models.RESTRICT):

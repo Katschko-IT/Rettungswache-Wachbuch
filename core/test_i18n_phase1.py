@@ -421,7 +421,7 @@ class I18nContractHardeningTests(TestCase):
         self.assertEqual(reverse("qr_login_wait"), "/anmelden/qr/")
         self.assertEqual(reverse("set_language"), "/sprache/")
         for url in (reverse("login"), reverse("handover_list"), reverse("dashboard")):
-            self.assertFalse(url.startswith("/de/") or url.startswith("/en/"), url)
+            self.assertFalse(url.startswith(("/de/", "/en/")), url)
 
     def test_switch_endpoint_rejects_get_and_keeps_profile_on_invalid_input(self):
         profile = UserProfile.for_user(self.user)

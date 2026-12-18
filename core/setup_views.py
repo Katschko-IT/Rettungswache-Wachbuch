@@ -236,7 +236,7 @@ def setup_wizard(request):
                 request.session.pop(SETUP_SESSION_KEY, None)
                 return redirect("setup_wizard")
             except SetupDisabled:
-                raise Http404
+                raise Http404 from None
             _clear_setup_session(request)
             return _finish_setup(request, station, user, form.cleaned_data)
     else:

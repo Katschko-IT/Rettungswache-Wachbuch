@@ -14,7 +14,7 @@ from __future__ import annotations
 import ipaddress
 import re
 import socket
-from datetime import datetime, timezone as datetime_timezone
+from datetime import datetime, UTC
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -142,7 +142,7 @@ def _parse_ics_date(value, tzid=None, tzid_present=False):
         core = value.split("T", 1)[1]
         if core.endswith("Z"):
             dt = datetime.strptime(value, "%Y%m%dT%H%M%SZ")
-            return dt.replace(tzinfo=datetime_timezone.utc)
+            return dt.replace(tzinfo=UTC)
         try:
             dt = datetime.strptime(value, "%Y%m%dT%H%M%S")
         except ValueError:
@@ -152,8 +152,8 @@ def _parse_ics_date(value, tzid=None, tzid_present=False):
                 raise ValueError("Leere Zeitzone im TZID-Parameter.")
             try:
                 zone = ZoneInfo(tzid)
-            except ZoneInfoNotFoundError:
-                raise ValueError(f"Unbekannte Zeitzone: {tzid}")
+            except ZoneInfoNotFoundError as exc:
+                raise ValueError(f"Unbekannte Zeitzone: {tzid}") from exc
             return dt.replace(tzinfo=zone)
         return timezone.make_aware(dt)
     if len(value) == 8:

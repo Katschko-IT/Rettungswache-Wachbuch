@@ -1037,9 +1037,9 @@ class FeedTests(PilotTestCase):
 
     def test_closure_csv_schema_and_dates(self):
         payload = (
-            "gid;strasse;ortsteil;beginn;ende;art_arb;art_vb;vonbis\n"
-            "42;Teststrasse;Mitte;2026/07/28;2026/08/01;Kanalarbeiten;Vollsperrung;28.07.-01.08.\n"
-        ).encode()
+            b"gid;strasse;ortsteil;beginn;ende;art_arb;art_vb;vonbis\n"
+            b"42;Teststrasse;Mitte;2026/07/28;2026/08/01;Kanalarbeiten;Vollsperrung;28.07.-01.08.\n"
+        )
         self.assertEqual(sync_closure_csv(self.closures, payload), 1)
         item = FeedItem.objects.get()
         self.assertEqual(item.title, "Teststrasse - Mitte")
@@ -1090,9 +1090,9 @@ class FeedTests(PilotTestCase):
     def test_old_csv_items_are_removed_after_successful_import(self):
         FeedItem.objects.create(source=self.closures, external_id="old", title="Alt")
         payload = (
-            "gid;strasse;ortsteil;beginn;ende;art_arb;art_vb;vonbis\n"
-            "new;Neue Strasse;Mitte;2026/07/28;2026/08/01;Bau;;;\n"
-        ).encode()
+            b"gid;strasse;ortsteil;beginn;ende;art_arb;art_vb;vonbis\n"
+            b"new;Neue Strasse;Mitte;2026/07/28;2026/08/01;Bau;;;\n"
+        )
         sync_closure_csv(self.closures, payload)
         self.assertFalse(FeedItem.objects.filter(external_id="old").exists())
         self.assertTrue(FeedItem.objects.filter(external_id="new").exists())

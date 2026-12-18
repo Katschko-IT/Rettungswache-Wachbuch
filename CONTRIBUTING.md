@@ -69,26 +69,43 @@ docker build --tag rettungswache-wachbuch:test .  # Builder erzwingt denselben L
 ```
 
 Für reproduzierbare CI-Qualitätswerkzeuge gilt derselbe Fail-Closed-Grundsatz:
-`requirements-ci.in` beschreibt Ruff; `requirements-ci.lock` enthält die
-aufgelöste Version und SHA256-Hashes. Der separate Audit-Scanner steht in
-`requirements-audit.in`/`requirements-audit.lock`, damit seine transitiven
-Werkzeuge die Produktions-/Lint-Umgebung nicht verändern. Die CI verwendet
-Ruff für den Baseline-Gate (E4/E7/E9 sowie alle Pyflakes-Regeln `F`: Syntaxfehler,
-undefinierte Namen, ungenutzte Importe und Variablen, doppelte Schlüssel) und `pip-audit` für den
-reproduzierbaren Dependency-Vulnerability-Scan. Migrationen sind in `ruff.toml` von der Regel
-für ungenutzte Importe ausgenommen. Die vollständige Formatpruefung und eine
-breitere Regelmenge bleiben wegen des bestehenden Altbestands bewusst separate
-Folge-Schritte.
+`requirements-ci.in` beschreibt Ruff, coverage, mypy und django-stubs;
+`requirements-ci.lock` enthält die aufgelösten Versionen mit SHA256-Hashes und
+wird gegen `requirements.lock` aufgelöst (`-c`), weil die CI beide zusammen
+installiert und django-stubs Django mitbringt. Der separate Audit-Scanner steht
+in `requirements-audit.in`/`requirements-audit.lock`, damit seine transitiven
+Werkzeuge die Produktions-/Lint-Umgebung nicht verändern.
+
+Die Gates der CI (R-012):
+
+- **Ruff** mit den Regeln aus `ruff.toml`: fehlerkritische pycodestyle-Regeln,
+  Pyflakes, Bugbear, Bandit-Sicherheitsregeln (`S`), Django-Regeln (`DJ`),
+  pyupgrade und einige kleinere Gruppen. pre-commit nutzt dieselbe Version und
+  dieselbe Datei. Eine Ausnahme mit `# noqa: <Regel>` braucht eine Begründung in
+  derselben Zeile. Formatierung (`ruff format`) und weitere Regelgruppen sind
+  eigene Folge-Schritte.
+- **mypy** mit `mypy.ini` (django-stubs, noch nicht strikt). Neue Module müssen
+  fehlerfrei sein; die Liste am Ende von `mypy.ini` ist der Altbestand und wird
+  nur kürzer.
+- **Testabdeckung** mit coverage: Die Suite läuft unter `coverage run`; der
+  Mindestwert steht in `.coveragerc` und wird nur angehoben. Der HTML-Bericht
+  liegt als Artefakt `coverage-html` am CI-Lauf.
+- **CodeQL** (`.github/workflows/codeql.yml`) für Python, die App-Skripte und
+  die Workflows; Funde unter Security → Code scanning.
+- **pip-audit** für den reproduzierbaren Dependency-Vulnerability-Scan.
 
 ```bash
-uv pip compile --generate-hashes --python-version 3.13 \
-  requirements-ci.in --output-file requirements-ci.lock
-uv pip compile --generate-hashes --python-version 3.13 \
+uv pip compile --generate-hashes --python-version 3.15 \
+  requirements-ci.in -c requirements.lock --output-file requirements-ci.lock
+uv pip compile --generate-hashes --python-version 3.15 \
   requirements-audit.in --output-file requirements-audit.lock
 pip install --require-hashes -r requirements.lock -r requirements-ci.lock
 pip install --require-hashes -r requirements-audit.lock  # in isolierter Audit-venv
 pip-audit --strict --requirement requirements.lock
-ruff check config core --select E4,E7,E9,F --output-format=concise
+ruff check config core --output-format=concise
+DJANGO_SECRET_KEY=test-only mypy config core
+DJANGO_SECRET_KEY=test-only coverage run manage.py test --settings=config.test_settings
+coverage report
 ```
 
 Die CI verweigert die Installation, wenn ein Paket oder Hash in der Lock-Datei

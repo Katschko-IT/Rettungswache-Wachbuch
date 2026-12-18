@@ -114,7 +114,7 @@ class CoffeeDoubleSubmitTests(CoffeeBase):
 
 class CoffeeExportTimezoneTests(CoffeeBase):
     def test_export_uses_station_local_time(self):
-        utc = dt.datetime(2026, 1, 31, 23, 30, tzinfo=dt.timezone.utc)  # Berlin: 1. Februar, 00:30
+        utc = dt.datetime(2026, 1, 31, 23, 30, tzinfo=dt.UTC)  # Berlin: 1. Februar, 00:30
         entry = CoffeeEntry.objects.create(station=self.station, member=self.member, amount_cents=100,
                                            reason="Einzahlung", created_by=self.member)
         movement = CoffeeCashMovement.objects.create(station=self.station, kind=CoffeeCashMovement.Kind.PURCHASE,

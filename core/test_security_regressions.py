@@ -237,7 +237,7 @@ class ErrorHandlerRegressionTests(SimpleTestCase):
         self.assertContains(response, response[RESPONSE_CORRELATION_HEADER], status_code=404)
 
     def test_error_templates_exist_and_extend_base(self):
-        for status, name in [
+        for _status, name in [
             (400, "errors/400.html"),
             (403, "errors/403.html"),
             (404, "errors/404.html"),

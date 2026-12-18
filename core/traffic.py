@@ -203,7 +203,7 @@ def _validate_traffic_url(url: str, allowed_hosts: set[str], error_label: str) -
 
 def _guarded_request(url: str, *, accept: str) -> bytes:
     _validate_traffic_url(url, ALLOWED_HOSTS, "Verkehrsquelle")
-    request = urllib.request.Request(
+    request = urllib.request.Request(  # noqa: S310 – Adresse oben per _validate_traffic_url geprüft (https, Host-Liste)
         url, headers={"User-Agent": USER_AGENT, "Accept": accept}
     )
     try:

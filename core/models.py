@@ -1688,7 +1688,7 @@ class AppVersion(models.Model):
                     "date": version_match.group(2),
                     "changes": [],
                 }
-            elif line.startswith('- ') or line.startswith('• ') or line.startswith('* '):
+            elif line.startswith(('- ', '• ', '* ')):
                 # This is a change item
                 if current_entry is not None:
                     change_text = line[2:].strip() if line.startswith('- ') else line[1:].strip()

@@ -30,7 +30,7 @@ import re
 import stat
 import time
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone as dt_timezone
+from datetime import datetime, timedelta, UTC
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
@@ -211,7 +211,7 @@ def _iso(value) -> datetime | None:
     if not isinstance(value, str) or not ISO_RE.fullmatch(value):
         return None
     try:
-        return datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt_timezone.utc)
+        return datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
     except ValueError:
         return None
 
@@ -494,7 +494,7 @@ def _clock(moment: datetime, now: datetime) -> str:
 
 
 def _compact(moment: datetime) -> str:
-    return moment.astimezone(dt_timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    return moment.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
 
 
 def _alert_body(health: HostHealth, now: datetime) -> str:

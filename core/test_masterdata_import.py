@@ -81,7 +81,7 @@ class CsvReadingTests(SimpleTestCase):
 
     def test_decodes_utf8_with_and_without_bom(self):
         self.assertEqual(mi.decode_upload("Artikel;Kühl\r\n".encode("utf-8-sig")), ("Artikel;Kühl\r\n", "utf-8-sig"))
-        self.assertEqual(mi.decode_upload("Artikel;Kühl\r\n".encode("utf-8")), ("Artikel;Kühl\r\n", "utf-8"))
+        self.assertEqual(mi.decode_upload("Artikel;Kühl\r\n".encode()), ("Artikel;Kühl\r\n", "utf-8"))
 
     def test_decodes_windows_1252_umlauts(self):
         raw = "Lagerort\r\nKühlschrank\r\n".encode("cp1252")
@@ -127,7 +127,7 @@ class CsvReadingTests(SimpleTestCase):
 
     def test_unknown_columns_are_listed_as_ignored(self):
         table = read([["Artikel", "Farbe", "Ist-Bestand"], ["Mullbinde", "weiß", "3"]])
-        reasons = dict((header, str(reason)) for header, reason in table.ignored)
+        reasons = {header: str(reason) for header, reason in table.ignored}
         self.assertIn("unbekannte Spalte", reasons["Farbe"])
         self.assertIn("Bestand (Altbestand)", reasons["Ist-Bestand"])
         self.assertNotIn("Farbe", table.rows[0].values)

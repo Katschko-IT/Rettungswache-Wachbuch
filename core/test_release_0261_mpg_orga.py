@@ -43,7 +43,7 @@ class RoutineCheckWithoutPreselectionTests(TestCase):
         self.url = reverse("mpg_routine_check", args=[self.device.slug])
 
     def _answers(self, **overrides):
-        data = {name: "yes" for name in CHECK_POINTS}
+        data = dict.fromkeys(CHECK_POINTS, "yes")
         data.update(overrides)
         return {key: value for key, value in data.items() if value is not None}
 
@@ -88,7 +88,7 @@ class RoutineCheckWithoutPreselectionTests(TestCase):
         self.assertEqual(self.device.current_status, MedicalDevice.Status.READY)
 
     def test_legacy_checkbox_value_is_not_accepted_as_yes(self):
-        self.client.post(self.url, {name: "on" for name in CHECK_POINTS})
+        self.client.post(self.url, dict.fromkeys(CHECK_POINTS, "on"))
         self.assertFalse(DeviceRoutineCheck.objects.filter(device=self.device).exists())
 
     def test_all_yes_passes(self):

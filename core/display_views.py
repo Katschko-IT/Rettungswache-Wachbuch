@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import itertools
+import logging
 import os
 import secrets
 import threading
@@ -166,7 +167,8 @@ def notify_station_display(station_id: int):
             r = redis.from_url(redis_url)
             r.publish(f"station_display_{station_id}", "refresh")
     except Exception:
-        pass
+        # Nur ein Beschleuniger: Das Display fragt ohnehin regelmäßig selbst ab.
+        logging.getLogger(__name__).debug("Display-Aktualisierung per Redis nicht möglich", exc_info=True)
 
 
 def _is_demo_visit(request) -> bool:

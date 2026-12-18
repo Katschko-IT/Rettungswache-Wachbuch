@@ -2,6 +2,13 @@
 
 ## [Unveröffentlicht]
 
+- **Strengere statische Prüfungen (R-012):** Ruff prüft zusätzlich auf wahrscheinliche Fehler,
+  Sicherheitsregeln (Bandit) und Django-Regeln, mit einer gemeinsamen `ruff.toml` für CI und
+  pre-commit. Neu in der CI: mypy mit django-stubs, Testabdeckung mit Mindestwert und CodeQL. Dabei
+  bereinigt: Das Admin-Formular der Desinfektionsmittel nennt seine Felder ausdrücklich, und
+  Fehler beim Entschlüsseln gespeicherter Geheimnisse werden nur noch für falsche Schlüssel
+  übersprungen.
+
 ## [0.28.2] - 2026-12-18
 
 Diese Version bringt Sicherheitskorrekturen (zweiter Faktor, CSV-Exporte, Token-Ausgabe je Adresse,

@@ -227,7 +227,7 @@ def _deliver_relay(outbox: PushOutbox) -> None:
         "body": str(payload.get("body", ""))[:300],
         "url": str(payload.get("url", ""))[:200],
     }).encode("utf-8")
-    request = urllib.request.Request(
+    request = urllib.request.Request(  # noqa: S310 – PUSH_RELAY_URL ist laut settings.py nur https://
         relay_url,
         data=body,
         method="POST",

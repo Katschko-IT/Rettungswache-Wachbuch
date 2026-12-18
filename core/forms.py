@@ -456,7 +456,7 @@ class TrafficConfigMixin:
             raise ValidationError(
                 _("Nur Kennungen wie A2, A33 oder B61 (höchstens %(max)s), durch Komma getrennt.")
                 % {"max": MAX_ROADS}
-            )
+            ) from None
         return ", ".join(roads)
 
     def clean_traffic_warning_areas(self):
@@ -644,7 +644,7 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
         try:
             port = parsed.port
         except ValueError:
-            raise forms.ValidationError(_("Die Portangabe der Müllkalender-URL ist ungültig."))
+            raise forms.ValidationError(_("Die Portangabe der Müllkalender-URL ist ungültig.")) from None
         if port not in {None, 443}:
             raise forms.ValidationError(_("Müllkalender-URLs dürfen nur HTTPS-Port 443 verwenden."))
         if host not in settings.FEED_ALLOWED_HOSTS:

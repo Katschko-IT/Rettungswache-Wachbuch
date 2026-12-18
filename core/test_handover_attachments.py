@@ -2,6 +2,7 @@
 from io import BytesIO
 
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from PIL import Image
@@ -123,5 +124,5 @@ class HandoverAttachmentTests(TestCase):
         self.upload("bericht.pdf", PDF, "application/pdf")
         attachment = HandoverAttachment.objects.get()
         attachment.filename = "anders.pdf"
-        with self.assertRaises(Exception):
+        with self.assertRaises(ValidationError):
             attachment.save()
