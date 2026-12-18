@@ -2,6 +2,8 @@
 
 *Letzte Aktualisierung: August 2026 | Version: 0.15.0*
 
+> **Veraltet:** Diese Fassung beschreibt Version 0.15. Die Neufassung (Dienste, Netze, Worker, Datenflüsse und die Modulgrenzen nach der Aufteilung von `core`) ist Teil von 0.29, siehe [`ROADMAP.md`](ROADMAP.md), Teil B. Bis dahin gelten für Vertrauensgrenzen `SECURITY-PRIVACY.md` und `docker-compose.yml`.
+
 ---
 
 ## 📋 **Inhaltsverzeichnis**

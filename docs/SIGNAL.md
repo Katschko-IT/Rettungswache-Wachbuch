@@ -1,5 +1,7 @@
 # Signal-Benachrichtigungen
 
+> **Abgekündigt (Entscheidung vom 18.12.2026):** Signal wird mit 0.29 entfernt. Benachrichtigungen kommen dann über Posteingang, Web-Push und die eigene App (iOS/Android) über das Push-Relay. Plan und Abschaltschritte: [`ROADMAP.md`](ROADMAP.md), Version 0.29, Teil A. Neue Installationen sollten Signal nicht mehr einrichten.
+
 Wachwerk kann Erinnerungen und Hinweise per Signal verschicken:
 
 - **In die Wachengruppe**, ohne Namen und ohne Beträge einzelner Personen:

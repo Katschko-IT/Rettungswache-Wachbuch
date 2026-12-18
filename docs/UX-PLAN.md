@@ -34,7 +34,7 @@ Jeder Punkt wird als eigener kleiner PR umgesetzt, mit Negativtest (AGENTS.md §
 | B4 (P1) | Begriffe vereinheitlichen:<br>- Glossar in DESIGN-SYSTEM.md, ein Name je Modul für Kachel, h1, `<title>` und Leiste (Glossar und Ziel-Modulnamen vorgezogen in 0.27, Paket H1, geprüft durch `core/test_glossary.py`; die Umbenennung bleibt in 0.28)<br>- „Fahrzeuge“, „Geräte & Schlüssel“, „Dienstanweisungen & Telefonbuch“, „Füllstände“ statt „Telemetrie“, „Display-Links“ statt „Tokens“, kein „Cockpit“, „Desk“, „Asset“<br>- `ngettext` für Plurale, „seit 3 Tagen“ statt „3d“<br>- die 60 unübersetzten Meldungen der Fachmodule<br>- ein Test vergleicht Kachel, Titel und h1 | `templates/core/more.html`, `fleet_dashboard.html`, `orga_dashboard.html`, `assets_inventory.html`, `warehouse_dashboard.html`, `core/fleet_models.py` Z. 151–167, `core/coffee_views.py` Z. 199, `core/wachalltag_web.py`, `core/navigation.py` | M |
 | B5 (P1) | Objektkarte als neues Template, gemeinsam für QR-Codes aller Objekte: Status, letzte Prüfung, nächste Frist, offene Mängel, eine Primäraktion und eine sekundäre; am Handy mit dem ersten Bildschirm nutzbar | neu `templates/core/object_card.html`, QR-Views | M |
 
-## Welle C – in 0.29, gesamt ca. 3,5 Wochen
+## Welle C – in 0.30 (bis 18.12.2026 als 0.29 geplant), gesamt ca. 3,5 Wochen
 
 | # | Änderung | Dateien | Aufwand |
 |---|---|---|---|
