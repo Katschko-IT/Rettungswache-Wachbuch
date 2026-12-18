@@ -564,8 +564,8 @@ def collect_deadline_items(
 
 
 def create_notification(user: User, station: Station, dedupe_key: str, kind: str, title: str, body: str,
-                        url: str) -> UserNotification | None:
-    """Eine Nachricht je Person und Schlüssel; neue gehen in Push und Signal."""
+                        url: str, *, include_signal: bool = True) -> UserNotification | None:
+    """Eine Nachricht je Person und Schlüssel; neue gehen in Push (und optional Signal)."""
     try:
         with transaction.atomic():
             note, created = UserNotification.objects.get_or_create(
@@ -585,7 +585,7 @@ def create_notification(user: User, station: Station, dedupe_key: str, kind: str
                     "body": note.body,
                     "url": note.url,
                     "notification_id": note.pk,
-                })
+                }, include_signal=include_signal)
     except IntegrityError:
         # Ein paralleler Lauf war schneller; die Nachricht existiert schon.
         return None

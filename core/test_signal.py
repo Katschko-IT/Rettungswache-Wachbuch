@@ -14,8 +14,9 @@ from django.utils import timezone
 from core import coffee as logic
 from core import signal_messenger as signal
 from core.coffee_models import CoffeeFund, CoffeeParticipant
-from core.models import Membership, Station
-from core.notification_models import SignalContact, SignalOutbox, UserNotification
+from core.demo_models import DemoSandbox
+from core.models import Membership, PushOutbox, PushSubscription, Station
+from core.notification_models import MobilePushDevice, SignalContact, SignalOutbox, UserNotification
 
 SIGNAL = {"SIGNAL_API_URL": "http://signal:8080", "SIGNAL_NUMBER": "+4915100000000", "SITE_URL": "https://rwsth.de"}
 GROUP = "group.V2FjaGVuZ3J1cHBl"
@@ -98,8 +99,13 @@ class CoffeeSignalTests(SignalFixture):
 
     def test_group_reminder_is_anonymous_and_monthly(self):
         SignalContact.objects.create(user=self.member, number="+491712345678", verified_at=timezone.now())
-        logic.remind_open_fees()
-        logic.remind_open_fees()
+        self.assertEqual(logic.remind_open_fees(), 3)
+        self.assertEqual(logic.remind_open_fees(), 0)
+        key = f"coffee:{logic.station_today(self.station):%Y-%m}"
+        self.assertCountEqual(
+            UserNotification.objects.values_list("user_id", "dedupe_key"),
+            [(self.member.pk, key), (self.cashier.pk, key)],
+        )
         group = SignalOutbox.objects.get(recipient=GROUP)
         self.assertIn("ist fällig", group.message)
         self.assertIn("0 von 2 haben schon bezahlt", group.message)
@@ -109,10 +115,34 @@ class CoffeeSignalTests(SignalFixture):
         self.assertEqual(SignalOutbox.objects.count(), 2)
 
     def test_cash_count_is_announced_without_names(self):
+        SignalContact.objects.create(user=self.cashier, number="+491712345679", verified_at=timezone.now())
         self.client.force_login(self.cashier)
         self.client.post(reverse("coffee_count"), {"counted_eur": "0.00"})
         message = SignalOutbox.objects.get(recipient=GROUP).message
         self.assertIn("die Kasse stimmt", message)
+        # Gruppenmeldung erzeugt keine zusätzliche persönliche Signal-Nachricht
+        self.assertEqual(SignalOutbox.objects.count(), 1)
+        self.assertCountEqual([note.user for note in UserNotification.objects.all()], [self.member, self.cashier])
+
+    def test_demo_station_sends_no_cash_count_messages_even_with_signal_configured(self):
+        DemoSandbox.objects.create(station=self.station, token="coffee-signal-demo")
+        SignalContact.objects.create(user=self.member, number="+491712345678", verified_at=timezone.now())
+        self.client.force_login(self.cashier)
+        self.assertRedirects(self.client.post(reverse("coffee_count"), {"counted_eur": "0.00"}), reverse("coffee_cash"))
+        self.assertFalse(SignalOutbox.objects.filter(dedupe_key__startswith="coffee-count:").exists())
+        self.assertFalse(UserNotification.objects.filter(dedupe_key__startswith="coffee-count:").exists())
+
+    @override_settings(WEB_PUSH_ENABLED=True, PUSH_RELAY_URL="https://relay.example.org/v1/push")
+    def test_personal_reminders_deliver_web_push_and_relay_once_alongside_signal(self):
+        SignalContact.objects.create(user=self.member, number="+491712345678", verified_at=timezone.now())
+        PushSubscription.objects.create(
+            user=self.member, station=self.station, endpoint="https://fcm.googleapis.com/a", p256dh="k", auth="a",
+        )
+        MobilePushDevice.objects.create(user=self.cashier, station=self.station, platform="ios", token="t1")
+        logic.remind_open_fees()
+        self.assertEqual(SignalOutbox.objects.count(), 2)
+        self.assertEqual(PushOutbox.objects.filter(subscription__isnull=False).get().user, self.member)
+        self.assertEqual(PushOutbox.objects.filter(device__isnull=False).get().user, self.cashier)
 
     def test_fund_form_offers_signal_only_with_group(self):
         from core.forms import CoffeeFundForm

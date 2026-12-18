@@ -35,8 +35,8 @@ from core.host_health import (
     parse_status,
     read_host_health,
 )
-from core.models import ApiToken, Membership, Station
-from core.notification_models import SignalContact, SignalOutbox, UserNotification
+from core.models import ApiToken, Membership, PushOutbox, PushSubscription, Station
+from core.notification_models import MobilePushDevice, SignalContact, SignalOutbox, UserNotification
 
 ROOT = Path(__file__).resolve().parents[1]
 HEALTH_SCRIPT = ROOT / "deploy" / "hetzner" / "wachwerk-health.sh"
@@ -686,6 +686,71 @@ class NotificationTests(HostHealthPageMixin, TestCase):
         with mock.patch("core.management.commands.notify_crew.notify_host_health", side_effect=RuntimeError("x")), \
                 self.assertLogs("core.management.commands.notify_crew", level="ERROR"):
             self.notify_crew()
+
+    @override_settings(
+        WEB_PUSH_ENABLED=True,
+        PUSH_RELAY_URL="https://relay.example.org/v1/push",
+        SIGNAL_API_URL="http://signal:8080",
+        SIGNAL_NUMBER="+4915112345678",
+        DEMO_MODE=True,
+        DEMO_SANDBOX=True,
+    )
+    def test_web_push_and_app_relay_only_for_real_admins_once(self):
+        second_admin = self.member("vize", Membership.Role.ADMIN)
+        member = self.member("mitglied", Membership.Role.MEMBER)
+        auditor = self.member("pruefer", Membership.Role.AUDITOR)
+        inactive_admin = self.member("altadmin", Membership.Role.ADMIN, is_active=False)
+        demo_station = Station.objects.create(name="Demo", slug="demo-push")
+        DemoSandbox.objects.create(station=demo_station, token="demo-tok-push")
+        demo_admin = self.member("demo-admin", Membership.Role.ADMIN, demo_station)
+
+        SignalContact.objects.create(user=self.admin, number="+4915199999999", verified_at=timezone.now())
+        for idx, (user, station) in enumerate((
+            (self.admin, self.station),
+            (second_admin, self.station),
+            (member, self.station),
+            (auditor, self.station),
+            (inactive_admin, self.station),
+            (demo_admin, demo_station),
+        )):
+            PushSubscription.objects.create(
+                user=user, station=station, endpoint=f"https://fcm.googleapis.com/h-{idx}", p256dh="k", auth="a",
+            )
+            MobilePushDevice.objects.create(
+                user=user, station=station, platform="android", token=f"h-tok-{idx}",
+            )
+
+        self.write(alerting())
+        self.assertEqual(self.notify(), 2)
+        self.assertEqual(set(self.notes().values_list("user_id", flat=True)), {self.admin.pk, second_admin.pk})
+        self.assertEqual(PushOutbox.objects.filter(subscription__isnull=False).count(), 2)
+        self.assertEqual(PushOutbox.objects.filter(device__isnull=False).count(), 2)
+        self.assertEqual(set(PushOutbox.objects.values_list("user_id", flat=True)), {self.admin.pk, second_admin.pk})
+        self.assertEqual(list(SignalOutbox.objects.values_list("recipient", flat=True)), ["+4915199999999"])
+        self.assertFalse(PushOutbox.objects.filter(user=demo_admin).exists())
+        self.assertFalse(self.notes(user=demo_admin).exists())
+
+        # Auch nach Zurücksetzen des Zwischenspeichers keine Doppelung dank dedupe_key
+        self.assertEqual(self.notify(), 0)
+        self.assertEqual(self.notes().count(), 2)
+        self.assertEqual(PushOutbox.objects.count(), 4)
+        self.assertEqual(SignalOutbox.objects.count(), 1)
+
+    @override_settings(
+        WEB_PUSH_ENABLED=True,
+        PUSH_RELAY_URL="https://relay.example.org/v1/push",
+        DEMO_MODE=True,
+        DEMO_SANDBOX=False,
+    )
+    def test_shared_demo_queues_no_push_or_relay(self):
+        PushSubscription.objects.create(
+            user=self.admin, station=self.station, endpoint="https://fcm.googleapis.com/shared", p256dh="k", auth="a",
+        )
+        MobilePushDevice.objects.create(user=self.admin, station=self.station, platform="ios", token="shared-tok")
+        self.write(alerting())
+        self.assertEqual(self.notify(), 0)
+        self.assertFalse(UserNotification.objects.exists())
+        self.assertFalse(PushOutbox.objects.exists())
 
     def test_notify_crew_delivers_alert_but_one_off_run_never_reports_silence(self):
         self.write(alerting())
