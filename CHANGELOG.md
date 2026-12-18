@@ -2,6 +2,17 @@
 
 ## [Unveröffentlicht]
 
+- **Einstellungen → Anbindungen:** Admins richten den E-Mail-Versand (SMTP-Server, Port,
+  Verschlüsselung, Benutzer, Passwort, Absender) jetzt in der Oberfläche ein und prüfen ihn mit
+  einer Test-E-Mail an die eigene Adresse. Auch die weiteren Empfänger für Störungsmeldungen und
+  die Signal-Absendernummer lassen sich dort eintragen. Das Passwort liegt verschlüsselt in der
+  Datenbank, wird nie wieder angezeigt, und jede Änderung steht ohne Werte im Audit-Log. Werte in
+  der Datei `.env` haben weiter Vorrang; die Karte ist dann gesperrt. Die Seite zeigt außerdem,
+  welche Dienste der Wache und welche Anbindungen auf dem Server eingerichtet sind.
+  **Beim Update zu beachten:** Der Dienst `notify-worker` erhält `CRYPTO_MASTER_KEY`, damit er das
+  gespeicherte Passwort lesen kann. Push-Relay und die Adresse des Signal-Dienstes bleiben in der
+  `.env`.
+
 - **Weniger Arbeitsspeicher je Prozess:** Die Bibliotheken für Passkeys, QR-Codes und Einmalcodes
   werden erst geladen, wenn eine Seite sie braucht, statt beim Start jedes Web-Workers und jedes
   Hintergrunddienstes (lokal gemessen: rund 8 MB weniger je Web-Prozess). Neu ist der Schalter
