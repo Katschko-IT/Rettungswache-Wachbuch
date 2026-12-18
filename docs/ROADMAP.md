@@ -11,7 +11,7 @@ Wachwerk ist die quelloffene, selbst betriebene Wachenorganisation für Rettungs
 1. **Produktgrenze vor Funktionsumfang** (AGENTS.md § 1). Jeder PR enthält eine Grenzprüfung, auch für Messziele und Auswertungen.
 2. **Pilot vor Breite.** Was der Pilot braucht, kommt vor neuen Modulen. Während der 12 Pilotwochen gilt ein Feature-Freeze: nur Fehlerbehebung und Wünsche aus dem Pilot.
 3. **Nachweise, die eine Begehung bestehen:** append-only, mit Person, Zeit und Ergebnis. Nachweise werden nie per CASCADE gelöscht. Objekte werden außer Betrieb genommen statt gelöscht.
-4. **Inselbetrieb:** Die Kernabläufe funktionieren ohne Internet. Externe Dienste (Signal, E-Mail, Push-Relay, Healthcheck-Ping, Updates) sind abschaltbar und stehen in VVT und DSFA.
+4. **Inselbetrieb:** Die Kernabläufe funktionieren ohne Internet. Externe Dienste (E-Mail, Push-Relay, Healthcheck-Ping, Updates) sind abschaltbar und stehen in VVT und DSFA.
 5. **Kein fünftes Prüfkonzept:** Tagesaufgaben, Checklisten, Fahrzeugübernahme und Funktionskontrolle laufen schrittweise in einem Prüflauf zusammen. Läufe mit Nachweischarakter laufen nie über das Terminal-Dienstkonto.
 6. **Messen ohne Leistungsdaten:** keine Dauer je Person, keine Aktivitätsquote je Person. Bedienziele werden nur in moderierten Tests oder per anonymer Umfrage gemessen.
 7. **Keine neue Upload-Art und keine schwere Abhängigkeit ohne ADR.** Druckansicht (`@media print`) statt PDF-Bibliothek, CSV statt XLSX.
@@ -95,7 +95,86 @@ Wachwerk ist die quelloffene, selbst betriebene Wachenorganisation für Rettungs
 - Moderierter Bedientest mit 5 Personen: „Mangel mit Foto“ in höchstens 3 Taps.
 - axe-core (Playwright) in der CI: 0 Funde der Schwere critical oder serious, hell und dunkel.
 
-## Jetzt – Als Nächstes – 0.29 „Nachweisen und Material“ (Zielfenster August 2027, ca. 11 PW)
+## Jetzt – Als Nächstes – 0.29 „Ein Kanal, klare Module“ (Zielfenster Mai 2027, ca. 12 PW)
+
+**Ziel:** Benachrichtigungen kommen nur noch über eigene Wege (Posteingang, Web-Push, eigene App für iOS und Android); Signal ist entfernt. Die Django-App `core` bekommt feste Modulgrenzen, die ersten Module ziehen um. Lieferkette und Prüfungen werden zu Ende gebaut, ein zentraler Server für mehrere Wachen ist vorbereitet, aber nicht gebaut.
+
+**Pilot und Feature-Freeze:** Startet der Pilot vor dem Abschluss, gehen A, C und D vor; die Umzüge aus B pausieren während der 12 Pilotwochen (Grundsatz 2).
+
+**Entschieden am 18.12.2026:** Signal entfällt. Gründe: Signal hat keine offizielle Bot-Schnittstelle (`signal-cli` als verknüpftes Gerät am Wachen-Handy), ein zusätzlicher Container mit eigenen Schlüsseln und Telefonnummern als zusätzliche personenbezogene Daten. Die eigene App liefert dieselben Hinweise ohne Telefonnummern.
+
+### A – Benachrichtigungen über die eigene App, Signal raus (ca. 6,5 PW)
+
+Reihenfolge: erst Relay und App-Push, dann Signal abschalten. Bis App-Push bei der Pilotwache belegt ist, bleibt Signal im Code; ausgeliefert wird 0.29 ohne Signal.
+
+- **Push-Relay in Betrieb** (Entscheidung Nr. 11, vorgezogen): kleiner zustandsloser Dienst nach dem Vertrag in [`PUSH-RELAY.md`](PUSH-RELAY.md); FCM HTTP v1 für Android und APNs (Token-Anmeldung) für iOS; Token je Wache, Rate-Limit je Token, keine Speicherung über die Zustellung hinaus, Protokolle ohne Titel und Text. Eigenes Repository, eigene CI, signiertes Image wie der Server. (2 PW)
+- **App-Push in der Flutter-App** (App-Takt): Empfang auf Android (FCM) und iOS (APNs), Gerät nach der Anmeldung als `MobilePushDevice` registrieren, beim Abmelden und bei 404/410 löschen; Tippen öffnet die mitgeschickte Adresse; Schalter „Benachrichtigungen“ in der App; Datenschutzhinweis und Data Safety aktualisieren. Android ohne Google-Dienste behält Posteingang und lokale Erinnerungen; UnifiedPush erst bei Bedarf. (2 PW)
+- **Ersatz für die Signal-Fälle auf dem Server:** Die Wachengruppen-Nachrichten der Kaffeekasse (monatliche Erinnerung, Ergebnis des Kassensturzes) gehen als Benachrichtigung an die Mitglieder der Kaffeekasse, weiterhin ohne Namen und Beträge Einzelner; persönliche Hinweise laufen schon heute über Posteingang, Web-Push und App-Relay. Alarme von `wachwerk-health` gehen per E-Mail und App an die Admins. (1 PW)
+- **Signal entfernen:** Dienst `signal` (Profil, Netz `signal-api`, Image `bbernhard/signal-cli-rest-api`), `core/signal_messenger.py`, `signal_views.py`, Vorlagen, Einstellungen (`SIGNAL_API_URL`, `SIGNAL_NUMBER`), Diagnose, Einrichtungsassistent, Anbindungen, Hilfe, Demo, Datenkatalog und Datenflüsse. Migration löscht `SignalContact` und `SignalOutbox` (Telefonnummern) sowie die Felder `signal_group_reminder`, `signal_group_counts` und `signal_number`; VVT und DSFA ohne Signal. `staffeta update` entfernt den alten Container und fragt vor dem Löschen der `signal-cli`-Daten (Schlüssel des verknüpften Geräts); die Update-Hinweise sagen, dass das verknüpfte Gerät am Wachen-Handy zu entfernen ist (Signal → Einstellungen → Verknüpfte Geräte). Update-Probe von 0.28.2 mit eingerichtetem Signal in der CI. `docs/SIGNAL.md` wird zur Abschaltanleitung. (1,5 PW)
+
+### B – Django-App `core` aufteilen (Schritt 1, ca. 3 PW; Rest bis 1.0)
+
+Heute liegt alles in einer App: rund 88 000 Zeilen in 286 Python-Dateien, 98 Modelle, 87 Migrationen. Das bremst Reviews, Tests und jede Änderung am Datenmodell. Ziel ist ein modularer Monolith mit festen Grenzen, kein Umbau in Microservices.
+
+**Zielbild:** Ebenen mit Abhängigkeiten nur nach unten. Fachmodule sprechen miteinander nur über das `services.py` des anderen Moduls, nie über dessen Views oder Formulare.
+
+| Ebene | App | Inhalt (heute in `core`) |
+|---|---|---|
+| 0 Kern | `core` (bleibt) | Wache und Mitgliedschaft, Profil, Audit, Rate-Limit, Einrichtungsstand, Nachweis-Verzeichnis (`evidence.py`), Zugriffsgrenzen (`access.py`), Middleware, Fehler, Sprache, Verschlüsselung im Ruhezustand |
+| 1 Querschnitt | `accounts` | TOTP, Passkeys, QR-Anmeldung, API-Token, Registrierung und Aktivierung |
+| | `notifications` | Posteingang, Web-Push, App-Geräte, Push-Outbox, Fristen-Erinnerungen; Fachmodule melden ihre Fristen über eine Registrierung in `apps.py`, damit `notifications` keine Fachmodule importiert |
+| | `defects` | Mängel mit Verlauf und Anhängen (heute aus Fuhrpark, Medizinprodukten und Checklisten angelegt) |
+| 2 Fachmodule | `wachalltag` | Übergaben mit Revisionen und Quittierung, Tagesaufgaben, Pinnwand, Neuigkeiten |
+| | `calendar` | Kalender, Müllabfuhr, Feiertage, Geburtstage, ICS-Feed |
+| | `checklists` | Checklisten und gemeinsamer Prüflauf |
+| | `fleet` | Fuhrpark, Übernahme, Desinfektion und Einwirkzeit |
+| | `mpg` | Medizinprodukte, MP-Buch, Prüfungen, Einweisungen |
+| | `warehouse` | Lager, Chargen, Kühlware, Rückrufe |
+| | `orga` | Dienstanweisungen mit Version und Lesebestätigung |
+| | `wiki`, `coffee`, `safety`, `chat` | Wiki, Kaffeekasse, Arbeitssicherheit, E2EE-Chat und sichere Post |
+| 3 Oberflächen und Betrieb | `terminal` | Wachen-Display, Touch-Terminal, Wetter, Verkehr, Feeds |
+| | `api` | Token-API v1 (ohne eigene Modelle) |
+| | `operations` | Diagnose, Host-Health, Datenkatalog, Datenflüsse, Stammdatenimport, Altdatenbereinigung, Hilfe, Rückmeldungen |
+| | `demo` | Demo-Daten und Sandbox; kein anderes Modul importiert `demo` |
+
+**Umzugsweg je Modul (ein Modul je PR):**
+
+- Modelle wandern mit `SeparateDatabaseAndState`: `db_table` bleibt `core_…`, keine Tabelle wird umbenannt oder kopiert. Fremdschlüssel anderer Modelle werden nur im Migrationszustand umgehängt.
+- `django_content_type` und Berechtigungen per Datenmigration auf das neue `app_label`, damit Rechte, Admin-Protokoll und Verweise im Audit gültig bleiben; Audit-Einträge selbst bleiben unverändert (append-only).
+- URL-Namen, Vorlagenpfade und API-Antworten bleiben gleich; Tests ziehen mit ins Modul.
+- Pflicht je PR: `makemigrations --check`, volle Suite auf SQLite und PostgreSQL, Update-Probe vom letzten Release mit Musterdaten, Backup und Restore-Probe. Kein Umzug zusammen mit fachlichen Änderungen (AGENTS.md § 5).
+- Grenzen prüft die CI mit einem Import-Vertrag (import-linter, nur Entwicklungswerkzeug, ADR): erst der Ist-Stand als Ausnahmeliste, die nur kürzer wird.
+
+**In 0.29:** ADR „Modulgrenzen“, neue [`ARCHITECTURE.md`](ARCHITECTURE.md) (Stand heute: Dienste, Netze, Worker, Datenflüsse, Modulkarte; die Fassung von August 2026 beschreibt Version 0.15), Import-Vertrag in der CI und der Umzug der Blattmodule `wiki`, `coffee` und `safety` (nach dem Entfernen der Signal-Felder). **Danach bis 1.0**, je Release einige Module: `warehouse`, `orga`, `defects`, `mpg`, `fleet`, `checklists`, `wachalltag`, `calendar`, `chat`, `terminal`, `notifications`, `accounts`, `operations`, `demo`. Abschluss vor dem Feature-Freeze zu 1.0; Gesamtaufwand ca. 7 PW. Danach optional die Migrationen von `core` zusammenfassen.
+
+### C – Lieferkette und Prüfungen abschließen (R-012, ca. 1,5 PW)
+
+Seit Dezember 2026 umgesetzt: Ruff mit Sicherheits-, Bugbear- und Django-Regeln in CI und pre-commit, mypy mit Altbestandsliste, Testabdeckung mit Mindestwert, CodeQL, signierte Images mit SBOM und Build-Provenance.
+
+- `staffeta update` und `auto-update` prüfen die cosign-Signatur der neuen Images vor dem Umschalten und brechen ohne passende Signatur ab (eigener Spiegel: dieselbe Prüfung gegen die Original-Signatur). (1 PW)
+- Secret Scanning mit Push Protection einschalten; CodeQL-Funde ab „hoch“ sperren den Merge (Branch-Schutz).
+- `ruff format` und Importsortierung als eigener Formatierungs-PR ohne Logikänderung; danach `SIM`, `DTZ` und Ruff für `scripts/`.
+- mypy-Altbestand von 35 auf höchstens 20 Module; Mindestwert der Testabdeckung auf 88 %.
+- Scanner-Image der SBOM per Digest festlegen.
+
+### D – Zentraler Server für mehrere Wachen vorbereiten (ca. 1 PW, kein Bau)
+
+Heute läuft je Wache eine Installation. Das Datenmodell bindet schon jede fachliche Abfrage an `request.membership.station`; mehrere Wachen auf einem Server sind deshalb möglich, aber nicht belegt.
+
+- **Isolationstest über alle Routen:** zwei Wachen mit Musterdaten; für jede URL und jeden API-Endpunkt mit Wachenbezug wird geprüft, dass keine Daten der anderen Wache erscheinen oder sich ändern lassen. Neue Routen fallen ohne Eintrag durch.
+- **ADR „Ein Server, mehrere Wachen“:** gemeinsame Datenbank mit Wachenbindung oder je Wache eine Datenbank; Backup, Restore, Export und Löschung je Wache; Rollen über mehrere Wachen (Träger-Ansicht unter „Später“); Betreiber und Auftragsverarbeitung (AVV); Last (R-019). Entscheidung Nr. 14.
+- Das Push-Relay ist der erste zentral betriebene Dienst; seine Betriebserfahrung (Monitoring, Updates, Vorfälle) fließt in die ADR ein.
+
+**Messbare Ziele 0.29:**
+- Eine Testbenachrichtigung erreicht ein Android- und ein iOS-Gerät über das Relay; Abmelden in der App stoppt die Zustellung.
+- Kein Signal-Code, -Container oder -Datensatz mehr; die Update-Probe von 0.28.2 mit eingerichtetem Signal ist in der CI grün.
+- `wiki`, `coffee` und `safety` sind eigene Apps ohne umbenannte Tabelle; der Import-Vertrag läuft in der CI.
+- Der Isolationstest deckt alle Routen mit Wachenbezug ab.
+- Updates installieren nur signierte Images.
+
+## 0.30 „Nachweisen und Material“ (Zielfenster September 2027, ca. 11 PW)
+
+Bisher als 0.29 geplant; verschoben, weil 0.29 Signal ablöst und die Modulgrenzen legt. Inhalt unverändert.
 
 **Ziel:** Das MP-Buch ist vollständig, Begehungen sind vorbereitet, Fahrzeuge sind sichtbar vollständig beladen.
 
@@ -106,7 +185,7 @@ Wachwerk ist die quelloffene, selbst betriebene Wachenorganisation für Rettungs
 - Übergabe mit offenen Punkten für die Folgeschicht („Von der Vorschicht offen“) und Rückbestätigung „verstanden / Rückfrage“; Mängel aus der Übernahme gehen an die Ablösung. (1,5 PW)
 - Hinweis zur Grenze in Freitexten: lokale Musterprüfung, warnt nur, speichert keine Treffer. (1 PW)
 
-**Messbare Ziele 0.29:**
+**Messbare Ziele 0.30:**
 - Fehlmengen sind nach der Übernahme für 100 % der Fahrzeuge sichtbar.
 - Prüfbericht für ein Jahr in unter 1 Minute erstellt; bei einer Probebegehung mit der Pilotwache vollständig.
 - Moderierter Bedientest: Fahrzeugübernahme mit höchstens 1 Navigations-Tap; Dauer nur im Test gemessen, nicht im Betrieb.
@@ -116,7 +195,7 @@ Wachwerk ist die quelloffene, selbst betriebene Wachenorganisation für Rettungs
 - Externer Pentest bzw. ASVS-L2-Prüfung (R-015) vor jeder Erreichbarkeit aus dem Internet.
 - Barrierefreiheit nach WCAG 2.2 AA intern (R-018), mit Screenreader, 400 % Zoom und Handschuhen am Terminal. Externe BITV-Abnahme und Barrierefreiheitserklärung für öffentliche Träger.
 - Lasttest (R-019), Incident-Übung, Monitoring für alle Betriebsarten (R-016), Offsite-Restore belegt (R-017).
-- Lieferkette (R-012): volle Ruff-Regeln, CodeQL, Secret-Scan, SBOM und Provenance.
+- Lieferkette (R-012): Rest aus 0.29 abgeschlossen (Signaturprüfung im Update, Secret Scanning, Formatierung); Aufteilung von `core` abgeschlossen.
 - Abnahme auf echter Pi-Hardware (800×480 und Touch Display 2), mit USV.
 - Löschkonzept endgültig je Datenart, Audit-Purge geregelt.
 - Ausstieg und Fortführung: vollständiger Export aller Nachweise, Supportfenster je Version, Sicherheitskontakt, möglichst ein Co-Maintainer.
@@ -165,7 +244,7 @@ Ebenfalls am 30.10.2026 entschieden: Bis zum Funktionsmodell (0.28) sehen die Ar
 | # | Frage | Bis wann |
 |---|---|---|
 | 1 | Ausnahme von append-only für die Bereinigung der Altdaten (Umfang, Protokoll, Backups) | **Entschieden 30.10.2026:** einmalige Bereinigung per Befehl mit Trockenlauf – alte Fahrzeugstatus 2/3/4 in Audit-Einträgen neutralisieren, IP/Browser aus alten Lesebestätigungen entfernen, ein Bereinigungsprotokoll im Audit-Log; Backups behalten den alten Stand bis zu ihrem Ablauf |
-| 2 | Pilot-Umfang: E2EE-Chat an oder aus; später weiterführen oder auf Signal setzen (R-001, R-020) | 0.27 (Pilot), 0.29 (dauerhaft) |
+| 2 | Pilot-Umfang: E2EE-Chat an oder aus (R-001, R-020). **Teil entschieden 18.12.2026:** Signal entfällt mit 0.29; Benachrichtigungen über Posteingang, Web-Push und die eigene App | 0.27 (Pilot), 0.29 (dauerhaft) |
 | 3 | Freigaberegeln der Desinfektion als Standard für bestehende Installationen (Hygiene) | 0.27 |
 | 4 | Aufbewahrungsfristen je Datenart | 0.27 verbindlich für den Pilot, 1.0 endgültig |
 | 5 | Betrieb aus dem Internet vor dem Pentest | 0.27 (Vorschlag: nein) |
@@ -174,9 +253,10 @@ Ebenfalls am 30.10.2026 entschieden: Bis zum Funktionsmodell (0.28) sehen die Ar
 | 8 | Ausrichtung: nur Rettungsdienst oder mehrere BOS (`organization_profile`) | 0.28 |
 | 9 | Neue Upload-Arten (PDF-Protokolle, XLSX) als ADR | vor 1.1 |
 | 10 | Genügt die Bestätigung im eigenen Konto als Unterschrift (Unterweisung, BetrSichV-Prüfungen)? Juristisch klären; bis dahin Liste zum Unterschreiben | vor 1.1 |
-| 11 | Wer betreibt das Push-Relay? | 1.0 |
+| 11 | Wer betreibt das Push-Relay? Vorschlag: Katschko-IT als Herausgeber der App, weil die Schlüssel für APNs und FCM dem Herausgeber gehören; Auftragsverarbeitung klären | **vor 0.29** (vorgezogen von 1.0) |
 | 12 | Offline-Umfang der App (8 Fragen, BYOD/MDM) | nach 1.0 |
 | 13 | Lokale KI (RAG) gegenüber der Aussage „kein KI-System“ | nach 1.0 |
+| 14 | Zentraler Server für mehrere Wachen: gemeinsame Datenbank mit Wachenbindung oder je Wache eine; wer betreibt ihn (AVV)? | ADR in 0.29, Entscheidung vor 1.0 |
 
 ## Abhängigkeiten
 
@@ -184,7 +264,7 @@ Ebenfalls am 30.10.2026 entschieden: Bis zum Funktionsmodell (0.28) sehen die Ar
 - **Mitbestimmung je Trägerart:** Betriebsrat (BetrVG § 87 Abs. 1 Nr. 1, 6, 7), Personalrat (LPVG/BPersVG, Dienstvereinbarung) oder Mitarbeitervertretung bei kirchlichen Trägern (MAVO bzw. MVG-EKD; § 118 Abs. 2 BetrVG). Mehrere Monate Vorlauf einplanen. Voraussetzung für den Pilot, für Unterweisungen, Führerscheinkontrolle und Fortbildung.
 - **Datenschutz:** DSGVO/BDSG oder kirchliches Recht (KDG, DSG-EKD) mit der zuständigen Aufsicht; DSFA-Vorprüfung, VVT, Löschkonzept, RPO/RTO, Datenflüsse an Dritte.
 - **Fachliche Freigaben:** Hygienebeauftragte für Stufen und Freigaberegeln; MPG-Beauftragte für MP-Buch und Einweisungssperre; ÄLRD und Apotheke für die BtM-Flankierung.
-- **Externe Prüfungen:** Pentest (R-015), Barrierefreiheit (R-018), Last (R-019); Budget und Anbieter vor 0.29 festlegen.
+- **Externe Prüfungen:** Pentest (R-015), Barrierefreiheit (R-018), Last (R-019); Budget und Anbieter vor 0.30 festlegen.
 - **Hardware:** Pi mit SSD und USV, zweites Backup-Medium, Touch-Display 800×480 und 720×1280, Wand-TV 1080p.
-- **App-Verteilung:** Konto für Play Store, TestFlight oder F-Droid, Keystore, Data Safety.
+- **App-Verteilung:** Konto für Play Store, TestFlight oder F-Droid, Keystore, Data Safety. Für 0.29 zusätzlich: Firebase-Projekt (FCM) und APNs-Schlüssel des Herausgebers, Betrieb des Push-Relays.
 - **Kapazität:** Bei ausfallendem Maintainer greift der Fortführungsplan. Ohne Co-Maintainer bleibt die Zahl der Pilotwachen bei einer.
