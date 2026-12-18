@@ -17272,3 +17272,27 @@ msgstr "☕ Cash count done by two people: the cash box is correct."
 #: templates/core/coffee_book.html:90
 msgid "✓ bezahlt · offen · befreit · – kein Beitrag (noch nicht oder nicht mehr dabei)"
 msgstr "✓ paid · open · waived · – no fee (not yet or no longer taking part)"
+
+#: core/host_health.py:132
+msgid "%(param)s fehlgeschlagene Anmeldeversuche in den letzten 15 Minuten."
+msgstr "%(param)s failed sign-in attempts in the last 15 minutes."
+
+#: core/host_health.py:135
+msgid "%(param)s gesperrte Anmeldekombinationen in den letzten 24 Stunden."
+msgstr "%(param)s locked-out sign-in combinations in the last 24 hours."
+
+#: core/host_health.py:138
+msgid "%(param)s ausgeschöpfte Ratenbegrenzungen bei der API-Anmeldung in den letzten 15 Minuten."
+msgstr "%(param)s exhausted API sign-in rate limits in the last 15 minutes."
+
+#: core/host_health.py:854
+msgid "Die Anmeldefehler liegen seit %(time)s Uhr wieder unter den Schwellenwerten."
+msgstr "Sign-in failures have been back below the thresholds since %(time)s."
+
+#: templates/core/_system_operations.html:9
+msgid "Anmeldefehler"
+msgstr "Sign-in failures"
+
+#: templates/core/_system_operations.html:54
+msgid "unauffällig"
+msgstr "normal"
