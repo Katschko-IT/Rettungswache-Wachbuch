@@ -1,4 +1,10 @@
-"""WebAuthn / Passkey helpers (registration and authentication)."""
+"""WebAuthn / Passkey helpers (registration and authentication).
+
+Die Bibliothek ``webauthn`` (mit OpenSSL und CBOR) wird erst in den Funktionen
+geladen, die sie brauchen. Sie belegt sonst in jedem Web-Worker und jedem
+Hintergrunddienst dauerhaft Arbeitsspeicher, obwohl nur die Passkey-Seiten sie
+nutzen (geprüft durch ``core/test_lean_startup.py``).
+"""
 
 from __future__ import annotations
 
@@ -6,22 +12,19 @@ import json
 
 from django.conf import settings
 from django.utils import timezone
-from webauthn import (
-    generate_authentication_options,
-    generate_registration_options,
-    options_to_json,
-    verify_authentication_response,
-    verify_registration_response,
-)
-from webauthn.helpers import base64url_to_bytes, bytes_to_base64url
-from webauthn.helpers.structs import (
-    AuthenticatorSelectionCriteria,
-    PublicKeyCredentialDescriptor,
-    ResidentKeyRequirement,
-    UserVerificationRequirement,
-)
-
 from .models import WebAuthnCredential
+
+
+def bytes_to_base64url(value):
+    from webauthn.helpers import bytes_to_base64url as encode
+
+    return encode(value)
+
+
+def base64url_to_bytes(value):
+    from webauthn.helpers import base64url_to_bytes as decode
+
+    return decode(value)
 
 
 def webauthn_enabled():
@@ -45,6 +48,8 @@ def user_has_passkey(user):
 
 
 def _exclude_credentials(user):
+    from webauthn.helpers.structs import PublicKeyCredentialDescriptor
+
     return [
         PublicKeyCredentialDescriptor(id=base64url_to_bytes(item.credential_id))
         for item in WebAuthnCredential.objects.filter(user=user)
@@ -52,6 +57,13 @@ def _exclude_credentials(user):
 
 
 def registration_options_for(user):
+    from webauthn import generate_registration_options, options_to_json
+    from webauthn.helpers.structs import (
+        AuthenticatorSelectionCriteria,
+        ResidentKeyRequirement,
+        UserVerificationRequirement,
+    )
+
     options = generate_registration_options(
         rp_id=rp_id(),
         rp_name=rp_name(),
@@ -68,6 +80,8 @@ def registration_options_for(user):
 
 
 def verify_and_store_registration(user, credential_json, expected_challenge, device_name=""):
+    from webauthn import verify_registration_response
+
     verification = verify_registration_response(
         credential=json.loads(credential_json),
         expected_challenge=base64url_to_bytes(expected_challenge),
@@ -90,6 +104,9 @@ def verify_and_store_registration(user, credential_json, expected_challenge, dev
 
 
 def authentication_options(user=None):
+    from webauthn import generate_authentication_options, options_to_json
+    from webauthn.helpers.structs import PublicKeyCredentialDescriptor, UserVerificationRequirement
+
     allow = []
     if user is not None:
         allow = _exclude_credentials(user)
@@ -102,6 +119,8 @@ def authentication_options(user=None):
 
 
 def verify_authentication(credential_json, expected_challenge, expected_user=None):
+    from webauthn import verify_authentication_response
+
     payload = json.loads(credential_json)
     raw_id = payload.get("rawId") or payload.get("id")
     if not raw_id:

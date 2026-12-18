@@ -313,6 +313,7 @@ in [OPERATIONS.md](OPERATIONS.md). Häufig angepasst:
 | `WACHBUCH_AUTO_UPDATE` / `_TIME` | `aus` / `03:30` | nächtliche Updates (`staffeta auto-update` setzt sie) |
 | `HTTP_BIND_ADDRESS` / `HTTP_PORT` | `127.0.0.1` / `8090` | lokaler Web-Port |
 | `GUNICORN_WORKERS` / `_THREADS` / `_TIMEOUT` | `2` / `4` / `60` | Gunicorn im `web`-Container |
+| `GUNICORN_PRELOAD` | `false` | `true` lädt die Anwendung einmal im Hauptprozess; die Worker teilen sich den Speicher. Im Pi-Profil eingeschaltet. Ersparnis auf dem Zielgerät prüfen: `docker stats` vor und nach dem Umschalten vergleichen. |
 | `POSTGRES_SHARED_BUFFERS` u. a. | `128MB` … | PostgreSQL-Speicher, siehe OPERATIONS.md |
 | `BACKUP_RETENTION_DAYS` | `7` | lokale Aufbewahrung der Dumps |
 | `BACKUP_OFFSITE_DIR` / `BACKUP_OFF_TARGET` | leer | Offsite-Kopie (Host-Ordner als `/offsite`) |
