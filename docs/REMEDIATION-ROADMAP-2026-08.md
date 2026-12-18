@@ -148,9 +148,12 @@ Noch offen/zu vertiefen:
    GitHub-Attestation (Build-Provenance) an und prüfen die Signatur im selben
    Job mit `cosign verify` gegen die Workflow-Identität
    (`.github/actions/sign-image`). Beleg steht aus, bis der erste Tag-Lauf grün
-   ist; danach Prüfbefehle in `docs/OPERATIONS.md` („Images prüfen“). Offen:
-   Signaturprüfung in `staffeta update` vor dem Umschalten, Scanner-Image der
-   SBOM per Digest festlegen.
+   ist; danach Prüfbefehle in `docs/OPERATIONS.md` („Images prüfen“).
+   `[~]` 0.29 C – `staffeta update` und `auto-update` prüfen vor dem Umschalten
+   die Signaturen (Skripttests mit Attrappen in `core.test_docker_install`).
+   cosign läuft als Container `ghcr.io/sigstore/cosign/cosign:v3.1.5` per Digest.
+   Offen bleiben die Probe gegen veröffentlichte, signierte Images (nach dem
+   nächsten Tag- oder Neubau-Lauf) und die Festlegung des SBOM-Scanners per Digest.
 6. Browser-Smoke-Test, CSP-Konsole und Axe-Core
 7. Django-Suite gegen PostgreSQL in Version und Konfiguration des db-Images
    (Job `django-postgres`) mit Update vom letzten Release mit Musterdaten –

@@ -12,6 +12,7 @@ set -eu
 
 REPO_SLUG="Katschko-IT/Rettungswache-Wachbuch"
 DEFAULT_BASE_URL="https://raw.githubusercontent.com/${REPO_SLUG}"
+COSIGN_IMAGE="${COSIGN_IMAGE:-ghcr.io/sigstore/cosign/cosign:v3.1.5@sha256:191099139868a6cd02abae63f2919e0915dcaa7bcc22bda6fbd11fd0dd5599e7}"
 # Erste Version mit eigener Demo-Wache je Besuch (DEMO_SANDBOX). Ältere legen
 # mit DEMO_MODE gemeinsame Konten mit öffentlichem Passwort in der Wache an.
 MIN_DEMO_VERSION=0.26.0
@@ -33,7 +34,7 @@ Der bisherige Befehl "wachbuch" funktioniert weiter.
   backup              sofort ein Backup erstellen und nach ./backups kopieren
   restore DATEI       Datenbank aus einem Backup wiederherstellen (mit Rückfrage)
                       DATEI: Pfad auf diesem Rechner oder Name aus dem Backup-Volume
-  update [VERSION]    neue Version laden, Anwendung anhalten, Backup, neu
+  update [VERSION]    Images laden und prüfen, Anwendung anhalten, Backup, neu
                       starten; startet sie nicht, Rollback (bei schon
                       migrierter Datenbank mit genau diesem Backup).
                       Bringt die Version eine neue PostgreSQL-Hauptversion,
@@ -80,7 +81,14 @@ if [ -f wachbuch ] && [ ! -e staffeta ] && [ ! -L staffeta ]; then
 fi
 
 # Compose liest COMPOSE_FILE, COMPOSE_PROJECT_NAME und COMPOSE_PROFILES aus .env.
-dc() { docker compose "$@"; }
+images_verified=0
+dc() {
+    # Nach der Prüfung darf Compose auch bei :latest nicht erneut laden.
+    case "$images_verified:$1" in
+        1:run|1:up) action=$1; shift; set -- "$action" --pull never "$@" ;;
+    esac
+    docker compose "$@"
+}
 # Mit jedem Profil aus docker-compose.yml (ersetzt COMPOSE_PROFILES): sieht
 # auch Dienste, deren Profil gerade aus ist.
 dc_all() { dc --profile ops --profile https --profile demo --profile signal "$@"; }
@@ -438,12 +446,14 @@ Migrationen von $current; die alte Version kann daran scheitern. Danach mit
             abort_update
             die "Bauen fehlgeschlagen – Dateien und Version zurückgesetzt, laufender Stand unverändert."
         fi
+        say "Images lokal gebaut – Signaturprüfung übersprungen."
     else
         say "Images laden"
         if ! dc pull --quiet --ignore-buildable; then
             abort_update
             die "Images für $target nicht ladbar – Dateien und Version zurückgesetzt (${current:-vorher}), laufender Stand unverändert."
         fi
+        check_update_signatures || return 1
     fi
     # Gebaut wird aus dem aktuellen Checkout: neue Migrationen auch ohne neue Version.
     check_schema=0
@@ -641,6 +651,7 @@ cmd_auto_update_run() {
         auto_log "Images konnten nicht geladen werden; nichts geändert."
         return 1
     fi
+    check_update_signatures || return 1
     after=$(snapshot_images)
     if [ "$new_version" -eq 0 ] && [ "$before" = "$after" ] && [ -z "$(stale_containers)" ]; then
         drop_rollback_images "$before"
@@ -674,6 +685,53 @@ cmd_auto_update_run() {
 UPDATE_LOG=""
 note() { if [ -n "$UPDATE_LOG" ]; then auto_log "$*"; else say "$*"; fi; }
 quiet() { if [ -n "$UPDATE_LOG" ]; then "$@" >>"$UPDATE_LOG" 2>&1; else "$@"; fi; }
+
+# Die aufgelösten Namen aus Compose berücksichtigen auch WACHBUCH_REGISTRY.
+# Bereits die PostgreSQL-Versionsabfrage führt das neue Backup-Image aus.
+verify_update_images() {
+    case "$COSIGN_IMAGE" in
+        *@sha256:?*) ;;
+        *) warn "COSIGN_IMAGE braucht einen festen SHA-256-Digest."; return 1 ;;
+    esac
+    images=$(dc config --images) || return 1
+    for suffix in '' -backup -db; do
+        image=$(printf '%s\n' "$images" | grep -E "(^|/)rettungswache-wachbuch${suffix}:" | sort -u)
+        if [ -z "$image" ]; then
+            warn "Image rettungswache-wachbuch$suffix fehlt in der Compose-Konfiguration."
+            return 1
+        fi
+        # Leere Liste vor dem Indexzugriff abfangen. Ein Fehler von inspect
+        # ist kein Beleg für einen lokalen Build.
+        if ! digest=$(docker image inspect --format '{{if .RepoDigests}}{{index .RepoDigests 0}}{{end}}' "$image"); then
+            warn "Digest von $image nicht lesbar."
+            return 1
+        fi
+        case "$digest" in
+            '') warn "$image lokal gebaut (kein RepoDigest) – Signaturprüfung übersprungen."; continue ;;
+            "${image%:*}"@sha256:?*) ;;
+            *) warn "RepoDigest $digest passt nicht zu $image."; return 1 ;;
+        esac
+        if ! docker run --rm "$COSIGN_IMAGE" verify \
+            --certificate-identity-regexp '^https://github\.com/Katschko-IT/Rettungswache-Wachbuch/\.github/workflows/(publish-image|refresh-images)\.yml@' \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$digest" >/dev/null; then
+            warn "Keine gültige Staffeta-Signatur für $digest bestätigt. Bei eigenem Spiegel die Original-Signatur mit 'cosign copy' übernehmen."
+            return 1
+        fi
+    done
+}
+
+check_update_signatures() {
+    if [ "${STAFFETA_SIGNATUR_PRUEFEN:-$(env_get STAFFETA_SIGNATUR_PRUEFEN)}" = aus ]; then
+        note "Warnung: Signaturprüfung ausgeschaltet (STAFFETA_SIGNATUR_PRUEFEN=aus)."
+        return 0
+    fi
+    if ! quiet verify_update_images; then
+        abort_update || return 1
+        note "Signaturprüfung fehlgeschlagen – Update abgebrochen, bisherige Container laufen weiter." >&2
+        return 1
+    fi
+    images_verified=1
+}
 
 missing_own_images() {  # eigene Images (Tag statt Digest) ohne lokale ID
     printf '%s\n' "$1" | while read -r image id; do

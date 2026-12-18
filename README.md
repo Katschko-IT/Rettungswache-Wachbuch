@@ -62,7 +62,7 @@ Im Installationsordner liegt die kleine Verwaltung `staffeta` (der frühere Befe
 
 ```bash
 /opt/wachbuch/staffeta status          # Dienste und Gesundheit
-/opt/wachbuch/staffeta update          # Backup, neue Version laden, neu starten
+/opt/wachbuch/staffeta update          # Images laden und prüfen, Backup, Neustart
 /opt/wachbuch/staffeta auto-update an  # nachts Sicherheitsupdates einspielen
 /opt/wachbuch/staffeta backup          # sofortiges Backup nach /opt/wachbuch/backups
 /opt/wachbuch/staffeta restore DATEI   # Wiederherstellung (mit Rückfrage)
@@ -74,7 +74,11 @@ Im Installationsordner liegt die kleine Verwaltung `staffeta` (der frühere Befe
 (jeweils der neueste Patch, z. B. 0.26.1 und 0.25.3) werden jede Woche neu
 gebaut und enthalten so die Sicherheitsupdates von Debian/Alpine. Mit
 `staffeta auto-update an` holt die Installation sie nachts selbst (der Installer
-fragt danach). Vorher entsteht ein Backup; startet die neue Fassung nicht,
+fragt danach). `update` und `auto-update` prüfen vor dem Anhalten die Signaturen
+der geladenen App-, Backup- und db-Images. Scheitert die Prüfung, laufen die
+bisherigen Container weiter. Hinweise zu eigenen Builds und Spiegeln stehen
+unter [Images prüfen](docs/OPERATIONS.md#images-prüfen-signatur-herkunft-sbom).
+Vor dem Neustart entsteht ein Backup. Startet die neue Fassung nicht,
 läuft automatisch wieder die vorherige. `auto-update an alle` übernimmt
 zusätzlich neue Versionen derselben Hauptversion – das empfiehlt sich für
 Server im Internet: Ältere Versionen erhalten keine Neubauten mehr, und
