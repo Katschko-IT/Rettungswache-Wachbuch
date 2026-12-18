@@ -32,6 +32,8 @@ from collections.abc import Callable
 
 from django.conf import settings
 
+from core.apps import OWN_APP_LABELS
+
 REFERENCE_PATH = Path(settings.BASE_DIR) / "docs" / "DATENKATALOG.md"
 
 # ---- Rollen und Zugriffswege ----------------------------------------------
@@ -512,8 +514,8 @@ MODULES = (
             EvaluationSpec("wiki_detail", "Versionsverlauf eines Artikels mit Vorname der bearbeitenden Person", C, True),
         ),
         models=(
-            ModelSpec("core.WikiArticle", "Artikel: Titel, Text, Autor", C, ("admin",), ("web",)),
-            ModelSpec("core.WikiRevision", "Versionen mit bearbeitender Person", C, ("system",), ("web",), "evidence", evidence=True),
+            ModelSpec("wiki.WikiArticle", "Artikel: Titel, Text, Autor", C, ("admin",), ("web",)),
+            ModelSpec("wiki.WikiRevision", "Versionen mit bearbeitender Person", C, ("system",), ("web",), "evidence", evidence=True),
         ),
     ),
     ModuleSpec(
@@ -1070,7 +1072,7 @@ def field_kind(model, f) -> tuple[str, str]:
 
 def _verbose(model, f) -> str:
     """Nur ausdrücklich gesetzte Bezeichnungen eigener Modelle (Snapshot bleibt bei Django-Updates stabil)."""
-    if model._meta.app_label != "core":
+    if model._meta.app_label not in OWN_APP_LABELS:
         return ""
     text = str(f.verbose_name)
     return "" if text == f.name.replace("_", " ") or text == "ID" else text
@@ -1114,7 +1116,7 @@ ROW_APPEND_ONLY = (
     "core.SafetySession",
     "core.StockMovement",
     "core.VehicleHandover",
-    "core.WikiRevision",
+    "wiki.WikiRevision",
 )
 
 # Tabellen, die die Datenbankrolle der App nicht ändern oder löschen darf

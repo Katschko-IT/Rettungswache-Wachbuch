@@ -662,7 +662,7 @@ msgstr "Aktualisieren"
 msgid "Aktualisiert"
 msgstr "Aktualisiert"
 
-#: core/wiki_models.py:66
+#: wiki/models.py:66
 msgid "Aktualisiert am"
 msgstr "Aktualisiert am"
 
@@ -691,7 +691,7 @@ msgstr "Aktuell kein physischer Bestand an einem Lagerort erfasst."
 msgid "Aktuell keine gesperrten Chargen auf der Wache."
 msgstr "Aktuell keine gesperrten Chargen auf der Wache."
 
-#: core/wiki_models.py:50
+#: wiki/models.py:50
 msgid "Aktuelle Revisionsnummer"
 msgstr "Aktuelle Revisionsnummer"
 
@@ -1329,7 +1329,7 @@ msgstr "Archiv"
 msgid "Archivieren"
 msgstr "Archivieren"
 
-#: core/wiki_models.py:46
+#: wiki/models.py:46
 #: templates/core/news_detail.html:10
 #: templates/core/news_index.html:41
 #: templates/core/wiki_index.html:47
@@ -1356,7 +1356,7 @@ msgstr "Art des Lagerorts. Leer: Sonstiger Lagerort."
 
 #: core/masterdata_import.py:1704
 #: core/module_overview.py:105
-#: core/wiki_models.py:129
+#: wiki/models.py:130
 msgid "Artikel"
 msgstr "Artikel"
 
@@ -1633,7 +1633,7 @@ msgstr "Aushang wurde archiviert."
 msgid "Aushänge"
 msgstr "Aushänge"
 
-#: core/wiki_forms.py:16
+#: wiki/forms.py:18
 msgid "Aussagekräftiger Titel des Eintrags (max. 160 Zeichen)."
 msgstr "Aussagekräftiger Titel des Eintrags (max. 160 Zeichen)."
 
@@ -1846,7 +1846,7 @@ msgstr "Beantworte jeden Prüfpunkt selbst mit Ja oder Nein. Ein „Nein“ gilt
 msgid "Bearbeiten"
 msgstr "Bearbeiten"
 
-#: core/wiki_models.py:148
+#: wiki/models.py:149
 msgid "Bearbeitet von"
 msgstr "Bearbeitet von"
 
@@ -3748,7 +3748,7 @@ msgstr "Der Ereigniszeitpunkt darf nicht in der Zukunft liegen."
 msgid "Der Ereigniszeitpunkt darf nicht nach der Erfassung im Wachbuch liegen."
 msgstr "Der Ereigniszeitpunkt darf nicht nach der Erfassung im Wachbuch liegen."
 
-#: core/wiki_views.py:135
+#: wiki/views.py:135
 msgid "Der Hinweis konnte aufgrund eines gleichzeitigen Schreibkonflikts nicht angelegt werden. Bitte versuchen Sie es erneut."
 msgstr "Der Hinweis konnte aufgrund eines gleichzeitigen Schreibkonflikts nicht angelegt werden. Bitte versuchen Sie es erneut."
 
@@ -3837,23 +3837,23 @@ msgstr "Der Termin darf höchstens 14 Tage zurückliegen."
 msgid "Der Termin gilt für Version %(v)s."
 msgstr "Der Termin gilt für Version %(v)s."
 
-#: core/wiki_models.py:106
-#: core/wiki_services.py:111
+#: wiki/models.py:107
+#: wiki/services.py:111
 msgid "Der Text darf maximal 8000 Zeichen lang sein."
 msgstr "Der Text darf maximal 8000 Zeichen lang sein."
 
-#: core/wiki_models.py:104
-#: core/wiki_services.py:109
+#: wiki/models.py:105
+#: wiki/services.py:109
 msgid "Der Text darf nicht leer sein."
 msgstr "Der Text darf nicht leer sein."
 
-#: core/wiki_models.py:99
-#: core/wiki_services.py:91
+#: wiki/models.py:100
+#: wiki/services.py:91
 msgid "Der Titel darf maximal 160 Zeichen lang sein."
 msgstr "Der Titel darf maximal 160 Zeichen lang sein."
 
-#: core/wiki_models.py:97
-#: core/wiki_services.py:89
+#: wiki/models.py:98
+#: wiki/services.py:89
 msgid "Der Titel darf nicht leer sein."
 msgstr "Der Titel darf nicht leer sein."
 
@@ -4184,7 +4184,7 @@ msgstr "Die Datei wurde nicht gespeichert. Prüfsumme (SHA-256):"
 msgid "Die Daten werden ausschließlich auf dem eigenen Server in der Wache gespeichert; ein externer Hosting-Dienstleister ist nicht beteiligt."
 msgstr "Die Daten werden ausschließlich auf dem eigenen Server in der Wache gespeichert; ein externer Hosting-Dienstleister ist nicht beteiligt."
 
-#: core/wiki_views.py:154
+#: wiki/views.py:154
 msgid "Die Datenbank ist derzeit ausgelastet. Bitte versuchen Sie es erneut."
 msgstr "Die Datenbank ist derzeit ausgelastet. Bitte versuchen Sie es erneut."
 
@@ -4273,7 +4273,7 @@ msgstr "Die Passwörter stimmen nicht überein."
 msgid "Die Portangabe der Müllkalender-URL ist ungültig."
 msgstr "Die Portangabe der Müllkalender-URL ist ungültig."
 
-#: core/wiki_forms.py:43
+#: wiki/forms.py:47
 msgid "Die Revisionsnummer muss mindestens 1 sein."
 msgstr "Die Revisionsnummer muss mindestens 1 sein."
 
@@ -5124,7 +5124,7 @@ msgstr "Ein Storno-Eintrag kann nicht storniert werden."
 msgid "Ein Wachenterminal ist ein Touch-Bildschirm auf der Wache. Gesperrt zeigt er das Wachen-Display; mit dem gemeinsamen vierstelligen Wachen-Code öffnet er den Alltagsmodus (Übergaben, Kalender, Aufgaben, Müll, Wetter, Mängel). Nach %(seconds)s Sekunden ohne Eingabe sperrt er sich wieder."
 msgstr "Ein Wachenterminal ist ein Touch-Bildschirm auf der Wache. Gesperrt zeigt er das Wachen-Display; mit dem gemeinsamen vierstelligen Wachen-Code öffnet er den Alltagsmodus (Übergaben, Kalender, Aufgaben, Müll, Wetter, Mängel). Nach %(seconds)s Sekunden ohne Eingabe sperrt er sich wieder."
 
-#: core/wiki_models.py:112
+#: wiki/models.py:113
 msgid "Ein Wiki-Artikel darf die zugeordnete Wache nicht wechseln."
 msgstr "Ein Wiki-Artikel darf die zugeordnete Wache nicht wechseln."
 
@@ -5833,12 +5833,12 @@ msgstr "Ersteinrichtung starten"
 msgid "Erstellt"
 msgstr "Erstellt"
 
-#: core/wiki_models.py:62
-#: core/wiki_models.py:152
+#: wiki/models.py:62
+#: wiki/models.py:153
 msgid "Erstellt am"
 msgstr "Erstellt am"
 
-#: core/wiki_models.py:58
+#: wiki/models.py:58
 #: templates/core/handover_detail.html:31
 #: templates/core/sop_detail.html:27
 msgid "Erstellt von"
@@ -7615,25 +7615,25 @@ msgstr "Hinweis an die Verwaltung"
 msgid "Hinweis anlegen"
 msgstr "Hinweis anlegen"
 
-#: core/wiki_views.py:273
-#: core/wiki_views.py:215
-#: core/wiki_views.py:249
+#: wiki/views.py:273
+#: wiki/views.py:215
+#: wiki/views.py:249
 msgid "Hinweis bearbeiten"
 msgstr "Hinweis bearbeiten"
 
-#: core/wiki_views.py:230
+#: wiki/views.py:230
 msgid "Hinweis erfolgreich aktualisiert."
 msgstr "Hinweis erfolgreich aktualisiert."
 
-#: core/wiki_views.py:128
+#: wiki/views.py:128
 msgid "Hinweis erfolgreich angelegt."
 msgstr "Hinweis erfolgreich angelegt."
 
-#: core/wiki_views.py:325
+#: wiki/views.py:325
 msgid "Hinweis wurde archiviert."
 msgstr "Hinweis wurde archiviert."
 
-#: core/wiki_views.py:391
+#: wiki/views.py:391
 msgid "Hinweis wurde wiederhergestellt."
 msgstr "Hinweis wurde wiederhergestellt."
 
@@ -8052,7 +8052,7 @@ msgstr "Inhalt"
 msgid "Inhalt der Unterweisung"
 msgstr "Inhalt der Unterweisung"
 
-#: core/wiki_forms.py:22
+#: wiki/forms.py:24
 msgid "Inhalt des Eintrags (reiner Text, max. 8000 Zeichen)."
 msgstr "Inhalt des Eintrags (reiner Text, max. 8000 Zeichen)."
 
@@ -10674,9 +10674,9 @@ msgstr "Neuen Bildschirm-Link erzeugen"
 msgid "Neuen Chat starten"
 msgstr "Neuen Chat starten"
 
-#: core/wiki_views.py:176
-#: core/wiki_views.py:142
-#: core/wiki_views.py:161
+#: wiki/views.py:176
+#: wiki/views.py:142
+#: wiki/views.py:161
 msgid "Neuen Hinweis anlegen"
 msgstr "Neuen Hinweis anlegen"
 
@@ -12432,7 +12432,7 @@ msgstr "Revisions-Historie & Freigaben"
 msgid "Revisionsgeschichte"
 msgstr "Revisionsgeschichte"
 
-#: core/wiki_models.py:132
+#: wiki/models.py:133
 msgid "Revisionsnummer"
 msgstr "Revisionsnummer"
 
@@ -13138,7 +13138,7 @@ msgstr "Sitzungscookie ohne persistentes Ablaufdatum (SESSION_EXPIRE_AT_BROWSER_
 msgid "Sitzungsgebundener Feed (Browser)"
 msgstr "Sitzungsgebundener Feed (Browser)"
 
-#: core/wiki_models.py:34
+#: wiki/models.py:34
 msgid "Slug"
 msgstr "Slug"
 
@@ -13166,7 +13166,7 @@ msgstr "Sofort ein Backup anlegen."
 msgid "Sofortige Wachen-weite Sperre einer betroffenen Charge über alle Rettungswagen, Koffer und Lagerfächer."
 msgstr "Sofortige Wachen-weite Sperre einer betroffenen Charge über alle Rettungswagen, Koffer und Lagerfächer."
 
-#: core/wiki_models.py:156
+#: wiki/models.py:157
 msgid "Softwareversion"
 msgstr "Softwareversion"
 
@@ -13902,9 +13902,9 @@ msgstr "Testnachricht gesendet."
 msgid "Testnachricht senden"
 msgstr "Testnachricht senden"
 
-#: core/wiki_forms.py:21
-#: core/wiki_models.py:42
-#: core/wiki_models.py:140
+#: wiki/forms.py:23
+#: wiki/models.py:42
+#: wiki/models.py:141
 #: templates/core/news_form.html:16
 msgid "Text"
 msgstr "Text"
@@ -13932,9 +13932,9 @@ msgstr "Tipps für gebrauchte Thin Clients und Mini-PCs"
 #: core/audit_labels.py:200
 #: core/orga_views.py:472
 #: core/orga_views.py:450
-#: core/wiki_forms.py:15
-#: core/wiki_models.py:38
-#: core/wiki_models.py:136
+#: wiki/forms.py:17
+#: wiki/models.py:38
+#: wiki/models.py:137
 #: templates/core/handover_form.html:13
 #: templates/core/news_form.html:12
 msgid "Titel"
@@ -14758,7 +14758,7 @@ msgstr "Wachdienst-Aufgaben"
 #: core/audit_labels.py:148
 #: core/models.py:288
 #: core/setup_views.py:144
-#: core/wiki_models.py:30
+#: wiki/models.py:30
 #: templates/core/chat.html:11
 #: templates/core/pinboard.html:6
 #: templates/core/private_chat_home.html:11
@@ -15352,8 +15352,8 @@ msgid "Wiki"
 msgstr "Wiki"
 
 #: core/audit_labels.py:176
-#: core/wiki_models.py:83
-#: core/wiki_models.py:84
+#: wiki/models.py:84
+#: wiki/models.py:85
 msgid "Wiki-Artikel"
 msgstr "Wiki-Artikel"
 
@@ -15373,19 +15373,19 @@ msgstr "Wiki-Artikel bearbeitet"
 msgid "Wiki-Artikel wiederhergestellt"
 msgstr "Wiki-Artikel wiederhergestellt"
 
-#: core/wiki_models.py:173
+#: wiki/models.py:175
 msgid "Wiki-Revision"
 msgstr "Wiki-Revision"
 
-#: core/wiki_models.py:174
+#: wiki/models.py:176
 msgid "Wiki-Revisionen"
 msgstr "Wiki-Revisionen"
 
-#: core/wiki_models.py:185
+#: wiki/models.py:187
 msgid "Wiki-Revisionen dürfen nicht gelöscht werden."
 msgstr "Wiki-Revisionen dürfen nicht gelöscht werden."
 
-#: core/wiki_models.py:181
+#: wiki/models.py:183
 msgid "Wiki-Revisionen dürfen nicht verändert werden."
 msgstr "Wiki-Revisionen dürfen nicht verändert werden."
 

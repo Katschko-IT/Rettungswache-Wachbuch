@@ -12,7 +12,7 @@ from django.utils.translation import gettext_lazy as _
 from core.models import Station
 from core.services import audit
 from core.version import APP_VERSION
-from core.wiki_models import WikiArticle, WikiRevision
+from wiki.models import WikiArticle, WikiRevision
 
 
 class WikiConflict(Exception):
@@ -324,6 +324,11 @@ def set_archived(
         {"revision": locked.current_revision_number},
     )
     return article
+
+
+def recent_articles(station: Station) -> QuerySet[WikiArticle]:
+    """Aktive Artikel der Wache für die Organisationsübersicht."""
+    return WikiArticle.objects.filter(station=station, is_archived=False).order_by("-updated_at")
 
 
 def revision_history(

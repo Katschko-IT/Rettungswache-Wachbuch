@@ -12,17 +12,42 @@ import re
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
-from django.test import Client, TestCase
+from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
+from django.utils.translation import override
 
+from core.audit_labels import annotate
 from core.models import AuditEvent, Membership, Station
-from core.wiki_models import WikiArticle, WikiRevision
-from core.wiki_services import (
+from wiki.models import WikiArticle, WikiRevision
+from wiki.services import (
     WikiConflict,
     create_article,
     set_archived,
     update_article,
 )
+
+
+class WikiContractTests(SimpleTestCase):
+    def test_existing_paths(self):
+        for name, args, path in (
+            ("wiki_index", [], "/wiki/"),
+            ("wiki_create", [], "/wiki/neu/"),
+            ("wiki_detail", [7], "/wiki/7/"),
+            ("wiki_edit", [7], "/wiki/7/bearbeiten/"),
+            ("wiki_archive", [7], "/wiki/7/archivieren/"),
+            ("wiki_restore", [7], "/wiki/7/wiederherstellen/"),
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(reverse(name, args=args), path)
+
+    @override("de")
+    def test_audit_resolves_old_object_type_without_reading_article(self):
+        event = AuditEvent(
+            action="wiki.article_archived", object_type="WikiArticle", metadata={"fields": ["is_archived"]}
+        )
+        annotate([event])
+        self.assertEqual(event.object_label, "Wiki-Artikel")
+        self.assertEqual(event.field_labels, ["Archiviert"])
 
 
 class WikiBase(TestCase):

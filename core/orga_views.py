@@ -25,7 +25,7 @@ from .orga_models import (
     record_acknowledgement,
 )
 from .services import audit
-from .wiki_models import WikiArticle
+from wiki.services import recent_articles
 
 
 @membership_required(allowed_roles=CONTENT_ROLES)
@@ -90,7 +90,7 @@ def orga_dashboard(request):
     # Rückwärtskompatibilität: Termine & Wiki
     now = timezone.now()
     events = CalendarEvent.objects.filter(station=station, ends_at__gte=now).order_by("starts_at")[:5]
-    articles = WikiArticle.objects.filter(station=station, is_archived=False).order_by("-updated_at")[:5]
+    articles = recent_articles(station)[:5]
 
     return render(
         request,

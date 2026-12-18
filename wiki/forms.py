@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from typing import Any
+
 from django import forms
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
-from core.wiki_services import clean_body, clean_title
+from wiki.services import clean_body, clean_title
 
 
 class WikiArticleForm(forms.Form):
@@ -35,8 +37,10 @@ class WikiArticleForm(forms.Form):
         body = self.cleaned_data.get("body", "")
         return clean_body(body)
 
-    def clean(self) -> dict:
+    def clean(self) -> dict[str, Any]:
         cleaned_data = super().clean()
+        if cleaned_data is None:
+            return {}
         expected = cleaned_data.get("expected_revision")
         if expected is not None and expected < 1:
             raise ValidationError(

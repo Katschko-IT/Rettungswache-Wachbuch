@@ -46,7 +46,7 @@ class RuffGateTests(unittest.TestCase):
 
     def test_ci_takes_rules_only_from_ruff_toml(self):
         lines = [line for line in CI.read_text(encoding="utf-8").splitlines() if "ruff check" in line]
-        self.assertEqual(lines, ["        run: ruff check config core --output-format=concise"])
+        self.assertEqual(lines, ["        run: ruff check config core wiki --output-format=concise"])
 
     def test_pre_commit_uses_the_ci_version_without_legacy_linters(self):
         pinned = re.search(r"^ruff==(\S+)$", (ROOT / "requirements-ci.in").read_text(encoding="utf-8"), re.M)
@@ -66,7 +66,7 @@ class MypyGateTests(unittest.TestCase):
                 if name.startswith("mypy-") and self.config[name].getboolean("ignore_errors", fallback=False)]
 
     def test_ci_runs_mypy_with_django_stubs(self):
-        self.assertIn("run: mypy config core", CI.read_text(encoding="utf-8"))
+        self.assertIn("run: mypy config core wiki", CI.read_text(encoding="utf-8"))
         self.assertEqual(self.config["mypy"]["plugins"], "mypy_django_plugin.main")
         self.assertEqual(self.config["mypy.plugins.django-stubs"]["django_settings_module"], "config.test_settings")
         self.assertFalse(self.config["mypy"].getboolean("ignore_errors", fallback=False))

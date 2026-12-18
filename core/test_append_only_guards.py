@@ -49,7 +49,7 @@ from core.wachalltag_models import (
     StationAsset,
 )
 from core.warehouse_models import ItemBatch, MedicalItem, StockMovement, StorageLocation
-from core.wiki_models import WikiArticle, WikiRevision
+from wiki.models import WikiArticle, WikiRevision
 
 
 def _png() -> bytes:
@@ -220,10 +220,10 @@ class AppendOnlyGuardTests(TestCase):
 
     def test_every_guarded_model_is_covered(self):
         """Neue append-only-Modelle gehören in die Liste oben."""
-        from django.apps import apps
+        from core.apps import own_models
 
         guarded = set()
-        for model in apps.get_app_config("core").get_models():
+        for model in own_models():
             delete = model.__dict__.get("delete")
             texts = [c for c in getattr(getattr(delete, "__code__", None), "co_consts", ()) if isinstance(c, str)]
             if any("nicht gelöscht" in text for text in texts):
