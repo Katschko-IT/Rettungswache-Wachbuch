@@ -64,12 +64,13 @@ Für den ersten Aufbau gibt es eine Abhak-Liste: `docs/PI-ABNAHME.md`.
      registrierten Terminals – Handys und Laptops behalten ihre eigene Tastatur.
      Alternativ geht die Einrichtung auch vom Laptop/Handy im WLAN unter
      `https://10.42.0.1/setup/`.
-   - **Schritt 1:** Einrichtungscode eingeben. Groß-/Kleinschreibung, Leerzeichen und
+   - **Zuerst:** Einrichtungscode eingeben. Groß-/Kleinschreibung, Leerzeichen und
      Bindestriche spielen keine Rolle.
-   - **Schritt 2:** Wache (Name, Anschrift, optional Wetter), eigenes Admin-Konto und –
-     im Abschnitt *Wachenterminal* – den vierstelligen Wachen-Code. Das Häkchen
-     „Dieses Gerät als Wachenterminal einrichten“ ist am Touch-Bildschirm vorbelegt
-     (Adresse `localhost`) und auf Laptop/Handy leer.
+   - **Danach führt der Assistent durch die Schritte:** Wache (Name, Anschrift), Wetter
+     und Verkehr, eigenes Admin-Konto, *Wachenterminal* mit dem vierstelligen Wachen-Code,
+     Betreiber und Datenschutz, Sicherheit, Anbindungen (E-Mail, freiwillig) und eine
+     Zusammenfassung. Das Häkchen „Dieses Gerät als Wachenterminal einrichten“ ist am
+     Touch-Bildschirm vorbelegt (Adresse `localhost`) und auf Laptop/Handy leer.
    - Die Abschlussseite nennt die nächsten Schritte; mit „Zum Sperrbildschirm“ zeigt der
      Bildschirm sofort das Wachen-Display.
 4. Danach `SETUP_BOOTSTRAP_TOKEN` in `.env` leeren und `sudo touch /etc/wachbuch/setup-done`.
