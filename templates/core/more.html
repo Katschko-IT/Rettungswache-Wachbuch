@@ -97,7 +97,7 @@
       {% if current_membership.station.safety_enabled %}
         <a class="more-card-item" data-filter-item data-more="safety" data-order="{{ more_order.safety|default:13 }}" href="{% url 'safety_dashboard' %}">
           <div class="more-card-top">
-            <span class="more-card-icon">{% include "core/_icon.html" with name="shield" %}</span>
+            <span class="more-card-icon">{% include "core/_icon.html" with name="safety" %}</span>
             {% if 'safety' in nav_keys %}<span class="more-card-tag">{% translate "In Leiste" %}</span>{% endif %}
           </div>
           <div>

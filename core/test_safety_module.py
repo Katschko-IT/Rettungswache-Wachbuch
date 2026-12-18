@@ -1,11 +1,13 @@
 """Arbeitssicherheit: Schalter, Navigation, Modulseite und Karte."""
+from pathlib import Path
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
 from core.module_overview import module_attention_cards
 from core.models import Membership, Station
-from core.navigation import function_areas, nav_config
+from core.navigation import CATALOG, function_areas, nav_config
 from core.safety_models import SafetyForm, SafetyRecord, publish_revision
 
 
@@ -62,7 +64,7 @@ class SafetyDashboardTests(SafetyModuleBase):
         auditor = self.person("prueferin", Membership.Role.AUDITOR)
         self.client.force_login(auditor)
         with self.assertLogs("django.request", "WARNING"):
-            self.assertNotEqual(self.client.get(reverse("safety_dashboard")).status_code, 200)
+            self.assertEqual(self.client.get(reverse("safety_dashboard")).status_code, 403)
 
     def test_more_page_links_module_only_when_on(self):
         self.client.force_login(self.member)
@@ -146,3 +148,11 @@ class SafetyCardTests(SafetyModuleBase):
     def test_placeholder_route_is_404(self):
         self.client.force_login(self.member)
         self.assertEqual(self.client.get(reverse("safety_trainings")).status_code, 404)
+
+
+class NavigationIconTests(TestCase):
+    def test_every_catalog_key_has_an_icon_symbol(self):
+        sprite = (Path(__file__).parent / "static" / "core" / "icons.svg").read_text(encoding="utf-8")
+        for key in CATALOG:
+            with self.subTest(key=key):
+                self.assertIn(f'id="i-{key}"', sprite)
