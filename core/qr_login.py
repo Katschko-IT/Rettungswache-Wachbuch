@@ -11,8 +11,6 @@ import uuid
 from datetime import timedelta
 from urllib.parse import urlparse
 
-import pyotp
-import qrcode
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
@@ -144,6 +142,8 @@ def compute_check_word(login_id: uuid.UUID | str, secret_hash: str) -> str:
 
 def make_qr_data_uri(content: str) -> str:
     """Generate a PNG data URI for the given content using qrcode locally."""
+    import qrcode
+
     img = qrcode.make(content)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
@@ -157,6 +157,8 @@ def verify_totp_with_time_step(device: TotpDevice, token: str, valid_window: int
     # isascii(): hmac.compare_digest lehnt Nicht-ASCII-Text mit TypeError ab.
     if not (token.isascii() and token.isdigit()):
         return False, None
+    import pyotp
+
     totp = pyotp.TOTP(totp_plaintext(device))
     base_step = totp.timecode(timezone.now())
     for i in range(-valid_window, valid_window + 1):

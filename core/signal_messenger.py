@@ -40,8 +40,15 @@ class SignalError(Exception):
     pass
 
 
+def sender_number() -> str:
+    """Absendernummer: .env, sonst Einstellungen → Anbindungen."""
+    from .integrations import signal_number
+
+    return signal_number()
+
+
 def signal_enabled() -> bool:
-    return bool(getattr(settings, "SIGNAL_API_URL", "") and getattr(settings, "SIGNAL_NUMBER", ""))
+    return bool(getattr(settings, "SIGNAL_API_URL", "") and sender_number())
 
 
 def normalize_number(raw: str) -> str:
@@ -81,7 +88,7 @@ def send(recipients: list[str], message: str) -> None:
     if not signal_enabled():
         raise SignalError("Signal ist nicht eingerichtet.")
     _request("POST", "/v2/send", {
-        "message": message, "number": settings.SIGNAL_NUMBER, "recipients": recipients,
+        "message": message, "number": sender_number(), "recipients": recipients,
     })
 
 
@@ -91,13 +98,13 @@ def linked_accounts() -> list[str]:
 
 def is_linked() -> bool:
     try:
-        return settings.SIGNAL_NUMBER in linked_accounts()
+        return sender_number() in linked_accounts()
     except SignalError:
         return False
 
 
 def groups() -> list[dict]:
-    number = urllib.parse.quote(settings.SIGNAL_NUMBER, safe="")
+    number = urllib.parse.quote(sender_number(), safe="")
     result = []
     for group in _request("GET", f"/v1/groups/{number}") or []:
         if group.get("id") and not group.get("blocked"):

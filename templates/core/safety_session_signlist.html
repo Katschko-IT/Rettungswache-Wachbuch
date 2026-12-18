@@ -1,0 +1,37 @@
+{% extends "core/paper_base.html" %}
+{% load i18n %}
+{% block paper_back %}
+  <a class="back-link" href="{% url 'safety_training_detail' form.pk %}">{% include "core/_icon.html" with name="back" %}{% translate "Zurück zur Unterweisung" %}</a>
+{% endblock %}
+{% block paper_intro %}
+  <p>{% translate "Diese Liste speichert nichts. Sie dient nur zum Ausdrucken und Unterschreiben." %}</p>
+{% endblock %}
+{% block paper %}
+<section class="paper-sheet">
+  {% translate "Teilnehmerliste" as sheet_title %}
+  {% include "core/_paper_head.html" with sheet_subtitle=form.title %}
+  <p>
+    {% blocktranslate with v=session.revision.version %}Version {{ v }}{% endblocktranslate %}
+    &middot; {% blocktranslate with day=session.held_on|date:"d.m.Y" %}Durchgeführt am {{ day }}{% endblocktranslate %}
+    &middot; {% blocktranslate with name=instructor_name %}Unterweisende Person: {{ name }}{% endblocktranslate %}
+  </p>
+  {% if form.legal_basis %}<p>{% translate "Rechtsgrundlage" %}: {{ form.legal_basis }}</p>{% endif %}
+  <div class="paper-scroll">
+  <table class="paper-table paper-rows">
+    <caption class="visually-hidden">{% translate "Teilnehmende zum Unterschreiben" %}</caption>
+    <thead><tr>
+      <th scope="col">{% translate "Name" %}</th>
+      <th scope="col">{% translate "Unterschrift" %}</th>
+    </tr></thead>
+    <tbody>
+      {% for name in names %}<tr><td>{{ name }}</td><td></td></tr>{% endfor %}
+      {% for row in blank_rows %}<tr class="paper-row"><td></td><td></td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="paper-fields">
+    <div class="paper-field">{% translate "Unterweisende Person" %}: <span class="paper-line"></span></div>
+    <div class="paper-field">{% translate "Unterschrift" %}: <span class="paper-line"></span></div>
+  </div>
+</section>
+{% endblock %}

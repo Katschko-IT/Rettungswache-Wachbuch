@@ -510,6 +510,9 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
             "display_enabled",
             "orga_enabled",
             "sop_receipt_names_agreed",
+            "safety_enabled",
+            "safety_trainings_enabled",
+            "safety_names_agreed",
             "traffic_enabled",
             "traffic_roads",
             "traffic_radius_km",
@@ -536,6 +539,9 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
             "display_enabled": _("Wachen-Display"),
             "orga_enabled": _("Organisation & Desk"),
             "sop_receipt_names_agreed": _("Namen bei Lesebestätigungen von Dienstanweisungen anzeigen"),
+            "safety_enabled": _("Arbeitssicherheit"),
+            "safety_trainings_enabled": _("Unterweisungen (Arbeitssicherheit)"),
+            "safety_names_agreed": _("Namen offener Unterweisungen für die Leitung anzeigen"),
             "holidays_enabled": _("Feiertage im Kalender"),
             "holiday_state": _("Bundesland für Feiertage"),
             "weather_enabled": _("Wettervorhersage aktiviert (Open-Meteo)"),
@@ -1029,6 +1035,16 @@ def _translated_profile_choices():
     return [(value, labels[value]) for value in Station.Profile.values]
 
 
+SMTP_SETUP_FIELDS = {
+    "smtp_host": "email_host",
+    "smtp_port": "email_port",
+    "smtp_security": "email_security",
+    "smtp_user": "email_user",
+    "smtp_password": "email_password",
+    "smtp_from": "email_from",
+}
+
+
 class SetupWizardForm(TrafficConfigMixin, forms.Form):
     """First-installation data. The bootstrap token is only used on step 1."""
 
@@ -1145,8 +1161,21 @@ class SetupWizardForm(TrafficConfigMixin, forms.Form):
         from .site_profile import SiteProfile
 
         self.fields["server_location"].choices = SiteProfile.ServerLocation.choices
+        from . import integrations
+        from .integration_forms import IntegrationEmailForm
+
+        self.smtp_available = not integrations.email_from_env() and not getattr(settings, "DEMO_SANDBOX", False)
+        if self.smtp_available:
+            # Optionaler Schritt „Anbindungen“: dieselben Felder und Prüfungen
+            # wie unter Einstellungen → Anbindungen.
+            source = IntegrationEmailForm()
+            for target, name in SMTP_SETUP_FIELDS.items():
+                field = source.fields[name]
+                field.required = False
+                self.fields[target] = field
         from .terminal import terminal_enabled
 
+        self._mark_secrets = ["password1", "password2", "smtp_password", "terminal_code"]
         if terminal_enabled():
             # Optionaler Schritt für den Touch-Bildschirm der Wache (Pi).
             self.fields["terminal_code"] = forms.CharField(
@@ -1163,6 +1192,11 @@ class SetupWizardForm(TrafficConfigMixin, forms.Form):
                 required=False,
                 help_text=_("Für den Touch-Bildschirm auf der Wache. Auf einem Laptop oder Handy nicht ankreuzen."),
             )
+
+        # Geheimnisse erscheinen in der Zusammenfassung des Assistenten nie im Klartext.
+        for name in self._mark_secrets:
+            if name in self.fields:
+                self.fields[name].widget.attrs["data-wizard-secret"] = "1"
 
     def clean_admin_username(self):
         username = (self.cleaned_data.get("admin_username") or "").strip()
@@ -1216,7 +1250,34 @@ class SetupWizardForm(TrafficConfigMixin, forms.Form):
         if cleaned.get("postal_code") and not (cleaned["postal_code"].isdigit() and len(cleaned["postal_code"]) in (4, 5)):
             self.add_error("postal_code", _("Bitte eine vier- oder fünfstellige Postleitzahl angeben."))
         self._clean_operator(cleaned)
+        self._clean_smtp(cleaned)
         return cleaned
+
+    def _clean_smtp(self, cleaned):
+        """Optionaler E-Mail-Versand: nur prüfen, wenn ein Server eingetragen ist."""
+        cleaned["smtp"] = None
+        if not getattr(self, "smtp_available", False):
+            return
+        if not (self.data.get("smtp_host") or "").strip():
+            if (self.data.get("smtp_user") or "").strip() or self.data.get("smtp_password"):
+                self.add_error("smtp_host", _("Bitte den SMTP-Server eintragen oder die übrigen Angaben leeren."))
+            return
+        from .integration_forms import IntegrationEmailForm
+        from .integration_models import IntegrationConfig
+
+        inner = IntegrationEmailForm(
+            {name: self.data.get(target, "") for target, name in SMTP_SETUP_FIELDS.items()},
+            instance=IntegrationConfig.load(),
+        )
+        if inner.is_valid():
+            cleaned["smtp"] = inner
+            return
+        reverse_names = {name: target for target, name in SMTP_SETUP_FIELDS.items()}
+        for name, errors in inner.errors.items():
+            target = reverse_names.get(name, "smtp_host")
+            if target in self.errors:
+                continue
+            self.add_error(target, errors)
 
     def _clean_operator(self, cleaned):
         """Betreiberangaben vervollständigen; bei öffentlicher Erreichbarkeit Pflichtangaben prüfen."""

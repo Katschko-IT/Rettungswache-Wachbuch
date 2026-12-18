@@ -37,8 +37,13 @@ Musterdaten (Job `django-postgres`).
 
 ### Mobile-Client (AGPL)
 
+Die App wird im Repository
+[Wachbuch-Client](https://github.com/Katschko-IT/Wachbuch-Client) entwickelt,
+nicht im historischen Spiegel `clients/wachbuch-mobile/` dieses Repositories:
+
 ```bash
-cd clients/wachbuch-mobile
+git clone https://github.com/Katschko-IT/Wachbuch-Client
+cd Wachbuch-Client
 flutter pub get
 flutter test
 flutter analyze

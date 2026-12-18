@@ -399,7 +399,10 @@ EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL") if os.getenv("EMAIL_USE_SSL", "").stri
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS") if os.getenv("EMAIL_USE_TLS", "").strip() else not EMAIL_USE_SSL
 EMAIL_TIMEOUT = 20
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "").strip() or EMAIL_HOST_USER or "wachwerk@localhost"
-if not EMAIL_HOST or DEMO_SANDBOX:
+# Verbindungsdaten: .env oder Einstellungen → Anbindungen (core/integrations.py).
+# Ohne Einrichtung sendet das Backend nichts.
+EMAIL_BACKEND = "core.mail_backend.IntegrationEmailBackend"
+if DEMO_SANDBOX:
     # Öffentliche Demo: Besucher dürfen über Wachwerk keine E-Mails auslösen.
     EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"
 if EMAIL_USE_SSL and EMAIL_USE_TLS:

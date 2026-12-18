@@ -69,6 +69,23 @@ Dieses Dokument ist keine Rechtsberatung.
   auf dem Original. Ein Nachtrag schreibt deshalb niemandem eine fehlende
   Geräteeinweisung zu und zählt niemanden zur Besatzung eines Fahrzeugs.
 
+## Anbindungen in der Oberfläche
+
+- Unter Einstellungen → Anbindungen pflegen Admins SMTP-Zugang, weitere Empfänger für
+  Störungsmeldungen und die Signal-Absendernummer (`core/integration_models.py`). Werte aus der
+  `.env` haben Vorrang (`core/integrations.py`).
+- Das SMTP-Passwort ist mit dem Schlüssel aus `core/crypto_at_rest.py` verschlüsselt, wird nie
+  gerendert und von `rotate_crypto_key` mit umgeschlüsselt. Es liegt damit auch in Sicherungen,
+  dort als Ciphertext; der Server kann es entschlüsseln.
+- Als Server ist nur ein Hostname erlaubt (kein Schema, kein Pfad, keine IP-Adresse), als Port
+  nur 25, 465, 587 und 2525. Die Test-E-Mail geht nur an die eigene Adresse, ist auf 5 je
+  10 Minuten begrenzt und zeigt bei Fehlern nur die Fehlerklasse. Ein Admin kann darüber
+  dennoch erkennen, ob ein benannter Server auf einem dieser Ports antwortet.
+- Die Adresse des Signal-Dienstes und das Push-Relay bleiben in der `.env`: Eine frei
+  eintragbare Adresse wäre ein Abfrageweg ins interne Netz, und der Push-Dienst arbeitet mit
+  eigenem Schlüssel und eigenem Datenbankkonto.
+- Änderungen und Tests stehen ohne Werte im Audit-Log (`integration.*`).
+
 ## Nachweise
 
 - Verzeichnis aller Nachweis-Tabellen in `core/evidence.py`; jeder ihrer
@@ -130,6 +147,10 @@ Unterlagen dafür:
   Teil des Vertrauensmodells; ein aktiv kompromittierter Server ist ohne
   unabhängige Schlüsselverifikation nicht durch das heutige Modell abgedeckt
 - Login-Passwörter mit **Argon2id**; TOTP-Geheimnisse AES-256-GCM at rest
+- Änderungen am zweiten Faktor (abschalten, Passkey hinzufügen oder entfernen)
+  nur mit einer höchstens 15 Minuten alten Anmeldung; ein bestätigter
+  TOTP-Faktor wird nie überschrieben; TOTP-Codes beim Login gelten einmal und
+  sind je Konto auf 10 Versuche in 15 Minuten begrenzt
 - Krypto-Zuordnung und Bedrohungsmodell: [`CRYPTO-BSI.md`](CRYPTO-BSI.md)
 - sichere Session-Cookies, CSRF-Schutz, CSP (`connect-src` nur `'self'` und
   Hosts aus `PUSH_ALLOWED_ENDPOINT_HOSTS`) und restriktive Browser-Header

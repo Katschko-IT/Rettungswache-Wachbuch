@@ -126,10 +126,12 @@ def _check_signal() -> bool:
 def _check_email() -> bool:
     if getattr(settings, "DEMO_SANDBOX", False):
         return False
-    host = getattr(settings, "EMAIL_HOST", "")
-    if not host:
-        host = os.getenv("EMAIL_HOST", "")
-    return bool(str(host).strip())
+    try:
+        from core.integrations import email_enabled
+
+        return email_enabled()
+    except Exception:
+        return bool(str(getattr(settings, "EMAIL_HOST", "")).strip())
 
 
 def _check_images() -> bool:

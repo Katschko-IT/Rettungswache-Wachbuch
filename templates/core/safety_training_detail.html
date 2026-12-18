@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ form.title }} | {{ app_name }}{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb-nav" aria-label="{% translate 'Brotkrumen' %}">
+  <a class="back-link" href="{% url 'safety_trainings' %}">{% include "core/_icon.html" with name="back" %}{% translate "Zurück zu den Unterweisungen" %}</a>
+</nav>
+
+<header class="page-heading heading-with-action">
+  <div>
+    <p class="context-line">{{ current_membership.station.name }} &middot; {% translate "Unterweisung" %}</p>
+    <div class="cluster">
+      {% if revision %}<span class="badge badge-info">{% blocktranslate with v=revision.version %}Version {{ v }}{% endblocktranslate %}</span>{% endif %}
+      {% if due %}
+        {% if due.state == "open" %}<span class="status-label danger">{% translate "offen" %}</span>
+        {% elif due.state == "due_soon" %}<span class="status-label warning">{% translate "bald fällig" %}</span>
+        {% else %}<span class="status-label success">{% translate "erledigt" %}</span>{% endif %}
+      {% else %}
+        <span class="status-label neutral">{{ form.get_status_display }}</span>
+      {% endif %}
+    </div>
+    <h1>{{ form.title }}</h1>
+    <p class="lead">
+      {% if form.legal_basis %}{% translate "Rechtsgrundlage" %}: {{ form.legal_basis }}{% endif %}
+      {% if due.due_on %}{% if form.legal_basis %} &middot; {% endif %}{% translate "Fällig am" %}: {{ due.due_on|date:"d.m.Y" }}{% endif %}
+    </p>
+  </div>
+  {% if manager %}
+  <div class="page-actions-bar">
+    <a class="button secondary" href="{% url 'safety_form_edit' form.pk %}">{% include "core/_icon.html" with name="edit" %}{% translate "Bearbeiten" %}</a>
+    {% if form.status == "active" %}
+    <a class="button secondary" href="{% url 'safety_session_create' form.pk %}">{% translate "Termin anlegen" %}</a>
+    <a class="button secondary" href="{% url 'safety_training_status' form.pk %}">{% translate "Stand der Wache" %}</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</header>
+
+<article class="section-block">
+  {% if revision %}
+    <div class="markdown-body">{{ revision.content|linebreaks }}</div>
+  {% else %}
+    <p class="empty-state">{% translate "Diese Formularvorlage hat noch keine Version." %}</p>
+  {% endif %}
+</article>
+
+{% if can_confirm and revision %}
+  {% if oral_wait %}
+  <p class="alert" role="status">{% translate "Diese Unterweisung findet mündlich statt. Bestätigen kannst du sie nach einem Termin." %}</p>
+  {% endif %}
+
+  {% if main_form %}
+  <section class="section-block">
+    <h2>{% translate "Bestätigen" %}</h2>
+    <form method="post" class="form-card narrow" action="{% url 'safety_training_confirm' form.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="revision" value="{{ revision.pk }}">
+      {% if main_form.errors %}<div class="alert danger" role="alert">{% translate "Bitte Eingaben prüfen." %}</div>{% endif %}
+      {% for field in main_form %}{% include "core/_safety_form_field.html" %}{% endfor %}
+      <div class="form-actions">
+        <button type="submit" class="button primary">{% include "core/_icon.html" with name="check" %}{% translate "Unterweisung bestätigen" %}</button>
+      </div>
+    </form>
+  </section>
+  {% endif %}
+
+  {% for row in sessions %}
+  <section class="section-block">
+    <h2>{% blocktranslate with day=row.session.held_on|date:"d.m.Y" %}Termin am {{ day }}{% endblocktranslate %}</h2>
+    <p>{% blocktranslate with name=row.session.instructor.get_full_name|default:row.session.instructor.username v=row.session.revision.version %}Unterweisende Person: {{ name }} &middot; Version {{ v }}{% endblocktranslate %}</p>
+    {% if row.session.revision_id != revision.pk %}
+    <p class="alert" role="status">{% blocktranslate with v=row.session.revision.version %}Dieser Termin gilt für Version {{ v }}.{% endblocktranslate %}</p>
+    {% endif %}
+    {% if manager %}<p><a href="{% url 'safety_session_signlist' form.pk row.session.pk %}">{% translate "Liste zum Unterschreiben" %}</a></p>{% endif %}
+    {% if row.done %}
+      <p class="status-label success">{% translate "erledigt" %}</p>
+    {% else %}
+    <form method="post" class="form-card narrow" action="{% url 'safety_training_confirm' form.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="session" value="{{ row.session.pk }}">
+      {% if row.form.errors %}<div class="alert danger" role="alert">{% translate "Bitte Eingaben prüfen." %}</div>{% endif %}
+      {% for field in row.form %}{% include "core/_safety_form_field.html" %}{% endfor %}
+      <div class="form-actions">
+        <button type="submit" class="button primary">{% include "core/_icon.html" with name="check" %}{% translate "Teilnahme bestätigen" %}</button>
+      </div>
+    </form>
+    {% endif %}
+  </section>
+  {% endfor %}
+{% endif %}
+
+<section class="section-block">
+  <h2>{% translate "Deine Nachweise" %}</h2>
+  {% if records %}
+  <div class="table-wrap" tabindex="0" role="region" aria-label="{% translate 'Deine Nachweise' %}">
+    <table class="responsive-table">
+      <caption class="visually-hidden">{% translate "Deine Nachweise zu dieser Unterweisung" %}</caption>
+      <thead><tr>
+        <th scope="col">{% translate "Datum" %}</th>
+        <th scope="col">{% translate "Version" %}</th>
+        <th scope="col">{% translate "Antworten" %}</th>
+      </tr></thead>
+      <tbody>
+        {% for record in records %}
+        <tr>
+          <td data-label="{% translate 'Datum' %}">{{ record.confirmed_at|date:"d.m.Y" }}</td>
+          <td data-label="{% translate 'Version' %}">{{ record.revision.version }}</td>
+          <td data-label="{% translate 'Antworten' %}">
+            {% for answer in record.answers %}
+              {{ answer.label }}:
+              {% if answer.type == "confirm" %}{% translate "bestätigt" %}
+              {% elif answer.type == "yes_no" %}{% if answer.value %}{% translate "Ja" %}{% else %}{% translate "Nein" %}{% endif %}
+              {% else %}{{ answer.value }}{% endif %}{% if not forloop.last %}; {% endif %}
+            {% empty %}–{% endfor %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-state">{% translate "Noch kein Nachweis." %}</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -65,6 +65,8 @@ TOKEN_PREFIX = "wb_"
 # Rate Limiting Configuration for API Endpoints
 API_RATE_LIMITS = {
     "token": {"limit": 10, "window_seconds": 60},  # 10 requests per minute
+    # Token-Ausgabe je Adresse, unabhängig vom Benutzernamen (siehe obtain_token).
+    "token_address": {"limit": 30, "window_seconds": 60},
     "handovers_list": {"limit": 100, "window_seconds": 60},  # 100 requests per minute
     "handovers_create": {"limit": 30, "window_seconds": 60},  # 30 requests per minute
     "overview": {"limit": 60, "window_seconds": 60},  # 60 requests per minute
@@ -405,6 +407,9 @@ def token_endpoint(request):
 
 @csrf_exempt
 @require_POST
+# Zuerst je Adresse: Mit wechselnden Benutzernamen bekäme sonst jede Anfrage
+# einen frischen Zähler (und eine eigene Zeile in RateLimit).
+@api_rate_limit("token_address", get_key=rate_limit_ip)
 @api_rate_limit("token", get_key=_token_rate_limit_key)
 def obtain_token(request):
     """Paperless-style token exchange: username + password → API token."""

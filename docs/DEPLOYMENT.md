@@ -313,10 +313,11 @@ in [OPERATIONS.md](OPERATIONS.md). Häufig angepasst:
 | `WACHBUCH_AUTO_UPDATE` / `_TIME` | `aus` / `03:30` | nächtliche Updates (`staffeta auto-update` setzt sie) |
 | `HTTP_BIND_ADDRESS` / `HTTP_PORT` | `127.0.0.1` / `8090` | lokaler Web-Port |
 | `GUNICORN_WORKERS` / `_THREADS` / `_TIMEOUT` | `2` / `4` / `60` | Gunicorn im `web`-Container |
+| `GUNICORN_PRELOAD` | `false` | `true` lädt die Anwendung einmal im Hauptprozess; die Worker teilen sich den Speicher. Im Pi-Profil eingeschaltet. Ersparnis auf dem Zielgerät prüfen: `docker stats` vor und nach dem Umschalten vergleichen. |
 | `POSTGRES_SHARED_BUFFERS` u. a. | `128MB` … | PostgreSQL-Speicher, siehe OPERATIONS.md |
 | `BACKUP_RETENTION_DAYS` | `7` | lokale Aufbewahrung der Dumps |
 | `BACKUP_OFFSITE_DIR` / `BACKUP_OFF_TARGET` | leer | Offsite-Kopie (Host-Ordner als `/offsite`) |
-| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | leer, 587 | SMTP für E-Mails (Kaffeekassen-Erinnerung mit GiroCode); 587 = STARTTLS, 465 = SSL; leer = keine E-Mails |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | leer, 587 | SMTP für E-Mails (Kaffeekassen-Erinnerung mit GiroCode); 587 = STARTTLS, 465 = SSL; leer = keine E-Mails Alternativ ohne `.env` unter Einstellungen → Anbindungen; die `.env` hat Vorrang. |
 | `SIGNAL_API_URL` / `SIGNAL_NUMBER` | leer | Signal-Benachrichtigungen (Profil `signal`, `docs/SIGNAL.md`) |
 | `WACHWERK_HEALTH_DIR` | leer | Zustand der Host-Überwachung (`wachwerk-health`) in Wachwerk anzeigen und melden; `deploy/lan/setup-monitoring.sh` bzw. `setup-pi.sh` setzen `/var/lib/wachwerk-health` ([BETRIEB-PI-LAN.md](BETRIEB-PI-LAN.md)) |
 | `HEALTH_ALERT_EMAIL` | leer | zusätzliche Adresse(n) für Störungsmeldungen per E-Mail, unabhängig von Konten; braucht `EMAIL_HOST` |

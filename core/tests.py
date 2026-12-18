@@ -2787,7 +2787,8 @@ class DatabaseRoleLeastPrivilegeTests(TestCase):
                 == "REVOKE UPDATE, DELETE ON core_coffeeentry, core_coffeecashmovement, core_auditevent, "
                 "core_handoverrevision, core_checklistcompletion, core_stockmovement, "
                 "core_maintenancelog, core_deviceroutinecheck, core_devicetrainingrecord, "
-                "core_vehiclehandover, core_disinfectionprotocol, core_sopreceipt, core_soprevision FROM rwsth_app"
+                "core_vehiclehandover, core_disinfectionprotocol, core_sopreceipt, core_soprevision, "
+                "core_safetyformrevision, core_safetysession, core_safetyrecord FROM rwsth_app"
                 for statement in executed
             ),
             executed,

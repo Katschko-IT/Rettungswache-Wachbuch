@@ -354,7 +354,7 @@ und Mitbestimmung sowie eine unabhängige Sicherheitsprüfung. Übersicht:
 - [Krypto nach BSI TR-02102](docs/CRYPTO-BSI.md)
 - [QR-Login-Sicherheitsvertrag](docs/QR-LOGIN-SECURITY-CONTRACT.md)
 - [AGPL-Client iOS/Android](docs/CLIENT.md) → [Wachbuch-Client](https://github.com/Katschko-IT/Wachbuch-Client)
-- [Android-APK installieren](clients/wachbuch-mobile/docs/INSTALL-ANDROID.md) (`./clients/wachbuch-mobile/scripts/build-apk.sh`)
+- [Android-APK installieren](https://github.com/Katschko-IT/Wachbuch-Client/blob/main/docs/INSTALL-ANDROID.md) (im Client-Repository: `./scripts/build-apk.sh`)
 - [Datenschutz und Sicherheit](docs/SECURITY-PRIVACY.md)
 - [Designregeln](docs/DESIGN-SYSTEM.md)
 

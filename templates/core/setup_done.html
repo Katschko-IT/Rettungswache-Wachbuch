@@ -20,6 +20,12 @@
       <strong>{% translate "Impressum und Datenschutz prüfen" %}</strong> –
       {% if summary.public_site %}{% translate "Die Angaben stehen jetzt öffentlich unter Impressum und Datenschutz. Unter Einstellungen → Impressum & Datenschutz ergänzen (z. B. Registereintrag) und vor dem Echtbetrieb rechtlich prüfen lassen." %}{% else %}{% translate "Die Angaben stehen unter Datenschutz und lassen sich unter Einstellungen → Impressum & Datenschutz ergänzen." %}{% endif %}
     </li>
+    {% if summary.email_set %}
+      <li>
+        <strong>{% translate "E-Mail-Versand prüfen" %}</strong> –
+        {% translate "Unter Einstellungen → Anbindungen eine Test-E-Mail an die eigene Adresse senden." %}
+      </li>
+    {% endif %}
     <li>
       <strong>{% translate "Besatzung einladen" %}</strong> –
       {% translate "Team → Einladungen: Für jede Person einen Einladungslink oder QR-Code erzeugen. Jede Person legt dabei ihr eigenes Passwort fest; das passiert nur einmal." %}
