@@ -2,6 +2,14 @@
 
 ## [Unveröffentlicht]
 
+- **Geführter Einrichtungsassistent:** Die Ersteinrichtung unter `/setup/` führt jetzt Schritt für
+  Schritt durch Wache, Wetter und Verkehr, Admin-Konto, Wachenterminal (falls eingeschaltet),
+  Betreiber und Datenschutz, Sicherheit und Anbindungen, mit Fortschrittsanzeige, Zurück/Weiter
+  und einer Zusammenfassung vor dem Abschluss. Passwörter und der Wachen-Code erscheinen dort nur
+  als „festgelegt“. Neu ist der freiwillige Schritt „Anbindungen“: Der E-Mail-Versand lässt sich
+  gleich mit einrichten. Geprüft und gespeichert wird weiter nur auf dem Server; ohne JavaScript
+  bleibt der Assistent eine einzige Seite mit Inhaltsverzeichnis.
+
 - **Einstellungen → Anbindungen:** Admins richten den E-Mail-Versand (SMTP-Server, Port,
   Verschlüsselung, Benutzer, Passwort, Absender) jetzt in der Oberfläche ein und prüfen ihn mit
   einer Test-E-Mail an die eigene Adresse. Auch die weiteren Empfänger für Störungsmeldungen und
