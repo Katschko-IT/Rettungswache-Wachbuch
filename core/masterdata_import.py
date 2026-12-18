@@ -1390,9 +1390,12 @@ class MedicalDeviceHandler(KindHandler):
         existing = self.by_inventory.get(inventory_key) or self.by_serial.get(serial_key)
         if existing is None and serial:
             cand = self.by_serial_only.get(norm(serial))
-            if cand is not None:
-                if not norm(cand.manufacturer) or not norm(manufacturer) or norm(cand.manufacturer) == norm(manufacturer):
-                    existing = cand
+            if cand is not None and (
+                not norm(cand.manufacturer)
+                or not norm(manufacturer)
+                or norm(cand.manufacturer) == norm(manufacturer)
+            ):
+                existing = cand
 
         update_existing = None
         if existing is not None:

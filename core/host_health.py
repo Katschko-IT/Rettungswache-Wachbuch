@@ -426,9 +426,7 @@ def host_health_visible(membership) -> bool:
     """
     if membership is None or _shared_demo():
         return False
-    if getattr(settings, "DEMO_SANDBOX", False) and _is_demo_station(membership.station):
-        return False
-    return True
+    return not (getattr(settings, "DEMO_SANDBOX", False) and _is_demo_station(membership.station))
 
 
 def banner_for(membership, now: datetime | None = None) -> dict | None:
