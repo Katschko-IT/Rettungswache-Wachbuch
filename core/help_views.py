@@ -135,7 +135,7 @@ def system_status(request: HttpRequest) -> HttpResponse:
 
     # Server-Zustand (Host-Überwachung, Zeitplan des notify-workers) nur für
     # echte Wachen; nie in der öffentlichen Demo oder einer Demo-Wache.
-    server_visible = host_health_visible(request.membership)
+    server_visible = host_health_visible(request.membership)  # type: ignore[attr-defined]  # @membership_required setzt request.membership
     host_health = read_host_health() if server_visible else None
     return render(request, "core/system_status.html", {
         "host_health": host_health,

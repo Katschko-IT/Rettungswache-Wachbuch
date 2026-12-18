@@ -441,6 +441,11 @@ def send_reminder_email(station, user, *, fund=None, status=None) -> bool:
 
 # --- Erinnerung ------------------------------------------------------------
 
+def _is_demo_station(station) -> bool:
+    """Keine Kassenmeldungen in der gemeinsamen Demo oder in einer Demo-Wache."""
+    return (settings.DEMO_MODE and not settings.DEMO_SANDBOX) or hasattr(station, "demo_sandbox")
+
+
 def remind_open_fees(now=None) -> int:
     """Erinnert Teilnehmende einmal im Monat an offene Beiträge (Posteingang, Push).
 
@@ -518,21 +523,50 @@ def _remind_group(fund, today: dt.date) -> bool:
 
 
 def announce_count(movement) -> bool:
-    """Kassensturz-Ergebnis ohne Namen in die Signal-Gruppe, wenn eingeschaltet."""
-    from .signal_messenger import enqueue_for_group, signal_enabled
+    """Kassensturz ohne Namen an aktive Teilnehmende und einmal in die Signal-Gruppe."""
+    from .deadline_reminders import create_notification, reminder_memberships
+    from .notification_models import UserNotification
+    from .signal_messenger import enqueue_for_group
 
-    fund = fund_for(movement.station)
-    if not (signal_enabled() and fund.pk and fund.signal_group_counts):
+    station = movement.station
+    fund = fund_for(station)
+    if not (fund.pk and fund.signal_group_counts and station.coffee_enabled and station.is_active):
         return False
+    if _is_demo_station(station):
+        return False
+    dedupe_key = f"coffee-count:{movement.pk}"
+    url = reverse("coffee_cash")
     with translation.override(settings.LANGUAGE_CODE):
+        date_str = formats.date_format(timezone.localtime(movement.created_at), "d.m.Y")
         if movement.amount_cents:
-            text = _("☕ Kaffeekasse: Kassensturz am %(date)s – Differenz %(diff)s.") % {
-                "date": formats.date_format(timezone.localtime(movement.created_at), "d.m.Y"),
-                "diff": euro(movement.amount_cents)}
+            diff = euro(movement.amount_cents)
+            signal_text = _("☕ Kaffeekasse: Kassensturz am %(date)s – Differenz %(diff)s.") % {
+                "date": date_str, "diff": diff}
+            body = _("Kassensturz am %(date)s – Differenz %(diff)s.") % {
+                "date": date_str, "diff": diff}
         else:
-            text = _("☕ Kaffeekasse: Kassensturz am %(date)s – die Kasse stimmt.") % {
-                "date": formats.date_format(timezone.localtime(movement.created_at), "d.m.Y")}
-    return enqueue_for_group(movement.station, text, dedupe_key=f"coffee-count:{movement.pk}")
+            signal_text = _("☕ Kaffeekasse: Kassensturz am %(date)s – die Kasse stimmt.") % {
+                "date": date_str}
+            body = _("Kassensturz am %(date)s – die Kasse stimmt.") % {
+                "date": date_str}
+        title = _("Kaffeekasse: Kassensturz")
+
+    month = month_start(station_today(station))
+    participant_ids = {
+        participant.user_id for participant in CoffeeParticipant.objects.filter(station=station)
+        if participant.pays_in(month)
+    }
+    created = False
+    for membership in reminder_memberships(station):
+        if membership.user_id not in participant_ids:
+            continue
+        if create_notification(
+            membership.user, station, dedupe_key, UserNotification.Kind.COFFEE_DUE,
+            title, body, url, include_signal=False,
+        ) is not None:
+            created = True
+    signal_sent = enqueue_for_group(station, signal_text, dedupe_key=dedupe_key)
+    return created or signal_sent
 
 
 def former_members_with_balance(station, statuses: dict) -> list:

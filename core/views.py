@@ -134,7 +134,7 @@ def healthz(request: HttpRequest) -> JsonResponse:
     healthy = all(value == "ok" for value in checks.values())
     if not healthy:
         # Der Healthcheck fragt alle 15 Sekunden: kein Fehlerereignis je Abfrage.
-        request._error_event_recorded = True
+        request._error_event_recorded = True  # type: ignore[attr-defined]  # dynamisches Flag für core/diagnostics.py
     return JsonResponse(
         {"status": "ok" if healthy else "error", "version": settings.APP_VERSION, "checks": checks},
         status=200 if healthy else 503,

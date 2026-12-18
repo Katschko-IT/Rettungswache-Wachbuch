@@ -232,7 +232,7 @@ def safety_training_confirm(request, pk: int):
         messages.error(request, text)
         return detail
     revision = session.revision if session is not None else form.latest_revision
-    if session is None and not _shown_revision_is_current(request, revision):
+    if revision is None or (session is None and not _shown_revision_is_current(request, revision)):
         messages.error(request, _("Die Unterweisung wurde inzwischen geändert. Bitte lies die neue Version und bestätige dann."))
         return detail
     answer_form = build_answer_form(
