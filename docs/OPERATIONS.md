@@ -722,6 +722,37 @@ Ohne Internetzugang der Wache: Images in eine Registry im Wachen-Netz spiegeln
 und in `.env` `WACHBUCH_REGISTRY=registry.wache.lan:5000/katschko-it` setzen.
 `update` und `auto-update` laden dann von dort.
 
+### Images prüfen (Signatur, Herkunft, SBOM)
+
+Seit 0.29 signiert die Veröffentlichung jedes Image (App, Backup, db) ohne
+Schlüsseldatei mit [cosign](https://docs.sigstore.dev/) über die GitHub-Anmeldung
+des Workflows, legt eine Build-Provenance als GitHub-Attestation an und hängt
+SBOM (SPDX) und SLSA-Provenance von BuildKit an den Image-Index. Das gilt für
+`publish-image.yml` und für den wöchentlichen Neubau `refresh-images.yml`; der
+Workflow prüft die Signatur direkt nach dem Signieren selbst. Images bis 0.28.2
+sind erst ab ihrem nächsten wöchentlichen Neubau signiert.
+
+Prüfen auf der Wache oder vor dem Spiegeln in eine eigene Registry:
+
+```bash
+IMAGE=ghcr.io/katschko-it/rettungswache-wachbuch:0.29.0
+
+# Signatur: muss aus einem Workflow dieses Repositorys stammen
+cosign verify "$IMAGE" \
+  --certificate-identity-regexp '^https://github\.com/Katschko-IT/Rettungswache-Wachbuch/\.github/workflows/(publish-image|refresh-images)\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+# Herkunft: welcher Commit, welcher Workflow
+gh attestation verify "oci://$IMAGE" --owner Katschko-IT
+
+# Softwareliste (SBOM) und BuildKit-Provenance lesen
+docker buildx imagetools inspect "$IMAGE" --format '{{ json .SBOM }}'
+docker buildx imagetools inspect "$IMAGE" --format '{{ json .Provenance }}'
+```
+
+Noch offen (Roadmap 0.29): `staffeta update` prüft die Signatur vor dem
+Umschalten selbst und bricht bei einer fehlenden oder fremden Signatur ab.
+
 ### Release vorbereiten
 
 1. SemVer in `core/version.py` setzen und `CHANGELOG.md` aktualisieren.
