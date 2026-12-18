@@ -113,8 +113,10 @@ Noch offen/zu vertiefen:
 
 1. Ruff Format/Lint mit dokumentierter Baseline. Der erste abgegrenzte Gate-Schritt
    ist umgesetzt: Ruff `0.16.3` wird aus `requirements-ci.lock` mit SHA256-Hashes
-   installiert und erzwingt die fehlerkritische E4/E7/E9-Baseline. Eine vollständige
-   Formatprüfung und breitere Regelmenge bleiben wegen des bestehenden Altbestands
+   installiert und erzwingt die fehlerkritische E4/E7/E9-Baseline. Seit Dezember 2026
+   gelten zusätzlich alle Pyflakes-Regeln (`F`): Der Altbestand (123 ungenutzte Importe,
+   11 ungenutzte Variablen, ein doppelter Schlüssel in `fleet_views.py`) ist bereinigt.
+   Eine vollständige Formatprüfung und weitere Regelgruppen (`B`, `UP`, `SIM`) bleiben
    ein separater Folge-Schritt.
 2. Ein reproduzierbarer Python-Dependency-Scan ist umgesetzt: `pip-audit` wird
    als CI-Werkzeug über `requirements-audit.lock` mit SHA256-Hashes installiert und

@@ -13,7 +13,6 @@ Requirements from docs/ROADMAP.md (lines 84 & 88):
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 import secrets
 from pathlib import Path

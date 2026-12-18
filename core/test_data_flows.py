@@ -18,14 +18,9 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from core.data_flows import (
-    FLOW_MAP,
     FLOW_SPECS,
-    DataFlow,
-    get_active_data_flows,
     get_data_flow,
     get_data_flows,
-    get_disabled_data_flows,
-    has_active_flows,
     inspect_data_flows,
 )
 from core.forms import SetupWizardForm, SiteProfileForm
@@ -106,7 +101,7 @@ class DataFlowDetectionTests(TestCase):
         flow = get_data_flow("traffic_local")
         self.assertFalse(flow.is_active)
 
-        station = Station.objects.create(name="Wache 3", slug="w3", traffic_local_sources=True)
+        Station.objects.create(name="Wache 3", slug="w3", traffic_local_sources=True)
         self.assertTrue(get_data_flow("traffic_local").is_active)
 
     def test_feeds_flow_detection(self):

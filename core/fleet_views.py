@@ -21,7 +21,7 @@ from .disinfection_plan import can_confirm_disinfection, ensure_default_levels
 from .evidence import vehicle_must_be_active
 from .fleet_forms import DisinfectionLevelRuleForm, DisinfectionProtocolForm, VehicleForm, VehicleHandoverForm
 from .fleet_models import DisinfectantMaster, DisinfectionLevel, DisinfectionProtocol, Vehicle, VehicleHandover
-from .models import Membership, Station
+from .models import Membership
 from .paper_backfill import backfill_audit_metadata, can_backfill, newest_event_first
 from .services import audit
 from .wachalltag_models import Defect, DefectEvent, StationAsset
@@ -176,7 +176,6 @@ def fleet_dashboard(request):
             "open_defects": open_defects,
             "recent_disinfections": recent_disinfections,
             "can_manage": can_manage,
-        "can_confirm_disinfection": can_confirm_disinfection(request.membership),
             "can_confirm_disinfection": can_confirm_disinfection(request.membership),
         },
     )

@@ -1,7 +1,6 @@
 """Formulare für das Medizinproduktebuch (MPG / MPBetreibV)."""
 from __future__ import annotations
 
-import re
 from django import forms
 from django.contrib.auth.models import User
 from django.utils.text import slugify

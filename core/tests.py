@@ -10,7 +10,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
-from django.test import Client, TestCase, TransactionTestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -2531,7 +2531,7 @@ class CryptoMasterKeyRotationTests(TestCase):
             self.assertEqual(AESGCM(new_key).decrypt(nonce, blob, None).decode(), plaintext)
 
     def test_decrypt_falls_back_to_previous_master_key(self):
-        from .crypto_at_rest import decrypt_secret, derive_master_key, encrypt_secret
+        from .crypto_at_rest import decrypt_secret, encrypt_secret
 
         old_key = bytes.fromhex("11" * 32)
         new_key = bytes.fromhex("22" * 32)
@@ -2554,9 +2554,8 @@ class CryptoMasterKeyRotationTests(TestCase):
                 decrypt_secret(envelope)
 
     def test_rotate_command_reencrypts_totp_secrets(self):
-        from .crypto_at_rest import derive_master_key, encrypt_secret, try_decrypt_with_key
+        from .crypto_at_rest import try_decrypt_with_key
         from .mfa import create_pending_device, totp_plaintext
-        from .models import TotpDevice
 
         old_key = bytes.fromhex("33" * 32)
         new_key = bytes.fromhex("44" * 32)
@@ -2583,7 +2582,6 @@ class CryptoMasterKeyRotationTests(TestCase):
 
     def test_rotate_command_dry_run_makes_no_changes(self):
         from .mfa import create_pending_device
-        from .models import TotpDevice
 
         user = User.objects.create_user("dry@example.org", password="correct-password-1")
         device = create_pending_device(user)
@@ -2606,7 +2604,6 @@ class CryptoMasterKeyRotationTests(TestCase):
         import pyotp
 
         from .mfa import create_pending_device, totp_plaintext, verify_totp
-        from .models import TotpDevice
 
         old_key = bytes.fromhex("55" * 32)
         new_key = bytes.fromhex("66" * 32)

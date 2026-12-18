@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.disinfection_plan import ensure_default_levels
-from core.fleet_models import DisinfectantMaster, DisinfectionLevel, Vehicle, VehicleHandover
+from core.fleet_models import DisinfectantMaster, DisinfectionLevel, Vehicle
 from core.models import Membership, Station
 from core.wachalltag_models import Defect, StationAsset
 

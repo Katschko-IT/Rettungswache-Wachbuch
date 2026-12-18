@@ -7,7 +7,6 @@ Ereignisse, Pagination, Export-Header und Aufbewahrungspolicy ab.
 
 from __future__ import annotations
 
-import re
 from datetime import timedelta
 from unittest import mock
 
@@ -313,7 +312,7 @@ class SupportExportTests(DiagnosticsBase):
         self.assertEqual(response["X-Content-Type-Options"], "nosniff")
 
     def test_export_uses_allowlist_and_no_member_or_content_data(self):
-        article = self._event(correlation_id="corr-export")
+        self._event(correlation_id="corr-export")
         response = self._client(self.admin).get(reverse("support_export"))
         text = response.content.decode()
         self.assertIn("corr-export", text)

@@ -12,7 +12,6 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from core.deadline_reminders import (
-    DEFAULT_THRESHOLDS,
     collect_deadline_items,
     send_deadline_reminders,
     send_weekly_digest,

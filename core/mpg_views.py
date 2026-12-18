@@ -19,7 +19,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from .access import CONTENT_ROLES, membership_required, station_module_required
 from .csv_safety import safe_csv_writer
 from .evidence import RETIRE_ROLES, device_must_be_in_service, is_device_retired
-from .models import Membership, Station
+from .models import Membership
 from .mpg_forms import (
     DeviceRoutineCheckForm,
     DeviceTrainingRecordForm,

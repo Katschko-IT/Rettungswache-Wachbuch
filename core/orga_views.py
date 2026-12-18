@@ -13,8 +13,8 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .access import CONTENT_ROLES, membership_required, station_module_required
+from .models import CalendarEvent, Membership
 from .csv_safety import safe_csv_writer
-from .models import CalendarEvent, Membership, Station
 from .orga_forms import SOPDocumentForm, SOPRevisionForm, StationContactForm
 from .orga_models import (
     SOPDocument,

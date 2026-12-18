@@ -38,7 +38,6 @@ def key_fingerprint(public_jwk):
     first 128 bits of hex-encoded SHA-256, grouped into 4 blocks of 8 hex characters. Identical
     on server and client so colleagues can compare visually or via QR.
     """
-    import base64
     import hashlib
 
     if not isinstance(public_jwk, dict):

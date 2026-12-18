@@ -105,7 +105,7 @@ def verify_and_store_registration(user, credential_json, expected_challenge, dev
 
 def authentication_options(user=None):
     from webauthn import generate_authentication_options, options_to_json
-    from webauthn.helpers.structs import PublicKeyCredentialDescriptor, UserVerificationRequirement
+    from webauthn.helpers.structs import UserVerificationRequirement
 
     allow = []
     if user is not None:

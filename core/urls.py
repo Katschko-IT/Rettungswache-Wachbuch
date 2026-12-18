@@ -14,7 +14,6 @@ from . import (
     i18n_views,
     integration_views,
     masterdata_import_views,
-    module_views,
     mpg_views,
     news_views,
     orga_views,

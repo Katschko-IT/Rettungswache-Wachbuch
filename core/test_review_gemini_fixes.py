@@ -24,7 +24,6 @@ from core.traffic import (
     TrafficUnavailable,
     _guarded_request,
     _guarded_request_nina,
-    _urlopen,
 )
 
 

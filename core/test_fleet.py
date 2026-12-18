@@ -1,23 +1,17 @@
 """Tests für Paket C1-Rest (has_adblue) und Paket C2 (Desinfektion nach Plan Freigabe)."""
 from __future__ import annotations
 
-import re
-from datetime import date
 from django.contrib.auth.models import User
-from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from core.disinfection_plan import (
-    active_disinfectants,
-    active_levels,
     apply_level_defaults,
     can_confirm_disinfection,
     ensure_default_levels,
 )
 from core.fleet_forms import (
-    DisinfectionLevelRuleForm,
     DisinfectionProtocolForm,
     VehicleForm,
     VehicleHandoverForm,
@@ -25,9 +19,7 @@ from core.fleet_forms import (
 from core.fleet_models import (
     DisinfectantMaster,
     DisinfectionLevel,
-    DisinfectionProtocol,
     Vehicle,
-    VehicleHandover,
 )
 from core.models import AuditEvent, Membership, Station
 

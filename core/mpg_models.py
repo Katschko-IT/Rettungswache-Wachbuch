@@ -7,7 +7,7 @@ elektrischer Prüfung (DGUV V3), täglichen Funktionskontrollen und Einweisungsn
 """
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import timedelta
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models

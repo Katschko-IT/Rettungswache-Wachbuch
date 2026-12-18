@@ -1,6 +1,6 @@
 from django.urls import reverse
 
-from .models import ChatGroup, ChatGroupMember, GroupMessage, Membership
+from .models import ChatGroup, ChatGroupMember
 from .test_chat_api import ChatApiBase, make_envelope
 
 

@@ -5,25 +5,23 @@ BfArM-Rückrufsperre und 1-Scan GS1-DataMatrix Support).
 """
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import timedelta
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import F, Q, Sum
+from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .access import CONTENT_ROLES, membership_required, station_module_required
+from .models import Membership, StationTask
 from .csv_safety import safe_csv_writer
-from .models import Membership, Station, StationTask
 from .warehouse_forms import (
     BatchRecallForm,
     ItemBatchForm,
     MedicalItemForm,
     StockTransferForm,
-    StorageLocationForm,
 )
 from .warehouse_models import ItemBatch, MedicalItem, StockItem, StockMovement, StorageLocation
 
@@ -70,7 +68,7 @@ def warehouse_dashboard(request):
     # Alle Chargen für die Wache analysieren
     all_batches = ItemBatch.objects.filter(station=station).select_related("item").prefetch_related("stock_items__location")
 
-    today = timezone.localdate()
+    timezone.localdate()
     recalled_count = 0
     overdue_count = 0
     critical_count = 0
