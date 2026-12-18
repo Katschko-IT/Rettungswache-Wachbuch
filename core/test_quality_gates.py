@@ -15,7 +15,7 @@ CI = ROOT / ".github" / "workflows" / "ci.yml"
 
 # Stand 0.29 (mypy) / 0.28.2 (Abdeckung). Beide Werte dürfen nur in eine Richtung wandern:
 # weniger Altbestand in mypy.ini, höherer Mindestwert in .coveragerc.
-MYPY_LEGACY_MODULES_MAX = 19
+MYPY_LEGACY_MODULES_MAX = 0
 COVERAGE_FLOOR_MIN = 87.0
 
 
