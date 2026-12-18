@@ -70,6 +70,7 @@ class ImportContractsGateTests(unittest.TestCase):
         roots = self.config["importlinter"].get("root_packages", "").split()
         self.assertEqual(roots[0], "core")
         self.assertIn("wiki", roots)
+        self.assertIn("safety", roots)
 
     def test_all_three_contracts_exist_with_expected_types(self):
         for contract_id, expected_type in EXPECTED_CONTRACTS.items():

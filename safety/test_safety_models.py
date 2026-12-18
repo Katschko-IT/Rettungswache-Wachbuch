@@ -6,13 +6,16 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
-from .models import Membership, Station
-from .safety_models import (
+from core.models import Membership, Station
+from core.terminal_models import StationTerminalCode
+from safety.models import (
     MAX_FIELDS,
     SafetyForm,
     SafetyFormRevision,
     SafetyRecord,
     SafetySession,
+)
+from safety.services import (
     add_months,
     can_manage,
     confirmation_refusal,
@@ -25,7 +28,6 @@ from .safety_models import (
     trainees,
     validate_fields,
 )
-from .terminal_models import StationTerminalCode
 
 BERLIN = ZoneInfo("Europe/Berlin")
 

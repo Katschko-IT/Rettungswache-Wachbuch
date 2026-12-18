@@ -93,7 +93,7 @@ msgstr "%(month)s is waived."
 msgid "%(n)s Monat(e)"
 msgstr "%(n)s month(s)"
 
-#: core/safety_views.py:116
+#: safety/views.py:114
 msgid "%(n)s mitgelieferte Vorlagen als Entwurf übernommen."
 msgstr "Added %(n)s bundled templates as drafts."
 
@@ -837,7 +837,7 @@ msgstr "All three routes use the same software and the same installer. You can s
 msgid "Alle haben gelesen – die Neuigkeit liegt im Archiv."
 msgstr "Everyone has read it – the item is archived."
 
-#: core/safety_views.py:118
+#: safety/views.py:116
 msgid "Alle mitgelieferten Vorlagen sind bereits vorhanden."
 msgstr "All bundled templates already exist."
 
@@ -1239,7 +1239,7 @@ msgstr "Drying"
 msgid "Antworten"
 msgstr "Answers"
 
-#: core/safety_forms.py:69
+#: safety/forms.py:69
 msgid "Antworten zur Auswahl"
 msgstr "Answer choices"
 
@@ -1344,7 +1344,7 @@ msgstr "Archived"
 #: core/coffee_views.py:685
 #: core/feedback_models.py:34
 #: core/forms.py:330
-#: core/safety_forms.py:63
+#: safety/forms.py:63
 #: templates/core/coffee_cash.html:33
 #: templates/core/coffee_cash.html:38
 msgid "Art"
@@ -1650,7 +1650,7 @@ msgstr "Equipment added"
 msgid "Ausstehende Kenntnisnahme"
 msgstr "Pending acknowledgement"
 
-#: core/safety_forms.py:25
+#: safety/forms.py:25
 msgid "Auswahl"
 msgstr "Choice"
 
@@ -1734,7 +1734,7 @@ msgstr "Decommission"
 msgid "Außer Dienst"
 msgstr "Out of service"
 
-#: core/safety_models.py:47
+#: safety/models.py:42
 #: templates/core/sop_detail.html:69
 msgid "Außer Kraft"
 msgstr "Withdrawn"
@@ -2253,7 +2253,7 @@ msgstr "Confirm here that you have been briefed. The record is kept."
 msgid "Bestätigen"
 msgstr "Confirm"
 
-#: core/safety_models.py:357
+#: safety/services.py:193
 msgid "Bestätigen ist nur mit dem eigenen Konto möglich."
 msgstr "Confirming is only possible with your own account."
 
@@ -2269,7 +2269,7 @@ msgstr "Confirmed on"
 msgid "Bestätigt von"
 msgstr "Confirmed by"
 
-#: core/safety_forms.py:23
+#: safety/forms.py:23
 msgid "Bestätigung (Kästchen)"
 msgstr "Confirmation (checkbox)"
 
@@ -2379,7 +2379,7 @@ msgstr "Paid"
 msgid "Bezahlt aus"
 msgstr "Paid from"
 
-#: core/safety_forms.py:61
+#: safety/forms.py:61
 #: templates/core/api_tokens.html:26
 #: templates/core/assets_inventory.html:32
 #: templates/core/assets_inventory.html:53
@@ -2488,7 +2488,7 @@ msgstr "Please give the date and time as text in ISO 8601 format."
 msgid "Bitte Eingaben prüfen"
 msgstr "Please check your input"
 
-#: core/safety_views.py:340
+#: safety/views.py:338
 #: templates/core/safety_training_detail.html:59
 #: templates/core/safety_training_detail.html:82
 msgid "Bitte Eingaben prüfen."
@@ -2576,7 +2576,7 @@ msgstr "Please select an image or check Remove."
 msgid "Bitte ein Desinfektionsmittel auswählen."
 msgstr "Please choose a disinfectant."
 
-#: core/safety_forms.py:84
+#: safety/forms.py:84
 msgid "Bitte eine Bezeichnung angeben."
 msgstr "Please enter a label."
 
@@ -2714,16 +2714,16 @@ msgstr "Please fetch the weather preview first or deselect the weather display."
 msgid "Bitte zuerst unter Mein Konto Schlüssel einrichten."
 msgstr "Please set up keys under My Account first."
 
-#: core/safety_models.py:385
-#: core/safety_models.py:407
+#: safety/services.py:221
+#: safety/services.py:243
 msgid "Bitte „%(label)s“ ausfüllen."
 msgstr "Please fill in “%(label)s”."
 
-#: core/safety_models.py:390
+#: safety/services.py:226
 msgid "Bitte „%(label)s“ bestätigen."
 msgstr "Please confirm “%(label)s”."
 
-#: core/safety_models.py:393
+#: safety/services.py:229
 msgid "Bitte „%(label)s“ mit Ja oder Nein beantworten."
 msgstr "Please answer “%(label)s” with yes or no."
 
@@ -3175,7 +3175,7 @@ msgstr "Layout: order of sections"
 msgid "Das Bild konnte nicht ohne Metadaten gespeichert werden. Bitte ein anderes Foto wählen."
 msgstr "The image could not be saved without its metadata. Please choose another photo."
 
-#: core/safety_forms.py:195
+#: safety/forms.py:195
 msgid "Das Datum darf nicht in der Zukunft liegen."
 msgstr "The date must not be in the future."
 
@@ -3306,8 +3306,8 @@ msgstr "The linked account is not in any group. Add the station phone to the sta
 msgid "Das gemeinsame Terminal öffnet mit dem Wachen-Code nur den Alltagsmodus – keine Medizingeräte, keine Fahrzeugübernahme, keine Verwaltung. Es funktioniert nur an registrierten Geräten."
 msgstr "With the station code the shared terminal only opens everyday mode – no medical devices, no vehicle takeover, no administration. It only works on registered devices."
 
-#: core/safety_models.py:374
-#: core/safety_models.py:430
+#: safety/services.py:210
+#: safety/services.py:266
 msgid "Das ist bereits bestätigt."
 msgstr "This has already been confirmed."
 
@@ -3757,7 +3757,7 @@ msgstr "The note could not be created because of a simultaneous write conflict. 
 msgid "Der Hinweis wurde zwischenzeitlich geändert (aktuell Revision %(rev)s). Ihre Eingabe wurde nicht gespeichert. Bitte prüfen und erneut speichern."
 msgstr "The note was modified in the meantime (currently revision %(rev)s). Your input was not saved. Please check and save again."
 
-#: core/safety_models.py:236
+#: safety/services.py:72
 msgid "Der Inhalt ist zu lang (höchstens %(n)s Zeichen)."
 msgstr "The content is too long (at most %(n)s characters)."
 
@@ -3829,7 +3829,7 @@ msgstr "The backup storage location is missing."
 msgid "Der Sperrbildschirm des Touch-Terminals mit Foto des Tages. In der Demo unter „Mehr“ live ansehen."
 msgstr "The touch terminal's lock screen with the photo of the day. See it live in the demo under “More”."
 
-#: core/safety_forms.py:197
+#: safety/forms.py:197
 msgid "Der Termin darf höchstens 14 Tage zurückliegen."
 msgstr "The session may be at most 14 days in the past."
 
@@ -4096,7 +4096,7 @@ msgstr "The address has changed since the weather preview. Please reload the wea
 msgid "Die Anwendung setzt nach aktuellem Produktstand keine Analyse-, Marketing-, Tracking- oder Drittanbieter-Cookies. Die hier beschriebenen Speicherungen dienen ausschließlich Anmeldung, Formularschutz und ausdrücklich angeforderten App-/Offline-Funktionen. Für unbedingt erforderliche Speicherungen sieht"
 msgstr "According to the current product status, the application does not set any analytics, marketing, tracking, or third-party cookies. The storage described here serves exclusively for login, form protection, and explicitly requested app/offline functions. For strictly necessary storage, provides"
 
-#: core/safety_models.py:224
+#: safety/services.py:60
 msgid "Die Auswahl ist ungültig."
 msgstr "The choice is invalid."
 
@@ -4120,7 +4120,7 @@ msgstr "The crew connects the app via the station Wi-Fi: scan the “Connect app
 msgid "Die Beteiligung der zuständigen Personalvertretung / des Betriebsrats sowie den Abschluss erforderlicher Dienst- oder Betriebsvereinbarungen."
 msgstr "Participation of the competent staff council / works council and the conclusion of necessary service or works agreements."
 
-#: core/safety_models.py:218
+#: safety/services.py:54
 msgid "Die Bezeichnung eines Felds braucht 1 bis 200 Zeichen."
 msgstr "A field label needs 1 to 200 characters."
 
@@ -4212,11 +4212,11 @@ msgstr "The reminder contains the amount, open months, IBAN, reference and the t
 msgid "Die Erstinstallation ist bereits abgeschlossen. Eine erneute Einrichtung ist nicht möglich."
 msgstr "Initial setup is already completed. Setting up again is not possible."
 
-#: core/safety_models.py:206
+#: safety/services.py:42
 msgid "Die Feldliste ist ungültig."
 msgstr "The field list is invalid."
 
-#: core/safety_views.py:304
+#: safety/views.py:302
 msgid "Die Formularvorlage wurde gleichzeitig geändert oder der Titel ist schon vergeben. Bitte erneut speichern."
 msgstr "The form template was changed at the same time or the title is already taken. Please save again."
 
@@ -4289,7 +4289,7 @@ msgstr "The column “%(header)s” appears twice (also as “%(other)s”)."
 msgid "Die Systemplatte ist zu %(param)s Prozent belegt."
 msgstr "The system disk is %(param)s percent full."
 
-#: core/safety_views.py:236
+#: safety/views.py:234
 msgid "Die Unterweisung wurde inzwischen geändert. Bitte lies die neue Version und bestätige dann."
 msgstr "The safety briefing has been changed in the meantime. Please read the new version and then confirm."
 
@@ -4547,13 +4547,13 @@ msgstr "This reminder is sent automatically by %(app)s. Unsubscribe: Coffee fund
 msgid "Diese Fahrzeuge erscheinen nicht mehr in Übersicht, Display und Sperrbildschirm. Übernahmen und Desinfektionen bleiben als Nachweis erhalten."
 msgstr "These vehicles no longer appear in the overview, on the display or the lock screen. Takeovers and disinfections remain on record."
 
-#: core/safety_models.py:361
-#: core/safety_models.py:416
+#: safety/services.py:197
+#: safety/services.py:252
 #: templates/core/safety_training_detail.html:44
 msgid "Diese Formularvorlage hat noch keine Version."
 msgstr "This form template has no version yet."
 
-#: core/safety_models.py:359
+#: safety/services.py:195
 msgid "Diese Formularvorlage ist nicht in Kraft."
 msgstr "This form template is not in force."
 
@@ -4609,7 +4609,7 @@ msgstr "This page is currently unreachable. Overviews already opened may still b
 msgid "Diese Seite war veraltet"
 msgstr "This page was out of date"
 
-#: core/safety_models.py:363
+#: safety/services.py:199
 msgid "Diese Unterweisung braucht einen Termin mit mündlichem Teil."
 msgstr "This safety briefing needs a session with an oral part."
 
@@ -4727,7 +4727,7 @@ msgstr "This QR code leads directly to this mobile device cockpit. Print it and 
 msgid "Dieser Termin gilt für Version %(v)s."
 msgstr "This session applies to version %(v)s."
 
-#: core/safety_models.py:365
+#: safety/services.py:201
 msgid "Dieser Termin ist nicht mehr offen."
 msgstr "This session is no longer open."
 
@@ -4934,7 +4934,7 @@ msgstr "You do not have permission for this page. If you are a member of this st
 msgid "Durchgeführt (Kürzel)"
 msgstr "Done by (initials)"
 
-#: core/safety_forms.py:176
+#: safety/forms.py:176
 msgid "Durchgeführt am"
 msgstr "Held on"
 
@@ -5067,8 +5067,8 @@ msgstr "An article with the same name and no PZN/GTIN exists. Please add the PZN
 msgid "Ein Backup wiederherstellen (mit Rückfrage)."
 msgstr "Restore a backup (asks for confirmation)."
 
-#: core/safety_models.py:212
-#: core/safety_models.py:222
+#: safety/services.py:48
+#: safety/services.py:58
 msgid "Ein Feld ist unvollständig."
 msgstr "A field is incomplete."
 
@@ -5164,11 +5164,11 @@ msgstr "Book in"
 msgid "Eindeutiger Benutzername für die Anmeldung, z. B. „m.mueller“."
 msgstr "Unique username for sign-in, e.g. “m.mueller”."
 
-#: core/safety_forms.py:88
+#: safety/forms.py:88
 msgid "Eine Auswahl braucht 2 bis 10 Antworten."
 msgstr "A choice needs 2 to 10 answers."
 
-#: core/safety_models.py:228
+#: safety/services.py:64
 msgid "Eine Auswahl braucht 2 bis 10 nicht leere Antworten."
 msgstr "A choice needs 2 to 10 non-empty answers."
 
@@ -5180,7 +5180,7 @@ msgstr "A disinfection is recorded via the disinfection log."
 msgid "Eine Domain, bei der du einen DNS-Eintrag anlegen kannst, z. B. wache.example.org"
 msgstr "A domain where you can create a DNS record, e.g. wache.example.org"
 
-#: core/safety_forms.py:46
+#: safety/forms.py:46
 msgid "Eine Formularvorlage mit diesem Titel gibt es schon."
 msgstr "A form template with this title already exists."
 
@@ -5200,7 +5200,7 @@ msgstr "An item moves to the archive automatically once everyone has read it."
 msgid "Eine PZN hat höchstens 8 Ziffern."
 msgstr "A PZN has at most 8 digits."
 
-#: core/safety_models.py:239
+#: safety/services.py:75
 msgid "Eine Version braucht Inhalt oder mindestens ein Feld."
 msgstr "A version needs content or at least one field."
 
@@ -5220,7 +5220,7 @@ msgstr "A monitor with HDMI or DisplayPort and USB touch, 15 to 22 inches"
 msgid "Einen Stand gibt es nur für Formularvorlagen „In Kraft“."
 msgstr "A station status is only available for form templates “In force”."
 
-#: core/safety_views.py:365
+#: safety/views.py:363
 msgid "Einen Termin gibt es nur für Formularvorlagen „In Kraft“ mit Version."
 msgstr "A session is only available for form templates “In force” with a version."
 
@@ -5603,7 +5603,7 @@ msgstr "Unlocking failed."
 msgid "Entspricht dem laminerten Bogen an der Wand. Keine Dienstplanung und keine Patientendaten."
 msgstr "Corresponds to the laminated sheet on the wall. No duty scheduling and no patient data."
 
-#: core/safety_models.py:45
+#: safety/models.py:40
 msgid "Entwurf"
 msgstr "Draft"
 
@@ -6292,7 +6292,7 @@ msgstr "Field %(n)s"
 msgid "Felder zum Ausfüllen"
 msgstr "Fields to complete"
 
-#: core/safety_models.py:215
+#: safety/services.py:51
 msgid "Feldschlüssel müssen eindeutig sein."
 msgstr "Field keys must be unique."
 
@@ -6344,7 +6344,7 @@ msgstr "Form template"
 msgid "Formularvorlage bearbeiten"
 msgstr "Edit form template"
 
-#: core/safety_views.py:335
+#: safety/views.py:333
 msgid "Formularvorlage gespeichert."
 msgstr "Form template saved."
 
@@ -7568,7 +7568,7 @@ msgstr "Today in the calendar"
 msgid "Heute keine Aufgaben."
 msgstr "No tasks today."
 
-#: core/safety_forms.py:178
+#: safety/forms.py:178
 msgid "Heute oder bis zu 14 Tage zurück. Bestätigen können die Mitglieder 14 Tage lang."
 msgstr "Today or up to 14 days back. Members can confirm for 14 days."
 
@@ -7723,7 +7723,7 @@ msgstr "At most %(max_mb)s MB and 2000 rows per file. Status, fill levels, inspe
 msgid "Höchstens %(max_mb)s MB. Die Datei wird nicht gespeichert."
 msgstr "At most %(max_mb)s MB. The file is not saved."
 
-#: core/safety_models.py:208
+#: safety/services.py:44
 msgid "Höchstens %(n)s Felder je Version."
 msgstr "At most %(n)s fields per version."
 
@@ -7922,7 +7922,7 @@ msgstr "In Excel: “Save as” → “CSV UTF-8 (comma delimited)”. Format PZ
 msgid "In Gebrauch"
 msgstr "In use"
 
-#: core/safety_models.py:46
+#: safety/models.py:41
 msgid "In Kraft"
 msgstr "In force"
 
@@ -8048,7 +8048,7 @@ msgstr "Information for the next shift"
 msgid "Inhalt"
 msgstr "Content"
 
-#: core/safety_forms.py:52
+#: safety/forms.py:52
 msgid "Inhalt der Unterweisung"
 msgstr "Content of the safety briefing"
 
@@ -8168,7 +8168,7 @@ msgstr "JPEG, PNG, WebP or PDF, at most %(max_upload_mb)s MB."
 
 #: core/fleet_forms.py:251
 #: core/mpg_forms.py:121
-#: core/safety_forms.py:139
+#: safety/forms.py:139
 #: templates/core/_paper_choice.html:1
 #: templates/core/masterdata_import_kind.html:52
 #: templates/core/safety_training_detail.html:113
@@ -8180,7 +8180,7 @@ msgstr "Yes"
 msgid "Ja für 2–8 °C. Leer: Nein."
 msgstr "Yes for 2–8 °C. Empty: no."
 
-#: core/safety_forms.py:24
+#: safety/forms.py:24
 msgid "Ja oder Nein"
 msgstr "Yes or no"
 
@@ -8640,7 +8640,7 @@ msgstr "No error events in the retention period."
 msgid "Keine Folgen wie 1234 und nicht viermal dieselbe Ziffer. Nach Fehlversuchen sperrt sich das Terminal stufenweise (1 min bis 24 h)."
 msgstr "No sequences like 1234 and not the same digit four times. After failed attempts the terminal locks in steps (1 min up to 24 h)."
 
-#: core/safety_models.py:33
+#: safety/models.py:30
 msgid "Keine Gesundheits-, Patienten- oder Einsatzdaten eintragen."
 msgstr "Do not enter health, patient or operational data."
 
@@ -9083,7 +9083,7 @@ msgstr "Short message"
 msgid "Kurze Nachricht an die Kollegen …"
 msgstr "Short message to colleagues …"
 
-#: core/safety_forms.py:26
+#: safety/forms.py:26
 msgid "Kurzer Text"
 msgstr "Short text"
 
@@ -10593,7 +10593,7 @@ msgstr "Names are hidden: the station has not recorded an agreement with the emp
 
 #: core/fleet_forms.py:251
 #: core/mpg_forms.py:121
-#: core/safety_forms.py:139
+#: safety/forms.py:139
 #: templates/core/_paper_choice.html:1
 #: templates/core/fleet_vehicle_detail.html:353
 #: templates/core/safety_training_detail.html:113
@@ -10661,7 +10661,7 @@ msgstr "Create new SOP"
 msgid "Neue Version"
 msgstr "New version"
 
-#: core/safety_views.py:337
+#: safety/views.py:335
 msgid "Neue Version %(version)s veröffentlicht."
 msgstr "New version %(version)s published."
 
@@ -11063,8 +11063,8 @@ msgstr "Number of the station phone, e.g. +49 151 1234567. Empty = Signal off."
 msgid "Nur Angaben zur Desinfektion. Keine Namen, Diagnosen, Transportziele oder Einsatzdaten eintragen."
 msgstr "Only details about the disinfection. Do not enter names, diagnoses, transport destinations or mission data."
 
-#: core/safety_forms.py:90
-#: core/safety_models.py:230
+#: safety/forms.py:90
+#: safety/services.py:66
 msgid "Nur Auswahlfelder haben Antworten zur Auswahl."
 msgstr "Only choice fields have answer choices."
 
@@ -11104,7 +11104,7 @@ msgstr "Only for articles that need cooling: shelf life without cooling in days.
 msgid "Nur bei kühlpflichtigen Artikeln: Tag, an dem die Kühlung endete."
 msgstr "Only for articles that need cooling: day the cooling ended."
 
-#: core/safety_forms.py:72
+#: safety/forms.py:72
 msgid "Nur bei „Auswahl“: eine Antwort je Zeile, 2 bis 10."
 msgstr "Only for “Choice”: one answer per line, 2 to 10."
 
@@ -11764,7 +11764,7 @@ msgstr "Required"
 msgid "Pflicht: I, IIa, IIb oder III."
 msgstr "Required: I, IIa, IIb or III."
 
-#: core/safety_forms.py:74
+#: safety/forms.py:74
 msgid "Pflichtfeld"
 msgstr "Required field"
 
@@ -13458,7 +13458,7 @@ msgid "Stationsübersicht"
 msgstr "Station overview"
 
 #: core/audit_labels.py:201
-#: core/safety_forms.py:35
+#: safety/forms.py:35
 #: templates/core/assets_inventory.html:20
 #: templates/core/defect_detail.html:14
 #: templates/core/defect_detail.html:28
@@ -13801,7 +13801,7 @@ msgstr "Add participants"
 msgid "Teilnehmende zum Unterschreiben"
 msgstr "Participants for signing"
 
-#: core/safety_views.py:448
+#: safety/views.py:446
 #: templates/core/safety_session_signlist.html:11
 msgid "Teilnehmerliste"
 msgstr "Participant list"
@@ -13846,7 +13846,7 @@ msgstr "Session on %(day)s"
 msgid "Termin angelegt"
 msgstr "Appointment created"
 
-#: core/safety_views.py:393
+#: safety/views.py:391
 msgid "Termin angelegt."
 msgstr "Session created."
 
@@ -14128,7 +14128,7 @@ msgstr "VAT identification number"
 msgid "Umschalttaste"
 msgstr "Shift"
 
-#: core/safety_models.py:220
+#: safety/services.py:56
 msgid "Unbekannte Feldart."
 msgstr "Unknown field type."
 
@@ -14140,11 +14140,11 @@ msgstr "Unknown item: %(id)s"
 msgid "Ungültige Anfrage."
 msgstr "Invalid request."
 
-#: core/safety_models.py:399
+#: safety/services.py:235
 msgid "Ungültige Antwort bei „%(label)s“."
 msgstr "Invalid answer for “%(label)s”."
 
-#: core/safety_models.py:396
+#: safety/services.py:232
 msgid "Ungültige Auswahl bei „%(label)s“."
 msgstr "Invalid choice for “%(label)s”."
 
@@ -14203,7 +14203,7 @@ msgstr "Conversations"
 msgid "Unterschrift"
 msgstr "Signature"
 
-#: core/safety_forms.py:185
+#: safety/forms.py:185
 #: templates/core/safety_session_signlist.html:33
 msgid "Unterweisende Person"
 msgstr "Instructor"
@@ -14217,7 +14217,7 @@ msgid "Unterweisende Person: %(name)s &middot; Version %(v)s"
 msgstr "Instructor: %(name)s &middot; version %(v)s"
 
 #: core/module_overview.py:147
-#: core/safety_models.py:42
+#: safety/models.py:37
 #: templates/core/safety_training_detail.html:12
 #: templates/core/safety_training_status.html:11
 #: templates/core/safety_trainings.html:33
@@ -14233,7 +14233,7 @@ msgstr "Confirm safety briefing"
 msgid "Unterweisung bestätigt"
 msgstr "Safety briefing confirmed"
 
-#: core/safety_views.py:259
+#: safety/views.py:257
 msgid "Unterweisung bestätigt."
 msgstr "Safety briefing confirmed."
 
@@ -15729,7 +15729,7 @@ msgstr "To the fleet"
 msgid "Zum Inhalt"
 msgstr "Skip to content"
 
-#: core/safety_views.py:282
+#: safety/views.py:280
 msgid "Zum Inkraftsetzen braucht die Vorlage einen Inhalt oder Felder."
 msgstr "To put it in force, the template needs content or fields."
 
@@ -17129,7 +17129,7 @@ msgstr "“%(address)s” is not a valid email address."
 msgid "„%(device)s“ ist gesperrt, bis der Mangel erledigt ist und die Schichtleitung das Gerät im Medizinproduktebuch freigibt."
 msgstr "“%(device)s” is locked until the defect is resolved and the shift lead releases the device in the medical device log."
 
-#: core/safety_models.py:403
+#: safety/services.py:239
 msgid "„%(label)s“ ist zu lang (höchstens %(n)s Zeichen)."
 msgstr "“%(label)s” is too long (at most %(n)s characters)."
 

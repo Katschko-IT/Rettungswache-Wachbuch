@@ -37,7 +37,6 @@ from core.models import (
 from core.fleet_models import DisinfectantMaster, DisinfectionLevel, DisinfectionProtocol, Vehicle, VehicleHandover
 from core.mpg_models import DeviceRoutineCheck, DeviceTrainingRecord, MaintenanceLog, MedicalDevice
 from core.orga_models import SOPDocument, SOPReceipt, SOPRevision
-from core.safety_models import SafetyForm, SafetyRecord, SafetySession, publish_revision
 from core.wachalltag_models import (
     AssetEvent,
     Defect,
@@ -49,6 +48,8 @@ from core.wachalltag_models import (
     StationAsset,
 )
 from core.warehouse_models import ItemBatch, MedicalItem, StockMovement, StorageLocation
+from safety.models import SafetyForm, SafetyRecord, SafetySession
+from safety.services import publish_revision
 from wiki.models import WikiArticle, WikiRevision
 
 

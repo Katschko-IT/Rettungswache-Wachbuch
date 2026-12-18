@@ -6,9 +6,11 @@ source =
     config
     core
     wiki
+    safety
 omit =
     core/migrations/*
     wiki/migrations/*
+    safety/migrations/*
     core/tests.py
     */test_*.py
 
