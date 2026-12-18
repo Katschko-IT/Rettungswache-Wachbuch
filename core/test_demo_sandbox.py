@@ -575,9 +575,9 @@ class DemoSampleDataTests(TestCase):
         self.station = self.sandbox.station
 
     def test_no_test_markers_in_a_sandbox(self):
-        from django.apps import apps
+        from core.apps import own_models
 
-        for model in apps.get_app_config("core").get_models():
+        for model in own_models():
             fields = {field.name for field in model._meta.concrete_fields}
             if "station" not in fields:
                 continue
@@ -618,10 +618,11 @@ class DemoSampleDataTests(TestCase):
         self.assertEqual(coffee.member_status(self.station, self.users["demo-kasse"]).open_cents, 0)
 
     def test_modules_are_filled_and_chat_stays_empty(self):
-        from core.models import ChatMessage, NewsPost, PinboardNote, WikiArticle
+        from core.models import ChatMessage, NewsPost, PinboardNote
         from core.fleet_models import Vehicle
         from core.wachalltag_models import Defect, InventoryItem, StationAsset
         from core.warehouse_models import StockMovement
+        from wiki.models import WikiArticle
 
         for model, minimum in ((NewsPost, 2), (PinboardNote, 2), (WikiArticle, 1), (StationAsset, 5),
                                (InventoryItem, 2), (StockMovement, 5), (Defect, 2), (Vehicle, 5)):
@@ -931,12 +932,14 @@ class AuditLabelCoverageTests(SimpleTestCase):
         import ast
         from pathlib import Path
 
+        from core.apps import OWN_APP_LABELS
         from core.audit_labels import ACTION_LABELS
 
-        root = Path(__file__).resolve().parent
-        # Zur Laufzeit zusammengesetzte Codes (core/wiki_services.py, core/views.py).
+        root = Path(__file__).resolve().parents[1]
+        # Zur Laufzeit zusammengesetzte Codes (wiki/services.py, core/views.py).
         codes = {"wiki.article_archived", "wiki.article_restored", "membership.created", "membership.reactivated"}
-        for path in root.rglob("*.py"):
+        paths = (path for app in OWN_APP_LABELS for path in (root / app).rglob("*.py"))
+        for path in paths:
             if path.name.startswith("test") or "migrations" in path.parts:
                 continue
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):

@@ -23,8 +23,8 @@ from django.test import Client, TestCase
 from django.urls import reverse
 
 from core.models import AuditEvent, Membership, Station
-from core.wiki_models import WikiArticle, WikiRevision
-from core.wiki_services import (
+from wiki.models import WikiArticle, WikiRevision
+from wiki.services import (
     WikiConflict,
     create_article,
     set_archived,

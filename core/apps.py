@@ -1,4 +1,12 @@
-from django.apps import AppConfig
+from django.apps import AppConfig, apps
+
+OWN_APP_LABELS = ("core", "wiki")
+
+
+def own_models():
+    """Modelle aller Staffeta-Apps, ohne Django und Drittanbieter."""
+    for label in OWN_APP_LABELS:
+        yield from apps.get_app_config(label).get_models()
 
 
 class CoreConfig(AppConfig):

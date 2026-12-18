@@ -41,8 +41,8 @@ from .holidays import holidays_between
 from .services import audit, handover_snapshot
 from .task_board import ensure_default_station_tasks
 from .wachalltag_models import Defect, DefectAttachment, DefectEvent, HandoverAck
-from .wiki_services import create_article
-from .wiki_models import WikiArticle, WikiRevision
+from wiki.models import WikiArticle, WikiRevision
+from wiki.services import create_article
 
 DEMO_MARKER = "[Demo]"
 DEMO_PASSWORD_DEFAULT = "Demo-Passwort-12345"  # noqa: S105 – öffentliches Passwort der Demo

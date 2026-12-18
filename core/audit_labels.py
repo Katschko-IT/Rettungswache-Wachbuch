@@ -13,6 +13,8 @@ from django.apps import apps
 from django.core.exceptions import FieldDoesNotExist
 from django.utils.translation import gettext_lazy as _
 
+from core.apps import OWN_APP_LABELS
+
 ACTION_LABELS = {
     "demo.seeded": _("Demo-Wache mit Musterdaten angelegt"),
     "handover.created": _("Übergabe angelegt"),
@@ -242,10 +244,13 @@ LEGACY_VALUE_LABELS = {
 
 
 def _model(object_type: str):
-    try:
-        return apps.get_model("core", object_type)
-    except (LookupError, ValueError):
-        return None
+    # Auch ältere Audit-Einträge enthalten nur den Klassennamen.
+    for label in OWN_APP_LABELS:
+        try:
+            return apps.get_model(label, object_type)
+        except (LookupError, ValueError):
+            continue
+    return None
 
 
 def _field(model, name: str):

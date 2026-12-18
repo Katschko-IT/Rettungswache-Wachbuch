@@ -58,7 +58,7 @@ EVIDENCE_MODELS = (
     "core.AssetEvent",
     "core.InventoryEvent",
     "core.StockMovement",
-    "core.WikiRevision",
+    "wiki.WikiRevision",
     "core.VehicleHandover",
     "core.DisinfectionProtocol",
     "core.MaintenanceLog",

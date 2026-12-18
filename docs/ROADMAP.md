@@ -137,6 +137,8 @@ Heute liegt alles in einer App: rund 88 000 Zeilen in 286 Python-Dateien, 98 Mod
 | | `operations` | Diagnose, Host-Health, Datenkatalog, Datenflüsse, Stammdatenimport, Altdatenbereinigung, Hilfe, Rückmeldungen |
 | | `demo` | Demo-Daten und Sandbox; kein anderes Modul importiert `demo` |
 
+- [~] 0.29 B3 – [Wachen-Wiki](WIKI.md) als eigene Django-App. Abnahme nach den unten genannten Prüfungen.
+
 **Umzugsweg je Modul (ein Modul je PR):**
 
 - Modelle wandern mit `SeparateDatabaseAndState`: `db_table` bleibt `core_…`, keine Tabelle wird umbenannt oder kopiert. Fremdschlüssel anderer Modelle werden nur im Migrationszustand umgehängt.
