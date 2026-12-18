@@ -329,3 +329,17 @@ class SafetyModelTests(TestCase):
         self.assertTrue(can_manage(self.membership(self.member)))
         admin = self.person("admin", Membership.Role.ADMIN)
         self.assertTrue(can_manage(self.membership(admin)))
+
+
+class EmptyRevisionTests(TestCase):
+    def test_publish_rejects_empty_content_without_fields(self):
+        station = Station.objects.create(name="RW Leer", slug="rw-leer")
+        user = User.objects.create_user("leer", password="pw-123456789")
+        form = SafetyForm.objects.create(station=station, title="Leer", created_by=user)
+        for content in ("", "   \n"):
+            with self.assertRaisesMessage(ValidationError, "Eine Version braucht Inhalt oder mindestens ein Feld."):
+                publish_revision(form, content=content, fields=[], user=user)
+        self.assertEqual(form.revisions.count(), 0)
+        publish_revision(form, content="", fields=FIELDS[:1], user=user)
+        publish_revision(form, content="Text", fields=[], user=user)
+        self.assertEqual(form.revisions.count(), 2)

@@ -185,7 +185,7 @@ def safety_training_confirm(request, pk: int):
     session = None
     raw_session = request.POST.get("session", "").strip()
     if raw_session:
-        if not raw_session.isdigit():
+        if not (raw_session.isascii() and raw_session.isdecimal()):
             raise Http404
         session = get_object_or_404(SafetySession, pk=int(raw_session), station=form.station, form=form)
     detail = redirect("safety_training_detail", pk=form.pk)

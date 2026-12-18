@@ -145,7 +145,7 @@ def build_answer_form(revision, data=None, *, auto_id="id_%s") -> forms.Form:
             attrs[key] = forms.ChoiceField(
                 label=label,
                 required=required,
-                choices=([] if required else [("", "–")]) + [(o, o) for o in field["options"]],
+                choices=[("", "–")] + [(o, o) for o in field["options"]],
             )
         else:
             attrs[key] = forms.CharField(

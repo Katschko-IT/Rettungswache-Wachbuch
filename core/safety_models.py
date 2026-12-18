@@ -227,6 +227,8 @@ def publish_revision(form: SafetyForm, *, content: str, fields: list, user) -> S
     if len(content) > CONTENT_MAX:
         raise ValidationError(gettext("Der Inhalt ist zu lang (höchstens %(n)s Zeichen).") % {"n": CONTENT_MAX})
     validate_fields(fields)
+    if not content.strip() and not fields:
+        raise ValidationError(gettext("Eine Version braucht Inhalt oder mindestens ein Feld."))
     latest = SafetyFormRevision.objects.filter(form=form).aggregate(top=Max("version"))["top"] or 0
     return SafetyFormRevision.objects.create(
         form=form, version=latest + 1, content=content, fields=fields, created_by=user

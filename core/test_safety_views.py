@@ -427,3 +427,68 @@ class SessionAndStatusTests(SafetyViewBase):
         self.login(self.admin)
         page = self.client.get(self.url("safety_training_status", self.form.pk))
         self.assertContains(page, "1 von 2 unterwiesen")
+
+
+class ReviewFixTests(SafetyViewBase):
+    def oral_session(self, station=None, **kw):
+        station = station or self.station
+        oral = self.training("Mündlich", fields=[], requires_oral_part=True, station=station)
+        owner = oral.created_by
+        return oral, SafetySession.objects.create(
+            station=station, form=oral, revision=oral.latest_revision, held_on=TODAY,
+            instructor=owner, created_by=owner,
+        )
+
+    def test_foreign_station_session_id_is_404(self):
+        _foreign_form, foreign_session = self.oral_session(station=self.other)
+        own_oral, _own_session = self.oral_session()
+        self.login(self.member)
+        response = self.client.post(self.url("safety_training_confirm", own_oral.pk), {"session": str(foreign_session.pk)})
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(SafetyRecord.objects.count(), 0)
+
+    def test_session_of_another_form_is_404(self):
+        _oral, session = self.oral_session()
+        self.login(self.member)
+        response = self.client.post(self.url("safety_training_confirm", self.form.pk), {"session": str(session.pk), "f1": "on"})
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(SafetyRecord.objects.count(), 0)
+
+    def test_auditor_cannot_confirm_or_view(self):
+        _oral, session = self.oral_session()
+        auditor = self.person("pruefer", Membership.Role.AUDITOR)
+        self.login(auditor)
+        url = self.url("safety_training_confirm", self.form.pk)
+        for data in ({"f1": "on"}, {"f1": "on", "session": str(session.pk)}):
+            with self.assertLogs("django.request", "WARNING"):
+                self.assertEqual(self.client.post(url, data).status_code, 403)
+        with self.assertLogs("django.request", "WARNING"):
+            self.assertEqual(self.client.get(self.url("safety_training_detail", self.form.pk)).status_code, 403)
+        self.assertEqual(SafetyRecord.objects.count(), 0)
+
+    def test_non_ascii_digit_session_is_404(self):
+        self.login(self.member)
+        response = self.client.post(self.url("safety_training_confirm", self.form.pk), {"session": "\u00b2", "f1": "on"})
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(SafetyRecord.objects.count(), 0)
+
+    def test_required_choice_needs_a_choice(self):
+        fields = [{"key": "f1", "label": "Stufe", "type": "choice", "options": ["A", "B"], "required": True}]
+        form = self.training("Pflichtauswahl", fields=fields)
+        self.login(self.member)
+        page = self.client.get(self.url("safety_training_detail", form.pk))
+        self.assertContains(page, '<option value="" selected>')
+        response = self.client.post(self.url("safety_training_confirm", form.pk), {"f1": ""})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(SafetyRecord.objects.count(), 0)
+        self.assertContains(response, "Dieses Feld ist zwingend erforderlich.")
+
+    def test_edit_cannot_publish_empty_version(self):
+        self.login(self.admin)
+        data = {"title": "Brandschutz", "legal_basis": "", "interval_months": "", "status": "active", "content": ""}
+        data.update(formset_data([{"label": "", "type": "confirm"}, {"label": "", "type": "text"}]))
+        data["form-INITIAL_FORMS"] = "2"
+        response = self.client.post(self.url("safety_form_edit", self.form.pk), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Eine Version braucht Inhalt oder mindestens ein Feld.")
+        self.assertEqual(self.form.revisions.count(), 1)
