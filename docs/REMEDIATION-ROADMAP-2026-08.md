@@ -123,7 +123,10 @@ Noch offen/zu vertiefen:
    verbleibende Ausnahme steht mit Begründung im Code oder in `ruff.toml`.
    Zusätzlich laufen mypy mit django-stubs (`mypy.ini`, 35 Altmodule als
    schrumpfende Liste, Vertrag in `core/test_quality_gates.py`) und die
-   Testabdeckung mit Mindestwert 87 % (`.coveragerc`, Stand 87,71 %). Offen:
+   Testabdeckung mit Mindestwert 88 % (`.coveragerc`, 0.29 C). Die Tests für
+   Wachalltag-API und Lager erhöhen die Abdeckung von Zeilen und Zweigen unter
+   SQLite von 87,96 % auf 88,70 % (2.618 Tests, 80 übersprungen, vier erwartete
+   Fehlschläge im Lager). Der Anwendungsbetrieb bleibt unverändert. Offen:
    `ruff format`, Importsortierung (`I`), `SIM`/`PL`/`RUF`/`DTZ`, strikteres
    mypy und Ruff auch für `scripts/`.
 2. Ein reproduzierbarer Python-Dependency-Scan ist umgesetzt: `pip-audit` wird
