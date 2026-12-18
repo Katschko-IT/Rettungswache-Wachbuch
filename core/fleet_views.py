@@ -1,7 +1,6 @@
 """Views für den Fuhrpark, Fahrzeug-Cockpit und RKI-Desinfektionsbuch."""
 from __future__ import annotations
 
-import csv
 from io import BytesIO
 from django.conf import settings
 from django.contrib import messages
@@ -16,6 +15,7 @@ from django.utils.translation import gettext, gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .access import CONTENT_ROLES, membership_required, station_module_required
+from .csv_safety import safe_csv_writer
 from .defect_refs import open_defects_for_vehicle
 from .disinfection_plan import can_confirm_disinfection, ensure_default_levels
 from .evidence import vehicle_must_be_active
@@ -575,10 +575,10 @@ def export_fleet_csv(request):
     station = request.membership.station
     vehicles = Vehicle.objects.filter(station=station).order_by("call_sign")
 
-    response = HttpResponse(content_type="text/csv; charset=utf-8-sig")
+    response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="Fuhrpark_{station.slug}_{timezone.localdate().isoformat()}.csv"'
 
-    writer = csv.writer(response, delimiter=";")
+    writer = safe_csv_writer(response, delimiter=";")
     writer.writerow([
         "Funkrufname (OPTA)",
         "Kennzeichen",

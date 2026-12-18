@@ -362,6 +362,15 @@ Details und Abnahmebelege: `docs/REVIEW-REMEDIATION-2026-10.md`.
 - [~] L4-R4: Ungültige RSS-Artikel-URLs/Ports verwerfen statt Quellenimport abzubrechen.
 - [~] L4-R5: ICS-TZID einschließlich quoted IANA-Zone beachten; unbekannte Zone nicht still durch Ortszeit ersetzen.
 
+## Nachprüfung 2026-12 – Server 0.28.1
+
+Befunde eines Reviews vom 17. Dezember 2026 auf `main` (`ab82d8b`); keine
+Produktions- oder Sicherheitsfreigabe. Status `[x]` erst nach grünem PR-Head
+einschließlich `django-postgres`.
+
+- [~] D12-R1 (Nachzügler zu R-011): `POST /api/v1/token/` zählt zusätzlich je Adresse (30 je Minute), bevor der Zähler je Adresse und Benutzername greift. Ursache: Der Schlüssel `Adresse|Benutzername` gab jedem neuen Namen einen frischen Zähler und eine eigene Zeile in `RateLimit`. Nachweis: `core.test_rate_limit.TokenEndpointAddressLimitTests`. Grenze: Die Web-Anmeldung (`/anmelden/`) hat weiterhin nur die Sperre je Konto und Adresse von django-axes.
+- [~] D12-R2: Zeitabhängiger Test `test_alert_body_names_time_and_first_three_problems` (Fehlschlag zwischen 0:00 und 0:10 Uhr) prüft mit fester Uhrzeit; eigener Test für den Beginn am Vortag (`core.test_host_health.NotificationTests`).
+
 ## Agenten-Handoff
 
 Bei jeder Fortsetzung zuerst `AGENTS.md`, diese Roadmap, `docs/API.md` und `docs/CLIENT.md` lesen. Keine Mobile-Änderung im historischen Server-Mirror beginnen. Sicherheits- oder Betriebsänderungen erhalten eine Roadmap-ID bzw. einen klar abgegrenzten PR mit Ursache, Risiko, Umsetzung, negativen Tests, Betriebsauswirkung, Rollback und verbleibenden Grenzen.
