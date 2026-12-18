@@ -15,6 +15,23 @@ Der Slug wird beim Anlegen aus dem Titel erzeugt und bleibt danach stabil; er is
 pro Wache eindeutig (`unique_wiki_slug_per_station`). Ein Artikel kann seine
 Wache nicht wechseln (`WikiArticle.clean`).
 
+## App-Wechsel in 0.29 B3
+
+Die App `wiki` nutzt weiter die Tabellen `core_wikiarticle` und
+`core_wikirevision`. Bei einem regulären `manage.py migrate` übernehmen
+`wiki.0001` und `core.0084` die Modelle im Django-Migrationszustand.
+Die Datenmigration ändert das App-Label der vorhandenen Content-Types.
+Berechtigungen und Admin-Protokoll behalten ihre Verweise. Die Einträge
+im Audit bleiben unverändert. Die Organisationsübersicht liest aktive
+Artikel der eigenen Wache über `wiki.services.recent_articles`.
+
+Für den Rückweg auf den Stand von `core.0083` vor dem Codewechsel mit
+dem neuen Code `manage.py migrate wiki zero --plan` prüfen und dann
+`manage.py migrate wiki zero` ausführen. Ein Halt zwischen den beiden
+Migrationen kann zusätzliche Content-Types erzeugen. Bei einem Konflikt
+mit vergebenen Rechten oder Admin-Protokolleinträgen bricht die Migration
+ab. Vor dem erneuten Lauf die Zuordnungen beider App-Labels prüfen.
+
 ## Rollen und Sichtbarkeit
 
 - Lesen: Mitglieder, Schichtleitung, Kassenwart und Master-Admin der eigenen Wache
@@ -58,6 +75,6 @@ Wache nicht wechseln (`WikiArticle.clean`).
 
 ## Tests
 
-`core/test_wiki.py` deckt anonymen Zugriff, Rollen, Wachentrennung, XSS/escaping,
-CSRF, Revisionsunveränderlichkeit, Konflikt/409, Archivierung, Suche mit Umlauten
-und Pagination ab.
+`python manage.py test wiki --settings=config.test_settings` prüft Zugriff,
+Rollen, Wachentrennung, Textausgabe, CSRF, Revisionen, Schreibkonflikte,
+Archivierung, Suche, Seitennavigation sowie den Hin- und Rückweg der Migration.

@@ -37,15 +37,14 @@ def main() -> None:
     call_command("migrate", verbosity=0)
     call_command("load_demo_data", "--reset", verbosity=0)
 
-    from django.apps import apps
-
+    from core.apps import own_models
     from core.models import Station
 
     station = Station.objects.get(memberships__user__username="demo-admin")
     station.name = STATION_NAME
     station.save(update_fields=["name"])
     changed = skipped = 0
-    for model in apps.get_app_config("core").get_models():
+    for model in own_models():
         for field in ("title", "name"):
             if field not in {f.name for f in model._meta.get_fields()}:
                 continue

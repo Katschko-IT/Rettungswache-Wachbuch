@@ -1022,7 +1022,7 @@ Wissen der Wache mit Versionsverlauf.
 | --- | --- | --- | --- | --- |
 | Versionsverlauf eines Artikels mit Vorname der bearbeitenden Person | `wiki_detail` | Inhaltsrollen | **ja** |  |
 
-### core.WikiArticle
+### wiki.WikiArticle
 
 Artikel: Titel, Text, Autor
 
@@ -1046,7 +1046,7 @@ Artikel: Titel, Text, Autor
 | `created_at` | Erstellt am | Zeitpunkt |  |
 | `updated_at` | Aktualisiert am | Zeitpunkt |  |
 
-### core.WikiRevision
+### wiki.WikiRevision
 
 Versionen mit bearbeitender Person
 

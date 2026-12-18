@@ -67,6 +67,7 @@ class WikiArticle(models.Model):
     )
 
     class Meta:
+        db_table = "core_wikiarticle"
         ordering = ["title"]
         constraints = [
             models.UniqueConstraint(
@@ -157,6 +158,7 @@ class WikiRevision(models.Model):
     )
 
     class Meta:
+        db_table = "core_wikirevision"
         ordering = ["-number"]
         constraints = [
             models.UniqueConstraint(

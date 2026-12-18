@@ -5,8 +5,10 @@ branch = true
 source =
     config
     core
+    wiki
 omit =
     core/migrations/*
+    wiki/migrations/*
     core/tests.py
     */test_*.py
 

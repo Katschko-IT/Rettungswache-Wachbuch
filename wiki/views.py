@@ -11,9 +11,9 @@ from django.views.decorators.http import require_GET, require_POST, require_http
 
 from core.access import CONTENT_ROLES, membership_required
 from core.models import Membership
-from core.wiki_forms import WikiArticleForm
-from core.wiki_models import WikiArticle, WikiRevision
-from core.wiki_services import (
+from wiki.forms import WikiArticleForm
+from wiki.models import WikiArticle, WikiRevision
+from wiki.services import (
     WikiConflict,
     WikiWriteConflict,
     _is_db_locked_error,

@@ -74,7 +74,7 @@ from core.safety_models import SafetyForm, SafetySession, publish_revision
 from core.setup_wizard import create_employee_invite
 from core.wachalltag_models import Defect, DefectAttachment, InventoryItem, StationAsset
 from core.warehouse_models import ItemBatch, MedicalItem, StockItem, StorageLocation
-from core.wiki_services import create_article
+from wiki.services import create_article
 
 B_CANARY = "WACHE-BETA-GEHEIM-7391"
 B_STATION_NAME = "Wache Beta Geheim 7391"

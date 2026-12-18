@@ -22,6 +22,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
+from core.apps import own_models
 from core.coffee_models import CoffeeCashMovement
 from core.evidence import EVIDENCE_MODELS, EVIDENCE_NAME_SUFFIXES, NOT_EVIDENCE
 from core.fleet_models import DisinfectantMaster, DisinfectionLevel, DisinfectionProtocol, Vehicle, VehicleHandover
@@ -54,7 +55,7 @@ from core.wachalltag_models import (
     StationAsset,
 )
 from core.warehouse_models import ItemBatch, MedicalItem, StockItem, StockMovement, StorageLocation
-from core.wiki_models import WikiArticle, WikiRevision
+from wiki.models import WikiArticle, WikiRevision
 
 PW = "ein-langes-Passwort-42"
 
@@ -96,7 +97,7 @@ class EvidenceRegistryTests(SimpleTestCase):
     def test_append_only_models_are_registered(self):
         """Ein Modell mit Löschschutz in delete() ist ein Nachweis."""
         guarded = set()
-        for model in apps.get_app_config("core").get_models():
+        for model in own_models():
             delete = model.__dict__.get("delete")
             texts = [c for c in getattr(getattr(delete, "__code__", None), "co_consts", ()) if isinstance(c, str)]
             if any("nicht gelöscht" in text for text in texts):
@@ -108,7 +109,7 @@ class EvidenceRegistryTests(SimpleTestCase):
         """Neue Modelle mit nachweisähnlichem Namen müssen eingeordnet werden."""
         unclassified = [
             model._meta.label
-            for model in apps.get_app_config("core").get_models()
+            for model in own_models()
             if model.__name__.endswith(EVIDENCE_NAME_SUFFIXES)
             and model._meta.label not in EVIDENCE_MODELS
             and model._meta.label not in NOT_EVIDENCE
@@ -125,7 +126,7 @@ class EvidenceRegistryTests(SimpleTestCase):
     def test_mpg_and_fleet_evidence_is_listed(self):
         for label in ("core.MaintenanceLog", "core.DeviceRoutineCheck", "core.DeviceTrainingRecord",
                       "core.VehicleHandover", "core.DisinfectionProtocol", "core.SOPRevision", "core.SOPReceipt",
-                      "core.Defect", "core.HandoverRevision", "core.WikiRevision"):
+                      "core.Defect", "core.HandoverRevision", "wiki.WikiRevision"):
             self.assertIn(label, EVIDENCE_MODELS)
 
 
@@ -200,7 +201,7 @@ class EvidenceRows:
             "core.StockMovement": StockMovement.objects.create(
                 station=s, item=item, batch=batch, source_location=source, target_location=target, quantity=1,
                 kind=StockMovement.Kind.TRANSFER, actor=u),
-            "core.WikiRevision": WikiRevision.objects.create(
+            "wiki.WikiRevision": WikiRevision.objects.create(
                 article=article, number=99, title="Wiki", body="Text", edited_by=u, app_version="t"),
             "core.VehicleHandover": VehicleHandover.objects.create(
                 station=s, vehicle=vehicle, crew_member=u, mileage=10000),
@@ -262,7 +263,7 @@ class ObjectDeletionNegativeTests(EvidenceRows, TestCase):
 
     def test_instance_delete_of_objects_is_blocked(self):
         for label in ("core.Vehicle", "core.MedicalDevice", "core.SOPDocument", "core.DisinfectantMaster",
-                      "core.DisinfectionLevel", "core.HandoverEntry", "core.WikiArticle"):
+                      "core.DisinfectionLevel", "core.HandoverEntry", "wiki.WikiArticle"):
             model = apps.get_model(label)
             obj = model.objects.get(station=self.station)
             with self.subTest(model=label), self.assertRaises(ProtectedError):
