@@ -93,6 +93,20 @@
         </a>
       {% endif %}
 
+      {# Arbeitssicherheit #}
+      {% if current_membership.station.safety_enabled %}
+        <a class="more-card-item" data-filter-item data-more="safety" data-order="{{ more_order.safety|default:13 }}" href="{% url 'safety_dashboard' %}">
+          <div class="more-card-top">
+            <span class="more-card-icon">{% include "core/_icon.html" with name="shield" %}</span>
+            {% if 'safety' in nav_keys %}<span class="more-card-tag">{% translate "In Leiste" %}</span>{% endif %}
+          </div>
+          <div>
+            <strong class="more-card-title">{% translate "Arbeitssicherheit" %}</strong>
+            <span class="more-card-desc">{% translate "Unterweisungen mit Nachweis und Fristen." %}</span>
+          </div>
+        </a>
+      {% endif %}
+
       {# Wachen-Display #}
       {% if current_membership.station.display_enabled %}
         <a class="more-card-item" data-filter-item data-more="display" data-order="{{ more_order.display|default:14 }}" href="{% url 'display_home' %}">
