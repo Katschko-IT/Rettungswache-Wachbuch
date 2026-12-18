@@ -100,7 +100,7 @@ offline-fähig; es gibt keine externen Ressourcen.
 
 `tokens.css` ist die einzige Quelle für Farben, Radien und Maße.
 `scripts/sync_design_assets.py` kopiert sie nach `site/` und
-`docs/praesentation/`. Die Flutter-App (`clients/wachbuch-mobile`,
+`docs/praesentation/`. Die Flutter-App (Repository Wachbuch-Client,
 `lib/theme/design_tokens.dart`) nutzt dieselben Namen; ihre Werte sind noch
 auf dem alten Stand und müssen nachgezogen werden.
 

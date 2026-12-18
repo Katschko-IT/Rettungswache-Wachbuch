@@ -76,9 +76,13 @@ def _enqueue_outbox_rows(handover, actor):
     from .models import PushOutbox, PushSubscription
 
     payload = _build_payload(handover)
-    subscriptions = PushSubscription.objects.filter(station=handover.station).exclude(
-        user=actor
-    )
+    # Nur aktive Mitglieder der Wache: ein Abo überlebt das Ausscheiden, der Versand nicht.
+    subscriptions = PushSubscription.objects.filter(
+        station=handover.station,
+        user__is_active=True,
+        user__station_memberships__station=handover.station,
+        user__station_memberships__is_active=True,
+    ).exclude(user=actor).distinct()
     rows = [
         PushOutbox(
             station=handover.station,

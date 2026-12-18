@@ -1,14 +1,18 @@
 # Clients
 
-Native Begleit-Apps für Wachbuch.
+Die Begleit-App für iOS und Android (Flutter, AGPL) wird ausschließlich im
+eigenen Repository entwickelt:
 
-| Pfad | Canonical GitHub-Repo |
-| --- | --- |
-| `clients/wachbuch-mobile/` | https://github.com/darkspike1988/Wachbuch-Client |
+**https://github.com/Katschko-IT/Wachbuch-Client**
 
-Der Flutter-Client hier und **Wachbuch-Client** sollen denselben Stand haben.
+## Historischer Spiegel
 
-- **Push** (Server → GitHub-Client): `./scripts/publish-mobile-client-repo.sh`
-- **Pull** (GitHub-Client → Server-Spiegel): `./scripts/pull-mobile-client-repo.sh`
+`clients/wachbuch-mobile/` ist ein alter Stand der App (1.0.0+12) und **keine
+Quelle**: nicht daraus bauen, nicht darin entwickeln, keine APK daraus
+verteilen. Der Stand enthält Fehler, die im Client-Repository seit App 1.1
+behoben sind (unter anderem am Offline-Cache). Das frühere Zurückschreiben in
+das Client-Repository ist abgeschaltet (`scripts/publish-mobile-client-repo.sh`
+bricht mit einem Hinweis ab).
 
-Server-Dokumentation: [`docs/CLIENT.md`](../docs/CLIENT.md) · [`docs/API.md`](../docs/API.md)
+Server-Dokumentation zur App: [`docs/CLIENT.md`](../docs/CLIENT.md) ·
+[`docs/API.md`](../docs/API.md)

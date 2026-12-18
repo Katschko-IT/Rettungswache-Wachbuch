@@ -178,8 +178,8 @@ außerhalb der Produktgrenze. Der Server liefert das Feld nur noch als leere
 Liste (`"defects_by_owner": []`), damit ältere Clients nicht brechen.
 Ältere App-Versionen zeigen unter der Überschrift zu den Mängeln je Person
 dann „Keine Mängel“, auch wenn Mängel offen sind – maßgeblich ist die Zahl
-`open_defects`. Die App im Ordner `clients/wachbuch-mobile` blendet den
-Abschnitt bei leerer Liste aus. Clients sollen das Feld nicht mehr
+`open_defects`. Die App (Wachbuch-Client ab 1.1) zeigt den
+Abschnitt nicht mehr. Clients sollen das Feld nicht mehr
 auswerten und den Abschnitt entfernen. Das Feld entfällt in einer späteren
 API-Version. Eine Auswertung je Person gibt es nicht, auch nicht als
 Ersatzfeld.
@@ -198,6 +198,13 @@ Angemeldete Anfragen werden pro Person gezählt, nicht pro IP (alle Handys im
 Wachen-WLAN teilen sich hinter NAT eine Adresse). Nur Anmeldung und
 Token-Ausgabe zählen zusätzlich nach Client-IP. Eine `429`-Antwort enthält
 `Retry-After` in Sekunden.
+
+`POST /api/v1/token/` (Alias `/anmeldung/`) hat zwei Grenzen je Minute: 30
+Anfragen je Adresse (IPv6: je /64-Netz), gleich mit welchem Benutzernamen, und
+10 je Adresse und Benutzername. Die Grenze je Adresse wird zuerst geprüft; eine
+abgelehnte Anfrage erreicht weder die Passwortprüfung noch den zweiten Zähler.
+Apps melden sich einmal je Gerät an, eine Wache hinter einer gemeinsamen
+Adresse erreicht die Grenze im Alltag nicht.
 
 ## Retry-Regeln für Clients
 
