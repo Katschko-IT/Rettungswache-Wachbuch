@@ -1,4 +1,3 @@
-import unittest
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -245,8 +244,6 @@ class WarehouseModuleTests(TestCase):
         self.batch_1.refresh_from_db()
         self.assertIsNotNone(self.batch_1.out_of_fridge_date)
 
-    # FEHLER: Bei Fehlbestand erhöht die Express-Umlagerung nur den Zielbestand.
-    @unittest.expectedFailure
     def test_express_transfer_cannot_create_stock_when_source_is_short(self):
         self.client.post(reverse("warehouse_express_transfer"), {
             "target_location_slug": self.vehicle_loc.slug,
@@ -257,8 +254,6 @@ class WarehouseModuleTests(TestCase):
         self.assertFalse(self.batch_1.stock_items.filter(location=self.vehicle_loc).exists())
         self.assertFalse(self.batch_1.movements.exists())
 
-    # FEHLER: Die normale Umlagerung auf ein Fahrzeug umgeht die Rückrufsperre.
-    @unittest.expectedFailure
     def test_recalled_batch_cannot_be_issued_to_vehicle(self):
         self.batch_1.is_recalled = True
         self.batch_1.save()
@@ -270,8 +265,6 @@ class WarehouseModuleTests(TestCase):
         self.assertFalse(self.batch_1.stock_items.filter(location=self.vehicle_loc).exists())
         self.assertFalse(self.batch_1.movements.exists())
 
-    # FEHLER: Trotz Rückruf lässt sich regulärer Verbrauch buchen.
-    @unittest.expectedFailure
     def test_recalled_batch_cannot_be_booked_as_regular_consumption(self):
         self.batch_1.is_recalled = True
         self.batch_1.save()
@@ -282,8 +275,6 @@ class WarehouseModuleTests(TestCase):
         self.assertEqual(self.stock_1.quantity, 10)
         self.assertFalse(self.batch_1.movements.exists())
 
-    # FEHLER: Eine nicht numerische Verbrauchsmenge löst einen ValueError aus.
-    @unittest.expectedFailure
     def test_invalid_consumption_quantity_is_rejected_without_server_error(self):
         response = self.client.post(reverse("warehouse_stock_consume", args=[self.batch_1.pk]), {
             "location_id": self.central_loc.pk, "quantity": "keine Zahl",
@@ -416,3 +407,122 @@ class WarehouseModuleTests(TestCase):
                     self.assertEqual(ctx[f"{level}_count"], 1)
         result = self.client.get(url, {"q": "lot-2026", "category": MedicalItem.Category.MEDICATION})
         self.assertEqual(result.context["items"], [self.item_rocuronium])
+
+    def test_recalled_batch_can_be_discarded(self):
+        self.batch_1.is_recalled = True
+        self.batch_1.save()
+        response = self.client.post(
+            reverse("warehouse_stock_consume", args=[self.batch_1.pk]),
+            {
+                "location_id": self.central_loc.pk,
+                "quantity": 10,
+                "is_discard": "1",
+                "reason": "Rückgabe nach Rückruf",
+            },
+        )
+        self.assertRedirects(
+            response,
+            reverse("warehouse_item_detail", args=[self.item_rocuronium.slug]),
+            fetch_redirect_response=False,
+        )
+        self.assertFalse(self.batch_1.stock_items.exists())
+        movement = self.batch_1.movements.get()
+        self.assertEqual(movement.kind, StockMovement.Kind.DISCARD_EXPIRED)
+        self.assertEqual(movement.quantity, 10)
+
+    def test_recalled_batch_cannot_be_transferred_to_any_location(self):
+        other_loc = StorageLocation.objects.create(
+            station=self.station,
+            slug="sonstiger-ort",
+            name="Sonstiger Schrank",
+            kind=StorageLocation.Kind.OTHER,
+        )
+        self.batch_1.is_recalled = True
+        self.batch_1.save()
+        response = self.client.post(
+            reverse("warehouse_stock_transfer", args=[self.batch_1.pk]),
+            {
+                "source_location": self.central_loc.pk,
+                "target_location": other_loc.pk,
+                "quantity": 1,
+            },
+        )
+        self.assertRedirects(
+            response,
+            reverse("warehouse_item_detail", args=[self.item_rocuronium.slug]),
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(
+            list(self.batch_1.stock_items.values_list("location", "quantity")),
+            [(self.central_loc.pk, 10)],
+        )
+        self.assertFalse(self.batch_1.movements.exists())
+
+    def test_express_transfer_rejects_missing_central_location(self):
+        self.stock_1.location = self.vehicle_loc
+        self.stock_1.save(update_fields=["location"])
+        self.central_loc.delete()
+        response = self.client.post(
+            reverse("warehouse_express_transfer"),
+            {
+                "target_location_slug": self.vehicle_loc.slug,
+                "batch_id": self.batch_1.pk,
+                "quantity": "1",
+            },
+        )
+        self.assertRedirects(response, reverse("warehouse_dashboard"), fetch_redirect_response=False)
+        self.batch_1.refresh_from_db()
+        self.assertIsNone(self.batch_1.out_of_fridge_date)
+        self.assertEqual(self.stock_1.quantity, 10)
+        self.assertFalse(self.batch_1.movements.exists())
+
+    def test_invalid_quantities_are_rejected_in_consume_and_transfers(self):
+        consume_url = reverse("warehouse_stock_consume", args=[self.batch_1.pk])
+        transfer_url = reverse("warehouse_stock_transfer", args=[self.batch_1.pk])
+        express_url = reverse("warehouse_express_transfer")
+        detail_url = reverse("warehouse_item_detail", args=[self.item_rocuronium.slug])
+        dashboard_url = reverse("warehouse_dashboard")
+
+        for bad_qty in ("keine Zahl", "0", "-3", ""):
+            with self.subTest(endpoint="consume", quantity=bad_qty):
+                resp = self.client.post(consume_url, {"location_id": self.central_loc.pk, "quantity": bad_qty})
+                self.assertRedirects(resp, detail_url, fetch_redirect_response=False)
+                self.stock_1.refresh_from_db()
+                self.assertEqual(self.stock_1.quantity, 10)
+                self.assertFalse(self.batch_1.movements.exists())
+
+            with self.subTest(endpoint="transfer", quantity=bad_qty):
+                resp = self.client.post(
+                    transfer_url,
+                    {
+                        "source_location": self.central_loc.pk,
+                        "target_location": self.vehicle_loc.pk,
+                        "quantity": bad_qty,
+                    },
+                )
+                self.assertRedirects(resp, detail_url, fetch_redirect_response=False)
+                self.batch_1.refresh_from_db()
+                self.assertIsNone(self.batch_1.out_of_fridge_date)
+                self.assertEqual(
+                    list(self.batch_1.stock_items.values_list("location", "quantity")),
+                    [(self.central_loc.pk, 10)],
+                )
+                self.assertFalse(self.batch_1.movements.exists())
+
+            with self.subTest(endpoint="express", quantity=bad_qty):
+                resp = self.client.post(
+                    express_url,
+                    {
+                        "target_location_slug": self.vehicle_loc.slug,
+                        "batch_id": self.batch_1.pk,
+                        "quantity": bad_qty,
+                    },
+                )
+                self.assertRedirects(resp, dashboard_url, fetch_redirect_response=False)
+                self.batch_1.refresh_from_db()
+                self.assertIsNone(self.batch_1.out_of_fridge_date)
+                self.assertEqual(
+                    list(self.batch_1.stock_items.values_list("location", "quantity")),
+                    [(self.central_loc.pk, 10)],
+                )
+                self.assertFalse(self.batch_1.movements.exists())

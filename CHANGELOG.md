@@ -2,6 +2,16 @@
 
 ## [Unveröffentlicht]
 
+- **Behoben (Lager, Schnellaufrüstung):** Fehlt am Zentrallager oder Kühlschrank genug Bestand
+  oder gibt es kein Zentrallager, lehnt die Express-Umlagerung die Buchung ab, statt den
+  Zielbestand ohne Abbuchung zu erhöhen.
+- **Behoben (Lager, Umlagerung):** Zurückgerufene Chargen lassen sich auch über die normale
+  Umlagerung nicht mehr umbuchen.
+- **Behoben (Lager, Verbrauch):** Zurückgerufene Chargen lassen sich nicht mehr als regulärer
+  Verbrauch buchen; das Ausscheiden aus dem Bestand bleibt möglich.
+- **Behoben (Lager, Mengeneingabe):** Ungültige Mengen (keine Zahl, 0, negativ oder leer) beim
+  Verbrauch und bei der Express-Umlagerung werden mit einer Fehlermeldung abgelehnt, statt einen
+  Serverfehler auszulösen oder stillschweigend 1 zu buchen.
 - **Strengere statische Prüfungen (R-012):** Ruff prüft zusätzlich auf wahrscheinliche Fehler,
   Sicherheitsregeln (Bandit) und Django-Regeln, mit einer gemeinsamen `ruff.toml` für CI und
   pre-commit. Neu in der CI: mypy mit django-stubs, Testabdeckung mit Mindestwert und CodeQL. Dabei
