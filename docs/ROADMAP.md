@@ -130,7 +130,7 @@ Wachwerk ist die quelloffene, selbst betriebene Wachenorganisation für Rettungs
 
 ## 1.1 „Arbeitsschutz“ (2028, nur mit Vereinbarung, Reihenfolge nach Pilotbedarf)
 
-- Unterweisungen: Thema, Dienstanweisung mit Version, Anlass, unterweisende Person, Bestätigung im eigenen Konto, Jahresfrist; die Leitung sieht je Person „fällig/ok“, keine Ergebnisse; Teilnehmerliste zum Unterschreiben als Druckansicht. (2,5 PW)
+- Unterweisungen: Thema, Dienstanweisung mit Version, Anlass, unterweisende Person, Bestätigung im eigenen Konto, Jahresfrist; die Leitung sieht je Person „fällig/ok“, keine Ergebnisse; Teilnehmerliste zum Unterschreiben als Druckansicht. (2,5 PW) Schritt 1 vorgezogen (Dezember 2026): Modul „Arbeitssicherheit“ mit Formularvorlagen, Terminen, Bestätigung im eigenen Konto, Fristen und Teilnehmerliste als Druckansicht; `docs/ARBEITSSICHERHEIT.md`. Offen bleibt Entscheidung Nr. 10.
 - Führerscheinkontrolle ohne Scan (Klassen, Ablauf C1/C1E, „kontrolliert am / durch“); Hinweise nur an die Person und die Leitung. Bei Bedarf des Pilots vorziehbar. (1 PW)
 - Prüfpflichtige Arbeitsmittel (DGUV V3, Feuerlöscher, Leitern, PSA, Tragestuhl) mit Intervall, prüfender Stelle, Ergebnis und Plakettennummer; Protokoll als Referenznummer, PDF-Upload nur nach ADR. (1,5 PW)
 - QR-Objektkarten für alle Objekte mit Etikettenbogen als Druckansicht. (1,5 PW)

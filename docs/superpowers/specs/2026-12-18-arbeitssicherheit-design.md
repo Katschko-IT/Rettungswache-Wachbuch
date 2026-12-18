@@ -29,7 +29,8 @@ ohne die Produktgrenze zu brechen.
   Diese Vorgänge enthalten Gesundheitsdaten und bleiben auf dem Meldeblock,
   im Portal der Unfallkasse oder in der Personalverwaltung. Staffeta zeigt
   später nur den Weg dorthin.
-- Keine App-Schnittstelle und keine Papier-Rückfallebene im ersten Schritt.
+- Keine App-Schnittstelle im ersten Schritt.
+- Nachtrag 18.12.2026: Eine Teilnehmerliste zum Unterschreiben als Druckansicht je Termin gehört zu Schritt 1 (docs/ROADMAP.md, 1.1 und offene Entscheidung Nr. 10). Sie speichert nichts.
 - Keine Erinnerungen per Push oder E-Mail im ersten Schritt.
 
 ## Anti-Ziele

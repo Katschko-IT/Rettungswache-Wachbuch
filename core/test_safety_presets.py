@@ -87,3 +87,11 @@ class SafetyPresetsTests(TestCase):
         self.assertEqual(created, 7)
         self.assertEqual(SafetyForm.objects.filter(station=self.station).count(), 8)
         self.assertEqual(SafetyForm.objects.filter(station=self.station, title=PRESETS[0]["title"]).count(), 1)
+
+    def test_unrelated_integrity_error_is_raised(self):
+        from django.db import IntegrityError
+
+        with mock.patch("core.safety_presets._create_preset", side_effect=IntegrityError("kaputt")):
+            with self.assertRaises(IntegrityError):
+                install_presets(self.station, self.admin)
+        self.assertFalse(SafetyForm.objects.filter(station=self.station).exists())

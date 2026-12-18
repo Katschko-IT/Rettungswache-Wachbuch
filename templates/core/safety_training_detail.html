@@ -55,6 +55,7 @@
     <h2>{% translate "Bestätigen" %}</h2>
     <form method="post" class="form-card narrow" action="{% url 'safety_training_confirm' form.pk %}">
       {% csrf_token %}
+      <input type="hidden" name="revision" value="{{ revision.pk }}">
       {% if main_form.errors %}<div class="alert danger" role="alert">{% translate "Bitte Eingaben prüfen." %}</div>{% endif %}
       {% for field in main_form %}{% include "core/_safety_form_field.html" %}{% endfor %}
       <div class="form-actions">
@@ -68,6 +69,10 @@
   <section class="section-block">
     <h2>{% blocktranslate with day=row.session.held_on|date:"d.m.Y" %}Termin am {{ day }}{% endblocktranslate %}</h2>
     <p>{% blocktranslate with name=row.session.instructor.get_full_name|default:row.session.instructor.username v=row.session.revision.version %}Unterweisende Person: {{ name }} &middot; Version {{ v }}{% endblocktranslate %}</p>
+    {% if row.session.revision_id != revision.pk %}
+    <p class="alert" role="status">{% blocktranslate with v=row.session.revision.version %}Dieser Termin gilt für Version {{ v }}.{% endblocktranslate %}</p>
+    {% endif %}
+    {% if manager %}<p><a href="{% url 'safety_session_signlist' form.pk row.session.pk %}">{% translate "Liste zum Unterschreiben" %}</a></p>{% endif %}
     {% if row.done %}
       <p class="status-label success">{% translate "erledigt" %}</p>
     {% else %}

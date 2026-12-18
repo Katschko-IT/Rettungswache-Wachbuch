@@ -36,12 +36,27 @@ Nicht gespeichert und nicht angezeigt werden:
 - keine Rangliste und keine Auswertung je Person über die Frage „offen oder
   erledigt“ hinaus.
 
+**Audit.** Die Verwaltung schreibt Ereignisse in das Audit-Protokoll, ohne
+Freitext. Die Ereignisse tragen nur Kennungen, Zahlen, den Status und ein Datum,
+keine Titel, Namen, Inhalte oder Antworten, damit auch Auditoren keinen Freitext
+erhalten:
+
+- `safety.training_confirmed`: Vorlage, Version, Termin (bei Bestätigungen),
+- `safety.revision_published`: Vorlage und Version,
+- `safety.form_status_changed`: Vorlage, alter und neuer Status (nur bei einer
+  echten Änderung; eine neue Vorlage zählt als Änderung von „leer“ auf ihren Status),
+- `safety.session_created`: Vorlage, Version, Termin und Datum der Durchführung,
+- `safety.presets_installed`: Anzahl der übernommenen Vorlagen (nur wenn sie größer als 0 ist).
+
 Jedes Freitextfeld trägt den Hinweis „Keine Gesundheits-, Patienten- oder
 Einsatzdaten eintragen.“ Die Software prüft den Inhalt nicht; das bleibt Aufgabe
 der Wache.
 
 Nachweise sind unveränderlich. Eine Korrektur ist eine neue Version oder ein
-neuer Nachweis, nie eine Änderung am alten Eintrag. Ein Nachweis hängt an seiner
+neuer Nachweis, nie eine Änderung am alten Eintrag. Die drei Nachweis-Tabellen
+(Versionen der Formularvorlagen, Termine und Nachweise) sind append-only: schon
+die Anwendung ändert und löscht ihre Zeilen nicht, und die Datenbankrolle der App
+hat dafür kein Recht (UPDATE und DELETE sind entzogen, `grant_database_access`). Ein Nachweis hängt an seiner
 Person, nicht an einem gemeinsamen Konto. Das Wachenterminal und Auditoren können
 nichts bestätigen.
 
@@ -59,6 +74,21 @@ Es gibt zwei Wege zur Bestätigung:
 - **Mündlicher Termin:** Bei Unterweisungen mit mündlichem Teil legt die Leitung
   einen Termin an. Teilnehmende bestätigen binnen 14 Tagen nach dem Termin mit
   ihrem eigenen Konto. Ohne offenen Termin ist keine Bestätigung möglich.
+
+Die Selbst-Bestätigung nennt die Version, die die Person gelesen hat. Veröffentlicht
+die Leitung zwischen Anzeige und Absenden eine neue Version, wird nichts gespeichert;
+die Person liest die neue Version und bestätigt dann. Ein Termin gilt für die Version,
+die beim Anlegen aktuell war. Die Termine auf der Seite der Unterweisung nennen diese
+Version und weisen darauf hin, wenn inzwischen eine neuere gilt.
+
+**Teilnehmerliste zum Unterschreiben.** Zu jedem Termin bietet die Leitung unter
+„Liste zum Unterschreiben“ eine Druckansicht an: Überschrift „Teilnehmerliste“, Titel
+der Vorlage, Version, Datum, unterweisende Person und Rechtsgrundlage, dazu eine Tabelle
+mit „Name“ und „Unterschrift“ für alle Teilnehmenden (aktive Mitglieder mit
+Inhaltsrolle, ohne Auditoren und ohne das Wachenterminal), fünf leeren Zeilen und einer
+Zeile für die Unterschrift der unterweisenden Person. Die Liste ist der Anwesenheitsbogen
+und nennt deshalb alle Namen, auch wenn „Namen offener Unterweisungen anzeigen“
+ausgeschaltet ist. Sie speichert nichts und steht nur der Verwaltung offen.
 
 Eine Bestätigung ersetzt nie die mündliche Unterweisung nach § 14 BioStoffV und
 § 14 GefStoffV.
@@ -92,7 +122,7 @@ außer Kraft gesetzte Vorlagen, legen Termine an und sehen den Stand der Wache.
   jährlich. Inhalt und Zeitpunkt werden festgehalten, und die unterwiesene Person
   bestätigt. Ob eine elektronische Bestätigung die Unterschrift erfüllt, ist nicht
   abschließend geklärt. Die Software hält den mündlichen Termin und die persönliche
-  Bestätigung deshalb getrennt fest. Bis das geklärt ist, bleibt eine unterschriebene Teilnehmerliste der sichere Weg (offene Entscheidung Nr. 10 in `docs/ROADMAP.md`).
+  Bestätigung deshalb getrennt fest. Bis das geklärt ist (offene Entscheidung Nr. 10 in `docs/ROADMAP.md`), bietet das Modul die unterschriebene Teilnehmerliste als Druckansicht je Termin an (Abschnitt 3).
 - **Aufbewahrung:** Die Nachweise haben keine gesetzlich festgelegte Frist. Üblich
   sind fünf Jahre. Die Wache legt die Frist fest.
 

@@ -2831,7 +2831,7 @@ Version einer Formularvorlage mit Text und Feldliste
 - Lesen: Inhaltsrollen
 - Schreiben: Schichtleitung, Master-Admin
 - Zugriffswege: Web
-- Nachweis: ja, append-only (Anwendung)
+- Nachweis: ja, append-only (Anwendung und Datenbankrechte)
 - Löschschutz: verknüpfte Einträge lassen sich nicht löschen, solange dieser Nachweis besteht (PROTECT)
 - Frist technisch: keine automatische Löschung; Web und App bieten kein Löschen an; Aufbewahrung laut Löschkonzept
 - Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
@@ -2853,7 +2853,7 @@ Nachweis: Person, Version, Antworten und Zeit der Bestätigung
 - Lesen: die Person selbst, Schichtleitung, Master-Admin
 - Schreiben: die Person selbst
 - Zugriffswege: Web
-- Nachweis: ja, append-only (Anwendung)
+- Nachweis: ja, append-only (Anwendung und Datenbankrechte)
 - Löschschutz: verknüpfte Einträge lassen sich nicht löschen, solange dieser Nachweis besteht (PROTECT)
 - Frist technisch: keine automatische Löschung; Web und App bieten kein Löschen an; Aufbewahrung laut Löschkonzept
 - Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
@@ -2877,7 +2877,7 @@ Termin einer mündlichen Unterweisung: Datum und unterweisende Person
 - Lesen: Inhaltsrollen
 - Schreiben: Schichtleitung, Master-Admin
 - Zugriffswege: Web
-- Nachweis: ja, append-only (Anwendung)
+- Nachweis: ja, append-only (Anwendung und Datenbankrechte)
 - Löschschutz: verknüpfte Einträge lassen sich nicht löschen, solange dieser Nachweis besteht (PROTECT)
 - Frist technisch: keine automatische Löschung; Web und App bieten kein Löschen an; Aufbewahrung laut Löschkonzept
 - Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]

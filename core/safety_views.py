@@ -11,6 +11,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .access import CONTENT_ROLES, membership_required, station_module_required
@@ -31,15 +32,19 @@ from .safety_models import (
     SafetySession,
     can_manage,
     confirmation_refusal,
+    display_name,
     due_state,
     open_counts,
     open_names,
     own_open,
     publish_revision,
     record_confirmation,
+    trainee_names,
 )
 from .safety_presets import install_presets
 from .services import audit
+
+SIGNLIST_BLANK_ROWS = 5
 
 # Ein Aufrufpunkt für die Uhr, damit Tests feste Zeiten einsetzen können.
 
@@ -58,7 +63,7 @@ def _today():
 def safety_dashboard(request):
     """Modulseite: ein Unterpunkt je Kachel, nur eingeschaltete Unterpunkte."""
     station = request.membership.station
-    today = timezone.localdate()
+    today = _today()
     trainings = None
     if station.safety_trainings_enabled:
         trainings = {"own_open": len(own_open(station, request.user, today)), "station_open": None}
@@ -107,6 +112,7 @@ def safety_presets_install(request):
     _require_manager(request)
     created = install_presets(request.membership.station, request.user)
     if created:
+        audit(request.user, request.membership.station, "safety.presets_installed", request.membership.station, {"count": created})
         messages.success(request, _("%(n)s mitgelieferte Vorlagen als Entwurf übernommen.") % {"n": created})
     else:
         messages.info(request, _("Alle mitgelieferten Vorlagen sind bereits vorhanden."))
@@ -190,6 +196,12 @@ def safety_training_detail(request, pk: int):
     return render(request, "core/safety_training_detail.html", _detail_context(request, form))
 
 
+def _shown_revision_is_current(request, revision) -> bool:
+    """Die Selbstbestätigung nennt die angezeigte Version; nur die aktuelle zählt."""
+    raw = request.POST.get("revision", "").strip()
+    return raw.isascii() and raw.isdecimal() and int(raw) == revision.pk
+
+
 @_trainings_stack
 @require_POST
 def safety_training_confirm(request, pk: int):
@@ -210,6 +222,9 @@ def safety_training_confirm(request, pk: int):
         messages.error(request, text)
         return detail
     revision = session.revision if session is not None else form.latest_revision
+    if session is None and not _shown_revision_is_current(request, revision):
+        messages.error(request, _("Die Unterweisung wurde inzwischen geändert. Bitte lies die neue Version und bestätige dann."))
+        return detail
     answer_form = build_answer_form(
         revision, request.POST, auto_id=f"id_s{session.pk}_%s" if session else "id_%s"
     )
@@ -248,6 +263,7 @@ def _save_form_page(request, meta_form, revision_form, formset, form):
             if form is not None:
                 # Sperre auf der Vorlage: zwei gleichzeitige Veröffentlichungen laufen nacheinander.
                 form = SafetyForm.objects.select_for_update().get(pk=form.pk)
+            old_status = form.status if form is not None else ""
             latest = form.latest_revision if form is not None else None
             changed = (
                 latest is None and bool(content or fields)
@@ -261,6 +277,17 @@ def _save_form_page(request, meta_form, revision_form, formset, form):
                 saved.created_by = request.user
             saved.save()
             revision = publish_revision(saved, content=content, fields=fields, user=request.user) if changed else None
+            # Nur Kennungen und Zahlen im Audit, keine Titel oder Texte.
+            if saved.status != old_status:
+                audit(
+                    request.user, saved.station, "safety.form_status_changed", saved,
+                    {"form_id": saved.pk, "from": old_status, "to": saved.status},
+                )
+            if revision is not None:
+                audit(
+                    request.user, saved.station, "safety.revision_published", revision,
+                    {"form_id": saved.pk, "version": revision.version},
+                )
     except ValidationError as exc:
         return None, " ".join(exc.messages)
     except IntegrityError:
@@ -333,7 +360,7 @@ def safety_session_create(request, form):
         session_form = SafetySessionForm(request.POST, station=station, today=today)
         if session_form.is_valid():
             try:
-                SafetySession.objects.create(
+                session = SafetySession.objects.create(
                     station=station,
                     form=form,
                     revision=revision,
@@ -344,6 +371,15 @@ def safety_session_create(request, form):
             except ValidationError as exc:
                 session_form.add_error(None, " ".join(exc.messages))
             else:
+                audit(
+                    request.user, station, "safety.session_created", session,
+                    {
+                        "form_id": form.pk,
+                        "version": revision.version,
+                        "session_id": session.pk,
+                        "held_on": session.held_on.isoformat(),
+                    },
+                )
                 messages.success(request, _("Termin angelegt."))
                 return redirect("safety_training_detail", pk=form.pk)
     else:
@@ -375,5 +411,36 @@ def safety_training_status(request, form):
             "trained": total - opened,
             "show_names": show_names,
             "names": open_names(form, today) if active and show_names else [],
+        },
+    )
+
+
+@_trainings_stack
+@require_GET
+@never_cache
+@_manager_view
+def safety_session_signlist(request, form, session_pk: int):
+    """Teilnehmerliste zum Unterschreiben (Druckansicht); speichert nichts.
+
+    Sie ist der Anwesenheitsbogen und nennt deshalb alle Teilnehmenden, auch wenn die Wache
+    die Namen offener Unterweisungen ausgeblendet hat.
+    """
+    session = get_object_or_404(
+        SafetySession.objects.select_related("revision", "instructor"),
+        pk=session_pk,
+        station=form.station,
+        form=form,
+    )
+    return render(
+        request,
+        "core/safety_session_signlist.html",
+        {
+            "paper_title": _("Teilnehmerliste"),
+            "form": form,
+            "session": session,
+            "instructor_name": display_name(session.instructor),
+            "names": trainee_names(form.station),
+            "blank_rows": range(SIGNLIST_BLANK_ROWS),
+            "generated_at": timezone.localtime(_now()),
         },
     )

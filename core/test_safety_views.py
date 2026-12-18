@@ -4,6 +4,7 @@ from unittest import mock
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -62,12 +63,16 @@ class SafetyViewBase(TestCase):
     def login(self, user):
         self.client.force_login(user)
 
+    def data(self, form, **answers):
+        """POST-Daten der Selbstbestätigung: Antworten plus die angezeigte Version."""
+        return {"revision": str(form.latest_revision.pk), **answers}
+
 
 class ConfirmTests(SafetyViewBase):
     def test_member_confirms_simple_training(self):
         self.login(self.member)
         response = self.client.post(
-            self.url("safety_training_confirm", self.form.pk), {"f1": "on", "f2": "alles klar"}
+            self.url("safety_training_confirm", self.form.pk), self.data(self.form, f1="on", f2="alles klar")
         )
         self.assertRedirects(response, self.url("safety_training_detail", self.form.pk), fetch_redirect_response=False)
         record = SafetyRecord.objects.get()
@@ -84,9 +89,44 @@ class ConfirmTests(SafetyViewBase):
         page = self.client.get(response.url)
         self.assertContains(page, "Unterweisung bestätigt.")
 
+    def test_detail_page_carries_displayed_revision(self):
+        self.login(self.member)
+        page = self.client.get(self.url("safety_training_detail", self.form.pk))
+        self.assertContains(page, f'<input type="hidden" name="revision" value="{self.form.latest_revision.pk}">')
+
+    def test_stale_revision_records_nothing(self):
+        self.login(self.member)
+        old = self.form.latest_revision
+        publish_revision(self.form, content="Neu", fields=FIELDS, user=self.admin)
+        response = self.client.post(
+            self.url("safety_training_confirm", self.form.pk), {"revision": str(old.pk), "f1": "on"}, follow=True
+        )
+        self.assertRedirects(response, self.url("safety_training_detail", self.form.pk))
+        self.assertContains(
+            response, "Die Unterweisung wurde inzwischen geändert. Bitte lies die neue Version und bestätige dann."
+        )
+        self.assertEqual(SafetyRecord.objects.count(), 0)
+        self.assertFalse(AuditEvent.objects.filter(action="safety.training_confirmed").exists())
+
+    def test_missing_or_malformed_revision_records_nothing(self):
+        self.login(self.member)
+        url = self.url("safety_training_confirm", self.form.pk)
+        for value in (None, "", "abc", "\u00b2", "-1", "1.0"):
+            with self.subTest(value=value):
+                data = {"f1": "on"} if value is None else {"f1": "on", "revision": value}
+                response = self.client.post(url, data, follow=True)
+                self.assertContains(response, "Die Unterweisung wurde inzwischen geändert.")
+        self.assertEqual(SafetyRecord.objects.count(), 0)
+
+    def test_current_revision_records_that_version(self):
+        self.login(self.member)
+        publish_revision(self.form, content="Neu", fields=FIELDS, user=self.admin)
+        self.client.post(self.url("safety_training_confirm", self.form.pk), self.data(self.form, f1="on"))
+        self.assertEqual(SafetyRecord.objects.get().revision.version, 2)
+
     def test_missing_required_confirm_is_rejected(self):
         self.login(self.member)
-        response = self.client.post(self.url("safety_training_confirm", self.form.pk), {"f2": "x"})
+        response = self.client.post(self.url("safety_training_confirm", self.form.pk), self.data(self.form, f2="x"))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(SafetyRecord.objects.count(), 0)
         self.assertContains(response, "Bitte Eingaben prüfen.")
@@ -95,8 +135,8 @@ class ConfirmTests(SafetyViewBase):
     def test_second_confirmation_same_day_is_refused(self):
         self.login(self.member)
         url = self.url("safety_training_confirm", self.form.pk)
-        self.client.post(url, {"f1": "on"})
-        response = self.client.post(url, {"f1": "on"}, follow=True)
+        self.client.post(url, self.data(self.form, f1="on"))
+        response = self.client.post(url, self.data(self.form, f1="on"), follow=True)
         self.assertContains(response, "Das ist bereits bestätigt.")
         self.assertEqual(SafetyRecord.objects.count(), 1)
 
@@ -144,7 +184,7 @@ class ConfirmTests(SafetyViewBase):
 
     def test_text_answer_is_escaped(self):
         self.login(self.member)
-        self.client.post(self.url("safety_training_confirm", self.form.pk), {"f1": "on", "f2": "<script>x</script>"})
+        self.client.post(self.url("safety_training_confirm", self.form.pk), self.data(self.form, f1="on", f2="<script>x</script>"))
         page = self.client.get(self.url("safety_training_detail", self.form.pk))
         self.assertContains(page, "&lt;script&gt;x&lt;/script&gt;")
         self.assertNotContains(page, "<script>x</script>")
@@ -165,9 +205,9 @@ class ConfirmTests(SafetyViewBase):
         form = self.training("Auswahl", fields=fields)
         self.login(self.member)
         url = self.url("safety_training_confirm", form.pk)
-        self.client.post(url, {"f1": "yes", "f2": "C"})
+        self.client.post(url, self.data(form, f1="yes", f2="C"))
         self.assertEqual(SafetyRecord.objects.count(), 0)
-        self.client.post(url, {"f1": "no", "f2": "B"})
+        self.client.post(url, self.data(form, f1="no", f2="B"))
         self.assertEqual(
             SafetyRecord.objects.get().answers,
             [
@@ -423,7 +463,7 @@ class SessionAndStatusTests(SafetyViewBase):
 
     def test_status_counts_after_confirmation(self):
         self.login(self.member)
-        self.client.post(self.url("safety_training_confirm", self.form.pk), {"f1": "on"})
+        self.client.post(self.url("safety_training_confirm", self.form.pk), self.data(self.form, f1="on"))
         self.login(self.admin)
         page = self.client.get(self.url("safety_training_status", self.form.pk))
         self.assertContains(page, "1 von 2 unterwiesen")
@@ -478,7 +518,7 @@ class ReviewFixTests(SafetyViewBase):
         self.login(self.member)
         page = self.client.get(self.url("safety_training_detail", form.pk))
         self.assertContains(page, '<option value="" selected>')
-        response = self.client.post(self.url("safety_training_confirm", form.pk), {"f1": ""})
+        response = self.client.post(self.url("safety_training_confirm", form.pk), self.data(form, f1=""))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(SafetyRecord.objects.count(), 0)
         self.assertContains(response, "Dieses Feld ist zwingend erforderlich.")
@@ -492,3 +532,225 @@ class ReviewFixTests(SafetyViewBase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Eine Version braucht Inhalt oder mindestens ein Feld.")
         self.assertEqual(self.form.revisions.count(), 1)
+
+
+class AuditEventTests(SafetyViewBase):
+    def payload(self, action):
+        event = AuditEvent.objects.get(action=action)
+        return event.metadata
+
+    def test_create_audits_status_and_revision(self):
+        self.login(self.admin)
+        rows = [{"label": "Verstanden", "type": "confirm", "required": "on"}]
+        FormEditTests.post_form(self, title="Geheimer Titel", content="Geheimer Inhalt", rows=rows, status="active")
+        form = SafetyForm.objects.get(title="Geheimer Titel")
+        self.assertEqual(self.payload("safety.revision_published"), {"form_id": form.pk, "version": 1})
+        self.assertEqual(
+            self.payload("safety.form_status_changed"), {"form_id": form.pk, "from": "", "to": "active"}
+        )
+        for event in AuditEvent.objects.filter(action__startswith="safety."):
+            self.assertNotIn("Geheim", str(event.metadata))
+
+    def test_edit_audits_status_only_when_it_changes(self):
+        self.login(self.admin)
+        initial = [{"label": "Verstanden", "type": "confirm", "required": "on"}, {"label": "Anmerkung", "type": "text"}]
+
+        def edit(status, content="Zeile eins\nZeile zwei"):
+            data = {"title": "Brandschutz", "legal_basis": "", "interval_months": "", "status": status,
+                    "content": content}
+            data.update(formset_data(initial))
+            data["form-INITIAL_FORMS"] = "2"
+            return self.client.post(self.url("safety_form_edit", self.form.pk), data)
+
+        edit("active")
+        self.assertFalse(AuditEvent.objects.filter(action__startswith="safety.").exists())
+        edit("archived", content="Neuer Text")
+        self.assertEqual(
+            self.payload("safety.form_status_changed"), {"form_id": self.form.pk, "from": "active", "to": "archived"}
+        )
+        self.assertEqual(self.payload("safety.revision_published"), {"form_id": self.form.pk, "version": 2})
+
+    def test_session_created_audit(self):
+        self.login(self.admin)
+        self.client.post(
+            self.url("safety_session_create", self.form.pk), {"held_on": TODAY.isoformat(), "instructor": self.admin.pk}
+        )
+        session = SafetySession.objects.get()
+        self.assertEqual(
+            self.payload("safety.session_created"),
+            {"form_id": self.form.pk, "version": 1, "session_id": session.pk, "held_on": "2026-06-15"},
+        )
+
+    def test_presets_installed_audit(self):
+        self.login(self.admin)
+        self.client.post(self.url("safety_presets_install"))
+        self.assertEqual(self.payload("safety.presets_installed"), {"count": 8})
+        self.client.post(self.url("safety_presets_install"))
+        self.assertEqual(AuditEvent.objects.filter(action="safety.presets_installed").count(), 1)
+
+
+class SessionRowTests(SafetyViewBase):
+    def setUp(self):
+        super().setUp()
+        self.oral = self.training("Mündlich", fields=[], requires_oral_part=True)
+
+    def session(self, form=None, revision=None):
+        form = form or self.oral
+        return SafetySession.objects.create(
+            station=self.station, form=form, revision=revision or form.latest_revision, held_on=TODAY,
+            instructor=self.admin, created_by=self.admin,
+        )
+
+    def test_session_of_latest_version_has_no_note(self):
+        self.session()
+        self.login(self.member)
+        page = self.client.get(self.url("safety_training_detail", self.oral.pk))
+        self.assertContains(page, "Version 1")
+        self.assertNotContains(page, "Dieser Termin gilt für Version")
+
+    def test_session_of_older_version_gets_note(self):
+        self.session()
+        publish_revision(self.oral, content="Neu", fields=[], user=self.admin)
+        self.login(self.member)
+        page = self.client.get(self.url("safety_training_detail", self.oral.pk))
+        self.assertContains(page, "Dieser Termin gilt für Version 1.")
+        self.assertContains(page, "Unterweisende Person: Ada Leitung &middot; Version 1")
+
+    def test_signlist_link_only_for_managers(self):
+        session = self.session()
+        link = f"/arbeitssicherheit/unterweisungen/{self.oral.pk}/termine/{session.pk}/liste/"
+        self.login(self.admin)
+        page = self.client.get(self.url("safety_training_detail", self.oral.pk))
+        self.assertContains(page, link)
+        self.assertContains(page, "Liste zum Unterschreiben")
+        self.login(self.member)
+        page = self.client.get(self.url("safety_training_detail", self.oral.pk))
+        self.assertNotContains(page, "Liste zum Unterschreiben")
+
+
+class SignListTests(SafetyViewBase):
+    def setUp(self):
+        super().setUp()
+        self.form.legal_basis = "§ 12 ArbSchG"
+        self.form.save()
+        self.session = SafetySession.objects.create(
+            station=self.station, form=self.form, revision=self.form.latest_revision, held_on=TODAY,
+            instructor=self.admin, created_by=self.admin,
+        )
+
+    def link(self, form=None, session=None):
+        form, session = form or self.form, session or self.session
+        return reverse("safety_session_signlist", args=[form.pk, session.pk])
+
+    def test_route_path(self):
+        self.assertEqual(
+            self.link(),
+            f"/arbeitssicherheit/unterweisungen/{self.form.pk}/termine/{self.session.pk}/liste/",
+        )
+
+    def test_manager_sees_sorted_names_and_header(self):
+        self.person("zeta", Membership.Role.MEMBER, first_name="zora", last_name="Zeta")
+        self.person("anna", Membership.Role.MEMBER, first_name="Anna", last_name="Adler")
+        self.login(self.admin)
+        response = self.client.get(self.link())
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Teilnehmerliste")
+        self.assertContains(response, "Brandschutz")
+        self.assertContains(response, "Version 1")
+        self.assertContains(response, "15.06.2026")
+        self.assertContains(response, "§ 12 ArbSchG")
+        self.assertContains(response, "Unterweisende Person")
+        self.assertContains(response, "Unterschrift")
+        content = response.content.decode()
+        order = [content.index(name) for name in ("Ada Leitung", "Anna Adler", "Max Muster", "zora Zeta")]
+        self.assertEqual(order, sorted(order))
+        self.assertEqual(content.count('class="paper-row"'), 5)
+
+    def test_excluded_accounts_are_not_listed(self):
+        inactive = self.person("inaktiv", Membership.Role.MEMBER, first_name="Ina", last_name="Inaktiv")
+        Membership.objects.filter(user=inactive).update(is_active=False)
+        self.person("pruefer", Membership.Role.AUDITOR, first_name="Paul", last_name="Pruefer")
+        service = User.objects.create_user("terminal-dienst", first_name="Dienst", last_name="Konto")
+        Membership.objects.create(user=service, station=self.station, role=Membership.Role.MEMBER)
+        StationTerminalCode.objects.create(station=self.station, code_hash="x", service_user=service)
+        self.login(self.admin)
+        response = self.client.get(self.link())
+        for name in ("Ina Inaktiv", "Paul Pruefer", "Dienst Konto"):
+            self.assertNotContains(response, name)
+        self.assertContains(response, "Max Muster")
+
+    def test_names_shown_regardless_of_names_agreed_and_nothing_stored(self):
+        self.assertFalse(self.station.safety_names_agreed)
+        self.login(self.admin)
+        before = (SafetyRecord.objects.count(), AuditEvent.objects.count())
+        self.assertContains(self.client.get(self.link()), "Max Muster")
+        self.assertEqual(before, (SafetyRecord.objects.count(), AuditEvent.objects.count()))
+
+    def test_member_gets_403(self):
+        self.login(self.member)
+        with self.assertLogs("django.request", "WARNING"):
+            self.assertEqual(self.client.get(self.link()).status_code, 403)
+
+    def test_post_not_allowed(self):
+        self.login(self.admin)
+        self.assertEqual(self.client.post(self.link()).status_code, 405)
+
+    def test_foreign_station_is_404(self):
+        foreign = self.training("Fremd", station=self.other)
+        foreign_session = SafetySession.objects.create(
+            station=self.other, form=foreign, revision=foreign.latest_revision, held_on=TODAY,
+            instructor=foreign.created_by, created_by=foreign.created_by,
+        )
+        for user in (self.admin, self.member):
+            self.login(user)
+            self.assertEqual(self.client.get(self.link(foreign, foreign_session)).status_code, 404)
+        self.login(self.admin)
+        self.assertEqual(
+            self.client.get(reverse("safety_session_signlist", args=[self.form.pk, foreign_session.pk])).status_code, 404
+        )
+
+    def test_session_of_another_form_is_404(self):
+        other_form = self.training("Anderes")
+        other_session = SafetySession.objects.create(
+            station=self.station, form=other_form, revision=other_form.latest_revision, held_on=TODAY,
+            instructor=self.admin, created_by=self.admin,
+        )
+        self.login(self.admin)
+        self.assertEqual(
+            self.client.get(reverse("safety_session_signlist", args=[self.form.pk, other_session.pk])).status_code, 404
+        )
+
+    def test_names_are_escaped(self):
+        self.person("xss", Membership.Role.MEMBER, first_name="<b>Fett</b>", last_name="<script>x</script>")
+        self.login(self.admin)
+        response = self.client.get(self.link())
+        self.assertContains(response, "&lt;b&gt;Fett&lt;/b&gt;")
+        self.assertNotContains(response, "<script>x</script>")
+
+    def test_module_off_is_404(self):
+        Station.objects.filter(pk=self.station.pk).update(safety_enabled=False)
+        self.login(self.admin)
+        self.assertEqual(self.client.get(self.link()).status_code, 404)
+        Station.objects.filter(pk=self.station.pk).update(safety_enabled=True, safety_trainings_enabled=False)
+        self.assertEqual(self.client.get(self.link()).status_code, 404)
+
+
+class SmallFixTests(SafetyViewBase):
+    def test_dashboard_uses_module_clock(self):
+        form = self.training("Kurz", interval_months=2)
+        from core.safety_models import record_confirmation
+
+        record_confirmation(form, self.member, {"f1": True}, now=NOW)
+        self.login(self.member)
+        page = self.client.get(self.url("safety_dashboard"))
+        # „Kurz“ ist am Stichtag erledigt; nur „Brandschutz“ bleibt offen (mit der echten Uhr wären es beide).
+        self.assertEqual(page.context["trainings"]["own_open"], 1)
+
+    def test_session_form_error_rendered_once(self):
+        self.login(self.admin)
+        with mock.patch.object(SafetySession.objects, "create", side_effect=ValidationError("Doppelt-Fehler")):
+            response = self.client.post(
+                self.url("safety_session_create", self.form.pk),
+                {"held_on": TODAY.isoformat(), "instructor": self.admin.pk},
+            )
+        self.assertContains(response, "Doppelt-Fehler", count=1)

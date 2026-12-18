@@ -62,8 +62,7 @@ class SafetyModelTests(TestCase):
 
     def person(self, username, role=Membership.Role.MEMBER, station=None, is_active=True, **names):
         user = User.objects.create_user(username=username, password="pw-123456789", **names)
-        self.memberships = getattr(self, "memberships", {})
-        self.memberships[username] = Membership.objects.create(
+        Membership.objects.create(
             user=user, station=station or self.station, role=role, is_active=is_active
         )
         return user
@@ -329,6 +328,40 @@ class SafetyModelTests(TestCase):
         self.assertTrue(can_manage(self.membership(self.member)))
         admin = self.person("admin", Membership.Role.ADMIN)
         self.assertTrue(can_manage(self.membership(admin)))
+
+    def test_can_manage_needs_active_membership(self):
+        for role in Membership.Role.values:
+            with self.subTest(role=role):
+                membership = Membership(role=role, is_safety_lead=True, is_active=False)
+                self.assertFalse(can_manage(membership))
+        Membership.objects.filter(user=self.lead).update(is_active=False)
+        self.assertFalse(can_manage(self.membership(self.lead)))
+        Membership.objects.filter(user=self.member).update(is_safety_lead=True, is_active=False)
+        self.assertFalse(can_manage(self.membership(self.member)))
+
+    def test_refusal_for_membership_of_another_station(self):
+        refusal = confirmation_refusal(self.form, self.membership(self.foreign), today=date(2026, 3, 1))
+        self.assertEqual(refusal[0], "forbidden")
+
+    def test_record_must_match_its_session(self):
+        session = SafetySession.objects.create(
+            station=self.station, form=self.form, revision=self.rev, held_on=date(2026, 3, 1),
+            instructor=self.lead, created_by=self.lead,
+        )
+        other_form = SafetyForm.objects.create(station=self.station, title="Anderes", created_by=self.lead)
+        other_rev = publish_revision(other_form, content="x", fields=[], user=self.lead)
+        new_rev = publish_revision(self.form, content="neu", fields=FIELDS, user=self.lead)
+        base = {"station": self.station, "form": self.form, "revision": self.rev, "user": self.member, "session": session}
+        SafetyRecord(**{**base, "user": self.member2}).save()
+        bad = {
+            "other form": {"form": other_form, "revision": other_rev},
+            "other revision": {"revision": new_rev},
+            "other station": {"station": self.other_station},
+        }
+        for name, change in bad.items():
+            with self.subTest(name), self.assertRaises(ValidationError):
+                SafetyRecord(**{**base, **change}).save()
+        self.assertEqual(SafetyRecord.objects.count(), 1)
 
 
 class EmptyRevisionTests(TestCase):

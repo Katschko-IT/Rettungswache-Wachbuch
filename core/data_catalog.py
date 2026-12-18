@@ -1128,6 +1128,9 @@ DB_APPEND_ONLY = (
     "core.MaintenanceLog",
     "core.SOPReceipt",
     "core.SOPRevision",
+    "core.SafetyFormRevision",
+    "core.SafetyRecord",
+    "core.SafetySession",
     "core.StockMovement",
     "core.VehicleHandover",
 )

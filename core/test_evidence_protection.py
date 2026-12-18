@@ -384,7 +384,15 @@ class DatabaseRevokeTests(TestCase):
             "core_stockmovement", "core_auditevent",
             "core_vehiclehandover", "core_disinfectionprotocol",
             "core_sopreceipt", "core_soprevision",
+            "core_safetyformrevision", "core_safetysession", "core_safetyrecord",
         }, read_only)
+
+    def test_safety_evidence_is_append_only_in_the_catalog(self):
+        from core import data_catalog as dc
+
+        self.assertLessEqual(
+            {"core.SafetyFormRevision", "core.SafetySession", "core.SafetyRecord"}, set(dc.DB_APPEND_ONLY)
+        )
 
 
 class DisinfectantAdminTests(TestCase):

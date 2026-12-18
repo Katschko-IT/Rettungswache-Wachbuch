@@ -177,6 +177,14 @@ class SafetyRecord(models.Model):
             raise ValidationError("Nachweise dürfen nicht verändert werden.")
         if not (self.station_id == self.form.station_id and self.revision.form_id == self.form_id):
             raise ValidationError("Nachweis, Vorlage und Wache müssen zusammenpassen.")
+        if self.session_id is not None:
+            session = self.session
+            if not (
+                session.form_id == self.form_id
+                and session.revision_id == self.revision_id
+                and session.station_id == self.station_id
+            ):
+                raise ValidationError("Nachweis und Termin müssen zusammenpassen.")
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
@@ -239,7 +247,7 @@ def publish_revision(form: SafetyForm, *, content: str, fields: list, user) -> S
 
 
 def can_manage(membership) -> bool:
-    if membership is None:
+    if membership is None or not membership.is_active:
         return False
     if membership.role in (Membership.Role.ADMIN, Membership.Role.SHIFT_LEAD):
         return True
@@ -253,6 +261,16 @@ def trainees(station):
 
 def _display_name(user) -> str:
     return user.get_full_name().strip() or user.get_username()
+
+
+def display_name(user) -> str:
+    return _display_name(user)
+
+
+def trainee_names(station) -> list[str]:
+    """Anzeigenamen aller Teilnehmenden einer Wache, alphabetisch (ohne Rücksicht auf Groß-/Kleinschreibung)."""
+    names = [_display_name(m.user) for m in trainees(station)]
+    return sorted(names, key=lambda name: (name.casefold(), name))
 
 
 # ---- Fristen ----------------------------------------------------------------

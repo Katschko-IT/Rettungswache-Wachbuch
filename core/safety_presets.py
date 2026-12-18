@@ -163,6 +163,9 @@ def install_presets(station, user) -> int:
             with transaction.atomic():
                 _create_preset(station, preset, user)
         except IntegrityError:
+            # Nur der Wettlauf um denselben Titel ist harmlos; jeder andere Fehler bleibt einer.
+            if not SafetyForm.objects.filter(station=station, title=preset["title"]).exists():
+                raise
             continue
         created += 1
     return created

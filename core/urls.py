@@ -138,6 +138,11 @@ urlpatterns = [
     path("arbeitssicherheit/unterweisungen/<int:pk>/bearbeiten/", safety_views.safety_form_edit, name="safety_form_edit"),
     path("arbeitssicherheit/unterweisungen/<int:pk>/termin/", safety_views.safety_session_create, name="safety_session_create"),
     path("arbeitssicherheit/unterweisungen/<int:pk>/stand/", safety_views.safety_training_status, name="safety_training_status"),
+    path(
+        "arbeitssicherheit/unterweisungen/<int:pk>/termine/<int:session_pk>/liste/",
+        safety_views.safety_session_signlist,
+        name="safety_session_signlist",
+    ),
     path("orga/", orga_views.orga_dashboard, name="orga_dashboard"),
     path("orga/sop/neu/", orga_views.sop_create, name="sop_create"),
     path("orga/sop/<slug:slug>/", orga_views.sop_detail, name="sop_detail"),

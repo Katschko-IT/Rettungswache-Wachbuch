@@ -5,9 +5,9 @@
 {% block body_class %}paper-view{% endblock %}
 {% block content %}
 <div class="paper-screen-only paper-toolbar">
-  {% if request.resolver_match.url_name != 'paper_hub' %}
+  {% block paper_back %}{% if request.resolver_match.url_name != 'paper_hub' %}
     <a class="back-link" href="{% url 'paper_hub' %}">{% include "core/_icon.html" with name="back" %}{% translate "Zurück zum Papier-Rückfall" %}</a>
-  {% endif %}
+  {% endif %}{% endblock %}
   <h1>{{ paper_title }}</h1>
   {% block paper_intro %}{% endblock %}
   <button type="button" class="button primary" data-print>{% include "core/_icon.html" with name="print" %}{% translate "Drucken" %}</button>
