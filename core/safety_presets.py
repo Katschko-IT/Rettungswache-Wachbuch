@@ -7,7 +7,7 @@ jede eigene Vorlage und deshalb nicht übersetzt.
 """
 from __future__ import annotations
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 from .safety_models import SafetyForm, publish_revision
 
@@ -129,24 +129,40 @@ PRESETS: tuple[dict, ...] = (
 )
 
 
+def _existing_titles(station) -> set[str]:
+    return set(SafetyForm.objects.filter(station=station).values_list("title", flat=True))
+
+
+def _create_preset(station, preset: dict, user) -> None:
+    form = SafetyForm.objects.create(
+        station=station,
+        kind=SafetyForm.Kind.TRAINING,
+        title=preset["title"],
+        legal_basis=preset["legal_basis"],
+        interval_months=preset["interval_months"],
+        requires_oral_part=preset["requires_oral_part"],
+        status=SafetyForm.Status.DRAFT,
+        created_by=user,
+    )
+    publish_revision(form, content=preset["content"], fields=preset["fields"], user=user)
+
+
 @transaction.atomic
 def install_presets(station, user) -> int:
-    """Legt die fehlenden Vorlagen der Wache als Entwurf mit Version 1 an; Rückgabe: Anzahl."""
-    existing = set(SafetyForm.objects.filter(station=station).values_list("title", flat=True))
+    """Legt die fehlenden Vorlagen der Wache als Entwurf mit Version 1 an; Rückgabe: Anzahl.
+
+    Jede Vorlage hat einen eigenen Savepoint. Legt eine parallele Anfrage denselben Titel
+    zuerst an, zählt die Vorlage als vorhanden, statt die Anfrage mit einem 500 abzubrechen.
+    """
+    existing = _existing_titles(station)
     created = 0
     for preset in PRESETS:
         if preset["title"] in existing:
             continue
-        form = SafetyForm.objects.create(
-            station=station,
-            kind=SafetyForm.Kind.TRAINING,
-            title=preset["title"],
-            legal_basis=preset["legal_basis"],
-            interval_months=preset["interval_months"],
-            requires_oral_part=preset["requires_oral_part"],
-            status=SafetyForm.Status.DRAFT,
-            created_by=user,
-        )
-        publish_revision(form, content=preset["content"], fields=preset["fields"], user=user)
+        try:
+            with transaction.atomic():
+                _create_preset(station, preset, user)
+        except IntegrityError:
+            continue
         created += 1
     return created

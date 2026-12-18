@@ -1,4 +1,6 @@
 """Arbeitssicherheit: mitgelieferte Unterweisungen (Entwürfe, Übernahme pro Wache)."""
+from unittest import mock
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
@@ -74,3 +76,14 @@ class SafetyPresetsTests(TestCase):
         )
         self.assertEqual(install_presets(self.station, self.admin), 7)
         self.assertEqual(SafetyForm.objects.get(title=PRESETS[0]["title"]).status, SafetyForm.Status.ACTIVE)
+
+    def test_race_with_existing_title_does_not_raise(self):
+        # Zweite Anfrage im Wettlauf: Die Prüfung sieht noch keinen Titel, die erste Anfrage hat ihn schon angelegt.
+        SafetyForm.objects.create(
+            station=self.station, title=PRESETS[0]["title"], status=SafetyForm.Status.DRAFT, created_by=self.admin
+        )
+        with mock.patch("core.safety_presets._existing_titles", return_value=set()):
+            created = install_presets(self.station, self.admin)
+        self.assertEqual(created, 7)
+        self.assertEqual(SafetyForm.objects.filter(station=self.station).count(), 8)
+        self.assertEqual(SafetyForm.objects.filter(station=self.station, title=PRESETS[0]["title"]).count(), 1)

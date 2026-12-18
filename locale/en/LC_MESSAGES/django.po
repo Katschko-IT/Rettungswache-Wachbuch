@@ -2656,15 +2656,15 @@ msgstr "Please set up keys under My Account first."
 #: core/safety_models.py:367
 #: core/safety_models.py:389
 msgid "Bitte „%(label)s“ ausfüllen."
-msgstr "Please fill in „%(label)s“."
+msgstr "Please fill in “%(label)s”."
 
 #: core/safety_models.py:372
 msgid "Bitte „%(label)s“ bestätigen."
-msgstr "Please confirm „%(label)s“."
+msgstr "Please confirm “%(label)s”."
 
 #: core/safety_models.py:375
 msgid "Bitte „%(label)s“ mit Ja oder Nein beantworten."
-msgstr "Please answer „%(label)s“ with yes or no."
+msgstr "Please answer “%(label)s” with yes or no."
 
 #: core/fleet_forms.py:235
 msgid "Bitte „Frei ab“ laut Bogen oder die Einwirkzeit angeben."
@@ -3479,7 +3479,7 @@ msgstr "Your records"
 
 #: templates/core/safety_training_detail.html:93
 msgid "Deine Nachweise zu dieser Unterweisung"
-msgstr "Your records for this briefing"
+msgstr "Your records for this safety briefing"
 
 #: core/signal_views.py:63
 msgid "Deine Signal-Nummer wurde gelöscht."
@@ -4490,11 +4490,11 @@ msgstr "This page was out of date"
 
 #: core/safety_models.py:345
 msgid "Diese Unterweisung braucht einen Termin mit mündlichem Teil."
-msgstr "This briefing needs a session with an oral part."
+msgstr "This safety briefing needs a session with an oral part."
 
 #: templates/core/safety_training_detail.html:50
 msgid "Diese Unterweisung findet mündlich statt. Bestätigen kannst du sie nach einem Termin."
-msgstr "This briefing takes place orally. You can confirm it after a session."
+msgstr "This safety briefing takes place orally. You can confirm it after a session."
 
 #: templates/core/system_status.html:20
 msgid "Diese Version enthält keine automatische Update-Funktion. Aktualisierungen erfolgen durch die Betreiber."
@@ -5056,11 +5056,11 @@ msgstr "A monitor with HDMI or DisplayPort and USB touch, 15 to 22 inches"
 
 #: templates/core/safety_training_status.html:30
 msgid "Einen Stand gibt es nur für Formularvorlagen „In Kraft“."
-msgstr "A status is only available for form templates „In force“."
+msgstr "A station status is only available for form templates “In force”."
 
 #: core/safety_views.py:328
 msgid "Einen Termin gibt es nur für Formularvorlagen „In Kraft“ mit Version."
-msgstr "A session is only available for form templates „In force“ with a version."
+msgstr "A session is only available for form templates “In force” with a version."
 
 #: templates/core/install_guide.html:112
 msgid "Einen USB-Stick oder eine zweite Festplatte, die sicher verwahrt wird"
@@ -7842,7 +7842,7 @@ msgstr "Content"
 
 #: core/safety_forms.py:52
 msgid "Inhalt der Unterweisung"
-msgstr "Content of the briefing"
+msgstr "Content of the safety briefing"
 
 #: core/wiki_forms.py:22
 msgid "Inhalt des Eintrags (reiner Text, max. 8000 Zeichen)."
@@ -10330,7 +10330,7 @@ msgstr "Show names in read confirmations of work instructions"
 
 #: core/forms.py:544
 msgid "Namen offener Unterweisungen für die Leitung anzeigen"
-msgstr "Show names of open briefings to management"
+msgstr "Show names of open safety briefings to management"
 
 #: templates/core/safety_training_status.html:26
 msgid "Namen sind ausgeblendet. Die Wache kann sie unter Einstellungen einschalten."
@@ -10711,7 +10711,7 @@ msgstr "No keys or pool devices created yet."
 
 #: templates/core/safety_trainings.html:76
 msgid "Noch keine Unterweisung in Kraft."
-msgstr "No briefing in force yet."
+msgstr "No safety briefing in force yet."
 
 #: templates/core/mpg_dashboard.html:198
 msgid "Noch keine Wartungen eingetragen."
@@ -10845,7 +10845,7 @@ msgstr "Only for articles that need cooling: day the cooling ended."
 
 #: core/safety_forms.py:72
 msgid "Nur bei „Auswahl“: eine Antwort je Zeile, 2 bis 10."
-msgstr "Only for „Choice“: one answer per line, 2 to 10."
+msgstr "Only for “Choice”: one answer per line, 2 to 10."
 
 #: core/mpg_views.py:781
 msgid "Nur die prüfende Person kann die eigene Kontrolle stornieren."
@@ -11004,7 +11004,7 @@ msgstr "Total outstanding"
 
 #: templates/core/safety_training_status.html:22
 msgid "Offen sind"
-msgstr "Open are"
+msgstr "Still open"
 
 #: core/coffee.py:477
 msgid "Offen: %(amount)s (%(months)s Monat(e)). Bar in die Kasse oder per Überweisung, danach in Staffeta abhaken."
@@ -13781,11 +13781,11 @@ msgstr "Invalid request."
 
 #: core/safety_models.py:381
 msgid "Ungültige Antwort bei „%(label)s“."
-msgstr "Invalid answer for „%(label)s“."
+msgstr "Invalid answer for “%(label)s”."
 
 #: core/safety_models.py:378
 msgid "Ungültige Auswahl bei „%(label)s“."
-msgstr "Invalid choice for „%(label)s“."
+msgstr "Invalid choice for “%(label)s”."
 
 #: core/checklists_service.py:239
 msgid "Ungültiger Messwert für „%(item)s“: %(value)s"
@@ -13851,40 +13851,40 @@ msgstr "Instructor: %(name)s &middot; version %(v)s"
 #: templates/core/safety_trainings.html:33
 #: templates/core/safety_trainings.html:47
 msgid "Unterweisung"
-msgstr "Briefing"
+msgstr "Safety briefing"
 
 #: templates/core/safety_training_detail.html:61
 msgid "Unterweisung bestätigen"
-msgstr "Confirm briefing"
+msgstr "Confirm safety briefing"
 
 #: core/audit_labels.py:42
 msgid "Unterweisung bestätigt"
-msgstr "Briefing confirmed"
+msgstr "Safety briefing confirmed"
 
 #: core/safety_views.py:234
 msgid "Unterweisung bestätigt."
-msgstr "Briefing confirmed."
+msgstr "Safety briefing confirmed."
 
 #: core/module_overview.py:147
 #: templates/core/safety_dashboard.html:17
 #: templates/core/safety_trainings.html:3
 #: templates/core/safety_trainings.html:13
 msgid "Unterweisungen"
-msgstr "Briefings"
+msgstr "Safety briefings"
 
 #: core/forms.py:543
 msgid "Unterweisungen (Arbeitssicherheit)"
-msgstr "Briefings (occupational safety)"
+msgstr "Safety briefings (occupational safety)"
 
 #: templates/core/safety_trainings.html:28
 #: templates/core/safety_trainings.html:30
 msgid "Unterweisungen der Wache"
-msgstr "Briefings of the station"
+msgstr "Safety briefings of the station"
 
 #: templates/core/more.html:105
 #: templates/core/safety_dashboard.html:10
 msgid "Unterweisungen mit Nachweis und Fristen."
-msgstr "Briefings with records and deadlines."
+msgstr "Safety briefings with records and deadlines."
 
 #: templates/core/vorfuehrung.html:116
 msgid "Updates laufen lassen"
@@ -15459,7 +15459,7 @@ msgstr "Back to settings"
 
 #: templates/core/safety_training_detail.html:7
 msgid "Zurück zu den Unterweisungen"
-msgstr "Back to the briefings"
+msgstr "Back to the safety briefings"
 
 #: templates/core/handover_detail.html:5
 #: templates/core/handover_form.html:5
@@ -15577,7 +15577,7 @@ msgstr "Back to the column description"
 #: templates/core/safety_session_form.html:7
 #: templates/core/safety_training_status.html:7
 msgid "Zurück zur Unterweisung"
-msgstr "Back to the briefing"
+msgstr "Back to the safety briefing"
 
 #: templates/core/task_form.html:5
 msgid "Zurück zur Vorlage"
@@ -16694,7 +16694,7 @@ msgstr "“%(device)s” is locked until the defect is resolved and the shift le
 
 #: core/safety_models.py:385
 msgid "„%(label)s“ ist zu lang (höchstens %(n)s Zeichen)."
-msgstr "„%(label)s“ is too long (at most %(n)s characters)."
+msgstr "“%(label)s” is too long (at most %(n)s characters)."
 
 #: core/retire_views.py:89
 msgid "„%(name)s“ ist außer Betrieb genommen. Prüfungen, Kontrollen und Einweisungen bleiben als Nachweis erhalten."

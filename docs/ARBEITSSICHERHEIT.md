@@ -79,9 +79,9 @@ Tragen, Brandschutz, Schutzausrüstung, Fahrzeuge und Einsatzfahrten sowie
 Hinweis, dass die Inhalte mit Fachkraft für Arbeitssicherheit und Betriebsarzt
 anzupassen sind. Nichts gilt, bevor die Wache die Vorlage in Kraft setzt. Titel,
 die schon vorhanden sind, werden übersprungen. Ein zweiter Klick legt also nichts
-doppelt an.
+doppelt an. Die Vorlagen sind Gliederungen in Stichpunkten; die Rechtsgrundlage steht nur als Verweis dabei. Sie enthalten keinen Fach- oder Rechtstext. `docs/ROADMAP.md` nennt mitgelieferte medizinische Inhalte und Rechtstexte unter „Bewusst nicht“. Ob diese Gliederungen dazu zählen, entscheidet der Betreiber; ohne die Vorlagen bleibt das Modul vollständig nutzbar.
 
-**Wer verwaltet.** Nur die Verwaltenden aus Abschnitt 3 sehen Entwürfe und
+**Wer verwaltet.** Nur die oben genannten Verwaltenden sehen Entwürfe und
 außer Kraft gesetzte Vorlagen, legen Termine an und sehen den Stand der Wache.
 
 ## 4. Rechtlicher Rahmen (keine Rechtsberatung)
@@ -92,7 +92,7 @@ außer Kraft gesetzte Vorlagen, legen Termine an und sehen den Stand der Wache.
   jährlich. Inhalt und Zeitpunkt werden festgehalten, und die unterwiesene Person
   bestätigt. Ob eine elektronische Bestätigung die Unterschrift erfüllt, ist nicht
   abschließend geklärt. Die Software hält den mündlichen Termin und die persönliche
-  Bestätigung deshalb getrennt fest.
+  Bestätigung deshalb getrennt fest. Bis das geklärt ist, bleibt eine unterschriebene Teilnehmerliste der sichere Weg (offene Entscheidung Nr. 10 in `docs/ROADMAP.md`).
 - **Aufbewahrung:** Die Nachweise haben keine gesetzlich festgelegte Frist. Üblich
   sind fünf Jahre. Die Wache legt die Frist fest.
 
