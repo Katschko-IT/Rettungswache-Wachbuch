@@ -637,7 +637,7 @@ Canonical Version steht in `core/version.py` und kann mit `APP_VERSION` in `.env
 
 ```bash
 ./staffeta update            # neueste Veröffentlichung
-./staffeta update 0.25.0     # bestimmte Version
+./staffeta update 0.29.0     # bestimmte Version mit signierten Images
 ```
 
 **Befehlsname:** Die Verwaltung heißt `staffeta`. Die Datei im
@@ -648,7 +648,8 @@ bis 0.28.1 kennen nur `./wachbuch`; nach dem Update legt der erste Aufruf den
 Link an.
 
 `update` lädt `compose.yml`, Caddyfile und `wachbuch` passend zur Version,
-setzt `WACHBUCH_VERSION` und zieht die Images, während die Anwendung weiterläuft.
+setzt `WACHBUCH_VERSION`, zieht die Images und prüft ihre Signaturen,
+während die Anwendung weiterläuft.
 Erst dann hält es Anwendung und Worker an, erstellt das Backup und startet mit
 `up -d --wait` neu; nach dem Backup schreibt niemand mehr, was ein Rollback
 verwerfen müsste. Migrationen laufen dabei automatisch im Dienst `migrate`.
@@ -681,7 +682,8 @@ Ablauf jedes Laufs (Protokoll: `logs/auto-update.log`):
 
 1. Sperre gegen parallele Läufe; Entwicklungsinstallationen (`--build`,
    `WACHBUCH_SOURCE`) werden übersprungen.
-2. Laufende Images unter `…-wb-rollback` sichern, dann `pull`.
+2. Laufende Images unter `…-wb-rollback` sichern, dann `pull` und
+   [Signaturprüfung](#images-prüfen-signatur-herkunft-sbom).
 3. Nichts Neues und alle Container auf dem aktuellen Stand → Ende ohne Neustart.
 4. Sonst Anwendung und Worker anhalten, Backup, dann `up --wait`. Scheitert
    das Backup oder seine Kopie nach `./backups/`, ist der Lauf ohne Änderung
@@ -718,9 +720,14 @@ ein Issue.
 
 ### Eigener Image-Spiegel
 
-Ohne Internetzugang der Wache: Images in eine Registry im Wachen-Netz spiegeln
-und in `.env` `WACHBUCH_REGISTRY=registry.wache.lan:5000/katschko-it` setzen.
-`update` und `auto-update` laden dann von dort.
+Für einen Spiegel im Wachen-Netz in `.env`
+`WACHBUCH_REGISTRY=registry.wache.lan:5000/katschko-it` setzen.
+Alle drei Images mit `cosign copy` samt Original-Signaturen übertragen.
+Ein einfaches `docker pull` und `docker push` lässt die Signaturen zurück.
+Der Prüfcontainer braucht Lesezugriff auf den Spiegel. Er übernimmt keine
+Anmeldedaten vom Host. Der Spiegel allein ermöglicht keinen Offline-Betrieb
+der Updates, da auch das cosign-Image und die Sigstore-Vertrauensdaten
+verfügbar sein müssen.
 
 ### Images prüfen (Signatur, Herkunft, SBOM)
 
@@ -732,13 +739,39 @@ SBOM (SPDX) und SLSA-Provenance von BuildKit an den Image-Index. Das gilt für
 Workflow prüft die Signatur direkt nach dem Signieren selbst. Images bis 0.28.2
 sind erst ab ihrem nächsten wöchentlichen Neubau signiert.
 
-Prüfen auf der Wache oder vor dem Spiegeln in eine eigene Registry:
+`staffeta update` und beide Modi von `auto-update` prüfen nach dem Pull
+für App, Backup und db jeweils den lokal ermittelten RepoDigest. Docker
+startet dafür das per Digest festgelegte cosign-Image. Auf dem Host ist
+keine cosign-Installation nötig. Fehlt eine passende Signatur oder scheitert
+die Prüfung, bricht das Update vor der ersten Verwendung der Images mit
+Fehlercode ab. Die bisherigen Container laufen weiter. Das Skript setzt
+Tags, Dateien und Version zurück. Beim Auto-Update steht der Grund in
+`logs/auto-update.log`.
+
+Die Prüfung greift, sobald das installierte Skript sie enthält. Beim ersten
+Wechsel von einem älteren Skript prüft man die Images noch von Hand.
+Die Signaturen decken die Images ab. Das separat geladene Skript, die
+Compose-Datei und das Caddyfile müssen aus einer vertrauenswürdigen Quelle
+stammen.
+
+Lokale Builds aus dem Quellcode (`--build`, etwa auf dem Raspberry Pi) und
+Images ohne RepoDigest überspringt das Skript mit einem Hinweis. Ein Fehler
+bei `docker image inspect` bricht das Update ab. Für eigene unsignierte
+Images in einer Registry lässt sich die Prüfung für einen einzelnen Lauf
+mit `STAFFETA_SIGNATUR_PRUEFEN=aus ./staffeta update` abschalten.
+In `.env` gilt `STAFFETA_SIGNATUR_PRUEFEN=aus` dauerhaft, auch für nächtliche
+Updates. Dann entfällt die Herkunftsprüfung für alle drei Images.
+
+Für die manuelle Prüfung auf der Wache oder vor dem Spiegeln die folgenden
+Befehle auch für die Namen mit `-backup` und `-db` ausführen.
 
 ```bash
 IMAGE=ghcr.io/katschko-it/rettungswache-wachbuch:0.29.0
+docker pull "$IMAGE"
+DIGEST=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
 
 # Signatur: muss aus einem Workflow dieses Repositorys stammen
-cosign verify "$IMAGE" \
+cosign verify "$DIGEST" \
   --certificate-identity-regexp '^https://github\.com/Katschko-IT/Rettungswache-Wachbuch/\.github/workflows/(publish-image|refresh-images)\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 
@@ -749,9 +782,6 @@ gh attestation verify "oci://$IMAGE" --owner Katschko-IT
 docker buildx imagetools inspect "$IMAGE" --format '{{ json .SBOM }}'
 docker buildx imagetools inspect "$IMAGE" --format '{{ json .Provenance }}'
 ```
-
-Noch offen (Roadmap 0.29): `staffeta update` prüft die Signatur vor dem
-Umschalten selbst und bricht bei einer fehlenden oder fremden Signatur ab.
 
 ### Release vorbereiten
 
