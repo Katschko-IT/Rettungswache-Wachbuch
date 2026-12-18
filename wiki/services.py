@@ -80,10 +80,7 @@ def clean_title(raw: str) -> str:
     Entfernt Whitespace an den Rändern. Weist leere Titel sowie Titel
     mit mehr als 160 Zeichen mit einem ValidationError ab.
     """
-    if raw is None or not isinstance(raw, str):
-        cleaned = ""
-    else:
-        cleaned = raw.strip()
+    cleaned = raw.strip() if isinstance(raw, str) else ""
 
     if not cleaned:
         raise ValidationError(_("Der Titel darf nicht leer sein."))
@@ -100,10 +97,7 @@ def clean_body(raw: str) -> str:
     Weist leere Texte sowie Texte mit mehr als 8000 Zeichen mit einem
     ValidationError ab.
     """
-    if raw is None or not isinstance(raw, str):
-        cleaned = ""
-    else:
-        cleaned = raw.strip()
+    cleaned = raw.strip() if isinstance(raw, str) else ""
 
     if not cleaned:
         raise ValidationError(_("Der Text darf nicht leer sein."))

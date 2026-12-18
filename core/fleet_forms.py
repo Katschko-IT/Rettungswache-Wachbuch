@@ -207,7 +207,7 @@ class DisinfectionProtocolForm(PaperBackfillFormMixin, forms.ModelForm):
             if level_pk:
                 selected_level = level.widget.levels_by_pk.get(level_pk) or level.widget.levels_by_pk.get(str(level_pk))
                 if selected_level is None and hasattr(level.queryset, "filter"):
-                    try:
+                    try:  # noqa: SIM105 – DB-Abfrage bei ungeprüfter Formular-PK; Fehlerpfad bleibt explizit
                         selected_level = level.queryset.filter(pk=level_pk).first()
                     except (ValueError, TypeError):
                         pass
@@ -361,9 +361,8 @@ class VehicleHandoverForm(PaperBackfillFormMixin, forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
-        if self.vehicle and not self.vehicle.has_adblue:
-            if not cleaned_data.get("adblue_percent"):
-                cleaned_data["adblue_percent"] = 0
+        if self.vehicle and not self.vehicle.has_adblue and not cleaned_data.get("adblue_percent"):
+            cleaned_data["adblue_percent"] = 0
         return self.clean_paper_backfill(cleaned_data)
 
     def clean_mileage(self):

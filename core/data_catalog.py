@@ -1222,9 +1222,7 @@ def module_channels(module) -> set:
 def module_active(module, station) -> bool:
     if module.flag and not getattr(station, module.flag, False):
         return False
-    if module.gate and not GATES[module.gate][1]():
-        return False
-    return True
+    return not module.gate or bool(GATES[module.gate][1]())
 
 
 def all_evaluations():

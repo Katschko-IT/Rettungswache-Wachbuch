@@ -13,9 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CI = ROOT / ".github" / "workflows" / "ci.yml"
 
-# Stand 0.28.2. Beide Werte dürfen nur in eine Richtung wandern:
+# Stand 0.29 (mypy) / 0.28.2 (Abdeckung). Beide Werte dürfen nur in eine Richtung wandern:
 # weniger Altbestand in mypy.ini, höherer Mindestwert in .coveragerc.
-MYPY_LEGACY_MODULES_MAX = 35
+MYPY_LEGACY_MODULES_MAX = 0
 COVERAGE_FLOOR_MIN = 87.0
 
 
@@ -31,7 +31,7 @@ class RuffGateTests(unittest.TestCase):
 
     def test_rules_cover_bugs_security_and_django(self):
         select = set(self.config["lint"]["select"])
-        for group in ("E4", "E7", "E9", "F", "B", "S", "DJ", "UP"):
+        for group in ("E4", "E7", "E9", "F", "B", "S", "DJ", "UP", "DTZ", "SIM"):
             self.assertIn(group, select)
         ignored = set(self.config["lint"].get("ignore", []))
         self.assertFalse({"S", "B", "F", "DJ007"} & ignored)
@@ -46,7 +46,7 @@ class RuffGateTests(unittest.TestCase):
 
     def test_ci_takes_rules_only_from_ruff_toml(self):
         lines = [line for line in CI.read_text(encoding="utf-8").splitlines() if "ruff check" in line]
-        self.assertEqual(lines, ["        run: ruff check config core wiki --output-format=concise"])
+        self.assertEqual(lines, ["        run: ruff check config core wiki scripts .github/scripts manage.py --output-format=concise"])
 
     def test_pre_commit_uses_the_ci_version_without_legacy_linters(self):
         pinned = re.search(r"^ruff==(\S+)$", (ROOT / "requirements-ci.in").read_text(encoding="utf-8"), re.M)

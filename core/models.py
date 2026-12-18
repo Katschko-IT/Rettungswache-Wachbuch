@@ -1,5 +1,6 @@
 import calendar
 from datetime import date, timedelta
+from typing import TypedDict
 from urllib.parse import urlparse
 import uuid
 
@@ -1604,6 +1605,14 @@ class PinboardNote(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class _ChangelogEntry(TypedDict):
+    version: str
+    date: str
+    changes: list[str]
+
+
 class AppVersion(models.Model):
     """Stores version information for different platforms with changelogs."""
 
@@ -1663,15 +1672,15 @@ class AppVersion(models.Model):
         return f"{self.get_platform_display()} {self.version}"
 
     @property
-    def parsed_changelog(self) -> list[dict]:
+    def parsed_changelog(self) -> list[_ChangelogEntry]:
         """Parse the changelog text into structured data."""
         import re
         if not self.changelog:
             return []
 
         lines = self.changelog.strip().split('\n')
-        result = []
-        current_entry = None
+        result: list[_ChangelogEntry] = []
+        current_entry: _ChangelogEntry | None = None
 
         for line in lines:
             line = line.strip()

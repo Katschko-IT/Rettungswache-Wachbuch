@@ -185,12 +185,11 @@ def sop_acknowledge(request, slug: str):
     # und Zeitpunkt. IP-Adresse und Browser werden nicht mehr gespeichert;
     # Altbestände bleiben unverändert (append-only), werden aber nirgends
     # mehr angezeigt oder exportiert.
-    latest_revision = sop.latest_revision
     receipt, created = record_acknowledgement(sop, request.user)
 
     if created:
         messages.success(request, _("Kenntnisnahme für „%(doc)s“ (v%(version)s) bestätigt.") % {
-            "doc": sop.doc_number, "version": latest_revision.version_label,
+            "doc": sop.doc_number, "version": receipt.revision.version_label,
         })
     else:
         messages.info(request, _("Du hast diese Version der Dienstanweisung bereits bestätigt."))
