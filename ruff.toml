@@ -28,7 +28,7 @@ ignore = [
 
 [lint.per-file-ignores]
 # Migrationen bleiben, wie Django sie erzeugt hat.
-"core/migrations/*" = ["F401", "W", "B", "S", "UP", "C4", "SIM", "PIE", "DJ"]
+"*/migrations/*" = ["F401", "W", "B", "S", "UP", "C4", "SIM", "PIE", "DJ"]
 # Tests: assert, Testpasswörter, Hilfsfunktionen in Schleifen mit subTest, Stilregeln
 # (u. a. verschachtelte with) und feste Testdaten ohne Zeitzone.
 "core/test_*.py" = ["S", "B023", "DTZ", "SIM117", "SIM118", "SIM300"]
