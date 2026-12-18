@@ -39,3 +39,7 @@ ignore = [
 "core/demo.py" = ["S608"]
 # Management-Befehle geben ihre Ergebnisse auf der Konsole aus.
 "core/management/commands/*" = ["T201"]
+# Kommandozeilenwerkzeuge (scripts/, .github/scripts/) melden ihr Ergebnis auf
+# der Konsole.
+"scripts/**" = ["T201"]
+".github/scripts/**" = ["T201"]
