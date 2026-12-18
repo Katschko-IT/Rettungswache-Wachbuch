@@ -11,6 +11,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
+from django.db.models.expressions import Combinable
 from django.utils.translation import gettext_lazy
 
 from .models import Checklist, HandoverEntry, Station
@@ -25,7 +26,7 @@ def _require_same_station(parent, station_id, label):
 # offen → in Bearbeitung → wartend → erledigt, darin dringend → wichtig → normal.
 # Abfragen mit GROUP BY (z. B. Anhangszählung) ignorieren Meta.ordering und
 # müssen ``order_by(*DEFECT_WORKFLOW_ORDERING)`` selbst setzen.
-DEFECT_WORKFLOW_ORDERING = [
+DEFECT_WORKFLOW_ORDERING: list[str | Combinable] = [
     models.Case(
         models.When(status="open", then=0),
         models.When(status="in_progress", then=1),

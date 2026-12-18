@@ -196,7 +196,7 @@ def build_reference_options(station, *, include_devices=True) -> list[RefOption]
                     option.lookup |= {f"{ASSET_PREFIX}{asset.pk}", str(asset.pk), asset.asset_id.lower()}
             options.append(option)
 
-    groups = {
+    groups: dict[str, tuple[str, Defect.Category]] = {
         StationAsset.Kind.VEHICLE: (str(_("Fahrzeuge")), Defect.Category.VEHICLE),
         StationAsset.Kind.DEVICE: (str(_("Geräte")), Defect.Category.DEVICE),
         StationAsset.Kind.KEY: (str(_("Schlüssel")), Defect.Category.KEY),
