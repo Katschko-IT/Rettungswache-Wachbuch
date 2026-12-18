@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import math
+from itertools import pairwise
 import re
 import urllib.error
 import urllib.parse
@@ -87,7 +88,7 @@ def _fetch_json(url: str, params: dict) -> dict | list:
     if parsed.scheme != "https" or (parsed.hostname or "").lower() not in ALLOWED_HOSTS:
         raise WeatherUnavailable("Nicht erlaubter Wetter-Endpunkt.")
     full = f"{url}?{urllib.parse.urlencode(params)}"
-    request = urllib.request.Request(
+    request = urllib.request.Request(  # noqa: S310 – Schema und Host oben geprüft
         full,
         headers={"User-Agent": "Staffeta-Rettungswache/1.0 (https://github.com/Katschko-IT/Rettungswache-Wachbuch)"},
     )
@@ -478,7 +479,7 @@ def _entry_days_valid(entry, timezone_name: str) -> bool:
         dates = [datetime.fromisoformat(str(day["date"])).date() for day in days]
     except (KeyError, TypeError, ValueError):
         return False
-    if any(later != earlier + timedelta(days=1) for earlier, later in zip(dates, dates[1:])):
+    if any(later != earlier + timedelta(days=1) for earlier, later in pairwise(dates)):
         return False
     local_today = datetime.now(ZoneInfo(timezone_name)).date()
     return dates[0] == local_today

@@ -9,7 +9,8 @@ from __future__ import annotations
 import logging
 import re
 import uuid
-from typing import Any, Mapping, Optional
+from typing import Any
+from collections.abc import Mapping
 
 from django.conf import settings
 from django.http import JsonResponse
@@ -106,9 +107,9 @@ def label_for_code(code: str) -> str:
 def build_error_payload(
     code: str,
     *,
-    message: Optional[str] = None,
-    correlation_id: Optional[str] = None,
-    extra: Optional[Mapping[str, Any]] = None,
+    message: str | None = None,
+    correlation_id: str | None = None,
+    extra: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "ok": False,
@@ -130,9 +131,9 @@ def json_error(
     request,
     code: str,
     *,
-    message: Optional[str] = None,
-    status: Optional[int] = None,
-    extra: Optional[Mapping[str, Any]] = None,
+    message: str | None = None,
+    status: int | None = None,
+    extra: Mapping[str, Any] | None = None,
     log: bool = False,
 ) -> JsonResponse:
     correlation_id = correlation_id_for_request(request)

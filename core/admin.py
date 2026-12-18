@@ -306,7 +306,9 @@ from .fleet_models import DisinfectantMaster  # noqa: E402
 class DisinfectantMasterAdminForm(forms.ModelForm):
     class Meta:
         model = DisinfectantMaster
-        fields = "__all__"
+        fields = (
+            "station", "name", "manufacturer", "spectrum", "default_exposure_minutes", "is_vah_listed", "is_active",
+        )
 
     def clean(self):
         cleaned_data = super().clean()

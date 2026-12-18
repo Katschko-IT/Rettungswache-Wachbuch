@@ -9,7 +9,7 @@ from __future__ import annotations
 import io
 import json
 import os
-from datetime import datetime, timedelta, timezone as dt_timezone
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
 import re
 import tempfile
@@ -46,7 +46,7 @@ PENDING_ROTATION_CODES = {("offsite", "no_medium"), ("offsite", "rotation")}
 
 
 def iso(moment: datetime) -> str:
-    return moment.astimezone(dt_timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def status(**overrides) -> dict:

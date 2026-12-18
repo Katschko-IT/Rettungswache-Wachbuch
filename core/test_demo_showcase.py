@@ -22,7 +22,7 @@ from core.demo_models import DemoDailyStat, DemoSandbox
 from core.models import AuditEvent, HandoverEntry, Membership, NewsPost, Station
 
 DEMO = {"username": "Demo", "password": "Demo"}
-SANDBOX_ON = dict(DEMO_MODE=True, DEMO_SANDBOX=True, MFA_REQUIRED=False, FEEDBACK_ENABLED=True)
+SANDBOX_ON = {"DEMO_MODE": True, "DEMO_SANDBOX": True, "MFA_REQUIRED": False, "FEEDBACK_ENABLED": True}
 STATIC = Path(settings.BASE_DIR) / "core" / "static" / "core"
 
 

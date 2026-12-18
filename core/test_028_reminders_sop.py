@@ -452,8 +452,8 @@ class _StationMixin:
     """Wache mit Leitung, Funktionsträgern, Auditor und Wachenterminal."""
 
     def make_station(self, slug="rw-p2", **flags):
-        defaults = dict(mpg_enabled=True, fleet_enabled=True, warehouse_enabled=True, orga_enabled=True,
-                        tasks_enabled=True, checklists_enabled=True)
+        defaults = {"mpg_enabled": True, "fleet_enabled": True, "warehouse_enabled": True, "orga_enabled": True,
+                        "tasks_enabled": True, "checklists_enabled": True}
         defaults.update(flags)
         return Station.objects.create(name=f"Wache {slug}", slug=slug, **defaults)
 

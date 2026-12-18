@@ -112,12 +112,20 @@ Vorhanden sind u. a. Python-Compile, JavaScript-Syntax, Django-Migrationscheck, 
 Noch offen/zu vertiefen:
 
 1. Ruff Format/Lint mit dokumentierter Baseline. Der erste abgegrenzte Gate-Schritt
-   ist umgesetzt: Ruff `0.16.3` wird aus `requirements-ci.lock` mit SHA256-Hashes
-   installiert und erzwingt die fehlerkritische E4/E7/E9-Baseline. Seit Dezember 2026
-   gelten zusätzlich alle Pyflakes-Regeln (`F`): Der Altbestand (123 ungenutzte Importe,
-   11 ungenutzte Variablen, ein doppelter Schlüssel in `fleet_views.py`) ist bereinigt.
-   Eine vollständige Formatprüfung und weitere Regelgruppen (`B`, `UP`, `SIM`) bleiben
-   ein separater Folge-Schritt.
+   ist umgesetzt: Ruff wird aus `requirements-ci.lock` mit SHA256-Hashes
+   installiert. Seit Dezember 2026 (nach 0.28.2) stehen die Regeln nur noch in
+   `ruff.toml` (CI und pre-commit gleich, pre-commit ohne black/isort/flake8):
+   E4/E7/E9, `F`, `W`, Bugbear (`B`), Bandit-Sicherheitsregeln (`S`, SAST im
+   Servercode; Tests nur davon ausgenommen), Django (`DJ` ohne DJ008/DJ012),
+   pyupgrade (`UP`), `C4`, `PIE`, `PLE`, `T10`/`T20` und weitere fehlerfreie
+   Gruppen. Altbestand bereinigt (u. a. `fields = "__all__"` im Admin-Formular
+   der Desinfektionsmittel, Ausnahmeketten, stummes `except … pass`); jede
+   verbleibende Ausnahme steht mit Begründung im Code oder in `ruff.toml`.
+   Zusätzlich laufen mypy mit django-stubs (`mypy.ini`, 35 Altmodule als
+   schrumpfende Liste, Vertrag in `core/test_quality_gates.py`) und die
+   Testabdeckung mit Mindestwert 87 % (`.coveragerc`, Stand 87,71 %). Offen:
+   `ruff format`, Importsortierung (`I`), `SIM`/`PL`/`RUF`/`DTZ`, strikteres
+   mypy und Ruff auch für `scripts/`.
 2. Ein reproduzierbarer Python-Dependency-Scan ist umgesetzt: `pip-audit` wird
    als CI-Werkzeug über `requirements-audit.lock` mit SHA256-Hashes installiert und
    mit `--strict` gegen die CI-Umgebung ausgeführt. Container-Scan sowie
@@ -127,8 +135,22 @@ Noch offen/zu vertiefen:
    fixierten Trivy-Action auf HIGH/CRITICAL-Schwachstellen. Ungefixte Findings
    werden nicht als behoben behauptet, sondern bleiben wegen der begrenzten
    Aussagekraft des Upstream-Fixes explizit ausgenommen.
-4. CodeQL/SAST und Secret Scan
-5. Server-SBOM + Build-Provenance
+4. CodeQL/SAST und Secret Scan: CodeQL ist umgesetzt (`.github/workflows/codeql.yml`,
+   Python, JavaScript und Workflows, Abfragesatz `security-extended`, bei jedem
+   PR, auf `main` und wöchentlich). Funde sperren den Merge erst mit einer
+   Regel für Code-Scanning-Ergebnisse im Branch-Schutz. Secret Scanning und
+   Push Protection sind im Repository noch ausgeschaltet (Einstellung unter
+   Settings → Code security; für öffentliche Repositorys kostenlos).
+5. Server-SBOM + Build-Provenance: umgesetzt im Workflow (Dezember 2026).
+   `publish-image.yml` und `refresh-images.yml` veröffentlichen App-, Backup- und
+   db-Image mit BuildKit-SBOM (SPDX) und SLSA-Provenance (`mode=max`) im
+   Image-Index, signieren den Index-Digest schlüssellos mit cosign, legen eine
+   GitHub-Attestation (Build-Provenance) an und prüfen die Signatur im selben
+   Job mit `cosign verify` gegen die Workflow-Identität
+   (`.github/actions/sign-image`). Beleg steht aus, bis der erste Tag-Lauf grün
+   ist; danach Prüfbefehle in `docs/OPERATIONS.md` („Images prüfen“). Offen:
+   Signaturprüfung in `staffeta update` vor dem Umschalten, Scanner-Image der
+   SBOM per Digest festlegen.
 6. Browser-Smoke-Test, CSP-Konsole und Axe-Core
 7. Django-Suite gegen PostgreSQL in Version und Konfiguration des db-Images
    (Job `django-postgres`) mit Update vom letzten Release mit Musterdaten –

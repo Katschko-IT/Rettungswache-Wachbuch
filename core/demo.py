@@ -45,7 +45,7 @@ from .wiki_services import create_article
 from .wiki_models import WikiArticle, WikiRevision
 
 DEMO_MARKER = "[Demo]"
-DEMO_PASSWORD_DEFAULT = "Demo-Passwort-12345"
+DEMO_PASSWORD_DEFAULT = "Demo-Passwort-12345"  # noqa: S105 – öffentliches Passwort der Demo
 
 DEMO_ACCOUNTS = (
     {
@@ -280,7 +280,8 @@ def next_workdays(station, start, count: int) -> list:
     """Die nächsten Werktage ab ``start`` (ohne Wochenende und Feiertage)."""
     region = getattr(station, "holiday_state", "") or "NW"
     off = {item.day for item in holidays_between(start, start + timedelta(days=count * 3 + 14), region=region)}
-    days, day = [], start
+    days: list = []
+    day = start
     while len(days) < count:
         if day.weekday() < 5 and day not in off:
             days.append(day)
@@ -501,7 +502,7 @@ def _seed_content(station: Station, users: dict[str, User], *, marker: str = DEM
     # --- Tagesaufgaben: heute schon erledigt ------------------------------
     daily = list(StationTask.objects.filter(station=station, band=StationTask.Band.DAILY, is_active=True)
                  .order_by("sort_order", "pk")[:3])
-    for task, person, (hour, minute) in zip(daily, (member, jonas, lea), ((7, 30), (8, 15), (10, 5))):
+    for task, person, (hour, minute) in zip(daily, (member, jonas, lea), ((7, 30), (8, 15), (10, 5)), strict=False):
         when = local_time(today, hour, minute)
         if when < now and not StationTaskCompletion.objects.filter(task=task, work_date=today).exists():
             insert_at(StationTaskCompletion(task=task, station=station, work_date=today, completed_by=person,

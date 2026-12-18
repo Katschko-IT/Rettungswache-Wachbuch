@@ -47,7 +47,7 @@ def key_fingerprint(public_jwk):
     y = public_jwk.get("y") or ""
     if not x or not y:
         return None
-    canonical = f"{crv}|{x}|{y}".encode("utf-8")
+    canonical = f"{crv}|{x}|{y}".encode()
     digest = hashlib.sha256(canonical).hexdigest()
     return " ".join(digest[i : i + 8] for i in range(0, 32, 8))
 

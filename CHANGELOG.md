@@ -2,6 +2,17 @@
 
 ## [Unveröffentlicht]
 
+- **Strengere statische Prüfungen (R-012):** Ruff prüft zusätzlich auf wahrscheinliche Fehler,
+  Sicherheitsregeln (Bandit) und Django-Regeln, mit einer gemeinsamen `ruff.toml` für CI und
+  pre-commit. Neu in der CI: mypy mit django-stubs, Testabdeckung mit Mindestwert und CodeQL. Dabei
+  bereinigt: Das Admin-Formular der Desinfektionsmittel nennt seine Felder ausdrücklich, und
+  Fehler beim Entschlüsseln gespeicherter Geheimnisse werden nur noch für falsche Schlüssel
+  übersprungen.
+- **Signierte Images mit SBOM und Herkunftsnachweis (R-012):** App-, Backup- und db-Image werden bei
+  jeder Veröffentlichung und beim wöchentlichen Neubau schlüssellos mit cosign signiert, bekommen eine
+  GitHub-Attestation zur Build-Herkunft sowie SBOM und SLSA-Provenance im Image-Index. Prüfbefehle:
+  `docs/OPERATIONS.md`, „Images prüfen“.
+
 ## [0.28.2] - 2026-12-18
 
 Diese Version bringt Sicherheitskorrekturen (zweiter Faktor, CSV-Exporte, Token-Ausgabe je Adresse,

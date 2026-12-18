@@ -70,7 +70,7 @@ def _request(method: str, path: str, payload=None, *, raw=False):
     if payload is not None:
         data = json.dumps(payload).encode("utf-8")
         headers["Content-Type"] = "application/json"
-    request = urllib.request.Request(url, data=data, method=method, headers=headers)
+    request = urllib.request.Request(url, data=data, method=method, headers=headers)  # noqa: S310 – SIGNAL_API_URL ist laut settings.py nur http(s)://
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # noqa: S310 (interne Adresse)
             body = response.read()

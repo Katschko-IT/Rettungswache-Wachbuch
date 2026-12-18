@@ -108,7 +108,7 @@ def formset_initial(fields: list) -> list[dict]:
 
 def fields_from_formset(formset) -> list:
     """Gültige Zeilen in Feldliste umsetzen; leere Zeilen entfallen, Schlüssel f1, f2, …"""
-    fields = []
+    fields: list[dict] = []
     for form in formset.forms:
         data = form.cleaned_data
         if not data or not data.get("label"):
