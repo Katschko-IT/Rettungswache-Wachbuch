@@ -125,7 +125,7 @@ class CoffeeSignalTests(SignalFixture):
         self.assertCountEqual([note.user for note in UserNotification.objects.all()], [self.member, self.cashier])
 
     def test_demo_station_sends_no_cash_count_messages_even_with_signal_configured(self):
-        DemoSandbox.objects.create(station=self.station, token="coffee-signal-demo")
+        DemoSandbox.objects.create(station=self.station, token="coffee-sig-demo")
         SignalContact.objects.create(user=self.member, number="+491712345678", verified_at=timezone.now())
         self.client.force_login(self.cashier)
         self.assertRedirects(self.client.post(reverse("coffee_count"), {"counted_eur": "0.00"}), reverse("coffee_cash"))
