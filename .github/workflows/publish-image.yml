@@ -66,6 +66,13 @@ jobs:
   publish:
     needs: [prepare, verify]
     runs-on: ubuntu-latest
+    # id-token und attestations: schlüssellose Signatur und Build-Provenance
+    # (.github/actions/sign-image, R-012).
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
     strategy:
       fail-fast: true
       matrix:
@@ -132,12 +139,17 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
           skip-files: ${{ matrix.trivy-skip-files }}
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - name: Publish (amd64 + arm64, with SBOM and provenance)
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: ${{ matrix.dockerfile }}
           target: ${{ matrix.target }}
           push: true
+          # SBOM (SPDX) und SLSA-Provenance von BuildKit im Image-Index.
+          sbom: true
+          provenance: mode=max
           platforms: linux/amd64,linux/arm64
           pull: true
           no-cache-filters: ${{ matrix.fresh-stage }}
@@ -148,6 +160,11 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.target }}
           cache-to: type=gha,mode=max,scope=${{ matrix.target }}
+      - name: Sign and attest
+        uses: ./.github/actions/sign-image
+        with:
+          image: ${{ matrix.image }}
+          digest: ${{ steps.push.outputs.digest }}
 
   # Erst nach allen Images: GitHub-Release mit dem CHANGELOG-Abschnitt.
   release:

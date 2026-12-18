@@ -128,7 +128,16 @@ Noch offen/zu vertiefen:
    werden nicht als behoben behauptet, sondern bleiben wegen der begrenzten
    Aussagekraft des Upstream-Fixes explizit ausgenommen.
 4. CodeQL/SAST und Secret Scan
-5. Server-SBOM + Build-Provenance
+5. Server-SBOM + Build-Provenance: umgesetzt im Workflow (Dezember 2026).
+   `publish-image.yml` und `refresh-images.yml` veröffentlichen App-, Backup- und
+   db-Image mit BuildKit-SBOM (SPDX) und SLSA-Provenance (`mode=max`) im
+   Image-Index, signieren den Index-Digest schlüssellos mit cosign, legen eine
+   GitHub-Attestation (Build-Provenance) an und prüfen die Signatur im selben
+   Job mit `cosign verify` gegen die Workflow-Identität
+   (`.github/actions/sign-image`). Beleg steht aus, bis der erste Tag-Lauf grün
+   ist; danach Prüfbefehle in `docs/OPERATIONS.md` („Images prüfen“). Offen:
+   Signaturprüfung in `staffeta update` vor dem Umschalten, Scanner-Image der
+   SBOM per Digest festlegen.
 6. Browser-Smoke-Test, CSP-Konsole und Axe-Core
 7. Django-Suite gegen PostgreSQL in Version und Konfiguration des db-Images
    (Job `django-postgres`) mit Update vom letzten Release mit Musterdaten –
