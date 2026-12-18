@@ -12,6 +12,7 @@ import hashlib
 import io
 import time
 
+from django import forms
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect, render
@@ -65,7 +66,12 @@ def _client_key(request) -> str:
 
 def _allowed_timezone_names() -> set[str]:
     field = SetupWizardForm.base_fields["timezone_name"]
-    return {str(value) for value, _label in field.choices}
+    if not isinstance(field, forms.ChoiceField):
+        return set()
+    choices = field.choices
+    if not isinstance(choices, (list, tuple)):
+        return set()
+    return {str(value) for value, _label in choices}
 
 
 def _requested_timezone(request) -> str:

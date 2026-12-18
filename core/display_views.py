@@ -453,7 +453,8 @@ def configure_display_token(request, pk: int):
     token = get_object_or_404(DisplayToken, pk=pk, station=membership.station)
 
     config = token.layout_config or DEFAULT_DISPLAY_CONFIG
-    modules_map = {m["id"]: m for m in config.get("modules", [])}
+    raw_modules = config.get("modules", [])
+    modules_map = {m["id"]: m for m in raw_modules} if isinstance(raw_modules, list) else {}
 
     if request.method == "POST":
         current_config = dict(token.layout_config or DEFAULT_DISPLAY_CONFIG)
