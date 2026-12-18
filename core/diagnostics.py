@@ -119,7 +119,7 @@ def record_server_error(
             station=station,
         )
         if request is not None:
-            setattr(request, "_error_event_recorded", True)
+            request._error_event_recorded = True
         return event
     except Exception:
         logger.warning("error_event_not_recorded")

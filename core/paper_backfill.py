@@ -27,7 +27,7 @@ im Checklisten-Dienst nach denselben Regeln:
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from datetime import timezone as dt_timezone
+from datetime import UTC
 
 from django import forms
 from django.db.models import F
@@ -218,7 +218,7 @@ def iso_utc(value) -> str | None:
     """ISO 8601 in UTC: gleiche Schreibweise, ob der Wert aus dem Formular oder der Datenbank kommt."""
     if value is None:
         return None
-    return value.astimezone(dt_timezone.utc).isoformat()
+    return value.astimezone(UTC).isoformat()
 
 
 def backfill_audit_metadata(record) -> dict:

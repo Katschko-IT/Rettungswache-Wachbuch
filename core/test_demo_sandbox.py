@@ -17,7 +17,7 @@ from core.demo_models import DemoSandbox
 from core.models import AuditEvent, CoffeeEntry, HandoverEntry, HandoverRevision, Membership, Station
 
 DEMO = {"username": "Demo", "password": "Demo"}
-SANDBOX_ON = dict(DEMO_MODE=True, DEMO_SANDBOX=True, MFA_REQUIRED=False)
+SANDBOX_ON = {"DEMO_MODE": True, "DEMO_SANDBOX": True, "MFA_REQUIRED": False}
 
 
 @override_settings(**SANDBOX_ON)

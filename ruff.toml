@@ -1,4 +1,38 @@
-# Regeln wählt die CI auf der Kommandozeile (.github/workflows/ci.yml).
-# Migrationen bleiben, wie Django sie erzeugt hat.
+# Eine Ruff-Konfiguration für CI und pre-commit (R-012).
+# Neue Regelgruppen kommen nur zusammen mit der Bereinigung des Altbestands
+# dazu; offene Gruppen stehen in docs/REMEDIATION-ROADMAP-2026-08.md (R-012).
+target-version = "py315"
+
+[lint]
+select = [
+    "E4", "E7", "E9",  # fehlerkritische pycodestyle-Regeln
+    "F",               # Pyflakes
+    "W",               # Leerzeichen am Zeilenende, fehlender Zeilenumbruch
+    "B",               # flake8-bugbear: wahrscheinliche Fehler
+    "S",               # flake8-bandit: Sicherheitsregeln (SAST)
+    "DJ",              # Django-Regeln, u. a. kein fields = "__all__"
+    "UP",              # veraltete Syntax für Python 3.15
+    "C4",              # unnötige Umwege bei Listen, Dicts und Sets
+    "PIE",
+    "PLE",             # Pylint-Fehlerregeln
+    "T10", "T20",      # kein Debugger, kein print() im Servercode
+    "EXE", "ASYNC", "LOG", "G", "INT",
+]
+ignore = [
+    "DJ008",  # __str__ für jedes Modell: eigener Schritt
+    "DJ012",  # Reihenfolge im Modell: Stilfrage
+    "UP031",  # %-Formatierung bleibt erlaubt (JSON-Vorlagen in Tests)
+]
+
 [lint.per-file-ignores]
-"core/migrations/*" = ["F401"]
+# Migrationen bleiben, wie Django sie erzeugt hat.
+"core/migrations/*" = ["F401", "W", "B", "S", "UP", "C4", "PIE", "DJ"]
+# Tests: assert, Testpasswörter und Hilfsfunktionen in Schleifen mit subTest.
+"core/test_*.py" = ["S", "B023"]
+"core/**/test_*.py" = ["S", "B023"]
+"core/tests.py" = ["S", "B023"]
+# Löschbefehle der Demo: Die Platzhalterliste besteht nur aus "%s", die Werte
+# gehen als Parameter an die Datenbank (core/demo.py, reset_demo_data).
+"core/demo.py" = ["S608"]
+# Management-Befehle geben ihre Ergebnisse auf der Konsole aus.
+"core/management/commands/*" = ["T201"]

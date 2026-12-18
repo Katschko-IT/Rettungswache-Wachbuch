@@ -110,7 +110,7 @@ def _load_data(path: Path | None = None) -> tuple[str, list[HelpArticle]]:
     if not isinstance(articles, list):
         raise HelpContentError("Ungültige Artikel-Liste")
 
-    seen = set()
+    seen: set[tuple[str, str]] = set()
     validated = []
     for art in articles:
         if not isinstance(art, dict):

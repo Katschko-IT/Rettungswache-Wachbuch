@@ -1,2 +1,7 @@
 # Reproducible tooling used by CI quality gates.
 ruff==0.17.6
+# Testabdeckung (Bericht und Mindestwert, .coveragerc)
+coverage==7.18.0
+# Typprüfung (mypy.ini); Django-Version aus requirements.txt
+mypy==2.5.0
+django-stubs==6.1.3

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from itertools import pairwise
 import secrets
 from datetime import timedelta
 
@@ -179,7 +180,7 @@ def code_problem(code: str) -> str:
     if len(set(code)) == 1:
         return "Bitte nicht viermal dieselbe Ziffer."
     digits = [int(char) for char in code]
-    steps = {b - a for a, b in zip(digits, digits[1:])}
+    steps = {b - a for a, b in pairwise(digits)}
     if steps in ({1}, {-1}):
         return "Bitte keine aufsteigende oder absteigende Zahlenfolge."
     return ""
