@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Anbindungen" %} | {{ app_name }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'station_settings' %}">{% translate "Zurück zu den Einstellungen" %}</a>
+<header class="page-heading narrow">
+  <p class="context-line">{% translate "Einstellungen" %}</p>
+  <h1>{% translate "Anbindungen" %}</h1>
+  <p class="lead">{% translate "Dienste, mit denen Staffeta nach außen spricht. Alles hier ist freiwillig: Ohne Anbindung läuft die Wache im eigenen Netz weiter." %}</p>
+</header>
+{% if demo %}<p class="notice narrow">{% translate "In der öffentlichen Demo lassen sich Anbindungen nicht ändern." %}</p>{% endif %}
+
+<section class="form-card narrow integration-card" aria-labelledby="int-email">
+  <div class="integration-head">
+    <h2 id="int-email">{% translate "E-Mail" %}</h2>
+    {% if email_active %}<span class="status-label status-done">{% translate "Eingerichtet" %}</span>
+    {% else %}<span class="status-label neutral">{% translate "Nicht eingerichtet" %}</span>{% endif %}
+  </div>
+  <p>{% translate "Für Erinnerungen an Fristen, die Kaffeekasse und Störungsmeldungen des Servers." %}</p>
+  {% if email_env %}
+    <p class="field-hint">{% blocktranslate with host=email_active.host %}Die Verbindung zu {{ host }} steht in der Datei .env auf dem Server und wird dort geändert.{% endblocktranslate %}</p>
+  {% else %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="email">
+      {% include "core/form_errors.html" with form=email_form %}
+      {% include "core/_setup_field.html" with field=email_form.email_host %}
+      {% include "core/_setup_field.html" with field=email_form.email_port %}
+      {% include "core/_setup_field.html" with field=email_form.email_security %}
+      {% include "core/_setup_field.html" with field=email_form.email_user %}
+      {% include "core/_setup_field.html" with field=email_form.email_password %}
+      {% if email_has_password %}<p class="field-hint">{% translate "Ein Passwort ist gespeichert." %}</p>{% endif %}
+      {% include "core/_setup_field.html" with field=email_form.email_from %}
+      <p class="form-actions"><button class="button primary" type="submit"{% if demo %} disabled{% endif %}>{% translate "Speichern" %}</button></p>
+    </form>
+  {% endif %}
+  {% if email_active %}
+    <form method="post" class="integration-inline" data-submit-once>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="email_test">
+      <button class="button secondary" type="submit">{% translate "Test-E-Mail an mich senden" %}</button>
+      {% if not request.user.email %}<span class="field-hint">{% translate "Dafür muss in deinem Konto eine E-Mail-Adresse stehen." %}</span>{% endif %}
+    </form>
+  {% endif %}
+  {% if email_stored and not email_env %}
+    <form method="post" class="integration-inline">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="email_remove">
+      <button class="button danger" type="submit">{% translate "E-Mail-Anbindung entfernen" %}</button>
+    </form>
+  {% endif %}
+</section>
+
+<section class="form-card narrow integration-card" aria-labelledby="int-health">
+  <div class="integration-head">
+    <h2 id="int-health">{% translate "Störungsmeldungen des Servers" %}</h2>
+    {% if health_recipients %}<span class="status-label status-done">{% translate "Eingerichtet" %}</span>
+    {% else %}<span class="status-label neutral">{% translate "Nur Master-Admins" %}</span>{% endif %}
+  </div>
+  <p>{% translate "Bei vollem Speicher, ausgefallener Sicherung oder ähnlichen Störungen geht eine E-Mail an die Master-Admins. Hier lassen sich weitere Adressen ergänzen." %}</p>
+  {% if health_env %}
+    <p class="field-hint">{% translate "Die Empfänger stehen in der Datei .env auf dem Server (HEALTH_ALERT_EMAIL) und werden dort geändert." %}</p>
+  {% else %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="health">
+      {% include "core/_setup_field.html" with field=health_form.health_alert_email %}
+      <p class="form-actions"><button class="button primary" type="submit"{% if demo %} disabled{% endif %}>{% translate "Speichern" %}</button></p>
+    </form>
+  {% endif %}
+  {% if not email_active %}<p class="field-hint">{% translate "Wirkt erst, wenn E-Mail eingerichtet ist." %}</p>{% endif %}
+</section>
+
+<section class="form-card narrow integration-card" aria-labelledby="int-signal">
+  <div class="integration-head">
+    <h2 id="int-signal">{% translate "Signal" %}</h2>
+    {% if signal_service and signal_number %}<span class="status-label status-done">{% translate "Eingerichtet" %}</span>
+    {% elif signal_number %}<span class="status-label warning">{% translate "Signal-Dienst läuft nicht" %}</span>
+    {% else %}<span class="status-label neutral">{% translate "Nicht eingerichtet" %}</span>{% endif %}
+  </div>
+  <p>{% translate "Erinnerungen und Hinweise über ein Signal-Konto der Wache." %}</p>
+  {% if signal_env %}
+    <p class="field-hint">{% translate "Die Absendernummer steht in der Datei .env auf dem Server (SIGNAL_NUMBER) und wird dort geändert." %}</p>
+  {% else %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="signal">
+      {% include "core/_setup_field.html" with field=signal_form.signal_number %}
+      <p class="form-actions"><button class="button primary" type="submit"{% if demo %} disabled{% endif %}>{% translate "Speichern" %}</button></p>
+    </form>
+  {% endif %}
+  {% if not signal_service %}<p class="field-hint">{% translate "Der Signal-Dienst ist ein eigener Container und wird auf dem Server gestartet (SIGNAL_API_URL in der Datei .env, Anleitung: docs/SIGNAL.md)." %}</p>{% endif %}
+  <p class="form-actions"><a class="button secondary" href="{% url 'signal_admin' %}">{% translate "Koppeln und Wachengruppe wählen" %}</a></p>
+</section>
+
+<section class="form-card narrow integration-card" aria-labelledby="int-station">
+  <h2 id="int-station">{% translate "Dienste der Wache" %}</h2>
+  <p>{% translate "Diese Dienste werden in den Einstellungen der Wache ein- und ausgeschaltet." %}</p>
+  <ul class="integration-list">
+    <li><span>{% translate "Wettervorhersage" %}</span>{% include "core/_integration_state.html" with on=station.weather_enabled %}</li>
+    <li><span>{% translate "Verkehrslage" %}</span>{% include "core/_integration_state.html" with on=station.traffic_enabled %}</li>
+    <li><span>{% translate "Müllkalender" %}</span>{% include "core/_integration_state.html" with on=station.waste_calendar_enabled %}</li>
+    <li><span>{% translate "Externe Meldungen" %}</span>{% include "core/_integration_state.html" with on=station.feeds_enabled %}</li>
+  </ul>
+  <p class="form-actions"><a class="button secondary" href="{% url 'station_settings' %}">{% translate "Zu den Einstellungen der Wache" %}</a></p>
+</section>
+
+<section class="form-card narrow integration-card" aria-labelledby="int-server">
+  <h2 id="int-server">{% translate "Auf dem Server eingerichtet" %}</h2>
+  <p>{% translate "Diese Anbindungen brauchen Schlüssel oder eigene Dienste und stehen deshalb in der Datei .env auf dem Server." %}</p>
+  <ul class="integration-list">
+    <li><span>{% translate "Push-Benachrichtigungen im Browser" %} <code>WEB_PUSH_ENABLED</code></span>{% include "core/_integration_state.html" with on=web_push %}</li>
+    <li><span>{% translate "Push-Benachrichtigungen in der App" %} <code>PUSH_RELAY_URL</code></span>{% include "core/_integration_state.html" with on=push_relay %}</li>
+    <li><span>{% translate "Signal-Dienst" %} <code>SIGNAL_API_URL</code></span>{% include "core/_integration_state.html" with on=signal_service %}</li>
+    <li><span>{% translate "Erlaubte Quellen für externe Meldungen" %} <code>FEED_ALLOWED_HOSTS</code></span>
+      {% if feed_hosts %}<span class="status-label status-done">{{ feed_hosts|length }}</span>{% else %}<span class="status-label neutral">{% translate "Keine" %}</span>{% endif %}</li>
+  </ul>
+</section>
+{% endblock %}

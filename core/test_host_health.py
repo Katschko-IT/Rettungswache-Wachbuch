@@ -474,18 +474,30 @@ class NotificationTests(HostHealthPageMixin, TestCase):
         with self.assertNumQueries(0):
             self.assertEqual(notify_host_health(), 0)
 
+    def alert_body_at(self, hour: int, minute: int, *problems) -> str:
+        """Meldungstext für eine Störung, die zehn Minuten vor der genannten Uhrzeit begann.
+
+        Feste Uhrzeit statt ``timezone.now()``: Kurz nach Mitternacht liegt der
+        Beginn am Vortag, und die Meldung nennt dann zusätzlich das Datum.
+        """
+        now = timezone.make_aware(datetime(2026, 11, 3, hour, minute))
+        self.write(alerting(*problems, checked_at=iso(now), failing_since=iso(now - timedelta(minutes=10))))
+        self.notify(now=now)
+        return self.notes().get().body
+
     def test_alert_body_names_time_and_first_three_problems(self):
         problems = [("service", "stopped", f"dienst-{n}") for n in range(5)]
-        since = timezone.now() - timedelta(minutes=10)
-        self.write(alerting(*problems, failing_since=iso(since)))
-        self.notify()
-        body = self.notes().get().body
-        self.assertTrue(body.startswith(f"Seit {timezone.localtime(since):%H:%M} Uhr: Dienst „dienst-0“"), body)
+        body = self.alert_body_at(12, 0, *problems)
+        self.assertTrue(body.startswith("Seit 11:50 Uhr: Dienst „dienst-0“"), body)
         self.assertIn("dienst-2", body)
         self.assertNotIn("dienst-3", body)
         self.assertIn("(+2 weitere)", body)
         self.assertTrue(body.endswith("Details unter System."))
         self.assertLessEqual(len(body), 300)
+
+    def test_alert_body_names_the_date_when_the_problem_began_the_day_before(self):
+        body = self.alert_body_at(0, 5)
+        self.assertTrue(body.startswith("Seit 02.11. 23:55 Uhr: Dienst „backup“"), body)
 
     def test_members_inactive_and_demo_admins_get_nothing(self):
         self.member("mitglied", Membership.Role.MEMBER)

@@ -46,6 +46,10 @@ paths:
         "200": { description: Token created and shown once }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+        "429":
+          description: >-
+            Rate limit exceeded (30 requests per minute per client address,
+            10 per address and username); Retry-After in seconds
     delete:
       summary: Revoke the presented API token
       responses:
@@ -59,6 +63,7 @@ paths:
         "200": { description: Token created and shown once }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+        "429": { description: Rate limit exceeded, same limits as /token/ }
     delete:
       summary: German alias for DELETE /token/
       responses:

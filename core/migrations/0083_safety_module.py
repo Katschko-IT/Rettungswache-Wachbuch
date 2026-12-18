@@ -10,7 +10,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("core", "0081_alter_coffeefund_reminder_day"),
+        ("core", "0082_integration_config"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

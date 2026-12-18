@@ -21,6 +21,8 @@ services:
       GUNICORN_WORKERS: "2"
       GUNICORN_THREADS: "4"
       GUNICORN_TIMEOUT: "60"
+      # Beide Worker teilen sich den geladenen Code (siehe config/gunicorn.py).
+      GUNICORN_PRELOAD: "true"
 
   # Läuft auch auf dem Pi: Desinfektions-Hinweise, Kaffeekasse, Meldungen der
   # Host-Überwachung, Fristen-Erinnerungen (stündlich) und Wochenübersicht.
