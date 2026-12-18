@@ -328,14 +328,18 @@ def stock_transfer(request, batch_id: int):
         target_stock.save(update_fields=["quantity", "updated_at"])
 
         # Kühlkette prüfen (Out-of-Fridge aktivieren falls Ziellager ungekühlt)
-        if mark_oof and item.requires_cooling and not target_loc.is_cold_storage:
-            if not batch.out_of_fridge_date:
-                batch.out_of_fridge_date = timezone.localdate()
-                batch.save()
-                messages.warning(
-                    request,
-                    f"Out-of-Fridge aktiviert: Charge {batch.batch_number} läuft ungekühlt nach {item.room_temp_max_days} Tagen ab ({batch.effective_date.strftime('%d.%m.%Y')}).",
-                )
+        if (
+            mark_oof
+            and item.requires_cooling
+            and not target_loc.is_cold_storage
+            and not batch.out_of_fridge_date
+        ):
+            batch.out_of_fridge_date = timezone.localdate()
+            batch.save()
+            messages.warning(
+                request,
+                f"Out-of-Fridge aktiviert: Charge {batch.batch_number} läuft ungekühlt nach {item.room_temp_max_days} Tagen ab ({batch.effective_date.strftime('%d.%m.%Y')}).",
+            )
 
         # Buchungsjournal
         StockMovement.objects.create(

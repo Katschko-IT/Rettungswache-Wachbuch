@@ -426,10 +426,13 @@ def _sources(station: Station, until: date, sop_cache: dict | None = None) -> li
     if station.tasks_enabled:
         url = reverse("tasks_today")
         for task in StationTask.objects.filter(station=station, is_active=True, due_date__lte=until):
+            due = task.due_date
+            if due is None:
+                continue
             rows.append(Source(
-                station, "task", task.pk, TASKS, ("is_safety_lead",), _("Aufgabe"), task.title, task.due_date, url,
+                station, "task", task.pk, TASKS, ("is_safety_lead",), _("Aufgabe"), task.title, due, url,
                 _("Aufgabe / Prüfung „%(title)s“ ist am %(date)s fällig.")
-                % {"title": task.title, "date": _date(task.due_date)},
+                % {"title": task.title, "date": _date(due)},
             ))
 
     if station.checklists_enabled:
@@ -693,6 +696,7 @@ def send_weekly_digest(station: Station | None = None, today: date | None = None
     week = iso_week_key(today)
     week_number = today.isocalendar()[1]
     created: dict[int, list[UserNotification]] = {}
+    full_texts: dict[int, str] = {}
     with translation.override(settings.LANGUAGE_CODE):
         for st in _active_stations(station):
             rows = _digest_rows(st, today)
@@ -708,7 +712,7 @@ def send_weekly_digest(station: Station | None = None, today: date | None = None
             # Erreicht eine Frist niemanden mit Abo und passender Funktion,
             # steht sie bei der ganzen Leitung (z. B. HU, wenn nur Sicherheit /
             # Arbeitsschutz den Bereich Fahrzeuge abonniert hat).
-            selected = {person.membership.user_id: [] for person in people}
+            selected: dict[int, list[int]] = {person.membership.user_id: [] for person in people}
             by_user = {person.membership.user_id: person.membership for person in people}
             for index, row in enumerate(rows):
                 reached = [person for person in people if _digest_row_reaches(person, row)]
@@ -737,9 +741,9 @@ def send_weekly_digest(station: Station | None = None, today: date | None = None
                 )
                 if note is not None:
                     # Die E-Mail bekommt die vollständige Liste.
-                    note.full_text = "\n".join(lines)
+                    full_texts[note.pk] = "\n".join(lines)
                     created.setdefault(membership.user_id, []).append(note)
-        send_reminder_emails(created)
+        send_reminder_emails(created, full_texts=full_texts)
     return sum(len(notes) for notes in created.values())
 
 
@@ -753,7 +757,11 @@ def reminder_email_enabled() -> bool:
     return email_enabled() and not getattr(settings, "DEMO_MODE", False)
 
 
-def send_reminder_emails(created: dict[int, list[UserNotification]]) -> int:
+def send_reminder_emails(
+    created: dict[int, list[UserNotification]],
+    *,
+    full_texts: dict[int, str] | None = None,
+) -> int:
     """Neue Erinnerungen als eine E-Mail je Person, nur wer das selbst eingeschaltet hat.
 
     SMTP-Fehler werden protokolliert und halten nichts auf; die Nachricht im
@@ -786,7 +794,7 @@ def send_reminder_emails(created: dict[int, list[UserNotification]]) -> int:
             ) % {"app": settings.APP_NAME, "count": len(notes)}
         parts = []
         for note in notes:
-            text = getattr(note, "full_text", "") or note.body
+            text = (full_texts.get(note.pk, "") if full_texts else "") or note.body
             link = f"{site}{note.url}" if site and note.url else ""
             parts.append("\n".join(part for part in (note.title, text, link) if part))
         footer = _(

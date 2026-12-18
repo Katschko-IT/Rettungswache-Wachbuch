@@ -200,8 +200,11 @@ class ParserTests(StatusFileMixin, SimpleTestCase):
         self.assertIsNone(health.restore_probe.ok)
         self.assertEqual(health.restore_probe.sha256, "")
         self.assertIsNone(health.restore_probe.tables)
-        unknown_kind = parse_status(status(offsite={"kind": "ftp", "age_hours": 3}))
-        self.assertEqual((unknown_kind.offsite_kind, unknown_kind.offsite_age_hours), ("", None))
+        for bad_kind in ("ftp", ["usb"], {"a": 1}, 123):
+            with self.subTest(offsite_kind=bad_kind):
+                unknown_kind = parse_status(status(offsite={"kind": bad_kind, "age_hours": 3}))
+                self.assertTrue(unknown_kind.available)
+                self.assertEqual((unknown_kind.offsite_kind, unknown_kind.offsite_age_hours), ("", None))
 
     def test_unknown_codes_get_generic_text(self):
         self.assertEqual(Problem("geheim", "befehl", "rm").text, "Weitere Meldung der Überwachung.")

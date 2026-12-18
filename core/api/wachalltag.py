@@ -425,9 +425,12 @@ def advance_checklist_schedule(checklist_id, done_at=None):
     """
     schedule = ChecklistSchedule.objects.select_for_update().filter(checklist_id=checklist_id).first()
     if schedule is not None:
-        if done_at is not None and schedule.due_next is not None:
-            if done_at < _step_schedule_back(schedule.due_next, schedule.interval):
-                return schedule
+        if (
+            done_at is not None
+            and schedule.due_next is not None
+            and done_at < _step_schedule_back(schedule.due_next, schedule.interval)
+        ):
+            return schedule
         _advance_schedule(schedule, done_at=done_at)
     return schedule
 

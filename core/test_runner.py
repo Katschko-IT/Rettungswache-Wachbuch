@@ -18,13 +18,10 @@ class ExternalNetworkBlocked(OSError):
 
 
 def _is_loopback(address) -> bool:
-    if isinstance(address, tuple) and address:
-        host = address[0]
-    elif isinstance(address, (str, bytes)):
-        # AF_UNIX-Sockets sind lokal.
-        return True
-    else:
-        return False
+    if not (isinstance(address, tuple) and address):
+        # AF_UNIX-Sockets (str/bytes) sind lokal.
+        return isinstance(address, (str, bytes))
+    host = address[0]
     if host in ("localhost", ""):
         return True
     try:

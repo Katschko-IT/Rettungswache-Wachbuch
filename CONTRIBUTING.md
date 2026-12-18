@@ -92,6 +92,9 @@ Die Gates der CI (R-012):
   liegt als Artefakt `coverage-html` am CI-Lauf.
 - **CodeQL** (`.github/workflows/codeql.yml`) für Python, die App-Skripte und
   die Workflows; Funde unter Security → Code scanning.
+- **Import-Verträge** (`.importlinter`, import-linter): Modulgrenzen nach ADR-0001; bestehende
+  Verletzungen stehen als Altbestand in `ignore_imports` und werden nur weniger
+  (`core/test_import_contracts.py`). Zuordnung der Module: `docs/MODULKARTE.md`.
 - **pip-audit** für den reproduzierbaren Dependency-Vulnerability-Scan.
 
 ```bash
