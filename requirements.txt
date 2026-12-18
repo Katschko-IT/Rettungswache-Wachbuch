@@ -9,7 +9,7 @@ gunicorn==26.2.0
 psycopg[binary]==3.3.10
 pyotp==2.12.5
 pywebpush==2.5.0
-urllib3==2.8.0
+urllib3==2.8.1
 webauthn==3.0.1
 whitenoise==6.12.0
 qrcode==8.2
