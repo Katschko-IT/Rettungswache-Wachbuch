@@ -1160,7 +1160,9 @@ class SetupWizardForm(TrafficConfigMixin, forms.Form):
                 self.fields[name].required = False
         from .site_profile import SiteProfile
 
-        self.fields["server_location"].choices = SiteProfile.ServerLocation.choices
+        server_location_field = self.fields["server_location"]
+        if isinstance(server_location_field, forms.ChoiceField):
+            server_location_field.choices = SiteProfile.ServerLocation.choices
         from . import integrations
         from .integration_forms import IntegrationEmailForm
 

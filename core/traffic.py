@@ -417,8 +417,10 @@ def _autobahn_items(
                 distance = None
             else:
                 distance = distance_km(origin[0], origin[1], lat, lon)
-        impact = entry.get("impact") if isinstance(entry.get("impact"), dict) else {}
-        symbols = impact.get("symbols") if isinstance(impact.get("symbols"), list) else []
+        raw_impact = entry.get("impact")
+        impact: dict = raw_impact if isinstance(raw_impact, dict) else {}
+        raw_symbols = impact.get("symbols")
+        symbols: list = raw_symbols if isinstance(raw_symbols, list) else []
         # ``isBlocked`` ist die Vollsperrung. Das Symbol ``CLOSED`` allein
         # bedeutet in der Autobahn-API nur, dass mindestens eine Spur zu ist.
         closed = str(entry.get("isBlocked", "")).lower() == "true"

@@ -111,6 +111,10 @@ class SOPDocument(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    # Dynamisch von list_with_ack_state per Prefetch(to_attr="my_receipts") gesetzt.
+    my_receipts: list[SOPReceipt]
+    my_receipts_user_id: int | None
+
     class Meta:
         ordering = ["category", "doc_number"]
         constraints = [

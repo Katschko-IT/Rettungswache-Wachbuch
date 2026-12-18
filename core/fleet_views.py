@@ -510,7 +510,7 @@ def vehicle_defect_report(request, slug: str):
         category=Defect.Category.VEHICLE,
         created_by=request.user,
     )
-    DefectEvent.objects.create(
+    DefectEvent.objects.create(  # type: ignore[misc]  # DefectEvent.__init__ nimmt note entgegen
         defect=defect,
         station=station,
         actor=request.user,
