@@ -87,9 +87,7 @@ def is_qr_login_enabled(request=None) -> bool:
     """Return True if QR login is enabled and a secure canonical origin is available."""
     if not getattr(settings, "QR_LOGIN_ENABLED", False):
         return False
-    if request is not None and get_canonical_origin(request) is None:
-        return False
-    return True
+    return request is None or get_canonical_origin(request) is not None
 
 
 def check_qr_rate_limit(bucket: str, raw_key: str) -> bool:
@@ -205,9 +203,12 @@ def get_approval_freshness(
             device = TotpDevice.objects.filter(user=user, is_confirmed=True).first()
             if device:
                 ok, time_step = verify_totp_with_time_step(device, totp_token)
-                if ok and time_step is not None:
-                    if not QrTotpUse.objects.filter(user=user, time_step=time_step).exists():
-                        return True, time_step, "totp"
+                if (
+                    ok
+                    and time_step is not None
+                    and not QrTotpUse.objects.filter(user=user, time_step=time_step).exists()
+                ):
+                    return True, time_step, "totp"
 
         # Option 3: Fresh Passkey reauth on the confirm page <= 300 s
         reauth_user_id = request.session.get("qr_passkey_reauth_user_id")

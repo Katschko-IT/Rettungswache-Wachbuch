@@ -644,10 +644,13 @@ def mpg_geraetepass(request):
     seen_devices = set()
     my_trainings = []
     for t in reversed(all_trainings):
-        if t.trainee_id == request.user.id and not is_device_retired(t.device):
-            if t.device_id not in seen_devices:
-                seen_devices.add(t.device_id)
-                my_trainings.append(t)
+        if (
+            t.trainee_id == request.user.id
+            and not is_device_retired(t.device)
+            and t.device_id not in seen_devices
+        ):
+            seen_devices.add(t.device_id)
+            my_trainings.append(t)
 
     return render(
         request,

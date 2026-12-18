@@ -189,10 +189,10 @@ class SOPDocument(models.Model):
             return False
         if self.target_role and membership.role != self.target_role:
             return False
+        if not self.target_function:
+            return True
         field = self._function_field()
-        if self.target_function and (field is None or not getattr(membership, field, False)):
-            return False
-        return True
+        return field is not None and bool(getattr(membership, field, False))
 
     def is_target_member(self, membership) -> bool:
         """Muss diese Person die Dienstanweisung bestätigen?"""
