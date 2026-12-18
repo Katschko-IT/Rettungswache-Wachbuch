@@ -48,7 +48,7 @@ jobs:
           "$RUNNER_TEMP/pip-audit-venv/bin/pip-audit" --strict --format=columns \
             --requirement requirements.lock
       - name: Run Ruff lint (rules in ruff.toml)
-        run: ruff check config core --output-format=concise
+        run: ruff check config core scripts .github/scripts manage.py --output-format=concise
       - name: Type check (mypy.ini, legacy modules listed there)
         env:
           DJANGO_SECRET_KEY: ci-only-secret

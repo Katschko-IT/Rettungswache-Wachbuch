@@ -644,10 +644,13 @@ def mpg_geraetepass(request):
     seen_devices = set()
     my_trainings = []
     for t in reversed(all_trainings):
-        if t.trainee_id == request.user.id and not is_device_retired(t.device):
-            if t.device_id not in seen_devices:
-                seen_devices.add(t.device_id)
-                my_trainings.append(t)
+        if (
+            t.trainee_id == request.user.id
+            and not is_device_retired(t.device)
+            and t.device_id not in seen_devices
+        ):
+            seen_devices.add(t.device_id)
+            my_trainings.append(t)
 
     return render(
         request,
@@ -822,7 +825,7 @@ def mpg_routine_check_storno(
                 defect.save(update_fields=["status", "closed_at", "updated_at"])
                 from .wachalltag_models import DefectEvent
 
-                DefectEvent.objects.create(
+                DefectEvent.objects.create(  # type: ignore[misc]  # DefectEvent.__init__ nimmt note entgegen
                     defect=defect,
                     station=station,
                     kind=DefectEvent.Kind.STATUS,

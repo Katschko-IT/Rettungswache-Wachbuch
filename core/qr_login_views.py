@@ -48,7 +48,7 @@ from .webauthn_auth import (
 )
 
 
-def qr_response_headers(response: HttpResponse) -> HttpResponse:
+def qr_response_headers[R: HttpResponse](response: R) -> R:
     """Set mandatory security headers on all QR login responses."""
     response["Cache-Control"] = "no-store"
     response["Pragma"] = "no-cache"
@@ -533,7 +533,11 @@ def qr_login_exchange(request: HttpRequest, login_id: str) -> JsonResponse:
         return qr_error("qr_conflict", 409)
 
     # Re-verify approving user, station, role, and active membership
-    user = User.objects.filter(pk=qr_req.approved_by_id, is_active=True).first()
+    user = (
+        User.objects.filter(pk=qr_req.approved_by_id, is_active=True).first()
+        if qr_req.approved_by_id is not None
+        else None
+    )
     membership = (
         Membership.objects.filter(
             user=user,

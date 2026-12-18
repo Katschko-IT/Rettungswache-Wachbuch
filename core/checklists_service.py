@@ -297,7 +297,7 @@ def parse_backfill_time(raw) -> tuple[datetime | None, bool]:
     text = raw.strip()
     parsed = None
     try:
-        parsed = datetime.strptime(text, "%Y-%m-%dT%H:%M")
+        parsed = datetime.strptime(text, "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.get_current_timezone())
     except ValueError:
         try:
             parsed = parse_datetime(text)
@@ -450,7 +450,8 @@ def finalize_run(
                 source_item_text=(entry.get("text") or "")[:200],
             )
             DefectEvent.objects.create(
-                defect=defect, station=station, actor=user, kind=DefectEvent.Kind.CREATED, note=defect.title,
+                defect=defect, station=station, actor=user, kind=DefectEvent.Kind.CREATED,
+                metadata={"note": defect.title},
             )
             entry["defect_id"] = defect.pk
             created.append(defect)
@@ -532,7 +533,7 @@ def result_rows(item_results, items_by_id=None) -> list[dict[str, Any]]:
     Läufe vor 0.28-Abschluss ohne Kopie greifen auf den heutigen Prüfpunkt zurück.
     """
     items_by_id = items_by_id or {}
-    rows = []
+    rows: list[dict[str, Any]] = []
     if not isinstance(item_results, dict):
         return rows
     for key, entry in sorted(item_results.items(), key=_entry_order):
@@ -548,7 +549,8 @@ def result_rows(item_results, items_by_id=None) -> list[dict[str, Any]]:
             )
         else:
             unit, low, high, required = "", None, None, None
-        status = entry.get("status") if entry.get("status") in STATUSES else ""
+        raw_status = entry.get("status")
+        status = raw_status if isinstance(raw_status, str) and raw_status in STATUSES else ""
         defect_id = entry.get("defect_id")
         rows.append({
             "key": str(key),
@@ -572,13 +574,14 @@ def result_rows(item_results, items_by_id=None) -> list[dict[str, Any]]:
 
 def prefill_from_results(item_results) -> dict[str, dict[str, str]]:
     """Werte zum Vorbelegen des Formulars aus einem Zwischenstand."""
-    prefill = {}
+    prefill: dict[str, dict[str, str]] = {}
     if not isinstance(item_results, dict):
         return prefill
     for key, entry in item_results.items():
         if not isinstance(entry, dict):
             continue
-        status = entry.get("status") if entry.get("status") in STATUSES else ""
+        raw_status = entry.get("status")
+        status = raw_status if isinstance(raw_status, str) and raw_status in STATUSES else ""
         value = entry.get("value")
         value_text = ""
         if isinstance(value, (int, float)) and not isinstance(value, bool):

@@ -149,6 +149,4 @@ class DisplayToken(models.Model):
     def is_active(self) -> bool:
         if self.revoked_at is not None:
             return False
-        if self.expires_at is not None and self.expires_at <= timezone.now():
-            return False
-        return True
+        return self.expires_at is None or self.expires_at > timezone.now()
