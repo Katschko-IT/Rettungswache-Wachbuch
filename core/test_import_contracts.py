@@ -65,9 +65,11 @@ class ImportContractsGateTests(unittest.TestCase):
         self.config = configparser.ConfigParser()
         self.config.read_string(IMPORTLINTER.read_text(encoding="utf-8"))
 
-    def test_root_package_is_core(self):
+    def test_root_packages_are_core_and_extracted_apps(self):
         self.assertIn("importlinter", self.config)
-        self.assertEqual(self.config["importlinter"].get("root_package"), "core")
+        roots = self.config["importlinter"].get("root_packages", "").split()
+        self.assertEqual(roots[0], "core")
+        self.assertIn("wiki", roots)
 
     def test_all_three_contracts_exist_with_expected_types(self):
         for contract_id, expected_type in EXPECTED_CONTRACTS.items():

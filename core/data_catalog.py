@@ -32,7 +32,7 @@ from collections.abc import Callable
 
 from django.conf import settings
 
-from core.apps import OWN_APP_LABELS
+from core.app_labels import OWN_APP_LABELS
 
 REFERENCE_PATH = Path(settings.BASE_DIR) / "docs" / "DATENKATALOG.md"
 
