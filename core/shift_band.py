@@ -13,6 +13,7 @@ Alle Positionen sind Minuten seit Mitternacht in der Zeitzone der Anwendung
 from __future__ import annotations
 
 from datetime import datetime, time, timedelta
+from typing import TypedDict
 
 from django.urls import reverse
 from django.utils import timezone
@@ -24,6 +25,17 @@ MIN_SPAN = 12
 MAX_ENTRIES = 200
 MAX_LEGEND = 8
 MAX_READINESS = 8
+
+
+class LegendItem(TypedDict):
+    minute: int
+    time: str
+    iso: str
+    tone: str
+    label: str
+    text: str
+    note: str
+    href: str
 
 
 def _day_bounds(now):
@@ -120,7 +132,7 @@ def dashboard_band(station, now=None, vehicles=None) -> dict:
         "due": [],
         "locks": [],
     }
-    legend = []
+    legend: list[LegendItem] = []
 
     # Geschriebene Einträge: Übergaben des Tages. Nachträge vom Papierbogen
     # zählen nicht – sie wurden nicht heute geschrieben.
@@ -193,7 +205,7 @@ def dashboard_band(station, now=None, vehicles=None) -> dict:
                     "time": _clock(until),
                     "iso": timezone.localtime(until).isoformat(timespec="minutes"),
                     "tone": "locked",
-                    "label": Vehicle.TacticalStatus.DISINFECTION.label,
+                    "label": str(Vehicle.TacticalStatus.DISINFECTION.label),
                     "text": vehicle.call_sign,
                     "note": _("Einwirkzeit läuft bis %(time)s Uhr") % {"time": _clock(until)},
                     "href": reverse("fleet_vehicle_detail", args=[vehicle.slug]),

@@ -36,12 +36,14 @@ import io
 import logging
 import re
 from collections import defaultdict
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import date
+from typing import ClassVar, Protocol
 
 from django.core import signing
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, models, transaction
 from django.utils import timezone, translation
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
@@ -128,8 +130,8 @@ class Column:
     key: str
     help: object
     required: bool = False
-    aliases: tuple = ()
-    allowed: object = None  # Callable → Liste erlaubter (deutscher) Werte
+    aliases: tuple[str, ...] = ()
+    allowed: Callable[[], Iterable[object]] | None = None  # Callable → Liste erlaubter (deutscher) Werte
 
     def allowed_values(self) -> list[str]:
         if self.allowed is None:
@@ -145,8 +147,8 @@ class ImportKind:
     description: object
     module_flag: str
     audit_action: str
-    columns: tuple
-    handler_cls: type
+    columns: tuple[Column, ...]
+    handler_cls: type[KindHandler]
     not_imported_text: object
     ignored_headers: tuple = ()  # ((Überschrift, Grund), …)
     max_rows: int = MAX_ROWS
@@ -686,8 +688,12 @@ def _model_errors(instance, exclude, result: RowResult) -> None:
 # --- Arten -----------------------------------------------------------------
 
 
+class _StationModel(Protocol):
+    objects: ClassVar[models.Manager[models.Model]]
+
+
 class KindHandler:
-    model = None
+    model: ClassVar[type[_StationModel] | None] = None
 
     def __init__(self, kind: ImportKind, *, station: Station, actor, digest: str):
         self.kind = kind
@@ -699,7 +705,9 @@ class KindHandler:
         self.current_line = None
 
     @classmethod
-    def existing_count(cls, station) -> int:
+    def existing_count(cls, station: Station) -> int:
+        if cls.model is None:
+            raise NotImplementedError
         return cls.model.objects.filter(station=station).count()
 
     def preload(self) -> None:

@@ -825,7 +825,7 @@ def mpg_routine_check_storno(
                 defect.save(update_fields=["status", "closed_at", "updated_at"])
                 from .wachalltag_models import DefectEvent
 
-                DefectEvent.objects.create(
+                DefectEvent.objects.create(  # type: ignore[misc]  # DefectEvent.__init__ nimmt note entgegen
                     defect=defect,
                     station=station,
                     kind=DefectEvent.Kind.STATUS,

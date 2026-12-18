@@ -126,8 +126,8 @@ def device_groups(station) -> list[dict]:
         key=lambda device: ((device.location or "").strip().casefold(), device.name.casefold()),
     )
     groups = []
-    for _key, items in groupby(devices, key=lambda device: (device.location or "").strip().casefold()):
-        items = list(items)
+    for _key, group in groupby(devices, key=lambda device: (device.location or "").strip().casefold()):
+        items = list(group)
         groups.append({"location": (items[0].location or "").strip() or _("Ohne Standort"), "devices": items})
     return groups
 
