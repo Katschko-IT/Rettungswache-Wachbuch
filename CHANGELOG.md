@@ -2,6 +2,15 @@
 
 ## [Unveröffentlicht]
 
+## [0.28.2] - 2026-12-18
+
+Diese Version bringt Sicherheitskorrekturen (zweiter Faktor, CSV-Exporte, Token-Ausgabe je Adresse,
+Django 6.1.4), die Seite „Anbindungen“, den geführten Einrichtungsassistenten, weniger Arbeitsspeicher
+je Prozess und das neue Modul „Arbeitssicherheit“ (Schritt 1, nach dem Update ausgeschaltet).
+
+Das Update führt zwei Migrationen aus (`0082_integration_config`, `0083_safety_module`). Vor dem
+Einschalten der Arbeitssicherheit ist der Personalrat zu beteiligen; siehe `docs/ARBEITSSICHERHEIT.md`.
+
 - **Geführter Einrichtungsassistent:** Die Ersteinrichtung unter `/setup/` führt jetzt Schritt für
   Schritt durch Wache, Wetter und Verkehr, Admin-Konto, Wachenterminal (falls eingeschaltet),
   Betreiber und Datenschutz, Sicherheit und Anbindungen, mit Fortschrittsanzeige, Zurück/Weiter
