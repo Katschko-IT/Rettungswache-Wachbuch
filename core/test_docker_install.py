@@ -1,6 +1,7 @@
 """Verträge für den Docker-Installationsweg (Worker-Gesundheit, Rollen, Compose)."""
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
@@ -246,7 +247,7 @@ class FeedWorkerHeartbeatTests(SimpleTestCase):
 class AutoUpdateCliTests(SimpleTestCase):
     """`staffeta auto-update`: nächtliche Updates mit Backup und Rollback.
 
-    Läuft gegen Attrappen für docker und crontab (scripts/tests/fake_docker.py),
+    Läuft gegen Attrappen für docker, cosign und crontab (scripts/tests/fake_docker.py),
     damit die Abläufe ohne Docker-Daemon in der CI prüfbar sind.
     """
 
@@ -265,6 +266,13 @@ class AutoUpdateCliTests(SimpleTestCase):
         self.bin = self.tmp / "bin"
         self.bin.mkdir()
         (self.bin / "docker").symlink_to(ROOT / "scripts" / "tests" / "fake_docker.py")
+        cosign = self.bin / "cosign"
+        cosign.write_text(
+            '#!/bin/sh\n[ "$1" = verify ] || exit 2\n'
+            'for arg do [ "$arg" != "$FAKE_UNSIGNED" ] || exit 1; done\n',
+            encoding="utf-8",
+        )
+        cosign.chmod(0o755)
         crontab = self.bin / "crontab"
         crontab.write_text(
             '#!/bin/sh\nf="$FAKE_CRONTAB"\n'
@@ -287,7 +295,7 @@ class AutoUpdateCliTests(SimpleTestCase):
 
     # --- Hilfen -------------------------------------------------------------
     def images(self, version, ids):
-        base = "ghcr.io/katschko-it/rettungswache-wachbuch"
+        base = (self.env("WACHBUCH_REGISTRY") or "ghcr.io/katschko-it") + "/rettungswache-wachbuch"
         return {f"{base}:{version}": ids["app"], f"{base}-backup:{version}": ids["backup"],
                 f"{base}-db:{version}": ids["db"]}
 
@@ -327,12 +335,13 @@ class AutoUpdateCliTests(SimpleTestCase):
             handle.write(f"WACHBUCH_BASE_URL=file://{self.remote}\n")
             handle.write(f"WACHBUCH_RELEASES_API=file://{self.remote}/latest.json\n")
 
-    def run_cli(self, *args):
+    def run_cli(self, *args, **env):
         environment = {
             "PATH": f"{self.bin}{os.pathsep}{os.environ.get('PATH', os.defpath)}",
             "HOME": str(self.tmp),
             "FAKE_DOCKER_STATE": str(self.state_file),
             "FAKE_CRONTAB": str(self.tmp / "crontab.txt"),
+            **env,
         }
         # Eigene Sitzung ohne Terminal: Rückfragen können nicht hängen bleiben.
         return subprocess.run(
@@ -350,6 +359,117 @@ class AutoUpdateCliTests(SimpleTestCase):
     def log(self):
         path = self.dir / "logs" / "auto-update.log"
         return path.read_text(encoding="utf-8") if path.exists() else ""
+
+    # --- Signaturprüfung vor der ersten Verwendung der Images (R-012) ----------
+    def digest_refs(self, images):
+        return [f"{name.rsplit(':', 1)[0]}@sha256:{hashlib.sha256(image_id.encode()).hexdigest()}"
+                for name, image_id in images.items()]
+
+    def verifications(self):
+        return [c for c in self.calls() if c[:2] == ["run", "--rm"] and "verify" in c]
+
+    def assert_no_switch(self):
+        for command in ("run", "stop", "up"):
+            self.assertFalse(self.compose_calls(command), command)
+        self.assertNotIn("backups", self.state())
+
+    def test_update_verifies_all_pulled_digests_from_mirror_before_first_use(self):
+        self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_REGISTRY="registry.wache.lan:5000/team")
+        self.publish_release("0.26.0")
+        new = self.images("0.26.0", self.NEW)
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=new)
+        result = self.run_cli("update", "0.26.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.calls()
+        checks = self.verifications()
+        self.assertCountEqual([c[-1] for c in checks], self.digest_refs(new))
+        pull = calls.index(self.compose_calls("pull")[0])
+        first_use = calls.index(self.compose_calls("run")[0])
+        for check in checks:
+            self.assertLess(pull, calls.index(check))
+            self.assertLess(calls.index(check), first_use)
+            self.assertRegex(check[2], r"^ghcr\.io/sigstore/cosign/cosign:[^@]+@sha256:.+$")
+            self.assertEqual(check[3:-1], [
+                "verify", "--certificate-identity-regexp",
+                r"^https://github\.com/Katschko-IT/Rettungswache-Wachbuch/\.github/workflows/(publish-image|refresh-images)\.yml@",
+                "--certificate-oidc-issuer", "https://token.actions.githubusercontent.com",
+            ])
+        for call in self.compose_calls("run") + self.compose_calls("up"):
+            self.assertEqual(call[call.index("--pull") + 1], "never")
+        self.assertEqual(self.state()["running"], new)
+
+    def test_unsigned_db_aborts_manual_update_and_restores_files(self):
+        self.publish_release("0.26.0")
+        new = self.images("0.26.0", self.NEW)
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=new)
+        result = self.run_cli("update", "0.26.0", FAKE_UNSIGNED=self.digest_refs(new)[2])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Signatur", result.stderr)
+        self.assertIn("cosign copy", result.stderr)
+        self.assert_no_switch()
+        self.assertEqual(self.env("WACHBUCH_VERSION"), "0.25.0")
+        self.assertEqual((self.dir / "compose.yml").read_text(encoding="utf-8"), "# alt\n")
+
+    def test_unsigned_refresh_restores_previous_tags_without_restart(self):
+        self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="sicherheit")
+        old = self.images("0.25.0", self.OLD)
+        new = self.images("0.25.0", self.NEW)
+        self.set_state(images=old, remote=new, running=old)
+        result = self.run_cli("auto-update", "run", FAKE_UNSIGNED=self.digest_refs(new)[1])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Signatur", self.log())
+        self.assertIn("cosign copy", self.log())
+        self.assert_no_switch()
+        self.assertEqual(self.state()["images"], old)
+        self.assertEqual(self.state()["running"], old)
+
+    def test_explicit_opt_out_warns_and_updates(self):
+        self.publish_release("0.26.0")
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.26.0", self.NEW))
+        result = self.run_cli("update", "0.26.0", STAFFETA_SIGNATUR_PRUEFEN="aus")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("STAFFETA_SIGNATUR_PRUEFEN=aus", result.stdout + result.stderr)
+        self.assertFalse(self.verifications())
+        self.assertTrue(self.compose_calls("up"))
+
+    def test_auto_update_logs_opt_out_from_env_file(self):
+        self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="sicherheit",
+                       STAFFETA_SIGNATUR_PRUEFEN="aus")
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.25.0", self.NEW))
+        result = self.run_cli("auto-update", "run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("STAFFETA_SIGNATUR_PRUEFEN=aus", self.log())
+        self.assertFalse(self.verifications())
+        self.assertTrue(self.compose_calls("up"))
+
+    def test_update_builds_from_checkout_without_cosign(self):
+        self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_SOURCE=ROOT,
+                       COMPOSE_FILE="compose.yml:compose.build.yml")
+        result = self.run_cli("update")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("lokal gebaut", result.stdout)
+        self.assertTrue(self.compose_calls("build"))
+        self.assertFalse(self.compose_calls("pull"))
+        self.assertFalse(self.verifications())
+        self.assertTrue(self.compose_calls("up"))
+
+    def test_only_local_image_without_repo_digest_is_skipped(self):
+        self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="sicherheit")
+        new = self.images("0.25.0", self.NEW)
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=new, local_ids=[self.NEW["app"]])
+        result = self.run_cli("auto-update", "run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("lokal gebaut", self.log())
+        self.assertCountEqual([c[-1] for c in self.verifications()], self.digest_refs(new)[1:])
+        self.assertTrue(self.compose_calls("up"))
+
+    def test_failed_inspect_is_not_a_local_build(self):
+        self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="sicherheit")
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.25.0", self.NEW),
+                       inspect_fails=True)
+        result = self.run_cli("auto-update", "run")
+        self.assertNotEqual(result.returncode, 0)
+        self.assert_no_switch()
 
     # --- Ablauf ---------------------------------------------------------------
     def test_without_new_images_nothing_restarts(self):

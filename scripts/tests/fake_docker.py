@@ -4,6 +4,8 @@
 Zustand liegt in $FAKE_DOCKER_STATE (JSON):
   images          {Image-Name: Image-ID}  aktueller lokaler Stand
   remote          {Image-Name: Image-ID}  Stand in der Registry (pull holt ihn)
+  local_ids       [Image-ID, …]           lokale Builds ohne RepoDigest
+  inspect_fails   bool                    RepoDigests nicht lesbar
   fail_up_ids     [Image-ID, …]           `compose up` scheitert, solange eine
                                            dieser IDs in Benutzung ist
   running         {Image-Name: Image-ID}  womit die Container gerade laufen
@@ -36,6 +38,7 @@ Zahl aus genau der eingespielten Datei (stdin oder /backups/NAME) und
 scheitert an allem anderen. Das zuletzt eingespielte steht unter "restored".
 Jeder Aufruf wird als JSON-Zeile in $FAKE_DOCKER_STATE.calls protokolliert.
 """
+import hashlib
 import json
 import os
 import re
@@ -156,6 +159,9 @@ def main(argv):
         log.write(json.dumps(argv) + "\n")
     state = load()
     version = env_value("WACHBUCH_VERSION") or "latest"
+    if argv[:2] == ["run", "--rm"] and argv[3:4] == ["verify"]:
+        # Der Container startet cosign mit den Argumenten hinter dem Image.
+        os.execvp("cosign", ["cosign", *argv[3:]])
     if argv[:1] == ["compose"]:
         args = argv[1:]
         command = args[0] if args else ""
@@ -247,6 +253,14 @@ def main(argv):
         image_id = state["images"].get(name)
         if image_id is None:
             return 1
+        if any(".RepoDigests" in arg for arg in argv):
+            if state.get("inspect_fails"):
+                return 1
+            if image_id in state.get("local_ids", []):
+                return 0 if "{{if .RepoDigests}}" in argv[-2] else 1
+            digest = hashlib.sha256(image_id.encode()).hexdigest()
+            print(f"{name.rsplit(':', 1)[0]}@sha256:{digest}")
+            return 0
         print(image_id)
         return 0
     if argv[:1] == ["tag"]:
