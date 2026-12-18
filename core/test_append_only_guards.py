@@ -11,7 +11,7 @@ fehlenden Schutz nicht verdeckt. Die Datenbank-Sperre (REVOKE UPDATE, DELETE) pr
 from __future__ import annotations
 
 import io
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
@@ -37,6 +37,7 @@ from core.models import (
 from core.fleet_models import DisinfectantMaster, DisinfectionLevel, DisinfectionProtocol, Vehicle, VehicleHandover
 from core.mpg_models import DeviceRoutineCheck, DeviceTrainingRecord, MaintenanceLog, MedicalDevice
 from core.orga_models import SOPDocument, SOPReceipt, SOPRevision
+from core.safety_models import SafetyForm, SafetyRecord, SafetySession, publish_revision
 from core.wachalltag_models import (
     AssetEvent,
     Defect,
@@ -179,7 +180,24 @@ class AppendOnlyGuardTests(TestCase):
             ("SOPReceipt", lambda: SOPReceipt.objects.create(
                 station=self.station, sop=self.sop, revision=self.revision, user=self.user),
              "acknowledged_at", "Lesebestätigungen " + changed, "Lesebestätigungen " + deleted),
+            ("SafetyFormRevision", lambda: self.safety_revision(),
+             "content", "Versionen von Formularvorlagen " + changed, "Versionen von Formularvorlagen " + deleted),
+            ("SafetySession", lambda: SafetySession.objects.create(
+                station=self.station, form=self.safety_form(), revision=self.safety_revision(),
+                held_on=date(2026, 1, 1), instructor=self.user, created_by=self.user),
+             "held_on", "Termine " + changed, "Termine " + deleted),
+            ("SafetyRecord", lambda: SafetyRecord.objects.create(
+                station=self.station, form=self.safety_form(), revision=self.safety_revision(), user=self.user),
+             "answers", "Nachweise " + changed, "Nachweise " + deleted),
         ]
+
+    def safety_form(self):
+        form, _ = SafetyForm.objects.get_or_create(
+            station=self.station, title="Vorlage", defaults={"created_by": self.user})
+        return form
+
+    def safety_revision(self):
+        return publish_revision(self.safety_form(), content="Text", fields=[], user=self.user)
 
     def test_rows_cannot_be_changed_or_deleted(self):
         for name, factory, field, change_message, delete_message in self.cases():

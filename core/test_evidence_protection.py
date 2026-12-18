@@ -8,7 +8,7 @@ statt eine eigene Liste zu führen.
 from __future__ import annotations
 
 import io
-from datetime import timedelta
+from datetime import date, timedelta
 from io import StringIO
 
 from django.apps import apps
@@ -42,6 +42,7 @@ from core.models import (
 )
 from core.mpg_models import DeviceRoutineCheck, DeviceTrainingRecord, MaintenanceLog, MedicalDevice
 from core.orga_models import SOPDocument, SOPReceipt, SOPRevision
+from core.safety_models import SafetyForm, SafetyRecord, SafetySession, publish_revision
 from core.wachalltag_models import (
     AssetEvent,
     Defect,
@@ -213,6 +214,21 @@ class EvidenceRows:
                 station=s, device=device, trainee=o, instructor="Nora"),
             "core.SOPRevision": revision,
             "core.SOPReceipt": SOPReceipt.objects.create(station=s, sop=sop, revision=revision, user=o),
+            **self.safety_rows(s, u, o),
+        }
+
+    @staticmethod
+    def safety_rows(station, admin, member):
+        form = SafetyForm.objects.create(station=station, title="Nachweis-Vorlage", created_by=admin)
+        safety_revision = publish_revision(form, content="Text", fields=[], user=admin)
+        session = SafetySession.objects.create(
+            station=station, form=form, revision=safety_revision, held_on=date(2026, 1, 1),
+            instructor=admin, created_by=admin)
+        return {
+            "core.SafetyFormRevision": safety_revision,
+            "core.SafetySession": session,
+            "core.SafetyRecord": SafetyRecord.objects.create(
+                station=station, form=form, revision=safety_revision, user=member, session=session),
         }
 
 

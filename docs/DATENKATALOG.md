@@ -38,6 +38,7 @@ Die Fristen in diesem Katalog sind die technisch umgesetzten. Verbindliche Frist
 | [Lager und Material](#modul-lager) | `Station.warehouse_enabled` | ja | 2 | Organisationsdaten, Nachweis |
 | [Fuhrpark](#modul-fuhrpark) | `Station.fleet_enabled` | ja | 2 | Organisationsdaten, Einstellung, Nachweis |
 | [Dienstanweisungen und Telefonbuch](#modul-orga) | `Station.orga_enabled` | ja | 2 | Organisationsdaten, Nachweis |
+| [Arbeitssicherheit](#modul-safety) | `Station.safety_enabled` | ja | 0 | Organisationsdaten, Nachweis |
 | [Papier-Rückfallebene](#modul-papier) | immer aktiv | keine eigenen Tabellen | 1 | – |
 | [Wachen-Display](#modul-display) | `Station.display_enabled` | ja | 0 | Zugangsschlüssel |
 | [Wachenterminal](#modul-terminal) | Einstellung TERMINAL_ENABLED | ja | 0 | Zugangsschlüssel, Einstellung, Kopplungscode |
@@ -660,6 +661,9 @@ Wache: Name, Adresse, Modulschalter, Zahlungsangaben der Kaffeekasse
 | `fleet_enabled` | Fuhrpark & Fahrzeuge aktiviert | Wert |  |
 | `display_enabled` | Wachen-Display aktiviert | Wert |  |
 | `orga_enabled` | Organisation & Desk aktiviert | Wert |  |
+| `safety_enabled` | Arbeitssicherheit aktiviert | Wert |  |
+| `safety_trainings_enabled` | Unterweisungen aktiviert | Wert |  |
+| `safety_names_agreed` | Namen offener Unterweisungen anzeigen | Wert |  |
 | `waste_calendar_enabled` | Muellkalender aktiviert | Wert |  |
 | `waste_calendar_url` | Muellkalender-ICS-URL | Link |  |
 | `more_order` | Reihenfolge der Bereiche unter Mehr | Freitext |  |
@@ -2785,6 +2789,110 @@ Telefonbuch: Einrichtung, Ansprechperson, Nummern
 | `notes` | Zuständigkeit / Erreichbarkeit | Freitext |  |
 | `is_speed_dial` | In Schnellwahlleiste anzeigen | Wert |  |
 | `order_rank` | Sortierung | Wert |  |
+
+<a id="modul-safety"></a>
+
+## Arbeitssicherheit
+
+Formularvorlagen und Unterweisungen mit Terminen, Nachweisen und Fristen.
+
+- Schalter: `Station.safety_enabled`
+- Bereiche: `/arbeitssicherheit/`
+
+### core.SafetyForm
+
+Formularvorlage: Titel, Rechtsgrundlage, Wiederholung, Status
+
+- Lesen: Inhaltsrollen
+- Schreiben: Schichtleitung, Master-Admin
+- Zugriffswege: Web
+- Nachweis: nein
+- Frist technisch: keine automatische Löschung; bleibt, bis die Wache den Eintrag nicht mehr braucht
+- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
+- Hinweis: Stammdaten; der Wortlaut steht versioniert in core.SafetyFormRevision. Nicht löschen, sondern außer Kraft setzen.
+
+| Feld | Bezeichnung | Art | Hinweis |
+| --- | --- | --- | --- |
+| `id` |  | Wert |  |
+| `station` |  | Verweis |  |
+| `kind` |  | Auswahl |  |
+| `title` | Titel | Freitext |  |
+| `legal_basis` | Rechtsgrundlage | Freitext |  |
+| `interval_months` | Wiederholung nach Monaten | Wert |  |
+| `requires_oral_part` | Mündlicher Teil erforderlich | Wert |  |
+| `status` |  | Auswahl |  |
+| `created_by` |  | Person (Konto) |  |
+| `created_at` |  | Zeitpunkt |  |
+
+### core.SafetyFormRevision
+
+Version einer Formularvorlage mit Text und Feldliste
+
+- Lesen: Inhaltsrollen
+- Schreiben: Schichtleitung, Master-Admin
+- Zugriffswege: Web
+- Nachweis: ja, append-only (Anwendung)
+- Löschschutz: verknüpfte Einträge lassen sich nicht löschen, solange dieser Nachweis besteht (PROTECT)
+- Frist technisch: keine automatische Löschung; Web und App bieten kein Löschen an; Aufbewahrung laut Löschkonzept
+- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
+
+| Feld | Bezeichnung | Art | Hinweis |
+| --- | --- | --- | --- |
+| `id` |  | Wert |  |
+| `form` |  | Verweis |  |
+| `version` |  | Wert |  |
+| `content` |  | Freitext |  |
+| `fields` |  | strukturierte Angaben |  |
+| `created_by` |  | Person (Konto) |  |
+| `created_at` |  | Zeitpunkt |  |
+
+### core.SafetyRecord
+
+Nachweis: Person, Version, Antworten und Zeit der Bestätigung
+
+- Lesen: die Person selbst, Schichtleitung, Master-Admin
+- Schreiben: die Person selbst
+- Zugriffswege: Web
+- Nachweis: ja, append-only (Anwendung)
+- Löschschutz: verknüpfte Einträge lassen sich nicht löschen, solange dieser Nachweis besteht (PROTECT)
+- Frist technisch: keine automatische Löschung; Web und App bieten kein Löschen an; Aufbewahrung laut Löschkonzept
+- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
+- Hinweis: Mitglieder sehen nur ihre eigenen Nachweise. Frist: 5 Jahre empfohlen, vom Betreiber festzulegen. Nicht am Wachenterminal und nicht für Auditoren.
+
+| Feld | Bezeichnung | Art | Hinweis |
+| --- | --- | --- | --- |
+| `id` |  | Wert |  |
+| `station` |  | Verweis |  |
+| `form` |  | Verweis |  |
+| `revision` |  | Verweis |  |
+| `user` |  | Person (Konto) |  |
+| `session` |  | Verweis |  |
+| `answers` |  | strukturierte Angaben |  |
+| `confirmed_at` |  | Zeitpunkt |  |
+
+### core.SafetySession
+
+Termin einer mündlichen Unterweisung: Datum und unterweisende Person
+
+- Lesen: Inhaltsrollen
+- Schreiben: Schichtleitung, Master-Admin
+- Zugriffswege: Web
+- Nachweis: ja, append-only (Anwendung)
+- Löschschutz: verknüpfte Einträge lassen sich nicht löschen, solange dieser Nachweis besteht (PROTECT)
+- Frist technisch: keine automatische Löschung; Web und App bieten kein Löschen an; Aufbewahrung laut Löschkonzept
+- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
+- Hinweis: Frist: 5 Jahre empfohlen, vom Betreiber festzulegen.
+
+| Feld | Bezeichnung | Art | Hinweis |
+| --- | --- | --- | --- |
+| `id` |  | Wert |  |
+| `station` |  | Verweis |  |
+| `form` |  | Verweis |  |
+| `revision` |  | Verweis |  |
+| `held_on` | Durchgeführt am | Zeitpunkt |  |
+| `instructor` |  | Person (Konto) |  |
+| `created_by` |  | Person (Konto) |  |
+| `created_at` |  | Zeitpunkt |  |
 
 <a id="modul-papier"></a>
 
