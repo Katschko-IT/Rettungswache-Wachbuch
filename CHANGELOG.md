@@ -25,6 +25,11 @@
   (Abschlüsse sind unveränderlich).
 - **Behoben:** Nach einem abgelehnten Abschluss (zum Beispiel Pflichtpunkt offen) bleiben die
   eingegebenen Antworten erhalten; ein gespeicherter Zwischenstand füllt das Formular wieder ein.
+- **Arbeitssicherheit (Schritt 1):** Modul je Wache einschaltbar, nach der Installation aus. Unterpunkt
+  „Unterweisungen“ mit Formularvorlagen, Versionen, Terminen für mündliche Unterweisungen, Nachweisen und
+  Fristen. Acht mitgelieferte Vorlagen lassen sich als Entwurf übernehmen; die Wache passt sie an und setzt
+  sie in Kraft. Kein Verbandbuch, keine Unfallanzeige und keine Gesundheitsdaten. Doku:
+  `docs/ARBEITSSICHERHEIT.md`.
 - **Python 3.15:** Das Runtime-Image baut auf `python:3.15.1-slim-trixie` (vorher 3.14.9). CI,
   Projektseite, Sicherheitsscan und Abhängigkeits-Update laufen ebenfalls mit Python 3.15; die
   Lock-Dateien sind damit neu erzeugt (keine Versionsänderung). Django unterstützt Python 3.15 ab 6.1.3.

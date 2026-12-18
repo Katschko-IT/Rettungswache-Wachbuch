@@ -15,6 +15,10 @@
   </div>
   {% if manager %}
   <div class="page-actions-bar">
+    <form method="post" action="{% url 'safety_presets_install' %}">
+      {% csrf_token %}
+      <button type="submit" class="button secondary">{% translate "Mitgelieferte Vorlagen übernehmen" %}</button>
+    </form>
     <a class="button primary" href="{% url 'safety_form_create' %}">{% include "core/_icon.html" with name="plus" %}{% translate "Neue Formularvorlage" %}</a>
   </div>
   {% endif %}

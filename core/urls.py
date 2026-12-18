@@ -128,6 +128,7 @@ urlpatterns = [
     path("arbeitssicherheit/", safety_views.safety_dashboard, name="safety_dashboard"),
     path("arbeitssicherheit/unterweisungen/", safety_views.safety_trainings, name="safety_trainings"),
     path("arbeitssicherheit/unterweisungen/neu/", safety_views.safety_form_create, name="safety_form_create"),
+    path("arbeitssicherheit/vorlagen/uebernehmen/", safety_views.safety_presets_install, name="safety_presets_install"),
     path("arbeitssicherheit/unterweisungen/<int:pk>/", safety_views.safety_training_detail, name="safety_training_detail"),
     path(
         "arbeitssicherheit/unterweisungen/<int:pk>/bestaetigen/",

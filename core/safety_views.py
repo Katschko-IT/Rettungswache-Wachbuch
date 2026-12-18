@@ -38,6 +38,7 @@ from .safety_models import (
     publish_revision,
     record_confirmation,
 )
+from .safety_presets import install_presets
 from .services import audit
 
 # Ein Aufrufpunkt für die Uhr, damit Tests feste Zeiten einsetzen können.
@@ -98,6 +99,18 @@ def _manager_view(view):
         return view(request, form, *args, **kwargs)
 
     return wrapped
+
+
+@_trainings_stack
+@require_POST
+def safety_presets_install(request):
+    _require_manager(request)
+    created = install_presets(request.membership.station, request.user)
+    if created:
+        messages.success(request, _("%(n)s mitgelieferte Vorlagen als Entwurf übernommen.") % {"n": created})
+    else:
+        messages.info(request, _("Alle mitgelieferten Vorlagen sind bereits vorhanden."))
+    return redirect("safety_trainings")
 
 
 @_trainings_stack
