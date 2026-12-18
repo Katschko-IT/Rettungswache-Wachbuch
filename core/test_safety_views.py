@@ -754,3 +754,22 @@ class SmallFixTests(SafetyViewBase):
                 {"held_on": TODAY.isoformat(), "instructor": self.admin.pk},
             )
         self.assertContains(response, "Doppelt-Fehler", count=1)
+
+
+class OversizedIdTests(SafetyViewBase):
+    def test_oversized_revision_value_is_a_normal_redirect(self):
+        self.login(self.member)
+        response = self.client.post(
+            self.url("safety_training_confirm", self.form.pk), {"revision": "9" * 5000, "f1": "on"}, follow=True
+        )
+        self.assertRedirects(response, self.url("safety_training_detail", self.form.pk))
+        self.assertContains(response, "Die Unterweisung wurde inzwischen geändert.")
+        self.assertEqual(SafetyRecord.objects.count(), 0)
+
+    def test_oversized_session_value_is_404(self):
+        self.login(self.member)
+        response = self.client.post(
+            self.url("safety_training_confirm", self.form.pk), self.data(self.form, session="9" * 5000, f1="on")
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(SafetyRecord.objects.count(), 0)

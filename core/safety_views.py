@@ -196,10 +196,19 @@ def safety_training_detail(request, pk: int):
     return render(request, "core/safety_training_detail.html", _detail_context(request, form))
 
 
+def _posted_pk(raw: str) -> int | None:
+    """Kennung aus einem Formularwert: nur nicht leere ASCII-Ziffern, höchstens 18 Zeichen."""
+    if not raw or len(raw) > 18 or not (raw.isascii() and raw.isdecimal()):
+        return None
+    return int(raw)
+
+
 def _shown_revision_is_current(request, revision) -> bool:
     """Die Selbstbestätigung nennt die angezeigte Version; nur die aktuelle zählt."""
-    raw = request.POST.get("revision", "").strip()
-    return raw.isascii() and raw.isdecimal() and int(raw) == revision.pk
+    if revision is None:
+        return False
+    shown = _posted_pk(request.POST.get("revision", "").strip())
+    return shown is not None and shown == revision.pk
 
 
 @_trainings_stack
@@ -210,9 +219,10 @@ def safety_training_confirm(request, pk: int):
     session = None
     raw_session = request.POST.get("session", "").strip()
     if raw_session:
-        if not (raw_session.isascii() and raw_session.isdecimal()):
+        session_pk = _posted_pk(raw_session)
+        if session_pk is None:
             raise Http404
-        session = get_object_or_404(SafetySession, pk=int(raw_session), station=form.station, form=form)
+        session = get_object_or_404(SafetySession, pk=session_pk, station=form.station, form=form)
     detail = redirect("safety_training_detail", pk=form.pk)
     refusal = confirmation_refusal(form, request.membership, session=session, today=today)
     if refusal:
