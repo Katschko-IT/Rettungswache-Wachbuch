@@ -174,7 +174,7 @@ class OrgaModuleTests(TestCase):
 
         csv_resp = self.client.get(reverse("sop_export_audit", args=[sop.slug]))
         self.assertEqual(csv_resp.status_code, 200)
-        self.assertEqual(csv_resp["Content-Type"], "text/csv; charset=utf-8-sig")
+        self.assertEqual(csv_resp["Content-Type"], "text/csv; charset=utf-8")
         self.assertIn("SHA-256", csv_resp.content.decode("utf-8-sig"))
         self.assertIn(self.user.username, csv_resp.content.decode("utf-8-sig"))
 

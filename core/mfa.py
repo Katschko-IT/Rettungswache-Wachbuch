@@ -95,3 +95,28 @@ def disable_device(user):
 def disable_all_mfa(user):
     disable_device(user)
     WebAuthnCredential.objects.filter(user=user).delete()
+
+
+# Code-Prüfungen beim Login je Konto, über alle Sitzungen und Worker hinweg.
+LOGIN_TOTP_ATTEMPTS = 10
+LOGIN_TOTP_WINDOW_SECONDS = 15 * 60
+
+
+def login_totp_attempt_allowed(user) -> bool:
+    """Zählt einen Versuch; False, sobald die Grenze im Zeitfenster erreicht ist."""
+    from .rate_limit import consume
+
+    return consume(
+        "mfa_login_totp", f"user:{user.pk}",
+        limit=LOGIN_TOTP_ATTEMPTS, window_seconds=LOGIN_TOTP_WINDOW_SECONDS,
+    )
+
+
+def verify_login_totp(device, token) -> bool:
+    """Prüft den Code für die Anmeldung; jeder Zeitschritt gilt je Konto nur einmal."""
+    from .qr_login import consume_totp_step, verify_totp_with_time_step
+
+    ok, time_step = verify_totp_with_time_step(device, token)
+    if not ok or time_step is None:
+        return False
+    return consume_totp_step(device.user, time_step)

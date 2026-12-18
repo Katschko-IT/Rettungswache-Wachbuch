@@ -389,7 +389,7 @@ msgstr "AGPL-3.0, vollständiger Quellcode"
 msgid "AMD GX-420GI, 4 Kerne; 2 RAM-Steckplätze bis 32 GB; M.2-SATA-SSD"
 msgstr "AMD GX-420GI, 4 Kerne; 2 RAM-Steckplätze bis 32 GB; M.2-SATA-SSD"
 
-#: core/account_views.py:358
+#: core/account_views.py:376
 msgid "API-Tokens brauchen einen aktiven Wachenzugang."
 msgstr "API-Tokens brauchen einen aktiven Wachenzugang."
 
@@ -492,11 +492,11 @@ msgstr "Abmelden"
 msgid "Abo-Link erzeugen"
 msgstr "Abo-Link erzeugen"
 
-#: core/account_views.py:340
+#: core/account_views.py:358
 msgid "Abo-Link wurde erzeugt."
 msgstr "Abo-Link wurde erzeugt."
 
-#: core/account_views.py:345
+#: core/account_views.py:363
 msgid "Abo-Link wurde widerrufen."
 msgstr "Abo-Link wurde widerrufen."
 
@@ -575,7 +575,7 @@ msgstr "Aktion"
 msgid "Aktionen und strukturierte Vorher/Nachher-Werte, ohne fachliche Freitexte."
 msgstr "Aktionen und strukturierte Vorher/Nachher-Werte, ohne fachliche Freitexte."
 
-#: core/audit_labels.py:190
+#: core/audit_labels.py:193
 #: templates/core/defects.html:15
 #: templates/core/display_token_config.html:24
 #: templates/core/display_tokens.html:42
@@ -718,8 +718,8 @@ msgstr "Alle Buchungen"
 msgid "Alle Dienstanweisungen"
 msgstr "Alle Dienstanweisungen"
 
-#: core/views.py:507
-#: core/views.py:515
+#: core/views.py:506
+#: core/views.py:514
 msgid "Alle Dienstübergaben"
 msgstr "Alle Dienstübergaben"
 
@@ -813,8 +813,8 @@ msgstr "Alle nicht angehakten Bereiche erscheinen unter „Mehr“ – in dersel
 msgid "Alle zweiten Faktoren deaktivieren"
 msgstr "Alle zweiten Faktoren deaktivieren"
 
-#: core/views.py:499
-#: core/views.py:523
+#: core/views.py:498
+#: core/views.py:522
 msgid "Alle Übergaben"
 msgstr "Alle Übergaben"
 
@@ -893,7 +893,7 @@ msgid "Als erledigt vermerken"
 msgstr "Als erledigt vermerken"
 
 #: core/news_views.py:83
-#: core/views.py:801
+#: core/views.py:800
 msgid "Als gelesen quittiert."
 msgstr "Als gelesen quittiert."
 
@@ -907,11 +907,11 @@ msgstr "Als „%(label)s“ markieren"
 msgid "Altbestand"
 msgstr "Altbestand"
 
-#: core/audit_labels.py:128
+#: core/audit_labels.py:131
 msgid "Altbestand ins Lager übernommen"
 msgstr "Altbestand ins Lager übernommen"
 
-#: core/audit_labels.py:124
+#: core/audit_labels.py:127
 msgid "Altdaten einmalig bereinigt"
 msgstr "Altdaten einmalig bereinigt"
 
@@ -1012,7 +1012,7 @@ msgid "Anhang hinzufügen"
 msgstr "Anhang hinzufügen"
 
 #: core/news_views.py:104
-#: core/views.py:826
+#: core/views.py:825
 msgid "Anhang wurde hinzugefügt."
 msgstr "Anhang wurde hinzugefügt."
 
@@ -1104,27 +1104,27 @@ msgstr "Anmeldung konnte nicht abgeschlossen werden."
 msgid "Anmeldung mit manuellem Code"
 msgstr "Anmeldung mit manuellem Code"
 
-#: core/audit_labels.py:165
+#: core/audit_labels.py:168
 msgid "Anmeldung per QR-Code"
 msgstr "Anmeldung per QR-Code"
 
-#: core/audit_labels.py:105
+#: core/audit_labels.py:108
 msgid "Anmeldung per QR-Code abgelehnt"
 msgstr "Anmeldung per QR-Code abgelehnt"
 
-#: core/audit_labels.py:106
+#: core/audit_labels.py:109
 msgid "Anmeldung per QR-Code abgeschlossen"
 msgstr "Anmeldung per QR-Code abgeschlossen"
 
-#: core/audit_labels.py:103
+#: core/audit_labels.py:106
 msgid "Anmeldung per QR-Code angefordert"
 msgstr "Anmeldung per QR-Code angefordert"
 
-#: core/audit_labels.py:104
+#: core/audit_labels.py:107
 msgid "Anmeldung per QR-Code bestätigt"
 msgstr "Anmeldung per QR-Code bestätigt"
 
-#: core/audit_labels.py:107
+#: core/audit_labels.py:110
 msgid "Anmeldung per QR-Code widerrufen"
 msgstr "Anmeldung per QR-Code widerrufen"
 
@@ -1208,11 +1208,11 @@ msgstr "App verbinden"
 msgid "App-Stores"
 msgstr "App-Stores"
 
-#: core/account_views.py:380
+#: core/account_views.py:398
 msgid "App-Token erzeugt. Bitte jetzt kopieren – es wird nur einmal angezeigt."
 msgstr "App-Token erzeugt. Bitte jetzt kopieren – es wird nur einmal angezeigt."
 
-#: core/account_views.py:391
+#: core/account_views.py:409
 msgid "App-Token wurde widerrufen."
 msgstr "App-Token wurde widerrufen."
 
@@ -1227,7 +1227,7 @@ msgstr "App-Tokens"
 msgid "App-Tokens / API"
 msgstr "App-Tokens / API"
 
-#: core/audit_labels.py:163
+#: core/audit_labels.py:166
 msgid "App-Zugang"
 msgstr "App-Zugang"
 
@@ -1288,7 +1288,7 @@ msgstr "Art des Lagerorts. Leer: Sonstiger Lagerort."
 msgid "Artikel"
 msgstr "Artikel"
 
-#: core/audit_labels.py:127
+#: core/audit_labels.py:130
 msgid "Artikel importiert"
 msgstr "Artikel importiert"
 
@@ -1343,11 +1343,11 @@ msgstr "Auch eine Vorführung mit fiktiven Fachinhalten verarbeitet echte Verbin
 msgid "Audit"
 msgstr "Audit"
 
-#: core/audit_labels.py:205
+#: core/audit_labels.py:208
 msgid "Audit-Einträge mit früheren Einsatzphasen (neutralisiert)"
 msgstr "Audit-Einträge mit früheren Einsatzphasen (neutralisiert)"
 
-#: core/audit_labels.py:206
+#: core/audit_labels.py:209
 msgid "Audit-Einträge nur mit Wechsel der Einsatzphase (gelöscht)"
 msgstr "Audit-Einträge nur mit Wechsel der Einsatzphase (gelöscht)"
 
@@ -1418,19 +1418,19 @@ msgstr "Aufgabe / Prüfung „%(title)s“ ist am %(date)s fällig."
 msgid "Aufgabe anlegen"
 msgstr "Aufgabe anlegen"
 
-#: core/views.py:1030
+#: core/views.py:1029
 msgid "Aufgabe wurde als erledigt markiert."
 msgstr "Aufgabe wurde als erledigt markiert."
 
-#: core/views.py:1064
+#: core/views.py:1063
 msgid "Aufgabe wurde angelegt."
 msgstr "Aufgabe wurde angelegt."
 
-#: core/views.py:1086
+#: core/views.py:1085
 msgid "Aufgabe wurde gespeichert."
 msgstr "Aufgabe wurde gespeichert."
 
-#: core/views.py:1032
+#: core/views.py:1031
 msgid "Aufgabe wurde wieder geöffnet."
 msgstr "Aufgabe wurde wieder geöffnet."
 
@@ -1512,7 +1512,7 @@ msgstr "Ausgeschaltet"
 msgid "Ausgewählt:"
 msgstr "Ausgewählt:"
 
-#: core/audit_labels.py:154
+#: core/audit_labels.py:157
 msgid "Aushang"
 msgstr "Aushang"
 
@@ -1537,15 +1537,15 @@ msgstr "Aushang archiviert"
 msgid "Aushang bearbeitet"
 msgstr "Aushang bearbeitet"
 
-#: core/views.py:1639
+#: core/views.py:1666
 msgid "Aushang wurde aktualisiert."
 msgstr "Aushang wurde aktualisiert."
 
-#: core/views.py:1615
+#: core/views.py:1642
 msgid "Aushang wurde angelegt."
 msgstr "Aushang wurde angelegt."
 
-#: core/views.py:1664
+#: core/views.py:1691
 msgid "Aushang wurde archiviert."
 msgstr "Aushang wurde archiviert."
 
@@ -1557,8 +1557,8 @@ msgstr "Aushänge"
 msgid "Aussagekräftiger Titel des Eintrags (max. 160 Zeichen)."
 msgstr "Aussagekräftiger Titel des Eintrags (max. 160 Zeichen)."
 
-#: core/audit_labels.py:138
-#: core/views.py:577
+#: core/audit_labels.py:141
+#: core/views.py:576
 msgid "Ausstattung"
 msgstr "Ausstattung"
 
@@ -1644,7 +1644,7 @@ msgstr "Außer Betrieb genommene Medizingeräte"
 msgid "Außer Betrieb nehmen"
 msgstr "Außer Betrieb nehmen"
 
-#: core/audit_labels.py:220
+#: core/audit_labels.py:223
 #: core/fleet_models.py:53
 #: templates/core/fleet_vehicle_detail.html:102
 msgid "Außer Dienst"
@@ -2042,7 +2042,7 @@ msgstr "Bereits gemeldet"
 msgid "Bereits quittiert"
 msgstr "Bereits quittiert"
 
-#: core/views.py:801
+#: core/views.py:800
 msgid "Bereits quittiert."
 msgstr "Bereits quittiert."
 
@@ -2168,7 +2168,7 @@ msgstr "Bestätigt von"
 msgid "Bestätigungscode"
 msgstr "Bestätigungscode"
 
-#: core/audit_labels.py:191
+#: core/audit_labels.py:194
 #: templates/core/coffee.html:103
 #: templates/core/coffee.html:146
 #: templates/core/coffee.html:152
@@ -2747,7 +2747,7 @@ msgstr "Chargennummer (Lot):"
 msgid "Chargennummer wie auf der Packung."
 msgstr "Chargennummer wie auf der Packung."
 
-#: core/audit_labels.py:198
+#: core/audit_labels.py:201
 msgid "Chat"
 msgstr "Chat"
 
@@ -2773,15 +2773,15 @@ msgstr "Chat-Schlüssel (E2EE)"
 msgid "Chat-Schlüssel einrichten"
 msgstr "Chat-Schlüssel einrichten"
 
-#: core/audit_labels.py:167
+#: core/audit_labels.py:170
 msgid "Chatgruppe"
 msgstr "Chatgruppe"
 
-#: core/audit_labels.py:111
+#: core/audit_labels.py:114
 msgid "Chatgruppe angelegt"
 msgstr "Chatgruppe angelegt"
 
-#: core/audit_labels.py:153
+#: core/audit_labels.py:156
 msgid "Chatnachricht"
 msgstr "Chatnachricht"
 
@@ -2793,11 +2793,11 @@ msgstr "Chatnachricht ausgeblendet"
 msgid "Chatnachricht gesendet"
 msgstr "Chatnachricht gesendet"
 
-#: core/audit_labels.py:145
+#: core/audit_labels.py:148
 #: core/checklists_views.py:346
 #: core/deadline_reminders.py:468
 #: core/shift_band.py:171
-#: core/views.py:588
+#: core/views.py:587
 msgid "Checkliste"
 msgstr "Checkliste"
 
@@ -2820,11 +2820,11 @@ msgstr "Checkliste wurde als erledigt vermerkt."
 msgid "Checkliste: %(checklist)s"
 msgstr "Checkliste: %(checklist)s"
 
-#: core/audit_labels.py:197
+#: core/audit_labels.py:200
 #: core/navigation.py:31
 #: core/navigation.py:58
 #: core/paper_views.py:89
-#: core/views.py:588
+#: core/views.py:587
 #: templates/core/checklist_history.html:7
 #: templates/core/checklist_schedules.html:7
 #: templates/core/checklists.html:3
@@ -2840,7 +2840,7 @@ msgstr "Checklisten"
 msgid "Checklisten mit Nachweischarakter sind am Wachenterminal gesperrt. Bitte persönlich anmelden."
 msgstr "Checklisten mit Nachweischarakter sind am Wachenterminal gesperrt. Bitte persönlich anmelden."
 
-#: core/audit_labels.py:143
+#: core/audit_labels.py:146
 msgid "Checklisten-Abschluss"
 msgstr "Checklisten-Abschluss"
 
@@ -2853,7 +2853,7 @@ msgstr "Checklisten-Lauf"
 msgid "Checklisten-Läufe exportiert"
 msgstr "Checklisten-Läufe exportiert"
 
-#: core/audit_labels.py:160
+#: core/audit_labels.py:163
 msgid "Checklisten-Rhythmus"
 msgstr "Checklisten-Rhythmus"
 
@@ -2865,7 +2865,7 @@ msgstr "Checklisten-Rhythmus entfernt"
 msgid "Checklisten-Rhythmus geändert"
 msgstr "Checklisten-Rhythmus geändert"
 
-#: core/audit_labels.py:144
+#: core/audit_labels.py:147
 msgid "Checklisten-Zwischenstand"
 msgstr "Checklisten-Zwischenstand"
 
@@ -2905,11 +2905,11 @@ msgstr "Code schicken"
 msgid "Code speichern"
 msgstr "Code speichern"
 
-#: core/views.py:1490
+#: core/views.py:1497
 msgid "Code ungültig oder abgelaufen."
 msgstr "Code ungültig oder abgelaufen."
 
-#: core/views.py:1520
+#: core/views.py:1537
 msgid "Code ungültig. Bitte erneut scannen und prüfen."
 msgstr "Code ungültig. Bitte erneut scannen und prüfen."
 
@@ -2995,7 +2995,7 @@ msgstr "Darstellung"
 msgid "Darstellung & Leiste"
 msgstr "Darstellung & Leiste"
 
-#: core/views.py:1345
+#: core/views.py:1344
 msgid "Darstellung gespeichert."
 msgstr "Darstellung gespeichert."
 
@@ -3110,7 +3110,7 @@ msgstr "Das Wachbuch unterstützt die interne Organisation einer Wache, insbeson
 #: core/forms.py:433
 #: core/forms.py:438
 #: core/models.py:280
-#: core/views.py:1246
+#: core/views.py:1245
 msgid "Das Wachenterminal-Konto kann keine Funktion übernehmen."
 msgstr "Das Wachenterminal-Konto kann keine Funktion übernehmen."
 
@@ -3369,7 +3369,7 @@ msgstr "Deine aktuelle Rolle hat keine Berechtigung für diese Seite."
 msgid "Deine eigene Demo-Wache mit Musterdaten. Beim Abmelden, nach %(minutes)s Minuten ohne Aktivität oder spätestens um %(time)s Uhr wird alles gelöscht."
 msgstr "Deine eigene Demo-Wache mit Musterdaten. Beim Abmelden, nach %(minutes)s Minuten ohne Aktivität oder spätestens um %(time)s Uhr wird alles gelöscht."
 
-#: core/views.py:798
+#: core/views.py:797
 #: templates/core/handover_detail.html:52
 msgid "Deine eigene Übergabe quittieren die Kolleginnen und Kollegen."
 msgstr "Deine eigene Übergabe quittieren die Kolleginnen und Kollegen."
@@ -3755,7 +3755,7 @@ msgstr "Desinfektionen werden nicht übernommen"
 msgid "Desinfektions-Einwirkzeit läuft"
 msgstr "Desinfektions-Einwirkzeit läuft"
 
-#: core/audit_labels.py:208
+#: core/audit_labels.py:211
 msgid "Desinfektionsbemerkungen aus der Zeit vor 0.26.1"
 msgstr "Desinfektionsbemerkungen aus der Zeit vor 0.26.1"
 
@@ -3832,7 +3832,7 @@ msgstr "Desinfektionsstufen mit Mittel, Freigaberegel und Einwirkzeit"
 msgid "Desinfektor / Personal"
 msgstr "Desinfektor / Personal"
 
-#: core/audit_labels.py:184
+#: core/audit_labels.py:187
 #: templates/core/_host_health_banner.html:12
 #: templates/core/mpg_dashboard.html:168
 #: templates/core/warehouse_reorder.html:68
@@ -4156,7 +4156,7 @@ msgstr "Dienst „%(param)s“ reagierte nicht und wurde neu gestartet."
 msgid "Dienst „%(param)s“ startet ständig neu."
 msgstr "Dienst „%(param)s“ startet ständig neu."
 
-#: core/audit_labels.py:142
+#: core/audit_labels.py:145
 #: core/module_overview.py:132
 #: core/paper.py:204
 msgid "Dienstanweisung"
@@ -4203,7 +4203,7 @@ msgstr "Dienstanweisungen mit Versionen und Lesebestätigung, Wiki, Neuigkeiten 
 msgid "Dienstanweisungen werden nicht gelöscht. „Außer Kraft“ nimmt sie aus der Pflichtlektüre; Versionen und Quittierungen bleiben als Nachweis erhalten."
 msgstr "Dienstanweisungen werden nicht gelöscht. „Außer Kraft“ nimmt sie aus der Pflichtlektüre; Versionen und Quittierungen bleiben als Nachweis erhalten."
 
-#: core/views.py:517
+#: core/views.py:516
 msgid "Dienststellen-Aufgaben"
 msgstr "Dienststellen-Aufgaben"
 
@@ -4215,7 +4215,7 @@ msgstr "Diese Angaben erscheinen in der Datenschutzinformation (Art. 13 DSGVO). 
 msgid "Diese Angaben erscheinen öffentlich im Impressum und in der Datenschutzinformation. Vor dem Echtbetrieb rechtlich prüfen lassen."
 msgstr "Diese Angaben erscheinen öffentlich im Impressum und in der Datenschutzinformation. Vor dem Echtbetrieb rechtlich prüfen lassen."
 
-#: core/views.py:1021
+#: core/views.py:1020
 msgid "Diese Aufgabe gilt nicht für den gewählten Tag."
 msgstr "Diese Aufgabe gilt nicht für den gewählten Tag."
 
@@ -4505,7 +4505,7 @@ msgstr "Direkt hier am Bildschirm"
 msgid "Direkte Teamabsprachen und optionale Signal-Gruppen-Anbindung."
 msgstr "Direkte Teamabsprachen und optionale Signal-Gruppen-Anbindung."
 
-#: core/audit_labels.py:169
+#: core/audit_labels.py:172
 msgid "Direktnachricht"
 msgstr "Direktnachricht"
 
@@ -4560,12 +4560,12 @@ msgstr "Dringend (Sofort außer Betrieb)"
 msgid "Dringend / Akuter Ausfall (Fahrzeug sofort in Werkstatt)"
 msgstr "Dringend / Akuter Ausfall (Fahrzeug sofort in Werkstatt)"
 
-#: core/views.py:622
+#: core/views.py:621
 msgid "Dringende Übergabe"
 msgstr "Dringende Übergabe"
 
 #: core/display_views.py:426
-#: core/views.py:622
+#: core/views.py:621
 #: templates/core/account.html:75
 msgid "Dringende Übergaben"
 msgstr "Dringende Übergaben"
@@ -4574,7 +4574,7 @@ msgstr "Dringende Übergaben"
 msgid "Dringender Mangel #%(id)s: %(title)s"
 msgstr "Dringender Mangel #%(id)s: %(title)s"
 
-#: core/audit_labels.py:181
+#: core/audit_labels.py:184
 #: templates/core/fleet_vehicle_detail.html:319
 msgid "Dringlichkeit"
 msgstr "Dringlichkeit"
@@ -4902,7 +4902,7 @@ msgstr "Einkauf eingetragen. Den Beleg bitte in die Kasse legen."
 msgid "Einkauf eintragen"
 msgstr "Einkauf eintragen"
 
-#: core/audit_labels.py:162
+#: core/audit_labels.py:165
 msgid "Einladung"
 msgstr "Einladung"
 
@@ -4922,7 +4922,7 @@ msgstr "Einladung widerrufen"
 msgid "Einladungen"
 msgstr "Einladungen"
 
-#: core/audit_labels.py:131
+#: core/audit_labels.py:134
 msgid "Einladungen importiert"
 msgstr "Einladungen importiert"
 
@@ -4976,10 +4976,10 @@ msgstr "Einrichtungscode"
 msgid "Einrichtungscode eingeben"
 msgstr "Einrichtungscode eingeben"
 
-#: core/audit_labels.py:216
-#: core/audit_labels.py:217
-#: core/audit_labels.py:218
 #: core/audit_labels.py:219
+#: core/audit_labels.py:220
+#: core/audit_labels.py:221
+#: core/audit_labels.py:222
 #: core/fleet_models.py:49
 #: templates/core/fleet_dashboard.html:39
 #: templates/core/fleet_dashboard.html:66
@@ -5001,7 +5001,7 @@ msgstr "Einsatzklar"
 msgid "Einsatzkraft auf der Wache"
 msgstr "Einsatzkraft auf der Wache"
 
-#: core/views.py:508
+#: core/views.py:507
 msgid "Einsatzmittel"
 msgstr "Einsatzmittel"
 
@@ -5040,7 +5040,7 @@ msgstr "Einstellungen der Kaffeekasse geändert"
 msgid "Einstellungen der Wache geändert"
 msgstr "Einstellungen der Wache geändert"
 
-#: core/views.py:1432
+#: core/views.py:1431
 msgid "Einstellungen wurden gespeichert."
 msgstr "Einstellungen wurden gespeichert."
 
@@ -5382,7 +5382,7 @@ msgstr "Erledigt von"
 msgid "Erledigte Prüfungen im Wachbuch eintragen. Erst dann verschiebt sich die nächste Frist."
 msgstr "Erledigte Prüfungen im Wachbuch eintragen. Erst dann verschiebt sich die nächste Frist."
 
-#: core/audit_labels.py:148
+#: core/audit_labels.py:151
 msgid "Erledigte Wachaufgabe"
 msgstr "Erledigte Wachaufgabe"
 
@@ -5615,7 +5615,7 @@ msgstr "Fahrgestell / Basisfahrzeug, höchstens 120 Zeichen."
 msgid "Fahrgestell-Hersteller"
 msgstr "Fahrgestell-Hersteller"
 
-#: core/audit_labels.py:141
+#: core/audit_labels.py:144
 #: core/module_overview.py:53
 #: core/module_overview.py:59
 #: core/paper.py:182
@@ -5721,7 +5721,7 @@ msgstr "Fahrzeuge & Hygiene"
 msgid "Fahrzeuge gesamt"
 msgstr "Fahrzeuge gesamt"
 
-#: core/audit_labels.py:130
+#: core/audit_labels.py:133
 msgid "Fahrzeuge importiert"
 msgstr "Fahrzeuge importiert"
 
@@ -5745,8 +5745,8 @@ msgstr "Fahrzeuge, Geräte-Fristen und Material auf einen Blick für den Monitor
 msgid "Fahrzeuge, Medizingeräte, Aufgaben und Müllabfuhr-Termine anlegen; Module wie Müllkalender, Aufgaben und Wetter unter Einstellungen ein- oder ausschalten."
 msgstr "Fahrzeuge, Medizingeräte, Aufgaben und Müllabfuhr-Termine anlegen; Module wie Müllkalender, Aufgaben und Wetter unter Einstellungen ein- oder ausschalten."
 
-#: core/views.py:500
-#: core/views.py:516
+#: core/views.py:499
+#: core/views.py:515
 msgid "Fahrzeuge/Geräte"
 msgstr "Fahrzeuge/Geräte"
 
@@ -5774,7 +5774,7 @@ msgstr "Fahrzeugstammdaten & Kennzeichnung"
 msgid "Fahrzeugtyp"
 msgstr "Fahrzeugtyp"
 
-#: core/audit_labels.py:187
+#: core/audit_labels.py:190
 #: core/display_views.py:384
 #: core/fleet_models.py:78
 #: core/models.py:286
@@ -5900,7 +5900,7 @@ msgid "Feststellung: %(reason)s"
 msgstr "Feststellung: %(reason)s"
 
 #: core/forms.py:1025
-#: core/views.py:505
+#: core/views.py:504
 msgid "Feuerwehr"
 msgstr "Feuerwehr"
 
@@ -6048,7 +6048,7 @@ msgstr "Freiwillige Anzeige"
 msgid "Freiwillige Teamfunktion"
 msgstr "Freiwillige Teamfunktion"
 
-#: core/audit_labels.py:186
+#: core/audit_labels.py:189
 #: templates/core/defect_detail.html:20
 #: templates/core/task_row.html:16
 msgid "Frist"
@@ -6318,7 +6318,7 @@ msgstr "Für den Raspberry Pi in der Wache gibt es ein eigenes Skript, das zusä
 msgid "Für den Touch-Bildschirm auf der Wache. Auf einem Laptop oder Handy nicht ankreuzen."
 msgstr "Für den Touch-Bildschirm auf der Wache. Auf einem Laptop oder Handy nicht ankreuzen."
 
-#: core/views.py:506
+#: core/views.py:505
 msgid "Für den nächsten Dienst"
 msgstr "Für den nächsten Dienst"
 
@@ -6342,15 +6342,15 @@ msgstr "Für die Wache – nicht für den Einsatz"
 msgid "Für die Wettervorhersage wird mindestens ein Ort oder eine Anschrift benötigt."
 msgstr "Für die Wettervorhersage wird mindestens ein Ort oder eine Anschrift benötigt."
 
-#: core/views.py:514
+#: core/views.py:513
 msgid "Für die nächste Dienstübergabe"
 msgstr "Für die nächste Dienstübergabe"
 
-#: core/views.py:498
+#: core/views.py:497
 msgid "Für die nächste Schicht"
 msgstr "Für die nächste Schicht"
 
-#: core/views.py:522
+#: core/views.py:521
 msgid "Für die nächste Übergabe"
 msgstr "Für die nächste Übergabe"
 
@@ -6493,11 +6493,11 @@ msgstr "Geburtstag einstellen"
 msgid "Geburtstage"
 msgstr "Geburtstage"
 
-#: core/audit_labels.py:157
+#: core/audit_labels.py:160
 msgid "Geburtstagsanzeige"
 msgstr "Geburtstagsanzeige"
 
-#: core/audit_labels.py:110
+#: core/audit_labels.py:113
 msgid "Geburtstagsanzeige beim Austritt entfernt"
 msgstr "Geburtstagsanzeige beim Austritt entfernt"
 
@@ -6505,7 +6505,7 @@ msgstr "Geburtstagsanzeige beim Austritt entfernt"
 msgid "Geburtstagsanzeige geändert"
 msgstr "Geburtstagsanzeige geändert"
 
-#: core/views.py:941
+#: core/views.py:940
 msgid "Geburtstagseinstellung wurde gespeichert."
 msgstr "Geburtstagseinstellung wurde gespeichert."
 
@@ -6658,7 +6658,7 @@ msgstr "Geräte mit fest verlötetem Arbeitsspeicher unter 2 GB oder nur 8–16 
 msgid "Geräte-QR-Code scannen"
 msgstr "Geräte-QR-Code scannen"
 
-#: core/views.py:524
+#: core/views.py:523
 msgid "Geräte/Fahrzeuge"
 msgstr "Geräte/Fahrzeuge"
 
@@ -6699,7 +6699,7 @@ msgstr "Gerätepass & Schulungen"
 msgid "Gerätestammdaten & Identifikation"
 msgstr "Gerätestammdaten & Identifikation"
 
-#: core/audit_labels.py:188
+#: core/audit_labels.py:191
 msgid "Gerätestatus"
 msgstr "Gerätestatus"
 
@@ -6908,7 +6908,7 @@ msgstr "Gruppe einweisen"
 msgid "Gruppe für Kaffeekasse und Hinweise"
 msgstr "Gruppe für Kaffeekasse und Hinweise"
 
-#: core/audit_labels.py:168
+#: core/audit_labels.py:171
 msgid "Gruppennachricht"
 msgstr "Gruppennachricht"
 
@@ -7431,7 +7431,7 @@ msgstr "Impressum (Anbieter)"
 msgid "Impressum ansehen"
 msgstr "Impressum ansehen"
 
-#: core/audit_labels.py:166
+#: core/audit_labels.py:169
 msgid "Impressum und Datenschutz"
 msgstr "Impressum und Datenschutz"
 
@@ -7443,7 +7443,7 @@ msgstr "Impressum und Datenschutz geändert"
 msgid "Impressum und Datenschutz prüfen"
 msgstr "Impressum und Datenschutz prüfen"
 
-#: core/views.py:1383
+#: core/views.py:1382
 msgid "Impressum und Datenschutzangaben gespeichert."
 msgstr "Impressum und Datenschutzangaben gespeichert."
 
@@ -7664,8 +7664,8 @@ msgstr "Intervall"
 msgid "Invarianten und technische Grundlage"
 msgstr "Invarianten und technische Grundlage"
 
-#: core/views.py:586
-#: core/views.py:586
+#: core/views.py:585
+#: core/views.py:585
 msgid "Inventar"
 msgstr "Inventar"
 
@@ -7760,9 +7760,9 @@ msgstr "KW %(week)s"
 msgid "KW %(week)s · %(start)s bis %(end)s"
 msgstr "KW %(week)s · %(start)s bis %(end)s"
 
-#: core/audit_labels.py:149
-#: core/audit_labels.py:151
-#: core/audit_labels.py:196
+#: core/audit_labels.py:152
+#: core/audit_labels.py:154
+#: core/audit_labels.py:199
 #: core/coffee_models.py:52
 #: core/navigation.py:28
 #: core/navigation.py:56
@@ -7826,7 +7826,7 @@ msgstr "Kaffeekasse: Beiträge und Zahlungen der Teilnehmenden."
 msgid "Kaffeekassen"
 msgstr "Kaffeekassen"
 
-#: core/audit_labels.py:195
+#: core/audit_labels.py:198
 #: core/navigation.py:15
 #: templates/core/calendar.html:3
 #: templates/core/calendar.html:6
@@ -7905,7 +7905,7 @@ msgstr "Kasse stimmte."
 msgid "Kasse verwalten"
 msgstr "Kasse verwalten"
 
-#: core/audit_labels.py:150
+#: core/audit_labels.py:153
 msgid "Kassenbewegung"
 msgstr "Kassenbewegung"
 
@@ -7985,7 +7985,7 @@ msgstr "Kassensturz-Ergebnis in die Signal-Gruppe"
 msgid "Kassenwart"
 msgstr "Kassenwart"
 
-#: core/audit_labels.py:182
+#: core/audit_labels.py:185
 #: templates/core/defect_form.html:92
 #: templates/core/handover_form.html:11
 #: templates/core/mpg_dashboard.html:69
@@ -8437,7 +8437,7 @@ msgstr "Konten anlegen, freigeben und Rollen zuweisen."
 msgid "Konten: Name, Benutzername, Rolle je Wache, optional ein kleines Profilbild."
 msgstr "Konten: Name, Benutzername, Rolle je Wache, optional ein kleines Profilbild."
 
-#: core/audit_labels.py:161
+#: core/audit_labels.py:164
 #: core/coffee_models.py:97
 #: templates/core/reminder_settings.html:7
 #: templates/core/signal_account.html:7
@@ -8651,7 +8651,7 @@ msgstr "Lagerorte"
 msgid "Lagerorte bitte importieren, bevor das Lager zum ersten Mal geöffnet wird; sonst legt Staffeta dort drei Beispiel-Lagerorte an."
 msgstr "Lagerorte bitte importieren, bevor das Lager zum ersten Mal geöffnet wird; sonst legt Staffeta dort drei Beispiel-Lagerorte an."
 
-#: core/audit_labels.py:126
+#: core/audit_labels.py:129
 msgid "Lagerorte importiert"
 msgstr "Lagerorte importiert"
 
@@ -8780,7 +8780,7 @@ msgstr "Lesebestätigungen gibt es nur mit dem eigenen Konto."
 msgid "Lesebestätigungen je Version (CSV, ohne Namen)"
 msgstr "Lesebestätigungen je Version (CSV, ohne Namen)"
 
-#: core/audit_labels.py:207
+#: core/audit_labels.py:210
 msgid "Lesebestätigungen mit IP-Adresse oder Browser"
 msgstr "Lesebestätigungen mit IP-Adresse oder Browser"
 
@@ -8982,7 +8982,7 @@ msgstr "MFA"
 msgid "MFA einrichten"
 msgstr "MFA einrichten"
 
-#: core/views.py:1557
+#: core/views.py:1579
 msgid "MFA ist für diese Installation vorgeschrieben."
 msgstr "MFA ist für diese Installation vorgeschrieben."
 
@@ -9037,9 +9037,9 @@ msgstr "MTK-Pflicht. Leer: Nein."
 msgid "Mail nicht entschlüsselbar."
 msgstr "Mail nicht entschlüsselbar."
 
-#: core/audit_labels.py:137
+#: core/audit_labels.py:140
 #: core/checklists_views.py:348
-#: core/views.py:580
+#: core/views.py:579
 #: templates/core/checklist_run_detail.html:42
 #: templates/core/defect_detail.html:7
 msgid "Mangel"
@@ -9208,7 +9208,7 @@ msgstr "Max."
 msgid "Max. Tage ungekühlt bei Raumtemperatur (z. B. auf dem RTW):"
 msgstr "Max. Tage ungekühlt bei Raumtemperatur (z. B. auf dem RTW):"
 
-#: core/audit_labels.py:140
+#: core/audit_labels.py:143
 #: core/module_overview.py:83
 #: core/paper.py:199
 msgid "Medizingerät"
@@ -9242,7 +9242,7 @@ msgstr "Medizingerät wieder in Betrieb genommen"
 msgid "Medizingeräte"
 msgstr "Medizingeräte"
 
-#: core/audit_labels.py:129
+#: core/audit_labels.py:132
 msgid "Medizingeräte importiert (Altbestand)"
 msgstr "Medizingeräte importiert (Altbestand)"
 
@@ -9288,7 +9288,7 @@ msgid "Mehr"
 msgstr "Mehr"
 
 #: core/news_views.py:87
-#: core/views.py:805
+#: core/views.py:804
 msgid "Mehr Anhänge sind nicht möglich."
 msgstr "Mehr Anhänge sind nicht möglich."
 
@@ -9433,7 +9433,7 @@ msgstr "Mindestens"
 msgid "Mindestens ein Mittel muss in Gebrauch bleiben, sonst kann niemand eine Desinfektion erfassen. Bitte zuerst ein anderes Mittel auf „In Gebrauch“ setzen."
 msgstr "Mindestens ein Mittel muss in Gebrauch bleiben, sonst kann niemand eine Desinfektion erfassen. Bitte zuerst ein anderes Mittel auf „In Gebrauch“ setzen."
 
-#: core/account_views.py:242
+#: core/account_views.py:256
 msgid "Mindestens ein zweiter Faktor muss erhalten bleiben."
 msgstr "Mindestens ein zweiter Faktor muss erhalten bleiben."
 
@@ -9538,11 +9538,11 @@ msgstr "Mitglied"
 msgid "Mitglied bearbeiten"
 msgstr "Mitglied bearbeiten"
 
-#: core/audit_labels.py:112
+#: core/audit_labels.py:115
 msgid "Mitglieder einer Chatgruppe geändert"
 msgstr "Mitglieder einer Chatgruppe geändert"
 
-#: core/audit_labels.py:156
+#: core/audit_labels.py:159
 msgid "Mitgliedschaft"
 msgstr "Mitgliedschaft"
 
@@ -9554,7 +9554,7 @@ msgstr "Mitgliedschaft erneut freigegeben"
 msgid "Mitgliedschaft freigegeben"
 msgstr "Mitgliedschaft freigegeben"
 
-#: core/views.py:1298
+#: core/views.py:1297
 msgid "Mitgliedschaft wurde aktualisiert."
 msgstr "Mitgliedschaft wurde aktualisiert."
 
@@ -9626,7 +9626,7 @@ msgstr "Modulare Bausteine & Bildschirmzonen"
 msgid "Modulare Vollbild-Anzeige für Wandmonitore und Einsatzdisplays nach MagicMirror²-Architektur. Alle Bausteine, Zonen und Inhalte lassen sich frei zusammenstellen."
 msgstr "Modulare Vollbild-Anzeige für Wandmonitore und Einsatzdisplays nach MagicMirror²-Architektur. Alle Bausteine, Zonen und Inhalte lassen sich frei zusammenstellen."
 
-#: core/audit_labels.py:203
+#: core/audit_labels.py:206
 msgid "Module"
 msgstr "Module"
 
@@ -9732,10 +9732,10 @@ msgstr "Musik"
 msgid "Musterdaten zum Testen – nicht für den Echtbetrieb."
 msgstr "Musterdaten zum Testen – nicht für den Echtbetrieb."
 
-#: core/audit_labels.py:202
+#: core/audit_labels.py:205
 #: core/navigation.py:20
 #: core/navigation.py:50
-#: core/views.py:580
+#: core/views.py:579
 #: templates/core/checklist_history.html:43
 #: templates/core/defect_detail.html:3
 #: templates/core/defects.html:3
@@ -9802,7 +9802,7 @@ msgstr "Müllkalender aktiviert"
 msgid "Müllkalender ist nicht eingerichtet (Einstellungen → Module)."
 msgstr "Müllkalender ist nicht eingerichtet (Einstellungen → Module)."
 
-#: core/views.py:1434
+#: core/views.py:1433
 msgid "Müllkalender übernommen: %(count)s Termine."
 msgstr "Müllkalender übernommen: %(count)s Termine."
 
@@ -9887,7 +9887,7 @@ msgstr "Nachname der Person."
 msgid "Nachricht"
 msgstr "Nachricht"
 
-#: core/audit_labels.py:113
+#: core/audit_labels.py:116
 msgid "Nachricht in einer Chatgruppe gesendet"
 msgstr "Nachricht in einer Chatgruppe gesendet"
 
@@ -10192,7 +10192,7 @@ msgstr "Neueste verschlüsselte Kopie:"
 msgid "Neuestes Backup"
 msgstr "Neuestes Backup"
 
-#: core/audit_labels.py:155
+#: core/audit_labels.py:158
 msgid "Neuigkeit"
 msgstr "Neuigkeit"
 
@@ -10210,7 +10210,7 @@ msgstr "Neuigkeit veröffentlicht"
 msgid "Neuigkeit wurde veröffentlicht."
 msgstr "Neuigkeit wurde veröffentlicht."
 
-#: core/audit_labels.py:199
+#: core/audit_labels.py:202
 #: core/navigation.py:17
 #: core/navigation.py:61
 #: templates/core/more.html:285
@@ -10846,11 +10846,11 @@ msgstr "Organisation & Dienstanweisungen"
 msgid "Organisation & Wissen"
 msgstr "Organisation & Wissen"
 
-#: core/views.py:525
+#: core/views.py:524
 msgid "Organisationsaufgaben"
 msgstr "Organisationsaufgaben"
 
-#: core/views.py:521
+#: core/views.py:520
 msgid "Organisationseinheit"
 msgstr "Organisationseinheit"
 
@@ -10913,7 +10913,7 @@ msgstr "Papier-Rückfall"
 msgid "Papierbogen nachtragen"
 msgstr "Papierbogen nachtragen"
 
-#: core/audit_labels.py:164
+#: core/audit_labels.py:167
 #: templates/registration/mfa_setup.html:44
 msgid "Passkey"
 msgstr "Passkey"
@@ -10921,6 +10921,10 @@ msgstr "Passkey"
 #: templates/registration/qr_confirm.html:68
 msgid "Passkey bestätigen"
 msgstr "Passkey bestätigen"
+
+#: core/audit_labels.py:103
+msgid "Passkey entfernt"
+msgstr "Passkey entfernt"
 
 #: core/templatetags/js_i18n.py:64
 msgid "Passkey erfolgreich geprüft. Bitte Freigabe absenden."
@@ -10956,7 +10960,7 @@ msgstr "Passkey wird geprüft …"
 msgid "Passkey wird registriert …"
 msgstr "Passkey wird registriert …"
 
-#: core/account_views.py:245
+#: core/account_views.py:263
 msgid "Passkey wurde entfernt."
 msgstr "Passkey wurde entfernt."
 
@@ -11080,7 +11084,7 @@ msgstr "PayPal.me-Link"
 msgid "PayPal.me-Links müssen mit https:// beginnen."
 msgstr "PayPal.me-Links müssen mit https:// beginnen."
 
-#: core/audit_labels.py:193
+#: core/audit_labels.py:196
 #: core/checklists_views.py:346
 #: core/coffee_views.py:685
 #: core/coffee_views.py:691
@@ -11191,7 +11195,7 @@ msgstr "Pflichtspalte fehlt: %(headers)s."
 msgid "Pharmazentralnummer; fehlende führende Nullen werden ergänzt."
 msgstr "Pharmazentralnummer; fehlende führende Nullen werden ergänzt."
 
-#: core/audit_labels.py:200
+#: core/audit_labels.py:203
 #: core/navigation.py:19
 #: core/navigation.py:60
 #: templates/core/more.html:232
@@ -11203,7 +11207,7 @@ msgid "Pinnwand"
 msgstr "Pinnwand"
 
 #: core/forms.py:1026
-#: core/views.py:513
+#: core/views.py:512
 msgid "Polizei"
 msgstr "Polizei"
 
@@ -11211,7 +11215,7 @@ msgstr "Polizei"
 msgid "Pool-/Schlüsselobjekt anlegen"
 msgstr "Pool-/Schlüsselobjekt anlegen"
 
-#: core/audit_labels.py:139
+#: core/audit_labels.py:142
 msgid "Poolartikel"
 msgstr "Poolartikel"
 
@@ -11331,11 +11335,11 @@ msgstr "Profilbild"
 msgid "Profilbild entfernen"
 msgstr "Profilbild entfernen"
 
-#: core/audit_labels.py:109
+#: core/audit_labels.py:112
 msgid "Profilbild entfernt"
 msgstr "Profilbild entfernt"
 
-#: core/audit_labels.py:108
+#: core/audit_labels.py:111
 msgid "Profilbild geändert"
 msgstr "Profilbild geändert"
 
@@ -11462,11 +11466,11 @@ msgstr "Push konnte nicht aktiviert werden."
 msgid "Push konnte nicht deaktiviert werden."
 msgstr "Push konnte nicht deaktiviert werden."
 
-#: core/audit_labels.py:174
+#: core/audit_labels.py:177
 msgid "Push-Benachrichtigung"
 msgstr "Push-Benachrichtigung"
 
-#: core/audit_labels.py:123
+#: core/audit_labels.py:126
 msgid "Push-Benachrichtigung nicht zustellbar"
 msgstr "Push-Benachrichtigung nicht zustellbar"
 
@@ -11476,7 +11480,7 @@ msgstr "Push-Benachrichtigung nicht zustellbar"
 msgid "Push-Benachrichtigungen"
 msgstr "Push-Benachrichtigungen"
 
-#: core/account_views.py:259
+#: core/account_views.py:277
 msgid "Push-Benachrichtigungen deaktiviert."
 msgstr "Push-Benachrichtigungen deaktiviert."
 
@@ -11779,7 +11783,7 @@ msgid "Restzeit"
 msgstr "Restzeit"
 
 #: core/forms.py:1024
-#: core/views.py:497
+#: core/views.py:496
 msgid "Rettungsdienst"
 msgstr "Rettungsdienst"
 
@@ -11839,7 +11843,7 @@ msgstr "Rhythmus: %(interval)s"
 msgid "Risikoklasse gem. EU-MDR:"
 msgstr "Risikoklasse gem. EU-MDR:"
 
-#: core/audit_labels.py:189
+#: core/audit_labels.py:192
 #: core/forms.py:364
 #: core/forms.py:386
 #: core/forms.py:408
@@ -11910,7 +11914,7 @@ msgstr "Rundgang: Schritt %(number)s von %(total)s geschafft. Als Nächstes: %(n
 msgid "Rückfahrkamera RTW 83-1 zeigt kein Bild"
 msgstr "Rückfahrkamera RTW 83-1 zeigt kein Bild"
 
-#: core/audit_labels.py:173
+#: core/audit_labels.py:176
 msgid "Rückmeldung"
 msgstr "Rückmeldung"
 
@@ -11918,7 +11922,7 @@ msgstr "Rückmeldung"
 msgid "Rückmeldung endgültig löschen?"
 msgstr "Rückmeldung endgültig löschen?"
 
-#: core/audit_labels.py:122
+#: core/audit_labels.py:125
 msgid "Rückmeldung gelöscht"
 msgstr "Rückmeldung gelöscht"
 
@@ -12108,11 +12112,11 @@ msgstr "Schlüssel entsperren"
 msgid "Schlüssel entsperrt."
 msgstr "Schlüssel entsperrt."
 
-#: core/audit_labels.py:171
+#: core/audit_labels.py:174
 msgid "Schlüssel für verschlüsselte Nachrichten"
 msgstr "Schlüssel für verschlüsselte Nachrichten"
 
-#: core/audit_labels.py:116
+#: core/audit_labels.py:119
 msgid "Schlüssel für verschlüsselte Nachrichten hinterlegt"
 msgstr "Schlüssel für verschlüsselte Nachrichten hinterlegt"
 
@@ -12217,7 +12221,7 @@ msgstr "Seite %(number)s von %(total)s"
 msgid "Seite neu laden"
 msgstr "Seite neu laden"
 
-#: core/views.py:196
+#: core/views.py:195
 msgid "Seite veraltet"
 msgstr "Seite veraltet"
 
@@ -12444,7 +12448,7 @@ msgstr "Signal-Gruppe entfernt."
 msgid "Signal-Gruppe gespeichert."
 msgstr "Signal-Gruppe gespeichert."
 
-#: core/audit_labels.py:120
+#: core/audit_labels.py:123
 msgid "Signal-Gruppe geändert"
 msgstr "Signal-Gruppe geändert"
 
@@ -12456,15 +12460,15 @@ msgstr "Signal-Gruppe oder interner Chat"
 msgid "Signal-Gruppe öffnen"
 msgstr "Signal-Gruppe öffnen"
 
-#: core/audit_labels.py:172
+#: core/audit_labels.py:175
 msgid "Signal-Kontakt"
 msgstr "Signal-Kontakt"
 
-#: core/audit_labels.py:118
+#: core/audit_labels.py:121
 msgid "Signal-Kontakt bestätigt"
 msgstr "Signal-Kontakt bestätigt"
 
-#: core/audit_labels.py:119
+#: core/audit_labels.py:122
 msgid "Signal-Kontakt entfernt"
 msgstr "Signal-Kontakt entfernt"
 
@@ -12776,7 +12780,7 @@ msgstr "Stations-Telefonbuch"
 msgid "Stationsübersicht"
 msgstr "Stationsübersicht"
 
-#: core/audit_labels.py:180
+#: core/audit_labels.py:183
 #: templates/core/assets_inventory.html:20
 #: templates/core/defect_detail.html:14
 #: templates/core/defect_detail.html:28
@@ -12798,7 +12802,7 @@ msgstr "Status der Ausstattung geändert"
 msgid "Status einer Dienstanweisung geändert"
 msgstr "Status einer Dienstanweisung geändert"
 
-#: core/audit_labels.py:121
+#: core/audit_labels.py:124
 msgid "Status einer Rückmeldung geändert"
 msgstr "Status einer Rückmeldung geändert"
 
@@ -12814,7 +12818,7 @@ msgstr "Status eines Mangels geändert"
 msgid "Status für diese Demonstration:"
 msgstr "Status für diese Demonstration:"
 
-#: core/views.py:874
+#: core/views.py:873
 msgid "Status konnte nicht aktualisiert werden."
 msgstr "Status konnte nicht aktualisiert werden."
 
@@ -12826,7 +12830,7 @@ msgstr "Status setzen"
 msgid "Status von Geräten, Schlüsseln und Poolmaterial; Ausgabe und Rückgabe."
 msgstr "Status von Geräten, Schlüsseln und Poolmaterial; Ausgabe und Rückgabe."
 
-#: core/views.py:872
+#: core/views.py:871
 msgid "Status wurde aktualisiert."
 msgstr "Status wurde aktualisiert."
 
@@ -13073,7 +13077,7 @@ msgstr "Technische und organisatorische Maßnahmen"
 msgid "Technischer Fahrzeugcheck"
 msgstr "Technischer Fahrzeugcheck"
 
-#: core/audit_labels.py:152
+#: core/audit_labels.py:155
 msgid "Teilnahme Kaffeekasse"
 msgstr "Teilnahme Kaffeekasse"
 
@@ -13122,7 +13126,7 @@ msgstr "Telefonbuch"
 msgid "Telefonbucheinträge"
 msgstr "Telefonbucheinträge"
 
-#: core/audit_labels.py:146
+#: core/audit_labels.py:149
 #: core/shift_band.py:151
 #: templates/core/_shift_band_key.html:6
 msgid "Termin"
@@ -13140,7 +13144,7 @@ msgstr "Termin angelegt"
 msgid "Termin anlegen"
 msgstr "Termin anlegen"
 
-#: core/views.py:913
+#: core/views.py:912
 msgid "Termin wurde angelegt."
 msgstr "Termin wurde angelegt."
 
@@ -13203,7 +13207,7 @@ msgstr "Tiefenreinigung / Wochenabschluss"
 msgid "Tipps für gebrauchte Thin Clients und Mini-PCs"
 msgstr "Tipps für gebrauchte Thin Clients und Mini-PCs"
 
-#: core/audit_labels.py:183
+#: core/audit_labels.py:186
 #: core/orga_views.py:472
 #: core/orga_views.py:450
 #: core/wiki_forms.py:15
@@ -13463,7 +13467,7 @@ msgstr "User-Agent (Browsertyp, Betriebssystem) und Referrer-URL (sofern vom Bro
 msgid "Validierung"
 msgstr "Validierung"
 
-#: core/audit_labels.py:185
+#: core/audit_labels.py:188
 msgid "Verantwortlich"
 msgstr "Verantwortlich"
 
@@ -13572,15 +13576,15 @@ msgstr "Verschlüsselt senden"
 msgid "Verschlüsselt – nicht entschlüsselbar (fehlende Schlüssel)."
 msgstr "Verschlüsselt – nicht entschlüsselbar (fehlende Schlüssel)."
 
-#: core/audit_labels.py:114
+#: core/audit_labels.py:117
 msgid "Verschlüsselte Direktnachricht gesendet"
 msgstr "Verschlüsselte Direktnachricht gesendet"
 
-#: core/audit_labels.py:170
+#: core/audit_labels.py:173
 msgid "Verschlüsselte Nachricht"
 msgstr "Verschlüsselte Nachricht"
 
-#: core/audit_labels.py:115
+#: core/audit_labels.py:118
 msgid "Verschlüsselte Nachricht gesendet"
 msgstr "Verschlüsselte Nachricht gesendet"
 
@@ -13882,7 +13886,7 @@ msgstr "Wachalltag"
 msgid "Wachalltag: Übergaben, Mängel, Aufgaben, Checklisten und Termine mit Zeitstempel und Autor."
 msgstr "Wachalltag: Übergaben, Mängel, Aufgaben, Checklisten und Termine mit Zeitstempel und Autor."
 
-#: core/audit_labels.py:147
+#: core/audit_labels.py:150
 msgid "Wachaufgabe"
 msgstr "Wachaufgabe"
 
@@ -13902,7 +13906,7 @@ msgstr "Wachaufgabe geändert"
 msgid "Wachaufgabe wieder geöffnet"
 msgstr "Wachaufgabe wieder geöffnet"
 
-#: core/views.py:501
+#: core/views.py:500
 msgid "Wachaufgaben"
 msgstr "Wachaufgaben"
 
@@ -13930,11 +13934,11 @@ msgstr "Wachbuch-App öffnen und „QR-Code scannen“ wählen."
 msgid "Wachbuch-Vorführung"
 msgstr "Wachbuch-Vorführung"
 
-#: core/views.py:509
+#: core/views.py:508
 msgid "Wachdienst-Aufgaben"
 msgstr "Wachdienst-Aufgaben"
 
-#: core/audit_labels.py:135
+#: core/audit_labels.py:138
 #: core/models.py:285
 #: core/wiki_models.py:30
 #: templates/core/chat.html:11
@@ -14058,7 +14062,7 @@ msgstr "Wachenkalender"
 msgid "Wachenorganisation"
 msgstr "Wachenorganisation"
 
-#: core/audit_labels.py:158
+#: core/audit_labels.py:161
 #: templates/base.html:82
 #: templates/core/setup_done.html:29
 #: templates/core/team.html:15
@@ -14517,12 +14521,12 @@ msgstr "Wiederkehrende Kontrollen täglich, wöchentlich oder monatlich planen."
 msgid "Wiederkehrende Prüfungen im Wachbetrieb abarbeiten und dokumentieren."
 msgstr "Wiederkehrende Prüfungen im Wachbetrieb abarbeiten und dokumentieren."
 
-#: core/audit_labels.py:201
+#: core/audit_labels.py:204
 #: core/navigation.py:18
 msgid "Wiki"
 msgstr "Wiki"
 
-#: core/audit_labels.py:159
+#: core/audit_labels.py:162
 #: core/wiki_models.py:83
 #: core/wiki_models.py:84
 msgid "Wiki-Artikel"
@@ -14663,7 +14667,7 @@ msgstr "Zahlung eintragen"
 msgid "Zahlung in der Kaffeekasse gemeldet"
 msgstr "Zahlung in der Kaffeekasse gemeldet"
 
-#: core/audit_labels.py:117
+#: core/audit_labels.py:120
 msgid "Zahlungserinnerung der Kaffeekasse per E-Mail gesendet"
 msgstr "Zahlungserinnerung der Kaffeekasse per E-Mail gesendet"
 
@@ -14671,7 +14675,7 @@ msgstr "Zahlungserinnerung der Kaffeekasse per E-Mail gesendet"
 msgid "Zahlungshinweis"
 msgstr "Zahlungshinweis"
 
-#: core/audit_labels.py:192
+#: core/audit_labels.py:195
 #: core/forms.py:170
 msgid "Zahlungsweg"
 msgstr "Zahlungsweg"
@@ -14776,9 +14780,13 @@ msgstr "Zu viele Anfragen."
 msgid "Zu viele Codes angefordert. Bitte in einer Stunde erneut versuchen."
 msgstr "Zu viele Codes angefordert. Bitte in einer Stunde erneut versuchen."
 
-#: core/views.py:1488
+#: core/views.py:1495
 msgid "Zu viele Fehlversuche. Bitte erneut anmelden."
 msgstr "Zu viele Fehlversuche. Bitte erneut anmelden."
+
+#: core/views.py:1479
+msgid "Zu viele Fehlversuche. Bitte in einigen Minuten erneut anmelden."
+msgstr "Zu viele Fehlversuche. Bitte in einigen Minuten erneut anmelden."
 
 #: templates/core/setup_token.html:13
 msgid "Zu viele Versuche. Bitte in 15 Minuten erneut versuchen."
@@ -14905,6 +14913,10 @@ msgstr "Zur Kaffeekasse in Staffeta"
 #: templates/core/landing.html:140
 msgid "Zur Seite für IT und Datenschutz"
 msgstr "Zur Seite für IT und Datenschutz"
+
+#: core/auth_session.py:87
+msgid "Zur Sicherheit bitte erneut anmelden, um den zweiten Faktor zu ändern."
+msgstr "Zur Sicherheit bitte erneut anmelden, um den zweiten Faktor zu ändern."
 
 #: templates/core/feedback.html:16
 #: templates/core/offline.html:11
@@ -15207,6 +15219,10 @@ msgstr "Zweck:"
 msgid "Zwei-Faktor"
 msgstr "Zwei-Faktor"
 
+#: core/audit_labels.py:104
+msgid "Zwei-Faktor (TOTP) eingerichtet"
+msgstr "Zwei-Faktor (TOTP) eingerichtet"
+
 #: templates/core/account.html:66
 #: templates/core/more.html:457
 msgid "Zwei-Faktor / Passkeys"
@@ -15253,7 +15269,7 @@ msgstr "Zwei-Faktor-Anmeldung für alle Konten verpflichtend"
 msgid "Zwei-Faktor-Anmeldung muss zuerst eingerichtet werden."
 msgstr "Zwei-Faktor-Anmeldung muss zuerst eingerichtet werden."
 
-#: core/views.py:1319
+#: core/views.py:1318
 msgid "Zwei-Faktor-Anmeldung wurde zurückgesetzt."
 msgstr "Zwei-Faktor-Anmeldung wurde zurückgesetzt."
 
@@ -15265,13 +15281,17 @@ msgstr "Zwei-Faktor-Anmeldung zurückgesetzt"
 msgid "Zwei-Faktor-Authentifizierung"
 msgstr "Zwei-Faktor-Authentifizierung"
 
-#: core/views.py:1518
+#: core/views.py:1535
 msgid "Zwei-Faktor-Authentifizierung ist aktiv."
 msgstr "Zwei-Faktor-Authentifizierung ist aktiv."
 
-#: core/views.py:1562
+#: core/views.py:1589
 msgid "Zwei-Faktor-Authentifizierung wurde deaktiviert."
 msgstr "Zwei-Faktor-Authentifizierung wurde deaktiviert."
+
+#: core/audit_labels.py:105
+msgid "Zweite Faktoren abgeschaltet"
+msgstr "Zweite Faktoren abgeschaltet"
 
 #: templates/core/orga_dashboard.html:236
 msgid "Zweitnummer"
@@ -15338,7 +15358,7 @@ msgstr "auch:"
 msgid "aus der Demo"
 msgstr "aus der Demo"
 
-#: core/views.py:586
+#: core/views.py:585
 msgid "ausgegeben"
 msgstr "ausgegeben"
 
@@ -15480,11 +15500,11 @@ msgid_plural "fällig in %(days)d Tagen"
 msgstr[0] "fällig in %(days)d Tag"
 msgstr[1] "fällig in %(days)d Tagen"
 
-#: core/views.py:588
+#: core/views.py:587
 msgid "fällig oder überfällig"
 msgstr "fällig oder überfällig"
 
-#: core/views.py:623
+#: core/views.py:622
 msgid "für die nächste Schicht"
 msgstr "für die nächste Schicht"
 
@@ -15541,7 +15561,7 @@ msgstr "in der Kaffeekasse der %(station)s sind %(amount)s € offen."
 msgid "ist angegeben, aber Anlage 2 (MTK) steht auf Nein."
 msgstr "ist angegeben, aber Anlage 2 (MTK) steht auf Nein."
 
-#: core/audit_labels.py:262
+#: core/audit_labels.py:265
 #: core/checklists_views.py:356
 #: core/checklists_views.py:366
 #: templates/core/system_status.html:40
@@ -15614,14 +15634,14 @@ msgstr "mitgezählt"
 msgid "nach Fehlversuchen gesperrt bis"
 msgstr "nach Fehlversuchen gesperrt bis"
 
-#: core/audit_labels.py:264
+#: core/audit_labels.py:267
 #: core/checklists_views.py:356
 #: core/checklists_views.py:366
 #: templates/core/system_status.html:40
 msgid "nein"
 msgstr "nein"
 
-#: core/views.py:584
+#: core/views.py:583
 msgid "nicht bereit"
 msgstr "nicht bereit"
 
@@ -15701,7 +15721,7 @@ msgstr "nur jetzt"
 msgid "nächste Fälligkeit"
 msgstr "nächste Fälligkeit"
 
-#: core/views.py:580
+#: core/views.py:579
 #: templates/core/_display_surface.html:53
 #: templates/core/coffee_book.html:47
 #: templates/core/tasks_today.html:12
@@ -15814,7 +15834,7 @@ msgid "von"
 msgstr "von"
 
 #: core/module_overview.py:133
-#: core/views.py:635
+#: core/views.py:634
 msgid "von dir noch nicht quittiert"
 msgstr "von dir noch nicht quittiert"
 
@@ -16020,8 +16040,8 @@ msgstr "Über https mit einem kostenlosen Let’s-Encrypt-Zertifikat."
 msgid "Überfällig / OOB"
 msgstr "Überfällig / OOB"
 
-#: core/audit_labels.py:136
-#: core/views.py:634
+#: core/audit_labels.py:139
+#: core/views.py:633
 #: templates/core/_shift_band_key.html:4
 msgid "Übergabe"
 msgstr "Übergabe"
@@ -16065,11 +16085,11 @@ msgstr "Übergabe korrigieren"
 msgid "Übergabe schreiben"
 msgstr "Übergabe schreiben"
 
-#: core/views.py:775
+#: core/views.py:774
 msgid "Übergabe wurde angelegt."
 msgstr "Übergabe wurde angelegt."
 
-#: core/views.py:857
+#: core/views.py:856
 msgid "Übergabe wurde korrigiert (neue Revision)."
 msgstr "Übergabe wurde korrigiert (neue Revision)."
 
@@ -16081,9 +16101,9 @@ msgstr "Übergabebuch"
 msgid "Übergabeliste"
 msgstr "Übergabeliste"
 
-#: core/audit_labels.py:194
+#: core/audit_labels.py:197
 #: core/navigation.py:14
-#: core/views.py:634
+#: core/views.py:633
 #: templates/core/handover_list.html:3
 #: templates/core/handover_list.html:6
 #: templates/core/offline.html:12
