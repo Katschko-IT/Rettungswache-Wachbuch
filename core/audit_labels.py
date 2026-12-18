@@ -13,7 +13,7 @@ from django.apps import apps
 from django.core.exceptions import FieldDoesNotExist
 from django.utils.translation import gettext_lazy as _
 
-from core.apps import OWN_APP_LABELS
+from core.app_labels import OWN_APP_LABELS
 
 ACTION_LABELS = {
     "demo.seeded": _("Demo-Wache mit Musterdaten angelegt"),

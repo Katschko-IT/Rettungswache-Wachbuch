@@ -52,6 +52,7 @@ Abhängigkeiten sind nur nach unten zulässig (höhere Ebene darf niedrigere Ebe
 | `core.coffee_views` | `coffee` | 2 Fachmodule |
 | `core` | `core` | 0 Kern |
 | `core.access` | `core` | 0 Kern |
+| `core.app_labels` | `core` | 0 Kern |
 | `core.admin` | `core` | 0 Kern |
 | `core.apps` | `core` | 0 Kern |
 | `core.attachments` | `core` | 0 Kern |
@@ -179,8 +180,8 @@ Abhängigkeiten sind nur nach unten zulässig (höhere Ebene darf niedrigere Ebe
 | `core.warehouse_forms` | `warehouse` | 2 Fachmodule |
 | `core.warehouse_models` | `warehouse` | 2 Fachmodule |
 | `core.warehouse_views` | `warehouse` | 2 Fachmodule |
-| `core.wiki_forms` | `wiki` | 2 Fachmodule |
-| `core.wiki_models` | `wiki` | 2 Fachmodule |
-| `core.wiki_services` | `wiki` | 2 Fachmodule |
-| `core.wiki_urls` | `wiki` | 2 Fachmodule |
-| `core.wiki_views` | `wiki` | 2 Fachmodule |
+| `wiki.forms` (eigene App) | `wiki` | 2 Fachmodule |
+| `wiki.models` (eigene App) | `wiki` | 2 Fachmodule |
+| `wiki.services` (eigene App) | `wiki` | 2 Fachmodule |
+| `wiki.urls` (eigene App) | `wiki` | 2 Fachmodule |
+| `wiki.views` (eigene App) | `wiki` | 2 Fachmodule |
