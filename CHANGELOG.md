@@ -25,6 +25,15 @@
   (Abschlüsse sind unveränderlich).
 - **Behoben:** Nach einem abgelehnten Abschluss (zum Beispiel Pflichtpunkt offen) bleiben die
   eingegebenen Antworten erhalten; ein gespeicherter Zwischenstand füllt das Formular wieder ein.
+- **Sicherheit, App-Anmeldung:** `POST /api/v1/token/` (und `/anmeldung/`) zählt Anfragen jetzt
+  zusätzlich je Adresse, höchstens 30 je Minute, gleich mit welchem Benutzernamen. Bisher zählte
+  der Endpunkt nur je Adresse und Benutzername: Mit wechselnden Namen lief eine Adresse unbegrenzt
+  durch, und jede Anfrage legte eine Zeile in der Tabelle der Zähler an. Abgelehnte Anfragen
+  (`429` mit `Retry-After`) schreiben keine weitere Zeile. Die Sperre je Konto (django-axes) und
+  die Grenze je Adresse und Benutzername bleiben unverändert.
+- **Tests:** Der Test zum Text der Störungsmeldung hing von der Uhrzeit ab und schlug zwischen
+  0:00 und 0:10 Uhr fehl (Beginn der Störung am Vortag, die Meldung nennt dann das Datum). Er
+  prüft jetzt mit fester Uhrzeit; der Fall „Vortag“ hat einen eigenen Test.
 - **Python 3.15:** Das Runtime-Image baut auf `python:3.15.1-slim-trixie` (vorher 3.14.9). CI,
   Projektseite, Sicherheitsscan und Abhängigkeits-Update laufen ebenfalls mit Python 3.15; die
   Lock-Dateien sind damit neu erzeugt (keine Versionsänderung). Django unterstützt Python 3.15 ab 6.1.3.
