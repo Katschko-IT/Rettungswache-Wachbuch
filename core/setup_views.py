@@ -12,7 +12,6 @@ import hashlib
 import io
 import time
 
-import qrcode
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse
@@ -503,6 +502,8 @@ def team_invite_create(request):
             response["Cache-Control"] = "no-store, max-age=0"
             return response
         url = activation_url(request, raw)
+        import qrcode
+
         image = qrcode.make(url, box_size=6, border=2)
         buffer = io.BytesIO()
         image.save(buffer, format="PNG")

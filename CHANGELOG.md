@@ -13,6 +13,31 @@
   gespeicherte Passwort lesen kann. Push-Relay und die Adresse des Signal-Dienstes bleiben in der
   `.env`.
 
+- **Weniger Arbeitsspeicher je Prozess:** Die Bibliotheken für Passkeys, QR-Codes und Einmalcodes
+  werden erst geladen, wenn eine Seite sie braucht, statt beim Start jedes Web-Workers und jedes
+  Hintergrunddienstes (lokal gemessen: rund 8 MB weniger je Web-Prozess). Neu ist der Schalter
+  `GUNICORN_PRELOAD`: Mit `true` lädt Gunicorn die Anwendung einmal, und die Worker teilen sich den
+  Speicher. Er ist im Pi-Profil eingeschaltet und sonst aus; die Ersparnis ist auf dem Zielgerät
+  noch nicht gemessen.
+- **Sicherheit, zweiter Faktor:** Ein bestätigter TOTP-Faktor lässt sich nicht mehr durch erneutes
+  Absenden der Einrichtung überschreiben. Zweite Faktoren abschalten, einen Passkey hinzufügen oder
+  entfernen und TOTP neben einem Passkey einrichten verlangt eine Anmeldung, die höchstens
+  15 Minuten alt ist; sonst folgt die Abmeldung mit der Bitte, sich erneut anzumelden. Einrichten,
+  Abschalten und Entfernen stehen im Audit-Log (`mfa.totp_confirmed`, `mfa.disabled`,
+  `webauthn.deleted`).
+- **Sicherheit, Anmeldung mit Code:** Die Code-Prüfung beim Login zählt je Konto über alle Sitzungen
+  (höchstens 10 Versuche in 15 Minuten), und jeder Code gilt nur einmal – wie bisher schon beim
+  QR-Login.
+- **Sicherheit, CSV-Exporte:** Fuhrpark, Bestandsverzeichnis, FEFO-Liste, Bestellvorschlag und
+  Lesebestätigungen stellen Text, der wie eine Formel beginnt, ein Apostroph voran
+  (`core/csv_safety.py`, `safe_csv_writer`). **Behoben:** Diese Exporte schrieben das BOM vor jede
+  Zeile statt einmal an den Dateianfang.
+- **Sicherheit, Push:** Dringende Übergaben gehen per Web-Push nur noch an aktive Mitglieder der
+  Wache; ein Abo eines ausgeschiedenen oder gesperrten Kontos wird nicht mehr bedient.
+- **Sicherheit, Profilbild:** Bilder mit mehr als 25 Millionen Bildpunkten und beschädigte Dateien
+  werden mit einer Meldung im Formular abgelehnt, statt den Arbeitsspeicher zu füllen.
+- **Dependabot:** Python wechselt nur noch von Hand auf eine neue Minor- oder Hauptversion; damit
+  entfallen Vorschläge für Vorabversionen (z. B. 3.16.0a2).
 - **Befehl `staffeta`:** Die Verwaltung im Installationsordner heißt jetzt `staffeta`
   (`./staffeta status`, `update`, `backup` …). Der bisherige Befehl `wachbuch` funktioniert
   unverändert weiter; Zeitpläne für das Auto-Update und eigene Skripte müssen nicht angepasst
@@ -36,9 +61,23 @@
   (Abschlüsse sind unveränderlich).
 - **Behoben:** Nach einem abgelehnten Abschluss (zum Beispiel Pflichtpunkt offen) bleiben die
   eingegebenen Antworten erhalten; ein gespeicherter Zwischenstand füllt das Formular wieder ein.
+- **Sicherheit, App-Anmeldung:** `POST /api/v1/token/` (und `/anmeldung/`) zählt Anfragen jetzt
+  zusätzlich je Adresse, höchstens 30 je Minute, gleich mit welchem Benutzernamen. Bisher zählte
+  der Endpunkt nur je Adresse und Benutzername: Mit wechselnden Namen lief eine Adresse unbegrenzt
+  durch, und jede Anfrage legte eine Zeile in der Tabelle der Zähler an. Abgelehnte Anfragen
+  (`429` mit `Retry-After`) schreiben keine weitere Zeile. Die Sperre je Konto (django-axes) und
+  die Grenze je Adresse und Benutzername bleiben unverändert.
+- **Tests:** Der Test zum Text der Störungsmeldung hing von der Uhrzeit ab und schlug zwischen
+  0:00 und 0:10 Uhr fehl (Beginn der Störung am Vortag, die Meldung nennt dann das Datum). Er
+  prüft jetzt mit fester Uhrzeit; der Fall „Vortag“ hat einen eigenen Test.
 - **Python 3.15:** Das Runtime-Image baut auf `python:3.15.1-slim-trixie` (vorher 3.14.9). CI,
   Projektseite, Sicherheitsscan und Abhängigkeits-Update laufen ebenfalls mit Python 3.15; die
   Lock-Dateien sind damit neu erzeugt (keine Versionsänderung). Django unterstützt Python 3.15 ab 6.1.3.
+- **Sicherheit, Django 6.1.4:** Update von 6.1.3 auf das Sicherheitsrelease vom 2. Dezember 2026
+  (sieben CVEs, zwei davon von Django als hoch eingestuft, darunter eine mögliche SQL-Injection in
+  `range`- und `in`-Abfragen). `requirements.txt` und `requirements.lock` sind gemeinsam angehoben;
+  in der Lock-Datei ändern sich nur die Zeilen für Django. `pip-audit --strict` meldet danach keine
+  bekannte Lücke mehr. Kein geändertes Verhalten, keine Migration.
 
 ## [0.28.1] - 2026-12-02
 

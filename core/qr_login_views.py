@@ -18,7 +18,6 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
-from webauthn.helpers import bytes_to_base64url
 
 from .access import get_membership
 from .auth_session import get_auth_method, get_auth_time
@@ -42,7 +41,12 @@ from .qr_login import (
     verify_secret,
 )
 from .services import audit
-from .webauthn_auth import authentication_options, verify_authentication, webauthn_enabled
+from .webauthn_auth import (
+    authentication_options,
+    bytes_to_base64url,
+    verify_authentication,
+    webauthn_enabled,
+)
 
 
 def qr_response_headers(response: HttpResponse) -> HttpResponse:
