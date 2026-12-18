@@ -17,6 +17,7 @@ select = [
     "PLE",             # Pylint-Fehlerregeln
     "T10", "T20",      # kein Debugger, kein print() im Servercode
     "EXE", "ASYNC", "LOG", "G", "INT",
+    "DTZ",             # flake8-datetimez: keine naiven Datum-/Zeitwerte im Servercode
 ]
 ignore = [
     "DJ008",  # __str__ für jedes Modell: eigener Schritt
@@ -27,10 +28,11 @@ ignore = [
 [lint.per-file-ignores]
 # Migrationen bleiben, wie Django sie erzeugt hat.
 "core/migrations/*" = ["F401", "W", "B", "S", "UP", "C4", "PIE", "DJ"]
-# Tests: assert, Testpasswörter und Hilfsfunktionen in Schleifen mit subTest.
-"core/test_*.py" = ["S", "B023"]
-"core/**/test_*.py" = ["S", "B023"]
-"core/tests.py" = ["S", "B023"]
+# Tests: assert, Testpasswörter, Hilfsfunktionen in Schleifen mit subTest und
+# feste Testdaten ohne Zeitzone.
+"core/test_*.py" = ["S", "B023", "DTZ"]
+"core/**/test_*.py" = ["S", "B023", "DTZ"]
+"core/tests.py" = ["S", "B023", "DTZ"]
 # Löschbefehle der Demo: Die Platzhalterliste besteht nur aus "%s", die Werte
 # gehen als Parameter an die Datenbank (core/demo.py, reset_demo_data).
 "core/demo.py" = ["S608"]

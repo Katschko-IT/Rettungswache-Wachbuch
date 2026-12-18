@@ -297,7 +297,7 @@ def parse_backfill_time(raw) -> tuple[datetime | None, bool]:
     text = raw.strip()
     parsed = None
     try:
-        parsed = datetime.strptime(text, "%Y-%m-%dT%H:%M")
+        parsed = datetime.strptime(text, "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.get_current_timezone())
     except ValueError:
         try:
             parsed = parse_datetime(text)
