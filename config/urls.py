@@ -36,7 +36,7 @@ def admin_login(request, extra_context=None):
     return redirect_to_login(reverse("admin:index"), reverse("login"))
 
 
-admin.site.login = admin_login
+admin.site.login = admin_login  # type: ignore[method-assign]  # Django-Admin-Login auf Standard-Anmeldung mit 2FA umleiten
 
 handler400 = "core.views.bad_request"
 handler403 = "core.views.permission_denied"

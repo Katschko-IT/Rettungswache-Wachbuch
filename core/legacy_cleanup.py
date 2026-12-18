@@ -88,10 +88,10 @@ def stations_in_scope(actor=None, station_slug: str = ""):
     """
     from .models import Membership, Station
 
-    stations = Station.objects.filter(demo_sandbox__isnull=True).order_by("pk")
+    qs = Station.objects.filter(demo_sandbox__isnull=True).order_by("pk")
     if station_slug:
-        stations = stations.filter(slug=station_slug)
-    stations = list(stations)
+        qs = qs.filter(slug=station_slug)
+    stations = list(qs)
     if actor is None or actor.is_superuser:
         return stations, []
     admin_of = set(Membership.objects.filter(

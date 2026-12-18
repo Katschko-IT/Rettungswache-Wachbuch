@@ -338,3 +338,10 @@ class CombinedGeocodingTests(TestCase):
         with self.assertRaises(WeatherUnavailable):
             geocode("Musterstraße 12, 12345 Musterstadt", allow_fallback=False)
 
+    @mock.patch("core.weather._fetch_json", return_value=[])
+    def test_fetch_forecast_rejects_non_dict_payload(self, _fetch):
+        from core.weather import fetch_forecast
+
+        with self.assertRaises(WeatherUnavailable):
+            fetch_forecast(52.52, 13.405)
+

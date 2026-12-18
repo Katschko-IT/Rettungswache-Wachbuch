@@ -31,7 +31,7 @@ def main(argv):
         print(__doc__)
         return 2
     problems = []
-    for source, lock in zip(argv[::2], argv[1::2]):
+    for source, lock in zip(argv[::2], argv[1::2], strict=True):
         locked = pins(lock)
         for name, version in pins(source).items():
             if locked.get(name) != version:

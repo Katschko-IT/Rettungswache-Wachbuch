@@ -7,6 +7,8 @@ erhalten keine fachlichen Freitexte (AGENTS.md, Abschnitt 4).
 """
 from __future__ import annotations
 
+from typing import TypedDict
+
 from django.apps import apps
 from django.core.exceptions import FieldDoesNotExist
 from django.utils.translation import gettext_lazy as _
@@ -257,7 +259,7 @@ def _field(model, name: str):
 
 def field_label(model, name: str) -> str:
     if name in FIELD_LABELS:
-        return FIELD_LABELS[name]
+        return str(FIELD_LABELS[name])
     field = _field(model, name)
     verbose = str(getattr(field, "verbose_name", "") or "")
     # Ohne eigenen verbose_name erzeugt Django ihn aus dem (englischen) Feldnamen.
@@ -284,14 +286,25 @@ def value_label(model, name: str, value) -> str:
     return str(value)
 
 
-def _change_rows(model, metadata: dict) -> list[dict]:
+ValueChangeRow = TypedDict("ValueChangeRow", {"field": str, "from": str, "to": str})
+
+
+class RedactedChangeRow(TypedDict):
+    field: str
+    changed: bool
+
+
+type ChangeRow = ValueChangeRow | RedactedChangeRow
+
+
+def _change_rows(model, metadata: dict) -> list[ChangeRow]:
     changes = metadata.get("changes")
     if not isinstance(changes, dict) and "from" in metadata and "to" in metadata:
         # Ältere Ereignisse speichern einen einzelnen Statuswechsel direkt.
         fields = metadata.get("fields") or []
         name = fields[0] if isinstance(fields, list) and len(fields) == 1 else "status"
         changes = {name: {"from": metadata["from"], "to": metadata["to"]}}
-    rows = []
+    rows: list[ChangeRow] = []
     for name, diff in (changes or {}).items():
         if not isinstance(diff, dict):
             continue

@@ -121,6 +121,16 @@ class PushWorkerSecurityTests(TransactionTestCase):
                 handler.redirect_request(req, None, code, "Redirect", {}, "https://internal.local")
             self.assertEqual(ctx.exception.code, code)
 
+    def test_reject_redirect_handler_blocks_opener_http_error_30x(self):
+        """OpenerDirector calls http_error_30x(req, fp, code, msg, headers) without newurl."""
+        opener = urllib.request.build_opener(RejectRedirectHandler)
+        req = urllib.request.Request("https://example.com/api", method="POST")
+        for code in (301, 302, 303, 307, 308):
+            with self.subTest(code=code):
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    opener.error("http", req, BytesIO(b""), code, "Redirect", {"Location": "http://127.0.0.1/"})
+                self.assertEqual(ctx.exception.code, code)
+
     @override_settings(
         PUSH_RELAY_URL="https://relay.example.com/v1/push",
         PUSH_RELAY_TOKEN="secret-token",
