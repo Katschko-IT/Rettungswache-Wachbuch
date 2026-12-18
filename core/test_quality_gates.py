@@ -31,7 +31,7 @@ class RuffGateTests(unittest.TestCase):
 
     def test_rules_cover_bugs_security_and_django(self):
         select = set(self.config["lint"]["select"])
-        for group in ("E4", "E7", "E9", "F", "B", "S", "DJ", "UP"):
+        for group in ("E4", "E7", "E9", "F", "B", "S", "DJ", "UP", "DTZ"):
             self.assertIn(group, select)
         ignored = set(self.config["lint"].get("ignore", []))
         self.assertFalse({"S", "B", "F", "DJ007"} & ignored)

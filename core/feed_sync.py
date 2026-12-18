@@ -206,4 +206,4 @@ def parse_csv_date(value):
     value = (value or "").strip()
     if not value:
         return None
-    return datetime.strptime(value, "%Y/%m/%d").date()
+    return datetime.strptime(value, "%Y/%m/%d").date()  # noqa: DTZ007 – reines Kalenderdatum ohne Uhrzeit oder Zeitzone
