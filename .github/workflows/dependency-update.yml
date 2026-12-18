@@ -41,13 +41,15 @@ jobs:
         run: |
           # Aktualisiere requirements.txt mit neuen Versionen
           pip-compile --upgrade --allow-unsafe --generate-hashes --output-file requirements.lock requirements.txt
+          # CI-Werkzeuge an dieselben Versionen binden (django-stubs bringt Django mit)
+          pip-compile --allow-unsafe --generate-hashes --constraint=requirements.lock --output-file requirements-ci.lock requirements-ci.in
           
           # Prüfe ob sich etwas geändert hat
-          git diff --quiet requirements.lock || {
-            echo "::set-output name=has_changes::true"
+          git diff --quiet requirements.lock requirements-ci.lock || {
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
             git config user.name "Dependency Bot"
             git config user.email "bot@rettungswache-wachbuch.de"
-            git add requirements.lock
+            git add requirements.lock requirements-ci.lock
             git commit -m "chore: update Python dependencies"
             git push
           }

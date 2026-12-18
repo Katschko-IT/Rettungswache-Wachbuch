@@ -86,11 +86,11 @@ class MedicalItem(models.Model):
     name = models.CharField(max_length=160, verbose_name="Artikelbezeichnung")
     category = models.CharField(max_length=20, choices=Category.choices, default=Category.OTHER)
     unit = models.CharField(max_length=20, choices=Unit.choices, default=Unit.PIECE, verbose_name="Einheit")
-    
+
     # Pharma- & Barcode-Standards
     pzn = models.CharField(max_length=20, blank=True, default="", verbose_name="PZN (Pharmazentralnummer)")
     gtin = models.CharField(max_length=30, blank=True, default="", verbose_name="GTIN / EAN")
-    
+
     # Bestandssteuerung
     min_stock = models.PositiveIntegerField(default=5, verbose_name="Mindestbestand Wache")
     target_stock = models.PositiveIntegerField(default=10, verbose_name="Sollbestand Wache")
@@ -140,7 +140,7 @@ class ItemBatch(models.Model):
     item = models.ForeignKey(MedicalItem, on_delete=models.CASCADE, related_name="batches")
     station = models.ForeignKey(Station, on_delete=models.PROTECT, related_name="item_batches")
     batch_number = models.CharField(max_length=60, verbose_name="Chargennummer (Lot)")
-    
+
     # Ablaufdaten
     manufacturer_exp_date = models.DateField(verbose_name="Hersteller-MHD (aufgedruckt)")
     out_of_fridge_date = models.DateField(

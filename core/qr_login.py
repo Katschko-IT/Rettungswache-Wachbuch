@@ -115,7 +115,7 @@ def generate_manual_code() -> str:
 
 def hash_manual_code(code: str) -> str:
     clean = (code or "").strip().upper()
-    return hashlib.sha256(f"manual:{clean}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"manual:{clean}".encode()).hexdigest()
 
 
 def generate_browser_nonce() -> str:
@@ -127,13 +127,13 @@ def hash_nonce(nonce: str) -> str:
 
 
 def compute_browser_session_hash(session_key: str, nonce: str) -> str:
-    payload = f"{session_key}|{nonce}".encode("utf-8")
+    payload = f"{session_key}|{nonce}".encode()
     return hashlib.sha256(payload).hexdigest()
 
 
 def compute_check_word(login_id: uuid.UUID | str, secret_hash: str) -> str:
     """Generate deterministic human-readable check word pair from HMAC."""
-    msg = f"{login_id}:{secret_hash}".encode("utf-8")
+    msg = f"{login_id}:{secret_hash}".encode()
     digest = hmac.new(settings.SECRET_KEY.encode("utf-8"), msg, hashlib.sha256).digest()
     w1 = CHECK_WORDS[digest[0] % len(CHECK_WORDS)]
     w2 = CHECK_WORDS[digest[1] % len(CHECK_WORDS)]

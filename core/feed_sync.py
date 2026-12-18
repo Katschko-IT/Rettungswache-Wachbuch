@@ -4,7 +4,7 @@ import hashlib
 import ipaddress
 import io
 import socket
-from datetime import datetime, timezone as datetime_timezone
+from datetime import datetime, UTC
 from urllib.parse import urlparse
 
 import certifi
@@ -135,7 +135,7 @@ def sync_rss(source, payload):
         published = None
         if entry.get("published_parsed"):
             published = datetime.fromtimestamp(
-                calendar.timegm(entry.published_parsed), tz=datetime_timezone.utc
+                calendar.timegm(entry.published_parsed), tz=UTC
             )
         upsert_feed_item(
             source,

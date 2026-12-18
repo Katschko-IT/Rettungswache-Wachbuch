@@ -946,7 +946,7 @@ class A11yCiJobTests(TestCase):
                      "npm ci --ignore-scripts", "node run-axe.js", "actions/upload-artifact@"):
             self.assertIn(step, job)
         self.assertNotIn("manage.py runserver", job)
-        self.assertIn("--select E4,E7,E9,F --output-format", workflow)
+        self.assertIn("ruff check config core --output-format", workflow)
         runner = (ROOT / "tests/a11y/run-axe.js").read_text(encoding="utf-8")
         self.assertIn("{ width: 1920, height: 1080 }, { width: 1280, height: 720 }", runner)
         self.assertIn("const PHONE = { width: 390, height: 844 };", runner)

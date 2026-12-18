@@ -10,6 +10,7 @@ import hashlib
 import hmac
 import json
 import secrets
+from collections.abc import Callable
 from datetime import timedelta
 from functools import wraps
 
@@ -59,7 +60,7 @@ from ..services import audit, change_handover_status, create_handover, create_pi
 from ..version import APP_VERSION
 
 API_VERSION = "v1"
-TOKEN_PREFIX = "wb_"
+TOKEN_PREFIX = "wb_"  # noqa: S105 – Präfix zum Erkennen von API-Tokens, kein Geheimnis
 
 
 # Rate Limiting Configuration for API Endpoints
@@ -75,9 +76,9 @@ API_RATE_LIMITS = {
 }
 
 
-def api_rate_limit(bucket: str, get_key: callable = None):
+def api_rate_limit(bucket: str, get_key: Callable | None = None):
     """Decorator to apply rate limiting to API endpoints.
-    
+
     Args:
         bucket: The rate limit bucket name
         get_key: Function to extract rate limit key from request (default: IP address)
@@ -89,7 +90,7 @@ def api_rate_limit(bucket: str, get_key: callable = None):
             config = API_RATE_LIMITS.get(bucket, API_RATE_LIMITS["default"])
             limit = config["limit"]
             window_seconds = config["window_seconds"]
-            
+
             # Angemeldete Anfragen pro Person zählen: Hinter NAT teilen sich
             # alle Handys einer Wache eine IP.
             if get_key:
@@ -108,7 +109,7 @@ def api_rate_limit(bucket: str, get_key: callable = None):
                 )
                 response["Retry-After"] = str(window_seconds)
                 return response
-            
+
             return view_func(request, *args, **kwargs)
         return wrapped_view
     return decorator
@@ -437,7 +438,7 @@ def obtain_token(request):
     from ..mfa import mfa_required, user_has_confirmed_mfa
 
     if user_has_confirmed_mfa(user):
-        return _json_error(request, 
+        return _json_error(request,
             "Für dieses Konto ist MFA aktiv. Bitte ein App-Token unter /konto/api/ erzeugen.",
             status=403,
             code="mfa_required",
@@ -1273,14 +1274,14 @@ def pinboard_api(request):
 @api_rate_limit("default")
 def check_update(request):
     """Check if a new version is available for the client.
-    
+
     This endpoint allows clients to check if there's a newer version available.
     It returns version information, changelog, and download URL if applicable.
-    
+
     Query Parameters:
     - current_version: The current version of the client
     - platform: The platform (web, android, ios)
-    
+
     Returns:
     - has_update: Whether a newer version is available
     - latest_version: The latest version available
@@ -1316,10 +1317,10 @@ def check_update(request):
         # client that is already newer than the published build to "update",
         # i.e. downgrade (release-109 regression).
         has_update = _compare_versions(current_version, latest_version_obj.version) < 0
-        
+
         # Check if this is a forced update
         force_update = latest_version_obj.is_forced
-        
+
         # Check if current version is below minimum required
         if latest_version_obj.min_required_version:
             if _compare_versions(current_version, latest_version_obj.min_required_version) < 0:
@@ -1350,7 +1351,7 @@ def check_update(request):
 
 def _compare_versions(v1: str, v2: str) -> int:
     """Compare two version strings.
-    
+
     Returns:
     - 1 if v1 > v2
     - 0 if v1 == v2
@@ -1365,15 +1366,15 @@ def _compare_versions(v1: str, v2: str) -> int:
             except ValueError:
                 parts.append(0)
         return tuple(parts)
-    
+
     v1_parts = parse_version(v1)
     v2_parts = parse_version(v2)
-    
+
     # Pad with zeros to make equal length
     max_len = max(len(v1_parts), len(v2_parts))
     v1_parts = v1_parts + (0,) * (max_len - len(v1_parts))
     v2_parts = v2_parts + (0,) * (max_len - len(v2_parts))
-    
+
     if v1_parts > v2_parts:
         return 1
     elif v1_parts < v2_parts:

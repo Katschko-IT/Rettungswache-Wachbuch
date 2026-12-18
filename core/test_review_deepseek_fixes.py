@@ -1,5 +1,5 @@
 """Regressionstests für DeepSeek-Reparaturen R3, R4, R5."""
-from datetime import datetime, timezone as datetime_timezone
+from datetime import datetime, UTC
 from zoneinfo import ZoneInfo
 
 from django.test import SimpleTestCase, override_settings
@@ -56,7 +56,7 @@ class ParseIcsTests(SimpleTestCase):
     def test_utc_z(self):
         dt = self._parse('DTSTART:20261020T090000Z')
         self.assertEqual(dt.hour, 9)
-        self.assertEqual(dt.utcoffset(), datetime_timezone.utc.utcoffset(None))
+        self.assertEqual(dt.utcoffset(), UTC.utcoffset(None))
 
     @override_settings(TIME_ZONE='Europe/Berlin')
     def test_date_only(self):

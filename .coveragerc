@@ -1,0 +1,20 @@
+# Testabdeckung in der CI (R-012): `coverage run manage.py test …`, danach
+# `coverage report`. Gemessen werden Zeilen und Zweige des Servercodes.
+[run]
+branch = true
+source =
+    config
+    core
+omit =
+    core/migrations/*
+    core/tests.py
+    */test_*.py
+
+[report]
+# Stand 0.28.2: 87,71 % (SQLite, 2548 Tests). Nur anheben, nie senken.
+fail_under = 87
+precision = 1
+show_missing = false
+exclude_also =
+    if TYPE_CHECKING:
+    raise NotImplementedError

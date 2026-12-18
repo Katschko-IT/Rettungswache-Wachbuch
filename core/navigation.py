@@ -155,7 +155,7 @@ FUNCTION_AREAS = (
 
 def function_areas(membership) -> list[str]:
     """Bereiche der eigenen Funktionen in fester Reihenfolge, ohne Doppelte."""
-    areas = []
+    areas: list[str] = []
     for flag, keys in FUNCTION_AREAS:
         if membership is not None and getattr(membership, flag, False):
             areas.extend(key for key in keys if key not in areas)

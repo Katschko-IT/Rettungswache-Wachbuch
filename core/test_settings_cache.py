@@ -48,7 +48,7 @@ def _effective(env):
     )
     if completed.returncode != 0:
         raise AssertionError(
-            "settings probe failed: %s%s" % (completed.stdout, completed.stderr)
+            f"settings probe failed: {completed.stdout}{completed.stderr}"
         )
     result = {}
     for line in completed.stdout.splitlines():

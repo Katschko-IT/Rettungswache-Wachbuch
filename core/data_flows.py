@@ -7,12 +7,15 @@ Nutzende transparent sehen, welche externen Dienste aktiv bzw. abgeschaltet sind
 """
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass
-from typing import Callable
+from collections.abc import Callable
 
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -100,7 +103,7 @@ def _check_web_push() -> bool:
         if web_push_enabled():
             return True
     except Exception:
-        pass
+        logger.debug("Web-Push-Status nicht ermittelbar", exc_info=True)
     return bool(getattr(settings, "WEB_PUSH_ENABLED", False))
 
 

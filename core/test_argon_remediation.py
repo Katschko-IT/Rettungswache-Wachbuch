@@ -8,7 +8,7 @@ address, no real Open-Meteo call.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta, timezone as dt_timezone
+from datetime import datetime, timedelta, UTC
 from unittest import mock
 
 from django.contrib.auth.models import User
@@ -446,7 +446,7 @@ class ActivationRateLimitTests(TestCase):
 
     @mock.patch("core.rate_limit.timezone.now")
     def test_activation_endpoint_is_rate_limited(self, mock_now):
-        mock_now.return_value = datetime(2026, 10, 19, 10, 0, 30, tzinfo=dt_timezone.utc)
+        mock_now.return_value = datetime(2026, 10, 19, 10, 0, 30, tzinfo=UTC)
         client = Client()
         statuses = [
             client.get(f"/aktivieren/unbekannt-{index}/").status_code
@@ -457,18 +457,18 @@ class ActivationRateLimitTests(TestCase):
 
     @mock.patch("core.rate_limit.timezone.now")
     def test_new_window_resets_counter(self, mock_now):
-        mock_now.return_value = datetime(2026, 10, 19, 10, 0, 59, tzinfo=dt_timezone.utc)
+        mock_now.return_value = datetime(2026, 10, 19, 10, 0, 59, tzinfo=UTC)
         client = Client()
         for index in range(60):
             self.assertEqual(client.get(f"/aktivieren/unbekannt-{index}/").status_code, 410)
         self.assertEqual(client.get("/aktivieren/last-in-window/").status_code, 429)
 
-        mock_now.return_value = datetime(2026, 10, 19, 10, 1, 0, tzinfo=dt_timezone.utc)
+        mock_now.return_value = datetime(2026, 10, 19, 10, 1, 0, tzinfo=UTC)
         self.assertEqual(client.get("/aktivieren/first-in-new-window/").status_code, 410)
 
     @mock.patch("core.rate_limit.timezone.now")
     def test_different_key_not_blocked(self, mock_now):
-        mock_now.return_value = datetime(2026, 10, 19, 10, 0, 30, tzinfo=dt_timezone.utc)
+        mock_now.return_value = datetime(2026, 10, 19, 10, 0, 30, tzinfo=UTC)
         client = Client()
         for index in range(60):
             response = client.get(
