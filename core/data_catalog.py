@@ -841,6 +841,21 @@ MODULES = (
         ),
     ),
     ModuleSpec(
+        "safety", "Arbeitssicherheit",
+        "Formularvorlagen und Unterweisungen mit Terminen, Nachweisen und Fristen.",
+        flag="safety_enabled", web_prefixes=("/arbeitssicherheit/",), entry_url="safety_dashboard",
+        models=(
+            ModelSpec("core.SafetyForm", "Formularvorlage: Titel, Rechtsgrundlage, Wiederholung, Status", C, CS, ("web",),
+                      note="Stammdaten; der Wortlaut steht versioniert in core.SafetyFormRevision. Nicht löschen, sondern außer Kraft setzen."),
+            ModelSpec("core.SafetyFormRevision", "Version einer Formularvorlage mit Text und Feldliste", C, CS, ("web",), "evidence", evidence=True),
+            ModelSpec("core.SafetySession", "Termin einer mündlichen Unterweisung: Datum und unterweisende Person", C, CS, ("web",), "evidence", evidence=True,
+                      note="Frist: 5 Jahre empfohlen, vom Betreiber festzulegen."),
+            ModelSpec("core.SafetyRecord", "Nachweis: Person, Version, Antworten und Zeit der Bestätigung", ("self",) + CS, ("self",), ("web",), "evidence", evidence=True,
+                      note="Mitglieder sehen nur ihre eigenen Nachweise. Frist: 5 Jahre empfohlen, vom Betreiber festzulegen. "
+                           "Nicht am Wachenterminal und nicht für Auditoren."),
+        ),
+    ),
+    ModuleSpec(
         "papier", "Papier-Rückfallebene",
         "Druckansichten für den Ausfall des Wachbuchs: leere Formulare, Fristenliste und Telefonbuch (docs/OFFLINE-BETRIEB.md).",
         web_prefixes=("/papier/",), entry_url="paper_hub",
@@ -1063,7 +1078,10 @@ def _verbose(model, f) -> str:
 
 # ---- Prüfbare Konstanten ----------------------------------------------------
 
-STATION_FLAGS_WITHOUT_OWN_DATA = ("holidays_enabled", "weather_enabled", "traffic_enabled", "traffic_local_sources")
+STATION_FLAGS_WITHOUT_OWN_DATA = (
+    "holidays_enabled", "weather_enabled", "traffic_enabled", "traffic_local_sources",
+    "safety_trainings_enabled",  # Unterschalter von safety_enabled; Tabellen stehen im Modul „safety“
+)
 
 # Daten, die die Display-Ansicht selbst liest (Name der Wache in der Kopfzeile).
 DISPLAY_VIEW_MODELS = ("core.Station",)
@@ -1091,6 +1109,9 @@ ROW_APPEND_ONLY = (
     "core.PinboardAttachment",
     "core.SOPReceipt",
     "core.SOPRevision",
+    "core.SafetyFormRevision",
+    "core.SafetyRecord",
+    "core.SafetySession",
     "core.StockMovement",
     "core.VehicleHandover",
     "core.WikiRevision",
@@ -1110,6 +1131,9 @@ DB_APPEND_ONLY = (
     "core.MaintenanceLog",
     "core.SOPReceipt",
     "core.SOPRevision",
+    "core.SafetyFormRevision",
+    "core.SafetyRecord",
+    "core.SafetySession",
     "core.StockMovement",
     "core.VehicleHandover",
 )

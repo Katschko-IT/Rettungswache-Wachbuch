@@ -69,6 +69,12 @@
   (Abschlüsse sind unveränderlich).
 - **Behoben:** Nach einem abgelehnten Abschluss (zum Beispiel Pflichtpunkt offen) bleiben die
   eingegebenen Antworten erhalten; ein gespeicherter Zwischenstand füllt das Formular wieder ein.
+- **Arbeitssicherheit (Schritt 1):** Modul je Wache einschaltbar, nach der Installation aus. Unterpunkt
+  „Unterweisungen“ mit Formularvorlagen, Versionen, Terminen für mündliche Unterweisungen, Nachweisen und
+  Fristen. Zu jedem Termin gibt es eine Teilnehmerliste zum Unterschreiben als Druckansicht. Acht
+  mitgelieferte Vorlagen lassen sich als Entwurf übernehmen; die Wache passt sie an und setzt
+  sie in Kraft. Kein Verbandbuch, keine Unfallanzeige und keine Gesundheitsdaten. Doku:
+  `docs/ARBEITSSICHERHEIT.md`.
 - **Sicherheit, App-Anmeldung:** `POST /api/v1/token/` (und `/anmeldung/`) zählt Anfragen jetzt
   zusätzlich je Adresse, höchstens 30 je Minute, gleich mit welchem Benutzernamen. Bisher zählte
   der Endpunkt nur je Adresse und Benutzername: Mit wechselnden Namen lief eine Adresse unbegrenzt

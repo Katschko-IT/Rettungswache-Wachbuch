@@ -73,6 +73,9 @@ class Station(models.Model):
     fleet_enabled = models.BooleanField(default=True, verbose_name="Fuhrpark & Fahrzeuge aktiviert")
     display_enabled = models.BooleanField(default=True, verbose_name="Wachen-Display aktiviert")
     orga_enabled = models.BooleanField(default=True, verbose_name="Organisation & Desk aktiviert")
+    safety_enabled = models.BooleanField(default=False, verbose_name="Arbeitssicherheit aktiviert")
+    safety_trainings_enabled = models.BooleanField(default=True, verbose_name="Unterweisungen aktiviert")
+    safety_names_agreed = models.BooleanField(default=False, verbose_name="Namen offener Unterweisungen anzeigen")
     waste_calendar_enabled = models.BooleanField(default=False, verbose_name="Muellkalender aktiviert")
     waste_calendar_url = models.URLField(blank=True, default="", max_length=600, verbose_name="Muellkalender-ICS-URL")
     more_order = models.CharField(
@@ -1878,3 +1881,4 @@ from .demo_models import DemoSandbox  # noqa: E402,F401
 from .feedback_models import Feedback  # noqa: E402,F401
 from .notification_models import UserNotification, MobilePushDevice, SignalContact, SignalOutbox  # noqa: E402,F401
 from .orga_models import SOPDocument, SOPRevision, SOPReceipt, StationContact, StandardOperatingProcedure, SopReceipt  # noqa: E402,F401
+from .safety_models import SafetyForm, SafetyFormRevision, SafetyRecord, SafetySession  # noqa: E402,F401

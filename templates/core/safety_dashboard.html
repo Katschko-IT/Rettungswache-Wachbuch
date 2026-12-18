@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Arbeitssicherheit" %} | {{ app_name }}{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+  <div>
+    <p class="context-line">{{ current_membership.station.name }} &middot; {% translate "Arbeitssicherheit" %}</p>
+    <h1>{% translate "Arbeitssicherheit" %}</h1>
+    <p class="lead">{% translate "Unterweisungen mit Nachweis und Fristen." %}</p>
+  </div>
+</header>
+
+{% if trainings %}
+<div class="kpi-grid">
+  <a class="kpi-card{% if trainings.own_open %} border-danger{% endif %}" href="{% url 'safety_trainings' %}">
+    <span class="kpi-label">{% translate "Unterweisungen" %}</span>
+    <span class="kpi-value{% if trainings.own_open %} text-danger{% endif %}">{{ trainings.own_open }}</span>
+    <small>{% translate "für dich offen" %}</small>
+    {% if trainings.station_open is not None %}
+      <small>{% blocktranslate with count=trainings.station_open %}{{ count }} offen in der Wache{% endblocktranslate %}</small>
+    {% endif %}
+  </a>
+</div>
+{% else %}
+<p class="empty-state">{% translate "Kein Unterpunkt eingeschaltet. Die Schalter stehen unter Einstellungen." %}</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Termin anlegen" %} | {{ app_name }}{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb-nav" aria-label="{% translate 'Brotkrumen' %}">
+  <a class="back-link" href="{% url 'safety_training_detail' form.pk %}">{% include "core/_icon.html" with name="back" %}{% translate "Zurück zur Unterweisung" %}</a>
+</nav>
+
+<header class="page-heading">
+  <p class="context-line">{{ current_membership.station.name }} &middot; {{ form.title }}</p>
+  <h1>{% translate "Termin anlegen" %}</h1>
+  <p class="lead">{% blocktranslate with v=revision.version %}Der Termin gilt für Version {{ v }}.{% endblocktranslate %}</p>
+</header>
+
+<form method="post" class="form-card narrow">
+  {% csrf_token %}
+  {% include "core/form_errors.html" with form=session_form %}
+  {% if session_form.non_field_errors %}<div class="alert danger">{{ session_form.non_field_errors }}</div>{% endif %}
+  {% for field in session_form %}{% include "core/_safety_form_field.html" %}{% endfor %}
+  <div class="form-actions">
+    <button type="submit" class="button primary">{% translate "Termin speichern" %}</button>
+    <a class="button secondary" href="{% url 'safety_training_detail' form.pk %}">{% translate "Abbrechen" %}</a>
+  </div>
+</form>
+{% endblock %}

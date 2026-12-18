@@ -39,6 +39,11 @@ ACTION_LABELS = {
     "fleet.disinfection_level_confirmed": _("Desinfektionsstufe bestätigt"),
     "fleet.vehicle_handover_backfilled": _("Fahrzeugübernahme vom Papierbogen nachgetragen"),
     "fleet.disinfection_backfilled": _("Desinfektion vom Papierbogen nachgetragen"),
+    "safety.training_confirmed": _("Unterweisung bestätigt"),
+    "safety.revision_published": _("Version einer Formularvorlage veröffentlicht"),
+    "safety.form_status_changed": _("Status einer Formularvorlage geändert"),
+    "safety.session_created": _("Termin einer Unterweisung angelegt"),
+    "safety.presets_installed": _("Mitgelieferte Vorlagen übernommen"),
     "orga.sop_status_changed": _("Status einer Dienstanweisung geändert"),
     "fleet.disinfection_crew_notified": _("Besatzung über Desinfektion benachrichtigt"),
     "checklist.completed": _("Checkliste abgeschlossen"),
@@ -141,6 +146,10 @@ ACTION_LABELS = {
 
 OBJECT_LABELS = {
     "Station": _("Wache"),
+    "SafetyRecord": _("Nachweis"),
+    "SafetyForm": _("Formularvorlage"),
+    "SafetyFormRevision": _("Version einer Formularvorlage"),
+    "SafetySession": _("Termin einer Unterweisung"),
     "HandoverEntry": _("Übergabe"),
     "Defect": _("Mangel"),
     "StationAsset": _("Ausstattung"),
