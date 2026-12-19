@@ -209,11 +209,33 @@ jobs:
           TAGS: ${{ needs.resolve.outputs.tags }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          title="Wöchentlicher Image-Neubau fehlgeschlagen (${TAGS:-ohne Release})"
-          if gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" \
-              --json number --jq 'length' | grep -q '^0$'; then
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body \
-              "Der Neubau der Release-Images ist gescheitert ($RUN_URL). Die bisherigen Images bleiben veröffentlicht; Wachen mit \`auto-update sicherheit\` erhalten bis zur Behebung keine neuen Basis-Updates."
+          title="Wöchentlicher Image-Neubau fehlgeschlagen"
+          body=$(printf '%s\n\n%s' \
+            "Der Neubau der Release-Images (${TAGS:-ohne Release}) ist gescheitert ($RUN_URL). Die bisherigen Images bleiben veröffentlicht; Wachen mit \`auto-update sicherheit\` erhalten bis zur Behebung keine neuen Basis-Updates." \
+            "Hinweis: Betrifft der Befund nur eine ältere Minor-Version, liegt die Ursache meist an gepinnten Python-Abhängigkeiten in \`requirements.lock\` des alten Tags; dann ist ein Patch-Release auf diesem Minor-Stand oder der Wechsel auf die aktuelle Version nötig.")
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" \
+            --json number,title --jq "map(select(.title == \"$title\")) | .[0].number // empty")
+          if [ -z "$existing" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
           else
-            echo "Issue existiert bereits."
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
           fi
+
+  close-recovered:
+    needs: [resolve, refresh]
+    if: success()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAGS: ${{ needs.resolve.outputs.tags }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Wöchentlicher Image-Neubau fehlgeschlagen"
+          for num in $(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" \
+            --json number,title --jq ".[] | select(.title == \"$title\") | .number"); do
+            gh issue close "$num" --repo "$GITHUB_REPOSITORY" \
+              --comment "Wöchentlicher Image-Neubau (${TAGS:-ohne Release}) ist wieder grün: $RUN_URL"
+          done
