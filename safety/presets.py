@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from django.db import IntegrityError, transaction
 
-from .safety_models import SafetyForm, publish_revision
+from safety.models import SafetyForm
+from safety.services import publish_revision
 
 DRAFT_NOTE = "Entwurf: Inhalte mit Fachkraft für Arbeitssicherheit und Betriebsarzt an die Wache anpassen."
 PRESET_INTERVAL_MONTHS = 12

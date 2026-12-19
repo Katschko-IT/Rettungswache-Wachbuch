@@ -457,6 +457,10 @@ MODULES = (
         entry_url="audit_log",
         evaluations=(
             EvaluationSpec("audit_log", "Audit-Protokoll mit Person, Zeit, Aktion und geänderten Feldern", ("auditor", "admin"), True),
+            EvaluationSpec("audit_report", "Prüfbericht für Begehungen als Druckansicht", ("auditor", "admin"), False,
+                           "MP-Buch, Bestandsverzeichnis, Desinfektionen, Fristen und Lesequoten je Dienstanweisung. "
+                           "Keine Personenlisten. Auditoren sehen Objekt-IDs ohne fachliche Freitexte, "
+                           "Stufe und Einwirkzeit nur für Master-Admins (Entscheidung D2)."),
             EvaluationSpec("error_events", "Fehlerereignisse ohne Personenbezug", ("admin",), False),
             EvaluationSpec("support_export", "Supportbericht (Fehlercodes, Version, ohne Personen)", ("admin",), False,
                            "Felder siehe SUPPORT_EXPORT_FIELDS in core/diagnostics_export.py"),
@@ -847,12 +851,12 @@ MODULES = (
         "Formularvorlagen und Unterweisungen mit Terminen, Nachweisen und Fristen.",
         flag="safety_enabled", web_prefixes=("/arbeitssicherheit/",), entry_url="safety_dashboard",
         models=(
-            ModelSpec("core.SafetyForm", "Formularvorlage: Titel, Rechtsgrundlage, Wiederholung, Status", C, CS, ("web",),
-                      note="Stammdaten; der Wortlaut steht versioniert in core.SafetyFormRevision. Nicht löschen, sondern außer Kraft setzen."),
-            ModelSpec("core.SafetyFormRevision", "Version einer Formularvorlage mit Text und Feldliste", C, CS, ("web",), "evidence", evidence=True),
-            ModelSpec("core.SafetySession", "Termin einer mündlichen Unterweisung: Datum und unterweisende Person", C, CS, ("web",), "evidence", evidence=True,
+            ModelSpec("safety.SafetyForm", "Formularvorlage: Titel, Rechtsgrundlage, Wiederholung, Status", C, CS, ("web",),
+                      note="Stammdaten; der Wortlaut steht versioniert in safety.SafetyFormRevision. Nicht löschen, sondern außer Kraft setzen."),
+            ModelSpec("safety.SafetyFormRevision", "Version einer Formularvorlage mit Text und Feldliste", C, CS, ("web",), "evidence", evidence=True),
+            ModelSpec("safety.SafetySession", "Termin einer mündlichen Unterweisung: Datum und unterweisende Person", C, CS, ("web",), "evidence", evidence=True,
                       note="Frist: 5 Jahre empfohlen, vom Betreiber festzulegen."),
-            ModelSpec("core.SafetyRecord", "Nachweis: Person, Version, Antworten und Zeit der Bestätigung", ("self",) + CS, ("self",), ("web",), "evidence", evidence=True,
+            ModelSpec("safety.SafetyRecord", "Nachweis: Person, Version, Antworten und Zeit der Bestätigung", ("self",) + CS, ("self",), ("web",), "evidence", evidence=True,
                       note="Mitglieder sehen nur ihre eigenen Nachweise. Frist: 5 Jahre empfohlen, vom Betreiber festzulegen. "
                            "Nicht am Wachenterminal und nicht für Auditoren."),
         ),
@@ -1111,11 +1115,11 @@ ROW_APPEND_ONLY = (
     "core.PinboardAttachment",
     "core.SOPReceipt",
     "core.SOPRevision",
-    "core.SafetyFormRevision",
-    "core.SafetyRecord",
-    "core.SafetySession",
     "core.StockMovement",
     "core.VehicleHandover",
+    "safety.SafetyFormRevision",
+    "safety.SafetyRecord",
+    "safety.SafetySession",
     "wiki.WikiRevision",
 )
 
@@ -1133,11 +1137,11 @@ DB_APPEND_ONLY = (
     "core.MaintenanceLog",
     "core.SOPReceipt",
     "core.SOPRevision",
-    "core.SafetyFormRevision",
-    "core.SafetyRecord",
-    "core.SafetySession",
     "core.StockMovement",
     "core.VehicleHandover",
+    "safety.SafetyFormRevision",
+    "safety.SafetyRecord",
+    "safety.SafetySession",
 )
 
 _FORBIDDEN_TOKENS = (

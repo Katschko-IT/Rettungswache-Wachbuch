@@ -41,7 +41,7 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 LOCALE_DIR = BASE_DIR / "locale"
-SOURCE_DIRS = ("core", "wiki", "config", "templates")
+SOURCE_DIRS = ("core", "wiki", "safety", "config", "templates")
 SKIP_PARTS = {"__pycache__", "migrations", "staticfiles", "node_modules", ".venv"}
 LANGUAGES = ("de", "en")
 DOMAIN = "django"

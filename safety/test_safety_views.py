@@ -9,8 +9,9 @@ from django.test import TestCase
 from django.urls import reverse
 
 from core.models import AuditEvent, Membership, Station
-from core.safety_models import MAX_FIELDS, SafetyForm, SafetyRecord, SafetySession, publish_revision
 from core.terminal_models import StationTerminalCode
+from safety.models import MAX_FIELDS, SafetyForm, SafetyRecord, SafetySession
+from safety.services import publish_revision
 
 NOW = datetime(2026, 6, 15, 10, 0, tzinfo=ZoneInfo("Europe/Berlin"))
 TODAY = date(2026, 6, 15)
@@ -33,7 +34,7 @@ def formset_data(rows, prefix="form"):
 
 class SafetyViewBase(TestCase):
     def setUp(self):
-        patcher = mock.patch("core.safety_views._now", return_value=NOW)
+        patcher = mock.patch("safety.views._now", return_value=NOW)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.station = Station.objects.create(name="Wache Sicher", slug="wache-sicher", safety_enabled=True)
@@ -238,16 +239,51 @@ class AccessTests(SafetyViewBase):
         self.assertEqual(SafetyRecord.objects.count(), 0)
 
     def test_member_cannot_manage(self):
-        self.login(self.member)
-        for name in ("safety_form_create",):
-            with self.assertLogs("django.request", "WARNING"):
-                self.assertEqual(self.client.get(self.url(name)).status_code, 403)
-        for name in ("safety_form_edit", "safety_session_create", "safety_training_status"):
-            with self.assertLogs("django.request", "WARNING"):
-                self.assertEqual(self.client.get(self.url(name, self.form.pk)).status_code, 403, name)
-        with self.assertLogs("django.request", "WARNING"):
-            self.assertEqual(self.client.post(self.url("safety_form_create"), {"title": "X"}).status_code, 403)
+        session = SafetySession.objects.create(
+            station=self.station, form=self.form, revision=self.form.latest_revision,
+            held_on=TODAY, instructor=self.admin, created_by=self.admin,
+        )
+        cashier = self.person("kasse", Membership.Role.CASHIER)
+        for user in (self.member, cashier):
+            self.login(user)
+            with self.subTest(user=user.username):
+                for method, name, args, data in (
+                    ("get", "safety_form_create", [], None),
+                    ("post", "safety_form_create", [], {"title": "X"}),
+                    ("post", "safety_presets_install", [], {}),
+                    ("get", "safety_form_edit", [self.form.pk], None),
+                    ("post", "safety_form_edit", [self.form.pk], {"title": "X"}),
+                    ("get", "safety_session_create", [self.form.pk], None),
+                    (
+                        "post",
+                        "safety_session_create",
+                        [self.form.pk],
+                        {"held_on": TODAY.isoformat(), "instructor": self.admin.pk},
+                    ),
+                    ("get", "safety_training_status", [self.form.pk], None),
+                    ("get", "safety_session_signlist", [self.form.pk, session.pk], None),
+                ):
+                    with self.assertLogs("django.request", "WARNING"):
+                        response = getattr(self.client, method)(reverse(name, args=args), data)
+                        self.assertEqual(response.status_code, 403, f"{user.username}: {method} {name}")
         self.assertEqual(SafetyForm.objects.count(), 1)
+        self.assertEqual(SafetySession.objects.count(), 1)
+
+    def test_cashier_can_read_and_confirm(self):
+        cashier = self.person("kasse", Membership.Role.CASHIER)
+        self.login(cashier)
+        for url in (
+            self.url("safety_dashboard"),
+            self.url("safety_trainings"),
+            self.url("safety_training_detail", self.form.pk),
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+        response = self.client.post(
+            self.url("safety_training_confirm", self.form.pk), self.data(self.form, f1="on")
+        )
+        self.assertRedirects(response, self.url("safety_training_detail", self.form.pk), fetch_redirect_response=False)
+        self.assertTrue(SafetyRecord.objects.filter(form=self.form, user=cashier).exists())
 
     def test_safety_lead_member_can_manage(self):
         lead = self.person("sicherheit", Membership.Role.MEMBER, is_safety_lead=True)
@@ -402,7 +438,7 @@ class FormEditTests(SafetyViewBase):
         from django.db import IntegrityError
 
         self.login(self.admin)
-        with mock.patch("core.safety_views.publish_revision", side_effect=IntegrityError("unique")):
+        with mock.patch("safety.views.publish_revision", side_effect=IntegrityError("unique")):
             response = self.post_form(title="Brandschutz", pk=self.form.pk, content="Neu", rows=[])
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "gleichzeitig geändert")
@@ -738,7 +774,7 @@ class SignListTests(SafetyViewBase):
 class SmallFixTests(SafetyViewBase):
     def test_dashboard_uses_module_clock(self):
         form = self.training("Kurz", interval_months=2)
-        from core.safety_models import record_confirmation
+        from safety.services import record_confirmation
 
         record_confirmation(form, self.member, {"f1": True}, now=NOW)
         self.login(self.member)

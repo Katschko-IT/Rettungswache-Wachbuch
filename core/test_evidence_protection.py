@@ -43,7 +43,6 @@ from core.models import (
 )
 from core.mpg_models import DeviceRoutineCheck, DeviceTrainingRecord, MaintenanceLog, MedicalDevice
 from core.orga_models import SOPDocument, SOPReceipt, SOPRevision
-from core.safety_models import SafetyForm, SafetyRecord, SafetySession, publish_revision
 from core.wachalltag_models import (
     AssetEvent,
     Defect,
@@ -55,6 +54,8 @@ from core.wachalltag_models import (
     StationAsset,
 )
 from core.warehouse_models import ItemBatch, MedicalItem, StockItem, StockMovement, StorageLocation
+from safety.models import SafetyForm, SafetyRecord, SafetySession
+from safety.services import publish_revision
 from wiki.models import WikiArticle, WikiRevision
 
 PW = "ein-langes-Passwort-42"
@@ -226,9 +227,9 @@ class EvidenceRows:
             station=station, form=form, revision=safety_revision, held_on=date(2026, 1, 1),
             instructor=admin, created_by=admin)
         return {
-            "core.SafetyFormRevision": safety_revision,
-            "core.SafetySession": session,
-            "core.SafetyRecord": SafetyRecord.objects.create(
+            "safety.SafetyFormRevision": safety_revision,
+            "safety.SafetySession": session,
+            "safety.SafetyRecord": SafetyRecord.objects.create(
                 station=station, form=form, revision=safety_revision, user=member, session=session),
         }
 
@@ -263,7 +264,7 @@ class ObjectDeletionNegativeTests(EvidenceRows, TestCase):
 
     def test_instance_delete_of_objects_is_blocked(self):
         for label in ("core.Vehicle", "core.MedicalDevice", "core.SOPDocument", "core.DisinfectantMaster",
-                      "core.DisinfectionLevel", "core.HandoverEntry", "wiki.WikiArticle"):
+                      "core.DisinfectionLevel", "core.HandoverEntry", "wiki.WikiArticle", "safety.SafetyForm"):
             model = apps.get_model(label)
             obj = model.objects.get(station=self.station)
             with self.subTest(model=label), self.assertRaises(ProtectedError):
@@ -392,7 +393,7 @@ class DatabaseRevokeTests(TestCase):
         from core import data_catalog as dc
 
         self.assertLessEqual(
-            {"core.SafetyFormRevision", "core.SafetySession", "core.SafetyRecord"}, set(dc.DB_APPEND_ONLY)
+            {"safety.SafetyFormRevision", "safety.SafetySession", "safety.SafetyRecord"}, set(dc.DB_APPEND_ONLY)
         )
 
 

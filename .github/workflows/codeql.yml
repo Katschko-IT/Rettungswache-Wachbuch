@@ -41,7 +41,7 @@ jobs:
           queries: security-extended
           config: |
             paths-ignore:
-              - core/migrations
+              - '*/migrations/**'
               - clients
               - '**/test_*.py'
               - core/tests.py

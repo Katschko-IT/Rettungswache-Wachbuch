@@ -136,7 +136,7 @@ def module_attention_cards(station, user, membership=None, vehicles=None) -> lis
     if station.safety_enabled and station.safety_trainings_enabled:
         from .access import get_membership
         from .orga_models import in_reading_audience
-        from .safety_models import own_open
+        from safety.services import own_open
 
         membership = membership or get_membership(user)
         if membership is not None and membership.station_id == station.pk and in_reading_audience(membership):

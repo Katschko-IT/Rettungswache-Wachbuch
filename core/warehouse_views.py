@@ -281,6 +281,14 @@ def batch_create(request, slug: str):
     return redirect("warehouse_item_detail", slug=item.slug)
 
 
+def _parse_positive_int(raw: str) -> int | None:
+    try:
+        value = int(raw.strip())
+    except ValueError:
+        return None
+    return value if value > 0 else None
+
+
 @membership_required(allowed_roles=CONTENT_ROLES)
 @station_module_required("warehouse_enabled")
 @require_POST
@@ -290,6 +298,10 @@ def stock_transfer(request, batch_id: int):
     station = request.membership.station
     batch = get_object_or_404(ItemBatch, station=station, id=batch_id)
     item = batch.item
+
+    if batch.is_recalled:
+        messages.error(request, f"Charge {batch.batch_number} ist gesperrt und darf nicht gebucht werden!")
+        return redirect("warehouse_item_detail", slug=item.slug)
 
     form = StockTransferForm(request.POST, station=station)
     if form.is_valid():
@@ -372,9 +384,20 @@ def stock_consume(request, batch_id: int):
     item = batch.item
 
     loc_id = request.POST.get("location_id")
-    qty = int(request.POST.get("quantity", 1))
     reason = request.POST.get("reason", "Verbrauch aus dem Bestand")
     is_discard = request.POST.get("is_discard") == "1"
+
+    if batch.is_recalled and not is_discard:
+        messages.error(
+            request,
+            f"Charge {batch.batch_number} ist gesperrt und darf nicht verbraucht werden! Bitte als Ausscheidung verbuchen.",
+        )
+        return redirect("warehouse_item_detail", slug=item.slug)
+
+    qty = _parse_positive_int(request.POST.get("quantity", "1"))
+    if qty is None:
+        messages.error(request, "Bitte eine gültige Menge größer als 0 eingeben.")
+        return redirect("warehouse_item_detail", slug=item.slug)
 
     loc = get_object_or_404(StorageLocation, station=station, id=loc_id)
     stock = StockItem.objects.filter(station=station, batch=batch, location=loc).first()
@@ -593,10 +616,10 @@ def warehouse_express_transfer(request):
     barcode = request.POST.get("barcode", "").strip()
     qty_str = request.POST.get("quantity", "1").strip()
 
-    try:
-        quantity = max(1, int(qty_str))
-    except ValueError:
-        quantity = 1
+    quantity = _parse_positive_int(qty_str)
+    if quantity is None:
+        messages.error(request, "Bitte eine gültige Menge größer als 0 eingeben.")
+        return redirect("warehouse_dashboard")
 
     target_loc = get_object_or_404(StorageLocation, station=station, slug=target_slug)
 
@@ -623,13 +646,22 @@ def warehouse_express_transfer(request):
     central_loc = StorageLocation.objects.filter(
         station=station, kind__in=[StorageLocation.Kind.CENTRAL, StorageLocation.Kind.FRIDGE]
     ).first()
+    if not central_loc:
+        messages.error(request, "Kein Zentrallager oder Medikamentenkühlschrank vorhanden.")
+        return redirect("warehouse_dashboard")
 
     with transaction.atomic():
-        if central_loc:
-            src_stock = StockItem.objects.filter(location=central_loc, batch=batch).first()
-            if src_stock and src_stock.quantity >= quantity:
-                src_stock.quantity -= quantity
-                src_stock.save(update_fields=["quantity"])
+        src_stock = StockItem.objects.filter(station=station, location=central_loc, batch=batch).first()
+        if not src_stock or src_stock.quantity < quantity:
+            available = src_stock.quantity if src_stock else 0
+            messages.error(request, f"Nicht genug Bestand am Quellort (Verfügbar: {available}).")
+            return redirect("warehouse_dashboard")
+
+        src_stock.quantity -= quantity
+        if src_stock.quantity == 0:
+            src_stock.delete()
+        else:
+            src_stock.save(update_fields=["quantity", "updated_at"])
 
         target_stock, _ = StockItem.objects.get_or_create(
             station=station,
@@ -639,7 +671,7 @@ def warehouse_express_transfer(request):
             defaults={"quantity": 0},
         )
         target_stock.quantity += quantity
-        target_stock.save(update_fields=["quantity"])
+        target_stock.save(update_fields=["quantity", "updated_at"])
 
         if batch.item.requires_cooling and not target_loc.is_cold_storage and not batch.out_of_fridge_date:
             batch.out_of_fridge_date = timezone.localdate()
