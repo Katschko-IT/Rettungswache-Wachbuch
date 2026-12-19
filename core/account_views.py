@@ -261,7 +261,7 @@ def passkey_delete(request, pk):
     stale = stale_auth_redirect(request, reverse("mfa_setup"))
     if stale:
         return stale
-    if mfa_required() and not user_has_totp(request.user):
+    if mfa_enabled() and mfa_required() and not user_has_totp(request.user):
         remaining = WebAuthnCredential.objects.filter(user=request.user).exclude(pk=pk).count()
         if remaining == 0:
             messages.error(request, _("Mindestens ein zweiter Faktor muss erhalten bleiben."))

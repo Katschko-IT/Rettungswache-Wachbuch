@@ -6,10 +6,23 @@ gesendet und keine Verbindung geöffnet.
 """
 from __future__ import annotations
 
+import ipaddress
+import socket
+
 from django.conf import settings
 from django.core.mail.backends.smtp import EmailBackend
 
 from .integrations import email_config
+
+
+def _assert_global_smtp_host(host: str, port: int) -> None:
+    """Weist DB-konfigurierte SMTP-Hosts ab, die nicht auf globale Adressen zeigen."""
+    resolved = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    addresses = list(dict.fromkeys(item[4][0] for item in resolved))
+    if not addresses or any(
+        not ipaddress.ip_address(str(value).split("%", 1)[0]).is_global for value in addresses
+    ):
+        raise ValueError("SMTP-Host löst auf keine globale Adresse auf.")
 
 
 class IntegrationEmailBackend(EmailBackend):
@@ -27,6 +40,8 @@ class IntegrationEmailBackend(EmailBackend):
     def open(self):
         if self.integration is None:
             return False
+        if self.integration.source == "db":
+            _assert_global_smtp_host(self.host, self.port)
         return super().open()
 
     def send_messages(self, email_messages):

@@ -72,6 +72,7 @@ API_RATE_LIMITS = {
     "handovers_create": {"limit": 30, "window_seconds": 60},  # 30 requests per minute
     "overview": {"limit": 60, "window_seconds": 60},  # 60 requests per minute
     "me": {"limit": 60, "window_seconds": 60},  # 60 requests per minute
+    "attachments": {"limit": 20, "window_seconds": 60},  # 20 uploads per minute
     "default": {"limit": 120, "window_seconds": 60},  # 120 requests per minute
 }
 
@@ -111,6 +112,7 @@ def api_rate_limit(bucket: str, get_key: Callable | None = None):
                 return response
 
             return view_func(request, *args, **kwargs)
+        wrapped_view._api_rate_limited = True
         return wrapped_view
     return decorator
 DEFAULT_TOKEN_TTL_DAYS = 90
@@ -278,6 +280,22 @@ def api_token_required(view):
                 status=403,
                 code="mfa_setup_required",
             )
+        if not getattr(view, "_api_rate_limited", False):
+            default_limit = API_RATE_LIMITS["default"]
+            if not consume(
+                "default",
+                f"user:{token.user.pk}",
+                limit=default_limit["limit"],
+                window_seconds=default_limit["window_seconds"],
+            ):
+                response = _json_error(
+                    request,
+                    "Zu viele Anfragen. Bitte später erneut versuchen.",
+                    status=429,
+                    code=ERROR_CODE_RATE_LIMIT,
+                )
+                response["Retry-After"] = str(default_limit["window_seconds"])
+                return response
         # „Zuletzt genutzt“ minutengenau: Ein Schreibzugriff pro Lese-Anfrage
         # erzeugt bei vielen Handys einer Wache nur Sperren ohne Mehrwert.
         now = timezone.now()
@@ -298,6 +316,7 @@ def _scope_allowed(token: ApiToken, scope: str) -> bool:
 
 @csrf_exempt
 @require_GET
+@api_rate_limit("default")
 def api_root(request):
     return JsonResponse({
         "ok": True,
@@ -334,6 +353,7 @@ def api_root(request):
 
 @csrf_exempt
 @require_GET
+@api_rate_limit("default")
 def openapi_spec(request):
     from pathlib import Path
 
@@ -361,9 +381,9 @@ def pairing_exchange(request):
     user = membership.user
     if _is_demo_account(user):
         return _json_error(request, DEMO_NO_APP_ACCESS, status=403)
-    from ..mfa import mfa_required, user_has_confirmed_mfa
+    from ..mfa import mfa_enabled, mfa_required, user_has_confirmed_mfa
 
-    if mfa_required() and not user_has_confirmed_mfa(user):
+    if mfa_enabled() and mfa_required(membership.station) and not user_has_confirmed_mfa(user):
         return _json_error(request,
             "MFA ist verpflichtend. Bitte zuerst die Zwei-Faktor-Anmeldung unter /konto/mfa/ einrichten.",
             status=403,
@@ -435,7 +455,7 @@ def obtain_token(request):
     if _is_demo_account(user):
         # Z. B. ein in der Demo angelegtes Teammitglied mit Passwort.
         return _json_error(request, DEMO_NO_APP_ACCESS, status=403)
-    from ..mfa import mfa_required, user_has_confirmed_mfa
+    from ..mfa import mfa_enabled, mfa_required, user_has_confirmed_mfa
 
     if user_has_confirmed_mfa(user):
         return _json_error(request,
@@ -443,7 +463,7 @@ def obtain_token(request):
             status=403,
             code="mfa_required",
         )
-    if mfa_required():
+    if mfa_enabled() and mfa_required(membership.station):
         return _json_error(request,
             "MFA ist verpflichtend. Bitte zuerst die Zwei-Faktor-Anmeldung unter /konto/mfa/ einrichten.",
             status=403,
@@ -479,6 +499,7 @@ def obtain_token(request):
     })
 
 
+@api_rate_limit("default")
 def revoke_current_token(request):
     """Deactivate only the presented app token. Logout remains possible offline.
 
@@ -1413,34 +1434,39 @@ def check_update(request):
 
 
 def _compare_versions(v1: str, v2: str) -> int:
-    """Compare two version strings.
+    """Compare two version strings (handles SemVer build metadata and prereleases).
 
     Returns:
     - 1 if v1 > v2
     - 0 if v1 == v2
     - -1 if v1 < v2
     """
-    def parse_version(v: str) -> tuple:
-        # Split version string and convert to integers
+    def split_version(v: str) -> tuple[tuple[int, ...], str]:
+        without_build = (v or "").strip().split("+", 1)[0]
+        core, _sep, pre = without_build.partition("-")
         parts = []
-        for part in v.split('.'):
+        for part in core.split("."):
             try:
                 parts.append(int(part))
             except ValueError:
                 parts.append(0)
-        return tuple(parts)
+        return tuple(parts), pre
 
-    v1_parts = parse_version(v1)
-    v2_parts = parse_version(v2)
+    v1_parts, v1_pre = split_version(v1)
+    v2_parts, v2_pre = split_version(v2)
 
     # Pad with zeros to make equal length
     max_len = max(len(v1_parts), len(v2_parts))
     v1_parts = v1_parts + (0,) * (max_len - len(v1_parts))
     v2_parts = v2_parts + (0,) * (max_len - len(v2_parts))
 
-    if v1_parts > v2_parts:
-        return 1
-    elif v1_parts < v2_parts:
-        return -1
-    else:
+    if v1_parts != v2_parts:
+        return 1 if v1_parts > v2_parts else -1
+    # Same numeric core: a prerelease sorts below the final release.
+    if v1_pre == v2_pre:
         return 0
+    if not v1_pre:
+        return 1
+    if not v2_pre:
+        return -1
+    return 1 if v1_pre > v2_pre else -1

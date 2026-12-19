@@ -1580,7 +1580,7 @@ def mfa_setup(request):
         "qr_data_uri": _qr_data_uri(uri),
         "webauthn_enabled": webauthn_enabled(),
         "passkeys": passkeys,
-        "mfa_required": mfa_required(),
+        "mfa_required": mfa_enabled() and mfa_required(),
     })
     # Enthält das TOTP-Geheimnis: nie zwischenspeichern.
     response["Cache-Control"] = "no-store, max-age=0"
@@ -1609,7 +1609,7 @@ def _qr_data_uri(payload: str) -> str:
 def mfa_disable(request):
     if not mfa_enabled() or not request.user.is_authenticated:
         return redirect("login")
-    if mfa_required():
+    if mfa_enabled() and mfa_required():
         messages.error(request, _("MFA ist für diese Installation vorgeschrieben."))
         return redirect("mfa_setup")
     from .auth_session import stale_auth_redirect
