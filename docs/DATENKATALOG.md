@@ -2826,7 +2826,7 @@ Formularvorlagen und Unterweisungen mit Terminen, Nachweisen und Fristen.
 - Schalter: `Station.safety_enabled`
 - Bereiche: `/arbeitssicherheit/`
 
-### core.SafetyForm
+### safety.SafetyForm
 
 Formularvorlage: Titel, Rechtsgrundlage, Wiederholung, Status
 
@@ -2836,7 +2836,7 @@ Formularvorlage: Titel, Rechtsgrundlage, Wiederholung, Status
 - Nachweis: nein
 - Frist technisch: keine automatische Löschung; bleibt, bis die Wache den Eintrag nicht mehr braucht
 - Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
-- Hinweis: Stammdaten; der Wortlaut steht versioniert in core.SafetyFormRevision. Nicht löschen, sondern außer Kraft setzen.
+- Hinweis: Stammdaten; der Wortlaut steht versioniert in safety.SafetyFormRevision. Nicht löschen, sondern außer Kraft setzen.
 
 | Feld | Bezeichnung | Art | Hinweis |
 | --- | --- | --- | --- |
@@ -2851,7 +2851,7 @@ Formularvorlage: Titel, Rechtsgrundlage, Wiederholung, Status
 | `created_by` |  | Person (Konto) |  |
 | `created_at` |  | Zeitpunkt |  |
 
-### core.SafetyFormRevision
+### safety.SafetyFormRevision
 
 Version einer Formularvorlage mit Text und Feldliste
 
@@ -2873,7 +2873,7 @@ Version einer Formularvorlage mit Text und Feldliste
 | `created_by` |  | Person (Konto) |  |
 | `created_at` |  | Zeitpunkt |  |
 
-### core.SafetyRecord
+### safety.SafetyRecord
 
 Nachweis: Person, Version, Antworten und Zeit der Bestätigung
 
@@ -2897,7 +2897,7 @@ Nachweis: Person, Version, Antworten und Zeit der Bestätigung
 | `answers` |  | strukturierte Angaben |  |
 | `confirmed_at` |  | Zeitpunkt |  |
 
-### core.SafetySession
+### safety.SafetySession
 
 Termin einer mündlichen Unterweisung: Datum und unterweisende Person
 

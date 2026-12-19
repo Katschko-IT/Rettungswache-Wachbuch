@@ -35,6 +35,7 @@ ignore = [
 "core/**/test_*.py" = ["S", "B023", "DTZ", "SIM117", "SIM118", "SIM300"]
 "core/tests.py" = ["S", "B023", "DTZ", "SIM117", "SIM118", "SIM300"]
 "wiki/test_*.py" = ["S", "B023", "DTZ", "SIM117", "SIM118", "SIM300"]
+"safety/test_*.py" = ["S", "B023", "DTZ", "SIM117", "SIM118", "SIM300"]
 # Testhelfer der Skripte (Docker-Attrappe startet Prozesse wie das echte Skript).
 "scripts/tests/**" = ["S", "T201"]
 # Löschbefehle der Demo: Die Platzhalterliste besteht nur aus "%s", die Werte

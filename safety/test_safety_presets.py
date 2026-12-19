@@ -6,8 +6,9 @@ from django.test import TestCase
 from django.urls import reverse
 
 from core.models import Membership, Station
-from core.safety_models import SafetyForm, validate_fields
-from core.safety_presets import DRAFT_NOTE, PRESETS, install_presets
+from safety.models import SafetyForm
+from safety.presets import DRAFT_NOTE, PRESETS, install_presets
+from safety.services import validate_fields
 
 PASSWORD = "Test-Password-12345"
 
@@ -82,7 +83,7 @@ class SafetyPresetsTests(TestCase):
         SafetyForm.objects.create(
             station=self.station, title=PRESETS[0]["title"], status=SafetyForm.Status.DRAFT, created_by=self.admin
         )
-        with mock.patch("core.safety_presets._existing_titles", return_value=set()):
+        with mock.patch("safety.presets._existing_titles", return_value=set()):
             created = install_presets(self.station, self.admin)
         self.assertEqual(created, 7)
         self.assertEqual(SafetyForm.objects.filter(station=self.station).count(), 8)
@@ -91,7 +92,7 @@ class SafetyPresetsTests(TestCase):
     def test_unrelated_integrity_error_is_raised(self):
         from django.db import IntegrityError
 
-        with mock.patch("core.safety_presets._create_preset", side_effect=IntegrityError("kaputt")):
+        with mock.patch("safety.presets._create_preset", side_effect=IntegrityError("kaputt")):
             with self.assertRaises(IntegrityError):
                 install_presets(self.station, self.admin)
         self.assertFalse(SafetyForm.objects.filter(station=self.station).exists())

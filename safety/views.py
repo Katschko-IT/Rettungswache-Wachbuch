@@ -14,9 +14,10 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .access import CONTENT_ROLES, membership_required, station_module_required
-from .orga_models import in_reading_audience
-from .safety_forms import (
+from core.access import CONTENT_ROLES, membership_required, station_module_required
+from core.orga_models import in_reading_audience
+from core.services import audit
+from safety.forms import (
     SafetyFieldFormSet,
     SafetyFormMetaForm,
     SafetyRevisionForm,
@@ -26,10 +27,9 @@ from .safety_forms import (
     fields_from_formset,
     formset_initial,
 )
-from .safety_models import (
-    SafetyForm,
-    SafetyRecord,
-    SafetySession,
+from safety.models import SafetyForm, SafetyRecord, SafetySession
+from safety.presets import install_presets
+from safety.services import (
     can_manage,
     confirmation_refusal,
     display_name,
@@ -41,8 +41,6 @@ from .safety_models import (
     record_confirmation,
     trainee_names,
 )
-from .safety_presets import install_presets
-from .services import audit
 
 SIGNLIST_BLANK_ROWS = 5
 
