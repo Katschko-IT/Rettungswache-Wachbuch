@@ -1,14 +1,12 @@
 """Verhaltenstests der Web-Ansichten für Schlüssel, privaten Chat und sichere Post
-(core/secure_views.py, core/messaging.py). Gefundene Fehler stehen als ``expectedFailure``
-mit ``# FEHLER:``-Kommentar; der Produktivcode bleibt unverändert."""
+(core/secure_views.py, core/messaging.py). Die dabei gefundenen Fehler sind behoben;
+die Tests sichern das Verhalten ab."""
 
 import json
-import unittest
 from datetime import timedelta
 
 from django.contrib.auth.models import User
 from django.contrib.messages import get_messages
-from django.db import connection
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -39,12 +37,6 @@ def key_body(**patch):
     }
     body.update(patch)
     return body
-
-
-def _nur_unter_sqlite_fehlerhaft(test):
-    """expectedFailure nur dort, wo der Fehler auftritt: SQLite wirft OverflowError, PostgreSQL nicht."""
-    return unittest.expectedFailure(test) if connection.vendor == "sqlite" else test
-
 
 
 class SecureBase(TestCase):
@@ -172,10 +164,6 @@ class CryptoSetupVerhaltenTests(SecureBase):
         self.assertEqual(bundle["user_id"], self.alex.id)
         self.assertTrue(bundle["configured"])
 
-    # FEHLER: crypto_setup speichert einen öffentlichen Schlüssel ohne x/y (Wert None);
-    # key_fingerprint ist dann None, die Kollegenliste meldet aber has_keys=True.
-    # core/secure_views.py:90
-    @unittest.expectedFailure
     def test_oeffentlicher_schluessel_ohne_koordinaten_wird_abgelehnt(self):
         response = self._post_json(
             self.url, key_body(public_jwk={"kty": "EC", "crv": "P-256"})
@@ -434,18 +422,10 @@ class SecurePostVerhaltenTests(SecureBase):
         self.assertEqual(SecureMailRecipient.objects.get(mail=mail).read_at, first)
         self.assertEqual(self.client.post(url).status_code, 405)
 
-    # FEHLER: secure_mail_inbox reicht eine zu große Empfängerkennung ungeprüft an
-    # filter(pk__in=...) weiter (OverflowError der Datenbank) → HTTP 500 statt 400.
-    # core/secure_views.py:296
-    # Nur unter SQLite: PostgreSQL liefert für eine Kennung außerhalb des Wertebereichs eine leere Menge.
-    @_nur_unter_sqlite_fehlerhaft
     def test_empfaenger_kennung_zu_gross_ergibt_400(self):
         response = self._post_json(self.inbox, self._mail_body([10**30]))
         self.assertEqual(response.status_code, 400)
 
-    # FEHLER: secure_mail_inbox (:291) und private_chat_home (:182) fangen OverflowError
-    # nicht ab (int(inf)); 1e999 im JSON-Körper führt zu HTTP 500 statt 400 bzw. Umleitung.
-    @unittest.expectedFailure
     def test_unendliche_json_zahl_ergibt_keine_500(self):
         envelope = json.dumps(make_envelope([self.alex.id]))
         with self.subTest(view="secure_mail_inbox"):
@@ -457,20 +437,12 @@ class SecurePostVerhaltenTests(SecureBase):
             )
             self.assertIn(response.status_code, (302, 400))
 
-    # FEHLER: private_chat_home liest bei leerem Formularfeld peer_id zusätzlich request.body,
-    # nachdem request.POST den Datenstrom schon gelesen hat (RawPostDataException) → HTTP 500
-    # statt Umleitung mit "Bitte einen Kollegen wählen". core/secure_views.py:180
-    @unittest.expectedFailure
     def test_leerer_partner_im_formular_ergibt_keine_500(self):
         for data in ({"peer_id": ""}, {}):
             with self.subTest(data=data):
                 response = self.client.post(reverse("private_chat_home"), data=data)
                 self.assertEqual(response.status_code, 302)
 
-    # FEHLER: b64url_ok nutzt re.match mit "$"; das passt auch vor einem abschließenden
-    # Zeilenumbruch, sodass "AAAA\n" als gültiges Base64URL durchgeht und als Nonce oder
-    # Chiffretext gespeichert wird. core/messaging.py:14 und :22
-    @unittest.expectedFailure
     def test_nonce_mit_zeilenumbruch_wird_abgelehnt(self):
         with self.subTest(target="b64url_ok"):
             self.assertFalse(b64url_ok("AAAABBBB\n"))
