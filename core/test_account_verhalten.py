@@ -1,9 +1,8 @@
 """Verhaltenstests für Konto-Sicherheit, App-Tokens, Push und Kalender-Abos
-(core/account_views.py). Gefundene Fehler stehen als ``expectedFailure`` mit
-``# FEHLER:``-Kommentar; der Produktivcode bleibt unverändert."""
+(core/account_views.py). Die dabei gefundenen Fehler sind behoben;
+die Tests sichern das Verhalten ab."""
 
 import json
-import unittest
 from datetime import timedelta
 
 from django.contrib.auth.models import User
@@ -156,11 +155,6 @@ class KalenderFeedTests(AccountBase):
         client.post(url, {"action": "unbekannt"})
         self.assertEqual(CalendarFeedToken.objects.filter(station=self.station, is_active=True).count(), 1)
 
-    # FEHLER: _ics_escape ersetzt nur "\r\n" und "\n"; ein einzelnes "\r" bleibt im
-    # Feldwert und beendet für Kalender-Apps die Zeile. So lassen sich über eine
-    # Beschreibung weitere ICS-Eigenschaften in das Abo einschleusen.
-    # core/account_views.py:72-80 (identisch in core/views.py:389-397)
-    @unittest.expectedFailure
     def test_ics_schleust_ueber_einzelnes_wagenruecklaufzeichen_keine_zeilen_ein(self):
         form = CalendarEventForm({
             "title": "Termin",
@@ -236,10 +230,6 @@ class AppTokenTests(AccountBase):
         api = Client().get(reverse("api_v1_me"), HTTP_AUTHORIZATION=f"Bearer {raw}")
         self.assertEqual(api.status_code, 401)
 
-    # FEHLER: calendar_feed_manage (core/account_views.py:360) und api_tokens_manage
-    # (core/account_views.py:402) übergeben token_id ungeprüft an filter(pk=...); leere,
-    # nicht numerische oder zu große Werte lösen ValueError/OverflowError → HTTP 500 aus.
-    @unittest.expectedFailure
     def test_widerrufen_mit_ungueltiger_kennung_ergibt_keine_500(self):
         targets = (
             ("calendar_feed_manage", self._client(self.lead)),
@@ -321,10 +311,6 @@ class PushEinstellungenTests(AccountBase):
         self.assertRedirects(formular, self.url, fetch_redirect_response=False)
         self.assertEqual(list(PushSubscription.objects.values_list("user__username", flat=True)), ["lea"])
 
-    # FEHLER: push_settings nimmt "keys" und die Schlüsselwerte ungeprüft an; eine Zeichenkette
-    # oder Liste als keys bzw. eine Zahl als p256dh/auth löst AttributeError/TypeError → HTTP 500 aus.
-    # core/account_views.py:282, :295-296
-    @unittest.expectedFailure
     @override_settings(**PUSH_SETTINGS)
     def test_schluessel_mit_falschem_typ_ergibt_400(self):
         for keys in (
@@ -442,12 +428,6 @@ class PasskeyTests(AccountBase):
         self._client(self.mara).post(reverse("passkey_delete", args=[only.pk]))
         self.assertEqual(list(WebAuthnCredential.objects.values_list("pk", flat=True)), [second.pk])
 
-    # FEHLER: _json_body prüft nicht auf JSON-Objekt (anders als secure_views und api.views);
-    # Listen, Zahlen, Wahrheitswerte oder Zeichenketten führen in push_settings (:277),
-    # passkey_login_verify (:146), passkey_mfa_verify (:185) und passkey_register_verify (:222)
-    # zu AttributeError/TypeError → HTTP 500 (passkey_login_verify ist ohne Anmeldung erreichbar).
-    # core/account_views.py:49
-    @unittest.expectedFailure
     @override_settings(**PUSH_SETTINGS)
     def test_nicht_objekt_json_ergibt_400(self):
         push_client = self._client(self.mara)
@@ -470,11 +450,6 @@ class PasskeyTests(AccountBase):
             with self.subTest(view="passkey_register_verify", body=text):
                 self.assertEqual(self._post("passkey_register_verify", text, reg_client).status_code, 400)
 
-    # FEHLER: _json_body fängt UnicodeDecodeError nicht ab (anders als secure_views und
-    # api.views); ungültiges UTF-8 führt in push_settings und den Passkey-Endpunkten
-    # (inkl. unangemeldet erreichbarem passkey_login_verify) zu HTTP 500 statt 400.
-    # core/account_views.py:49
-    @unittest.expectedFailure
     @override_settings(**PUSH_SETTINGS)
     def test_ungueltiges_utf8_ergibt_400(self):
         push_client = self._client(self.mara)
