@@ -6,13 +6,16 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
-from .models import Membership, Station
-from .safety_models import (
+from core.models import Membership, Station
+from core.terminal_models import StationTerminalCode
+from safety.models import (
     MAX_FIELDS,
     SafetyForm,
     SafetyFormRevision,
     SafetyRecord,
     SafetySession,
+)
+from safety.services import (
     add_months,
     can_manage,
     confirmation_refusal,
@@ -25,7 +28,6 @@ from .safety_models import (
     trainees,
     validate_fields,
 )
-from .terminal_models import StationTerminalCode
 
 BERLIN = ZoneInfo("Europe/Berlin")
 
@@ -328,6 +330,12 @@ class SafetyModelTests(TestCase):
         self.assertTrue(can_manage(self.membership(self.member)))
         admin = self.person("admin", Membership.Role.ADMIN)
         self.assertTrue(can_manage(self.membership(admin)))
+        cashier = self.person("kasse", Membership.Role.CASHIER)
+        self.assertFalse(can_manage(self.membership(cashier)))
+        Membership.objects.filter(user=cashier).update(is_safety_lead=True)
+        self.assertTrue(can_manage(self.membership(cashier)))
+        Membership.objects.filter(user=self.auditor).update(is_safety_lead=True)
+        self.assertFalse(can_manage(self.membership(self.auditor)))
 
     def test_can_manage_needs_active_membership(self):
         for role in Membership.Role.values:

@@ -2,13 +2,45 @@
 from pathlib import Path
 
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
+from django.utils.translation import override
 
+from core.audit_labels import annotate
+from core.models import AuditEvent, Membership, Station
 from core.module_overview import module_attention_cards
-from core.models import Membership, Station
 from core.navigation import CATALOG, function_areas, nav_config
-from core.safety_models import SafetyForm, SafetyRecord, publish_revision
+from safety.models import SafetyForm, SafetyRecord
+from safety.services import publish_revision
+
+
+class SafetyContractTests(SimpleTestCase):
+    def test_existing_paths(self):
+        for name, args, path in (
+            ("safety_dashboard", [], "/arbeitssicherheit/"),
+            ("safety_trainings", [], "/arbeitssicherheit/unterweisungen/"),
+            ("safety_form_create", [], "/arbeitssicherheit/unterweisungen/neu/"),
+            ("safety_presets_install", [], "/arbeitssicherheit/vorlagen/uebernehmen/"),
+            ("safety_training_detail", [7], "/arbeitssicherheit/unterweisungen/7/"),
+            ("safety_training_confirm", [7], "/arbeitssicherheit/unterweisungen/7/bestaetigen/"),
+            ("safety_form_edit", [7], "/arbeitssicherheit/unterweisungen/7/bearbeiten/"),
+            ("safety_session_create", [7], "/arbeitssicherheit/unterweisungen/7/termin/"),
+            ("safety_training_status", [7], "/arbeitssicherheit/unterweisungen/7/stand/"),
+            ("safety_session_signlist", [7, 9], "/arbeitssicherheit/unterweisungen/7/termine/9/liste/"),
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(reverse(name, args=args), path)
+
+    @override("de")
+    def test_audit_resolves_old_object_types_without_reading_rows(self):
+        event = AuditEvent(
+            action="safety.form_status_changed",
+            object_type="SafetyForm",
+            metadata={"form_id": 1, "from": "draft", "to": "active"},
+        )
+        annotate([event])
+        self.assertEqual(event.object_label, "Formularvorlage")
+        self.assertEqual(event.change_rows, [{"field": "Status", "from": "Entwurf", "to": "In Kraft"}])
 
 
 class SafetyModuleBase(TestCase):
@@ -155,7 +187,7 @@ class SafetyCardTests(SafetyModuleBase):
 
 class NavigationIconTests(TestCase):
     def test_every_catalog_key_has_an_icon_symbol(self):
-        sprite = (Path(__file__).parent / "static" / "core" / "icons.svg").read_text(encoding="utf-8")
+        sprite = (Path(__file__).resolve().parents[1] / "core" / "static" / "core" / "icons.svg").read_text(encoding="utf-8")
         for key in CATALOG:
             with self.subTest(key=key):
                 self.assertIn(f'id="i-{key}"', sprite)

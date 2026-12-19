@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "core",
     "wiki",
+    "safety",
 ]
 
 MIDDLEWARE = [
@@ -415,6 +416,18 @@ HEALTH_ALERT_EMAIL = [
     address.strip() for address in os.getenv("HEALTH_ALERT_EMAIL", "").split(",")
     if "@" in address.strip()
 ][:5]
+# Schwellenwerte der Anmeldefehler-Prüfung (core/host_health.py, R-016).
+# 0 schaltet die jeweilige Schwelle ab. Konservative Standardwerte gegen
+# Fehlalarme bei Tippfehlern im Schichtbetrieb (Begründung: docs/BETRIEB-PI-LAN.md).
+HEALTH_AUTH_FAILURES_MAX_15MIN = int(
+    os.getenv("HEALTH_AUTH_FAILURES_MAX_15MIN", "").strip() or "50"
+)
+HEALTH_AUTH_LOCKOUTS_MAX_24H = int(
+    os.getenv("HEALTH_AUTH_LOCKOUTS_MAX_24H", "").strip() or "10"
+)
+HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN = int(
+    os.getenv("HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN", "").strip() or "10"
+)
 # Optional: Benachrichtigungen per Signal über einen signal-cli-rest-api-
 # Container im internen Netz (docs/SIGNAL.md). Leer = Signal aus.
 SIGNAL_API_URL = os.getenv("SIGNAL_API_URL", "").strip().rstrip("/")

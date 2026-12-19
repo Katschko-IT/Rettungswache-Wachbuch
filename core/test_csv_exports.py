@@ -9,13 +9,19 @@ from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
+from core.app_labels import OWN_APP_LABELS
 from core.csv_safety import safe_csv_writer
 from core.fleet_models import Vehicle
 from core.models import Membership, Station
 
-CORE_DIR = pathlib.Path(__file__).resolve().parent
+ROOT = pathlib.Path(__file__).resolve().parents[1]
 # Diese Dateien sichern ihre Zellen selbst (``_csv_cell``) bzw. schreiben nur die leere Importvorlage.
-OWN_ESCAPING = {"checklists_views.py", "coffee_views.py", "masterdata_import.py", "csv_safety.py"}
+OWN_ESCAPING = {
+    "core/checklists_views.py",
+    "core/coffee_views.py",
+    "core/masterdata_import.py",
+    "core/csv_safety.py",
+}
 
 
 def rows(text):
@@ -60,10 +66,11 @@ class ExportUsesSafeWriterTests(TestCase):
 
     def test_no_export_writes_cells_with_the_plain_csv_writer(self):
         offenders = sorted(
-            path.name
-            for path in CORE_DIR.glob("*.py")
+            rel
+            for label in OWN_APP_LABELS
+            for path in (ROOT / label).rglob("*.py")
             if not path.name.startswith("test")
-            and path.name not in OWN_ESCAPING
+            and (rel := path.relative_to(ROOT).as_posix()) not in OWN_ESCAPING
             and "csv.writer(" in path.read_text(encoding="utf-8")
         )
         self.assertEqual(offenders, [])

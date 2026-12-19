@@ -14,12 +14,18 @@ Sichtbar ist der Zustand nur für Master-Admins echter Wachen: nicht in der
 öffentlichen Demo (gemeinsame Demo-Konten oder Demo-Wachen), nicht am
 Wachenterminal und nicht auf dem Wachen-Display.
 
-Meldungen (``notify_host_health`` im notify-worker): je Master-Admin und
-Störung eine ``UserNotification`` (Art ``system_health``) im Posteingang, dazu
-Web-Push, App-Relay und Signal über die vorhandenen Kanäle und eine E-Mail,
-wenn SMTP eingerichtet ist (zusätzlich an ``HEALTH_ALERT_EMAIL``). Nach dem
-Beheben folgt „Störung behoben“ an dieselben Personen; schweigt die
-Überwachung länger als ``STALE_AFTER``, „Überwachung meldet sich nicht“.
+Meldungen (``notify_host_health`` und ``notify_auth_health`` im notify-worker):
+je Master-Admin und Störung eine ``UserNotification`` (Art ``system_health``)
+im Posteingang, dazu Web-Push, App-Relay und Signal über die vorhandenen Kanäle
+und eine E-Mail, wenn SMTP eingerichtet ist (zusätzlich an
+``HEALTH_ALERT_EMAIL``). Nach dem Beheben folgt „Störung behoben“ an dieselben
+Personen; schweigt die Überwachung länger als ``STALE_AFTER``, „Überwachung
+meldet sich nicht“.
+
+Anmeldefehler (``auth_health_problems`` / ``notify_auth_health``) werden
+unabhängig von ``status.json`` direkt aus ``django-axes`` und den
+API-Token-Ratenbegrenzungen gezählt und nennen nur Anzahl und Zeitraum – nie
+Benutzernamen oder IP-Adressen.
 """
 from __future__ import annotations
 
@@ -29,11 +35,12 @@ import os
 import re
 import stat
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, UTC
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.db.models import Q, Sum
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.formats import date_format
@@ -52,6 +59,12 @@ MAX_NUMBER = 10_000_000
 # Ohne Änderung am Zustand fragt der notify-worker die Datenbank höchstens so
 # oft (z. B. für inzwischen ernannte Master-Admins); sonst alle 30 Sekunden.
 REPROCESS_AFTER_SECONDS = 15 * 60
+AUTH_FAILURES_WINDOW = timedelta(minutes=15)
+AUTH_LOCKOUTS_WINDOW = timedelta(hours=24)
+AUTH_TOKEN_LIMIT_WINDOW = timedelta(minutes=15)
+# Anmeldefehler ändern sich in der Datenbank unabhängig von status.json;
+# einmal pro Minute genügt für Banner, Systemseite und notify-worker.
+AUTH_CHECK_INTERVAL_SECONDS = 60
 
 ISO_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
 ALERT_RE = re.compile(r"\d{8}T\d{6}Z")
@@ -111,6 +124,21 @@ PROBLEM_TEXTS = {
     ("test", "alert"): gettext_lazy("Testmeldung der Überwachung."),
 }
 
+# Python-seitige Prüfungen (Anmeldefehler, R-016). Bewusst getrennt von
+# PROBLEM_TEXTS, damit status.json diese Codes nicht einschleusen kann und
+# PROBLEM_TEXTS der genaue Vertrag mit wachwerk-health.sh bleibt.
+AUTH_PROBLEM_TEXTS = {
+    ("auth", "failures"): gettext_lazy(
+        "%(param)s fehlgeschlagene Anmeldeversuche in den letzten 15 Minuten."
+    ),
+    ("auth", "lockouts"): gettext_lazy(
+        "%(param)s gesperrte Anmeldekombinationen in den letzten 24 Stunden."
+    ),
+    ("auth", "token_limits"): gettext_lazy(
+        "%(param)s ausgeschöpfte Ratenbegrenzungen bei der API-Anmeldung in den letzten 15 Minuten."
+    ),
+}
+
 OFFSITE_KIND_LABELS = {
     "usb": gettext_lazy("USB-Sticks im Wechsel"),
     "path": gettext_lazy("Netzlaufwerk (NAS)"),
@@ -124,10 +152,12 @@ class Problem:
     area: str
     issue: str
     param: str = ""
+    _catalog: dict | None = field(default=None, repr=False, compare=False)
 
     @property
     def text(self) -> str:
-        raw = PROBLEM_TEXTS.get((self.area, self.issue))
+        catalog = self._catalog if self._catalog is not None else PROBLEM_TEXTS
+        raw = catalog.get((self.area, self.issue))
         if raw is None:
             return str(GENERIC_TEXT)
         template = str(raw)
@@ -403,6 +433,130 @@ def read_host_health(path: str | None = None) -> HostHealth:
         return UNAVAILABLE
 
 
+# --- Anmeldefehler (Web und API, R-016) --------------------------------------
+
+_auth_cache: tuple[tuple[int, int, int, bool, int], float, tuple[Problem, ...]] | None = None
+_auth_checked: tuple[tuple[int, int, int, bool, int], float] | None = None
+
+
+def _setting_int(name: str, default: int) -> int:
+    try:
+        return int(getattr(settings, name, default))
+    except (TypeError, ValueError):
+        return default
+
+
+def _auth_settings_key() -> tuple[int, int, int, bool, int]:
+    return (
+        _setting_int("HEALTH_AUTH_FAILURES_MAX_15MIN", 50),
+        _setting_int("HEALTH_AUTH_LOCKOUTS_MAX_24H", 10),
+        _setting_int("HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN", 10),
+        bool(getattr(settings, "AXES_ENABLE_ACCESS_FAILURE_LOG", False)),
+        max(_setting_int("AXES_FAILURE_LIMIT", 5), 1),
+    )
+
+
+def auth_health_problems(now: datetime | None = None) -> tuple[Problem, ...]:
+    """Zählt auffällige Anmeldefehler (django-axes und Token-Ratenbegrenzung).
+
+    Liefert ausschließlich Anzahl und Zeitraum – nie Benutzernamen, IP-Adressen
+    oder Browserangaben. Eine Schwelle <= 0 schaltet die jeweilige Prüfung ab.
+    """
+    if _shared_demo():
+        return ()
+    failures_max, lockouts_max, token_max, failure_log_enabled, failure_limit = _auth_settings_key()
+    if failures_max <= 0 and lockouts_max <= 0 and token_max <= 0:
+        return ()
+
+    from axes.models import AccessAttempt, AccessFailureLog
+
+    from .api.views import API_RATE_LIMITS
+    from .models import RateLimit
+
+    current = now or timezone.now()
+    since_15m = current - AUTH_FAILURES_WINDOW
+    since_24h = current - AUTH_LOCKOUTS_WINDOW
+    since_token_15m = current - AUTH_TOKEN_LIMIT_WINDOW
+    problems: list[Problem] = []
+
+    if failures_max > 0:
+        failures_15m = int(
+            AccessAttempt.objects.filter(attempt_time__gte=since_15m)
+            .aggregate(total=Sum("failures_since_start"))["total"]
+            or 0
+        )
+        if failure_log_enabled:
+            failures_15m = max(
+                failures_15m,
+                AccessFailureLog.objects.filter(attempt_time__gte=since_15m).count(),
+            )
+        if failures_15m >= failures_max:
+            problems.append(Problem("auth", "failures", str(failures_15m), _catalog=AUTH_PROBLEM_TEXTS))
+
+    if lockouts_max > 0:
+        # Wie AxesDatabaseHandler.get_failures: je (username, ip_address) über
+        # verschiedene User-Agents summieren.
+        lockouts_24h = (
+            AccessAttempt.objects.filter(attempt_time__gte=since_24h)
+            .values("username", "ip_address")
+            .annotate(total=Sum("failures_since_start"))
+            .filter(total__gte=failure_limit)
+            .count()
+        )
+        if failure_log_enabled:
+            log_lockouts = (
+                AccessFailureLog.objects.filter(attempt_time__gte=since_24h, locked_out=True)
+                .values("username", "ip_address")
+                .distinct()
+                .count()
+            )
+            lockouts_24h = max(lockouts_24h, log_lockouts)
+        if lockouts_24h >= lockouts_max:
+            problems.append(Problem("auth", "lockouts", str(lockouts_24h), _catalog=AUTH_PROBLEM_TEXTS))
+
+    if token_max > 0:
+        # RateLimit deckelt count beim Limit und speichert abgewiesene 429-Aufrufe
+        # nicht einzeln; gezählt werden ausgeschöpfte 1-Minuten-Fenster.
+        token_limit = int(API_RATE_LIMITS["token"]["limit"])
+        token_address_limit = int(API_RATE_LIMITS["token_address"]["limit"])
+        token_hits = (
+            RateLimit.objects.filter(
+                bucket__in=("token", "token_address"),
+                window_start__gte=since_token_15m,
+            )
+            .filter(
+                Q(bucket="token", count__gte=token_limit)
+                | Q(bucket="token_address", count__gte=token_address_limit)
+            )
+            .count()
+        )
+        if token_hits >= token_max:
+            problems.append(Problem("auth", "token_limits", str(token_hits), _catalog=AUTH_PROBLEM_TEXTS))
+
+    return tuple(problems)
+
+
+def read_auth_health(now: datetime | None = None) -> tuple[Problem, ...]:
+    """Zwischengespeicherte Anmeldefehler-Prüfung für Banner und Systemseite; wirft nie."""
+    global _auth_cache
+    if _shared_demo():
+        return ()
+    key = _auth_settings_key()
+    mono = time.monotonic()
+    if now is None and _auth_cache is not None:
+        cached_key, cached_at, cached_problems = _auth_cache
+        if cached_key == key and mono - cached_at < AUTH_CHECK_INTERVAL_SECONDS:
+            return cached_problems
+    try:
+        problems = auth_health_problems(now=now)
+    except Exception:  # pragma: no cover - Anzeige darf nie an der Prüfung scheitern
+        logger.exception("Prüfung der Anmeldefehler fehlgeschlagen")
+        return ()
+    if now is None:
+        _auth_cache = (key, mono, problems)
+    return problems
+
+
 # --- Sichtbarkeit und Banner ----------------------------------------------------
 
 def _shared_demo() -> bool:
@@ -438,18 +592,20 @@ def banner_for(membership, now: datetime | None = None) -> dict | None:
     if not host_health_visible(membership):
         return None
     health = read_host_health()
+    auth_problems = read_auth_health(now=now)
     now = now or timezone.now()
-    if not health.needs_banner(now):
-        return None
+    host_problems = health.problems if health.alerting else ()
+    all_problems = host_problems + auth_problems
+    if all_problems:
+        return {
+            "stale": False,
+            "checked_at": health.checked_at,
+            "first_problem": all_problems[0].text,
+            "more": max(len(all_problems) - 1, 0),
+        }
     if health.is_stale(now):
         return {"stale": True, "checked_at": health.checked_at, "first_problem": "", "more": 0}
-    first = health.problems[0].text if health.problems else str(GENERIC_TEXT)
-    return {
-        "stale": False,
-        "checked_at": health.checked_at,
-        "first_problem": first,
-        "more": max(len(health.problems) - 1, 0),
-    }
+    return None
 
 
 # --- Meldungen (notify-worker) ----------------------------------------------------
@@ -498,15 +654,19 @@ def _compact(moment: datetime) -> str:
     return moment.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
 
 
-def _alert_body(health: HostHealth, now: datetime) -> str:
-    since = health.failing_since or health.checked_at or now
-    texts = [problem.text for problem in health.problems[:3]] or [str(GENERIC_TEXT)]
+def _problems_body(problems: tuple[Problem, ...], since: datetime, now: datetime) -> str:
+    texts = [problem.text for problem in problems[:3]] or [str(GENERIC_TEXT)]
     body = _("Seit %(time)s Uhr: %(problems)s") % {"time": _clock(since, now), "problems": " ".join(texts)}
-    rest = len(health.problems) - 3
+    rest = len(problems) - 3
     if rest > 0:
         body += " " + _("(+%(count)s weitere)") % {"count": rest}
     suffix = " " + _("Details unter System.")
     return body[: 300 - len(suffix)] + suffix
+
+
+def _alert_body(health: HostHealth, now: datetime) -> str:
+    since = health.failing_since or health.checked_at or now
+    return _problems_body(health.problems, since, now)
 
 
 def _deliver(memberships, key: str, title: str, body: str, outbox: list) -> int:
@@ -627,8 +787,90 @@ _processed: dict[str, tuple[tuple, float]] = {}
 
 def reset_state() -> None:
     """Zwischenspeicher leeren (Tests)."""
+    global _auth_cache, _auth_checked
     _cache.clear()
     _processed.clear()
+    _auth_cache = None
+    _auth_checked = None
+
+
+def _notify_auth(problems: tuple[Problem, ...], now: datetime) -> int:
+    from .notification_models import UserNotification
+
+    kind = UserNotification.Kind.SYSTEM_HEALTH
+    recipients = admin_recipients()
+    if not recipients:
+        return 0
+    active_user_ids = [membership.user_id for membership in recipients]
+    auth_keys = set(
+        UserNotification.objects.filter(
+            kind=kind,
+            dedupe_key__startswith="auth_health:",
+            user_id__in=active_user_ids,
+        ).values_list("dedupe_key", flat=True)
+    )
+    resolved = {key[:-3] for key in auth_keys if key.endswith(":ok")}
+    open_keys = sorted(key for key in auth_keys if not key.endswith(":ok") and key not in resolved)
+    outbox: list = []
+    created = 0
+    if problems and not open_keys:
+        created += _deliver(
+            recipients,
+            f"auth_health:{_compact(now)}",
+            _("Staffeta: technische Störung"),
+            _problems_body(problems, now, now),
+            outbox,
+        )
+    elif not problems and open_keys:
+        body = _("Die Anmeldefehler liegen seit %(time)s Uhr wieder unter den Schwellenwerten.") % {
+            "time": _clock(now, now)
+        }
+        for alert_key in open_keys:
+            alerted = set(
+                UserNotification.objects.filter(
+                    kind=kind,
+                    dedupe_key=alert_key,
+                    user_id__in=active_user_ids,
+                ).values_list("user_id", flat=True)
+            )
+            if alerted:
+                created += _deliver(
+                    [membership for membership in recipients if membership.user_id in alerted],
+                    f"{alert_key}:ok",
+                    _("Staffeta: Störung behoben"),
+                    body,
+                    outbox,
+                )
+            UserNotification.objects.filter(
+                kind=kind,
+                dedupe_key=alert_key,
+                read_at__isnull=True,
+            ).update(read_at=now)
+    _send_emails(outbox)
+    return created
+
+
+def notify_auth_health(now: datetime | None = None) -> int:
+    """Meldet auffällige Anmeldefehler und deren Behebung unabhängig von status.json.
+
+    Idempotent über ``UserNotification.dedupe_key`` (``auth_health:<UTC>`` bzw.
+    ``:ok``); übersteht Neustarts des Workers ohne Doppelmeldungen.
+    """
+    global _auth_checked
+    if _shared_demo():
+        return 0
+    key = _auth_settings_key()
+    mono = time.monotonic()
+    if now is None and _auth_checked is not None:
+        checked_key, checked_at = _auth_checked
+        if checked_key == key and mono - checked_at < AUTH_CHECK_INTERVAL_SECONDS:
+            return 0
+    current = now or timezone.now()
+    problems = auth_health_problems(now=current)
+    if now is None:
+        _auth_checked = (key, mono)
+    with translation.override(settings.LANGUAGE_CODE):
+        return _notify_auth(problems, current)
 
 
 def notify_host_health(now: datetime | None = None, *, allow_stale_alert: bool = True,

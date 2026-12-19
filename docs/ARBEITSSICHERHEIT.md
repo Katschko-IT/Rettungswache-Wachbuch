@@ -19,6 +19,24 @@ den Einstellungen ein, und jeder Unterpunkt hat einen eigenen Schalter:
   aus): erst wenn die Wache das einschaltet, sieht die Leitung die Namen der
   Personen, deren Unterweisung offen ist. Sonst sieht sie nur Zahlen.
 
+## App-Wechsel in 0.29 B4
+
+Die App `safety` nutzt weiter die Tabellen `core_safetyform`,
+`core_safetyformrevision`, `core_safetysession` und `core_safetyrecord`. Bei
+einem regulären `manage.py migrate` übernehmen `safety.0001` und `core.0085`
+die Modelle im Django-Migrationszustand ohne Schemaänderung. Die Datenmigration
+ändert das App-Label der vorhandenen Content-Types auf `safety`; Berechtigungen
+und Admin-Protokoll behalten ihre Verweise, und die Audit-Einträge bleiben
+unverändert. Andere Module (z. B. die Übersicht) lesen offene Unterweisungen
+über `safety.services.own_open`.
+
+Für den Rückweg auf den Stand von `core.0084` vor dem Codewechsel mit dem neuen
+Code `manage.py migrate safety zero --plan` prüfen und dann
+`manage.py migrate safety zero` ausführen. Ein Halt zwischen den beiden
+Migrationen (`migrate core 0084`) kann zusätzliche Content-Types erzeugen; bei
+einem Konflikt mit vergebenen Rechten oder Admin-Protokolleinträgen bricht die
+Migration ab. Vor dem erneuten Lauf die Zuordnungen beider App-Labels prüfen.
+
 ## 2. Was das Modul speichert und was nicht
 
 Gespeichert werden: Formularvorlagen mit Versionen, Termine mündlicher

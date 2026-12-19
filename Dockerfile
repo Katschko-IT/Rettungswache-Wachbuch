@@ -19,6 +19,7 @@ COPY manage.py .
 COPY config config
 COPY core core
 COPY wiki wiki
+COPY safety safety
 COPY locale locale
 COPY templates templates
 RUN SECRET_KEY=build-only-secret-key-not-used-at-runtime \
@@ -63,6 +64,7 @@ COPY --chown=app:app manage.py .
 COPY --chown=app:app config config
 COPY --chown=app:app core core
 COPY --chown=app:app wiki wiki
+COPY --chown=app:app safety safety
 COPY --chown=app:app locale locale
 COPY --chown=app:app scripts scripts
 COPY --chown=app:app templates templates

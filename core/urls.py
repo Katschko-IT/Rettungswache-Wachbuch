@@ -2,6 +2,7 @@ from django.urls import include, path
 
 from . import (
     account_views,
+    audit_report,
     checklists_views,
     coffee_views,
     community_views,
@@ -19,7 +20,6 @@ from . import (
     orga_views,
     reminder_views,
     retire_views,
-    safety_views,
     secure_views,
     setup_views,
     showcase_views,
@@ -125,24 +125,7 @@ urlpatterns = [
     path("fuhrpark/v/<slug:slug>/ausser-betrieb/", retire_views.fleet_vehicle_retire, name="fleet_vehicle_retire"),
     path("fuhrpark/v/<slug:slug>/wieder-in-betrieb/", retire_views.fleet_vehicle_reactivate, name="fleet_vehicle_reactivate"),
     path("fuhrpark/v/<slug:slug>/qr.png", fleet_views.vehicle_qr, name="fleet_vehicle_qr"),
-    path("arbeitssicherheit/", safety_views.safety_dashboard, name="safety_dashboard"),
-    path("arbeitssicherheit/unterweisungen/", safety_views.safety_trainings, name="safety_trainings"),
-    path("arbeitssicherheit/unterweisungen/neu/", safety_views.safety_form_create, name="safety_form_create"),
-    path("arbeitssicherheit/vorlagen/uebernehmen/", safety_views.safety_presets_install, name="safety_presets_install"),
-    path("arbeitssicherheit/unterweisungen/<int:pk>/", safety_views.safety_training_detail, name="safety_training_detail"),
-    path(
-        "arbeitssicherheit/unterweisungen/<int:pk>/bestaetigen/",
-        safety_views.safety_training_confirm,
-        name="safety_training_confirm",
-    ),
-    path("arbeitssicherheit/unterweisungen/<int:pk>/bearbeiten/", safety_views.safety_form_edit, name="safety_form_edit"),
-    path("arbeitssicherheit/unterweisungen/<int:pk>/termin/", safety_views.safety_session_create, name="safety_session_create"),
-    path("arbeitssicherheit/unterweisungen/<int:pk>/stand/", safety_views.safety_training_status, name="safety_training_status"),
-    path(
-        "arbeitssicherheit/unterweisungen/<int:pk>/termine/<int:session_pk>/liste/",
-        safety_views.safety_session_signlist,
-        name="safety_session_signlist",
-    ),
+    path("arbeitssicherheit/", include("safety.urls")),
     path("orga/", orga_views.orga_dashboard, name="orga_dashboard"),
     path("orga/sop/neu/", orga_views.sop_create, name="sop_create"),
     path("orga/sop/<slug:slug>/", orga_views.sop_detail, name="sop_detail"),
@@ -253,4 +236,5 @@ urlpatterns = [
         name="masterdata_import_template",
     ),
     path("audit/", views.audit_log, name="audit_log"),
+    path("audit/pruefbericht/", audit_report.audit_report, name="audit_report"),
 ]
