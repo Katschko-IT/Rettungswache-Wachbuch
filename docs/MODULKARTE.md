@@ -155,10 +155,12 @@ Abhängigkeiten sind nur nach unten zulässig (höhere Ebene darf niedrigere Ebe
 | `core.orga_forms` | `orga` | 2 Fachmodule |
 | `core.orga_models` | `orga` | 2 Fachmodule |
 | `core.orga_views` | `orga` | 2 Fachmodule |
-| `core.safety_forms` | `safety` | 2 Fachmodule |
-| `core.safety_models` | `safety` | 2 Fachmodule |
-| `core.safety_presets` | `safety` | 2 Fachmodule |
-| `core.safety_views` | `safety` | 2 Fachmodule |
+| `safety.forms` (eigene App) | `safety` | 2 Fachmodule |
+| `safety.models` (eigene App) | `safety` | 2 Fachmodule |
+| `safety.presets` (eigene App) | `safety` | 2 Fachmodule |
+| `safety.services` (eigene App) | `safety` | 2 Fachmodule |
+| `safety.urls` (eigene App) | `safety` | 2 Fachmodule |
+| `safety.views` (eigene App) | `safety` | 2 Fachmodule |
 | `core.display` | `terminal` | 3 Oberflächen und Betrieb |
 | `core.display_models` | `terminal` | 3 Oberflächen und Betrieb |
 | `core.display_views` | `terminal` | 3 Oberflächen und Betrieb |

@@ -9,8 +9,9 @@ from django.test import TestCase
 from django.urls import reverse
 
 from core.models import AuditEvent, Membership, Station
-from core.safety_models import MAX_FIELDS, SafetyForm, SafetyRecord, SafetySession, publish_revision
 from core.terminal_models import StationTerminalCode
+from safety.models import MAX_FIELDS, SafetyForm, SafetyRecord, SafetySession
+from safety.services import publish_revision
 
 NOW = datetime(2026, 6, 15, 10, 0, tzinfo=ZoneInfo("Europe/Berlin"))
 TODAY = date(2026, 6, 15)
@@ -33,7 +34,7 @@ def formset_data(rows, prefix="form"):
 
 class SafetyViewBase(TestCase):
     def setUp(self):
-        patcher = mock.patch("core.safety_views._now", return_value=NOW)
+        patcher = mock.patch("safety.views._now", return_value=NOW)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.station = Station.objects.create(name="Wache Sicher", slug="wache-sicher", safety_enabled=True)
@@ -402,7 +403,7 @@ class FormEditTests(SafetyViewBase):
         from django.db import IntegrityError
 
         self.login(self.admin)
-        with mock.patch("core.safety_views.publish_revision", side_effect=IntegrityError("unique")):
+        with mock.patch("safety.views.publish_revision", side_effect=IntegrityError("unique")):
             response = self.post_form(title="Brandschutz", pk=self.form.pk, content="Neu", rows=[])
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "gleichzeitig geändert")
@@ -738,7 +739,7 @@ class SignListTests(SafetyViewBase):
 class SmallFixTests(SafetyViewBase):
     def test_dashboard_uses_module_clock(self):
         form = self.training("Kurz", interval_months=2)
-        from core.safety_models import record_confirmation
+        from safety.services import record_confirmation
 
         record_confirmation(form, self.member, {"f1": True}, now=NOW)
         self.login(self.member)
