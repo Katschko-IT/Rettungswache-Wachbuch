@@ -96,6 +96,18 @@ Die vollständige, maschinenlesbare Beschreibung ist `core/api/openapi_v1.yaml` 
 
 ## Wachalltag-Datenmodell
 
+### Übergaben: Offene Punkte der Vorschicht und Rückbestätigung
+
+Jede Übergabe in Liste und Detail enthält `open_for_next_shift` (ja/nein).
+`GET /api/v1/handovers/` liefert zusätzlich auf oberster Ebene
+`open_from_previous_shift` mit `handovers` (offene, für die Folgeschicht
+markierte Übergaben) und `vehicle_defects` (offene Mängel der letzten
+24 Stunden an Fahrzeugen mit Fahrzeugübernahme im selben Zeitraum, nur bei
+aktivem Fuhrparkmodul). `GET /api/v1/handovers/<id>/` liefert ebenfalls
+`open_from_previous_shift` (ohne die geöffnete Übergabe selbst) sowie
+`responses` mit den append-only Rückbestätigungen (`kind`: `understood` oder
+`question`, `kind_label`, `note`, `by`, `display_name`, `at`).
+
 ### Übergaben: Nachtrag vom Papierbogen
 
 Seit 0.28 enthält jede Übergabe in Liste, Detail und Übersicht

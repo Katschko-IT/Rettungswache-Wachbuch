@@ -2,6 +2,14 @@
 
 ## [Unveröffentlicht]
 
+- **Übergabe mit offenen Punkten für die Folgeschicht (Roadmap 0.30):** Übergaben lassen sich als
+  „Offen für die Folgeschicht“ markieren und erscheinen zusammen mit offenen Mängeln der letzten
+  24 Stunden an Fahrzeugen mit Fahrzeugübernahme oben unter „Von der Vorschicht offen“ (Mängel
+  direkt verlinkt). Die Folgeschicht kann eine Übergabe per append-only `HandoverResponse` als
+  „Verstanden“ oder als „Rückfrage“ mit Kurztext bestätigen; der Rückfragetext erscheint nicht im
+  Audit-Log und das Wachenterminal kann keine Rückbestätigung erfassen. Die Token-API liefert
+  `open_for_next_shift`, `open_from_previous_shift` und im Detail `responses` lesend mit.
+  Migration: `0086_handover_open_items_responses` (additiv).
 - **Behoben (Lager, Schnellaufrüstung):** Fehlt am Zentrallager oder Kühlschrank genug Bestand
   oder gibt es kein Zentrallager, lehnt die Express-Umlagerung die Buchung ab, statt den
   Zielbestand ohne Abbuchung zu erhöhen.

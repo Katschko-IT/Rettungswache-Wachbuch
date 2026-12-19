@@ -13,6 +13,8 @@
   <a href="?ansicht=archiv"{% if scope == 'archiv' %} aria-current="page"{% endif %}>{% translate "Archiv" %}</a>
 </nav>
 
+{% include "core/_previous_shift_open.html" with previous_open=previous_open %}
+
 <section class="section-block flush" aria-label="{% translate 'Übergabeliste' %}">
   <div class="item-list">
     {% for item in page_obj %}
@@ -21,6 +23,8 @@
         <span class="row-content">
           <strong>{{ item.title }}</strong>
           <small>{{ item.get_category_display }} &middot; {{ item.get_status_display }} &middot; {{ item.author.first_name|default:item.author.username }}</small>
+          {% if item.open_for_next_shift and item.status != 'done' %}<span class="status-label warning">{% translate "Offen für Folgeschicht" %}</span>{% endif %}
+          {% if item.latest_response_kind == 'question' %}<span class="status-label warning">{% translate "Rückfrage" %}</span>{% elif item.latest_response_kind == 'understood' %}<span class="status-label success">{% translate "Verstanden" %}</span>{% endif %}
           {% include "core/_paper_backfill_badge.html" with record=item %}
         </span>
         <time datetime="{{ item.updated_at|date:'c' }}">{{ item.updated_at|date:"d.m.Y H:i" }}</time>

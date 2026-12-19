@@ -17,6 +17,11 @@
     <p class="field-hint">{% translate "Keine Namen, Diagnosen, Einsatznummern, Adressen oder Krankheitsgründe eintragen." %}</p>
     {{ form.details }}
   </div>
+  <div class="field check-list">
+    {{ form.open_for_next_shift.errors }}
+    <label for="{{ form.open_for_next_shift.id_for_label }}">{{ form.open_for_next_shift }} {% translate "Offen für die Folgeschicht" %}</label>
+    <p class="field-hint">{% translate "Wird der Folgeschicht oben unter „Von der Vorschicht offen“ angezeigt, bis die Übergabe erledigt ist." %}</p>
+  </div>
   {% translate "Wann fand die Übergabe laut Papierbogen statt?" as when_hint %}
   {% translate "Ein Nachtrag löst keine Push-Benachrichtigung aus und zählt auf dem Wachen-Display nicht als neue dringende Übergabe." as effect_hint %}
   {% include "core/_paper_backfill_fields.html" with form=form when_hint=when_hint effect_hint=effect_hint %}

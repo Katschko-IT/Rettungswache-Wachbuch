@@ -11,7 +11,7 @@ from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import IntegrityError, connection, transaction
-from django.db.models import Case, IntegerField, Prefetch, Value, When
+from django.db.models import Case, IntegerField, OuterRef, Prefetch, Subquery, Value, When
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -43,6 +43,7 @@ from .forms import (
     CalendarEventForm,
     HandoverEditForm,
     HandoverForm,
+    HandoverResponseForm,
     HandoverStatusForm,
     MembershipAssignmentForm,
     MembershipEditForm,
@@ -73,7 +74,7 @@ from .api.wachalltag import (
     MAX_ATTACHMENTS_PER_HANDOVER,
 )
 from .attachments import read_upload, read_uploads
-from .wachalltag_models import ChecklistSchedule, Defect, HandoverAck, InventoryItem, StationAsset
+from .wachalltag_models import ChecklistSchedule, Defect, HandoverAck, HandoverResponse, InventoryItem, StationAsset
 from .waste_sync import store_station_waste
 from .checklists_views import checklist_complete, checklists  # noqa: F401 (urls nutzen views.*)
 from .mfa import (
@@ -92,6 +93,7 @@ from .services import (
     clear_birthday_on_exit,
     create_handover,
     create_pinboard_note,
+    respond_to_handover,
     set_pinboard_pin,
     structure_changes,
     update_handover_content,
@@ -723,20 +725,38 @@ def upcoming_birthdays(station):
 
 @membership_required(CONTENT_ROLES)
 def handover_list(request):
+    from .shift_band import previous_shift_open_items
+
+    station = request.membership.station
+    latest_response = Subquery(
+        HandoverResponse.objects.filter(handover=OuterRef("pk"), station=station)
+        .order_by("-created_at", "-id")
+        .values("kind")[:1]
+    )
     scope = request.GET.get("ansicht", "aktiv")
     if scope == "archiv":
-        handovers = HandoverEntry.objects.filter(
-            station=request.membership.station,
-            status=HandoverEntry.Status.DONE,
-        ).select_related("author").order_by("-completed_at", "-updated_at")
+        handovers = (
+            HandoverEntry.objects.filter(
+                station=station,
+                status=HandoverEntry.Status.DONE,
+            )
+            .select_related("author")
+            .annotate(latest_response_kind=latest_response)
+            .order_by("-completed_at", "-updated_at")
+        )
+        previous_open = None
     else:
         scope = "dringend" if scope == "dringend" else "aktiv"
-        handovers = prioritized_handovers(request.membership.station)
+        handovers = prioritized_handovers(station).annotate(latest_response_kind=latest_response)
         if scope == "dringend":
             handovers = handovers.filter(priority=HandoverEntry.Priority.URGENT)
+            previous_open = None
+        else:
+            previous_open = previous_shift_open_items(station)
     return render(request, "core/handover_list.html", {
         "page_obj": page_for(request, handovers),
         "scope": scope,
+        "previous_open": previous_open,
     })
 
 
@@ -774,17 +794,20 @@ def handover_create(request):
 @membership_required(CONTENT_ROLES)
 @require_http_methods(["GET", "POST"])
 def handover_detail(request, pk):
+    from .shift_band import previous_shift_open_items
+    from .terminal import is_service_user
+
+    station = request.membership.station
     handover = get_object_or_404(
         HandoverEntry.objects.select_related("author").prefetch_related("revisions__changed_by"),
         pk=pk,
-        station=request.membership.station,
+        station=station,
     )
-    from .terminal import is_service_user
-
-    # Lesebestätigungen sind persönlich: nicht für das Wachenterminal (AGENTS.md §4).
+    # Lesebestätigungen und Rückbestätigungen sind persönlich: nicht für das Wachenterminal (AGENTS.md §4).
     can_ack = not is_service_user(request.user)
-    # Die eigene Übergabe quittieren die anderen – eine Selbstquittung sagt nichts.
+    # Die eigene Übergabe quittieren und bestätigen die anderen – eine Selbstquittung sagt nichts.
     is_author = handover.author_id == request.user.pk
+    response_form = HandoverResponseForm(auto_id="response_%s")
     if request.method == "POST" and request.POST.get("action") == "acknowledge":
         if not can_ack:
             raise PermissionDenied
@@ -794,6 +817,25 @@ def handover_detail(request, pk):
         _ack, created = acknowledge_handover(handover, request.user)
         messages.success(request, _("Als gelesen quittiert.") if created else _("Bereits quittiert."))
         return redirect("handover_detail", pk=pk)
+    if request.method == "POST" and request.POST.get("action") == "respond":
+        if not can_ack:
+            raise PermissionDenied
+        if is_author:
+            messages.info(request, _("Deine eigene Übergabe bestätigt die Folgeschicht."))
+            return redirect("handover_detail", pk=pk)
+        response_form = HandoverResponseForm(request.POST, auto_id="response_%s")
+        if response_form.is_valid():
+            response = respond_to_handover(
+                handover,
+                kind=response_form.cleaned_data["kind"],
+                note=response_form.cleaned_data["note"],
+                user=request.user,
+            )
+            if response.kind == HandoverResponse.Kind.QUESTION:
+                messages.success(request, _("Rückfrage gespeichert."))
+            else:
+                messages.success(request, _("Als verstanden bestätigt."))
+            return redirect("handover_detail", pk=pk)
     if request.method == "POST" and request.POST.get("action") == "upload":
         if handover.attachments.count() >= MAX_ATTACHMENTS_PER_HANDOVER:
             messages.error(request, _("Mehr Anhänge sind nicht möglich."))
@@ -806,14 +848,14 @@ def handover_detail(request, pk):
                 with transaction.atomic():
                     attachment = HandoverAttachment.objects.create(
                         handover=handover,
-                        station=request.membership.station,
+                        station=station,
                         filename=upload.name,
                         content_type=upload.content_type,
                         data=upload.data,
                         size=upload.size,
                         uploaded_by=request.user,
                     )
-                    audit(request.user, request.membership.station, "handover.attachment_added", handover, {
+                    audit(request.user, station, "handover.attachment_added", handover, {
                         "attachment_id": attachment.pk,
                         "size": upload.size,
                     })
@@ -824,9 +866,16 @@ def handover_detail(request, pk):
         Membership.Role.ADMIN,
     }
     acks = list(HandoverAck.objects.filter(handover=handover).select_related("user"))
+    responses = list(
+        HandoverResponse.objects.filter(handover=handover, station=station).select_related("user")
+    )
     return render(request, "core/handover_detail.html", {
         "handover": handover,
+        "previous_open": previous_shift_open_items(station, exclude_handover_id=handover.pk),
         "acks": acks,
+        "responses": responses,
+        "response_form": response_form,
+        "can_respond": can_ack and not is_author,
         "has_acked": any(ack.user_id == request.user.pk for ack in acks),
         "user_acknowledged": any(ack.user_id == request.user.pk for ack in acks),
         "is_author": is_author,

@@ -299,6 +299,64 @@ class HandoverAck(models.Model):
         raise ValidationError("Quittierungen dürfen nicht gelöscht werden.")
 
 
+class HandoverResponse(models.Model):
+    """Rückbestätigung einer Übergabe durch die Folgeschicht (append-only)."""
+
+    class Kind(models.TextChoices):
+        UNDERSTOOD = "understood", gettext_lazy("Verstanden")
+        QUESTION = "question", gettext_lazy("Rückfrage")
+
+    station = models.ForeignKey(Station, on_delete=models.PROTECT, related_name="handover_responses")
+    handover = models.ForeignKey(HandoverEntry, on_delete=models.PROTECT, related_name="responses")
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="handover_responses")
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    note = models.CharField(max_length=500, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        indexes = [
+            models.Index(fields=["station", "handover"], name="resp_station_handover_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    (Q(kind="understood") & Q(note=""))
+                    | (Q(kind="question") & ~Q(note=""))
+                ),
+                name="handover_response_note_matches_kind",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.handover_id} – {self.get_kind_display()}"
+
+    def clean(self):
+        super().clean()
+        self.note = (self.note or "").strip()
+        if self.kind == self.Kind.QUESTION and not self.note:
+            raise ValidationError({"note": gettext_lazy("Bitte die Rückfrage kurz formulieren.")})
+        if self.kind == self.Kind.UNDERSTOOD and self.note:
+            raise ValidationError({"note": gettext_lazy("Bei „Verstanden“ wird kein Text gespeichert.")})
+        _require_same_station(self.handover if self.handover_id else None, self.station_id, "Rückbestätigung")
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError("Rückbestätigungen dürfen nicht verändert werden.")
+        self.note = (self.note or "").strip()
+        if self.kind not in self.Kind.values:
+            raise ValidationError("Art der Rückbestätigung ist ungültig.")
+        if self.kind == self.Kind.QUESTION and not self.note:
+            raise ValidationError("Bitte die Rückfrage kurz formulieren.")
+        if self.kind == self.Kind.UNDERSTOOD and self.note:
+            raise ValidationError("Bei „Verstanden“ wird kein Text gespeichert.")
+        _require_same_station(self.handover if self.handover_id else None, self.station_id, "Rückbestätigung")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Rückbestätigungen dürfen nicht gelöscht werden.")
+
+
 class InventoryItem(models.Model):
     class Kind(models.TextChoices):
         KEY = "key", "Schlüssel"
