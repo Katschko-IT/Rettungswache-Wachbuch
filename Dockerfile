@@ -68,6 +68,9 @@ COPY --chown=app:app safety safety
 COPY --chown=app:app locale locale
 COPY --chown=app:app scripts scripts
 COPY --chown=app:app templates templates
+# Release-Dateien zum Abgleich gegen das signierte App-Image in `staffeta update`.
+COPY --chown=app:app docker-compose.yml /app/release-files/docker-compose.yml
+COPY --chown=app:app deploy/caddy/Caddyfile /app/release-files/Caddyfile
 COPY --from=builder --chown=app:app /app/staticfiles /app/staticfiles
 RUN chmod 755 /app/scripts/*.sh
 

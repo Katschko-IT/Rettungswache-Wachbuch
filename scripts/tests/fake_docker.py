@@ -162,6 +162,14 @@ def main(argv):
     if argv[:2] == ["run", "--rm"] and argv[3:4] == ["verify"]:
         # Der Container startet cosign mit den Argumenten hinter dem Image.
         os.execvp("cosign", ["cosign", *argv[3:]])
+    if argv[:2] == ["run", "--rm"] and any("release-files" in arg for arg in argv):
+        files = state.get("release_files")
+        if files is None:
+            print("MISSING")
+        else:
+            for local_path, digest in files.items():
+                print(f"{local_path} {digest}")
+        return 0
     if argv[:1] == ["compose"]:
         args = argv[1:]
         command = args[0] if args else ""
@@ -171,7 +179,7 @@ def main(argv):
                     print("container:" + name)
             return 0
         if command == "config" and "--images" in args:
-            print("\n".join(compose_images(version)))
+            print("\n".join(compose_images(version) + state.get("extra_images", [])))
             return 0
         if command == "pull":
             if state.get("pull_fails"):
