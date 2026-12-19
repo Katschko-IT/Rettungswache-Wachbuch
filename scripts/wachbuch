@@ -403,7 +403,10 @@ cmd_update() {
     target="${target:-$(env_get WACHBUCH_VERSION)}"
     target="${target:-latest}"
     case "$target" in
-        latest) ref=main ;;
+        latest)
+            warn "Version 'latest' lädt vom veränderlichen Branch 'main'. Für den Betrieb eine feste Release-Version verwenden."
+            ref=main
+            ;;
         *[!0-9.]*) die "Ungültige Version: $target" ;;
         *) ref="v$target" ;;
     esac
@@ -686,6 +689,96 @@ UPDATE_LOG=""
 note() { if [ -n "$UPDATE_LOG" ]; then auto_log "$*"; else say "$*"; fi; }
 quiet() { if [ -n "$UPDATE_LOG" ]; then "$@" >>"$UPDATE_LOG" 2>&1; else "$@"; fi; }
 
+# SHA-256 einer lokalen Datei als Hex-Wert (Linux: sha256sum, macOS: shasum).
+sha256_file() {
+    if have sha256sum; then
+        sha256sum "$1" | awk '{print $1}'
+    elif have shasum; then
+        shasum -a 256 "$1" | awk '{print $1}'
+    else
+        return 1
+    fi
+}
+
+# Prüft compose.yml, deploy/caddy/Caddyfile und wachbuch gegen die Kopien im
+# bereits Cosign-verifizierten App-Image. Ältere Images ohne /app/release-files
+# bleiben kompatibel (übersprungen mit Hinweis im Log).
+verify_release_files_against_image() {
+    app_ref="$1"
+    expected=$(docker run --rm --pull never --entrypoint python "$app_ref" -c '
+import hashlib, pathlib, sys
+files = [
+    ("compose.yml", "/app/release-files/docker-compose.yml"),
+    ("deploy/caddy/Caddyfile", "/app/release-files/Caddyfile"),
+    ("wachbuch", "/app/scripts/wachbuch"),
+]
+if not pathlib.Path(files[0][1]).is_file():
+    print("MISSING")
+    sys.exit(0)
+for local, inside in files:
+    p = pathlib.Path(inside)
+    if not p.is_file():
+        sys.exit(2)
+    print(f"{local} {hashlib.sha256(p.read_bytes()).hexdigest()}")
+') || {
+        warn "Release-Dateien im signierten Image $app_ref nicht prüfbar."
+        return 1
+    }
+    if [ "$expected" = "MISSING" ]; then
+        return 0
+    fi
+    while read -r local_path want_hash; do
+        [ -n "$local_path" ] || continue
+        if [ ! -f "$local_path" ]; then
+            warn "Erwartete Release-Datei fehlt: $local_path"
+            return 1
+        fi
+        if ! got_hash=$(sha256_file "$local_path"); then
+            warn "Kein SHA-256-Werkzeug (sha256sum/shasum) verfügbar."
+            return 1
+        fi
+        if [ "$got_hash" != "$want_hash" ]; then
+            warn "Prüfsumme von $local_path stimmt nicht mit dem signierten App-Image überein."
+            return 1
+        fi
+    done <<EOF
+$expected
+EOF
+}
+
+# Fremde Images in compose.yml müssen per SHA-256-Digest festgelegt sein,
+# damit eine manipulierte Datei keine beliebigen unverified Tags nachlädt.
+verify_foreign_images_pinned() {
+    images="$1"
+    while IFS= read -r img; do
+        [ -n "$img" ] || continue
+        case "$img" in
+            *rettungswache-wachbuch:*|*rettungswache-wachbuch-backup:*|*rettungswache-wachbuch-db:*)
+                continue
+                ;;
+            *@sha256:*)
+                digest_hex=${img##*@sha256:}
+                case "$digest_hex" in
+                    *[!0-9a-f]*)
+                        warn "Ungültiger SHA-256-Digest für Fremd-Image: $img"
+                        return 1
+                        ;;
+                esac
+                if [ "${#digest_hex}" -ne 64 ]; then
+                    warn "Unvollständiger SHA-256-Digest für Fremd-Image: $img"
+                    return 1
+                fi
+                ;;
+            *)
+                warn "Fremd-Image in compose.yml ist nicht per SHA-256-Digest festgelegt: $img"
+                return 1
+                ;;
+        esac
+    done <<EOF
+$images
+EOF
+}
+
 # Die aufgelösten Namen aus Compose berücksichtigen auch WACHBUCH_REGISTRY.
 # Bereits die PostgreSQL-Versionsabfrage führt das neue Backup-Image aus.
 verify_update_images() {
@@ -694,6 +787,8 @@ verify_update_images() {
         *) warn "COSIGN_IMAGE braucht einen festen SHA-256-Digest."; return 1 ;;
     esac
     images=$(dc config --images) || return 1
+    verify_foreign_images_pinned "$images" || return 1
+    app_digest=""
     for suffix in '' -backup -db; do
         image=$(printf '%s\n' "$images" | grep -E "(^|/)rettungswache-wachbuch${suffix}:" | sort -u)
         if [ -z "$image" ]; then
@@ -717,7 +812,13 @@ verify_update_images() {
             warn "Keine gültige Staffeta-Signatur für $digest bestätigt. Bei eigenem Spiegel die Original-Signatur mit 'cosign copy' übernehmen."
             return 1
         fi
+        if [ -z "$suffix" ]; then
+            app_digest="$digest"
+        fi
     done
+    if [ -n "$app_digest" ]; then
+        verify_release_files_against_image "$app_digest" || return 1
+    fi
 }
 
 check_update_signatures() {

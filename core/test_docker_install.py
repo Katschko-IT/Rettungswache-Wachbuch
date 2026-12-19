@@ -471,6 +471,74 @@ class AutoUpdateCliTests(SimpleTestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assert_no_switch()
 
+    def test_unpinned_foreign_image_aborts_update_and_restores_files(self):
+        self.publish_release("0.26.0")
+        new = self.images("0.26.0", self.NEW)
+        self.set_state(
+            images=self.images("0.25.0", self.OLD),
+            remote=new,
+            extra_images=["evil/unpinned:latest"],
+        )
+        result = self.run_cli("update", "0.26.0")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("SHA-256-Digest", result.stderr)
+        self.assert_no_switch()
+        self.assertEqual(self.env("WACHBUCH_VERSION"), "0.25.0")
+        self.assertEqual((self.dir / "compose.yml").read_text(encoding="utf-8"), "# alt\n")
+
+    def test_pinned_foreign_image_is_allowed(self):
+        self.publish_release("0.26.0")
+        new = self.images("0.26.0", self.NEW)
+        self.set_state(
+            images=self.images("0.25.0", self.OLD),
+            remote=new,
+            extra_images=["redis:8.8.3-alpine@sha256:" + "a" * 64],
+        )
+        result = self.run_cli("update", "0.26.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_mismatched_release_files_abort_update_and_restore_files(self):
+        self.publish_release("0.26.0")
+        new = self.images("0.26.0", self.NEW)
+        self.set_state(
+            images=self.images("0.25.0", self.OLD),
+            remote=new,
+            release_files={
+                "compose.yml": "0" * 64,
+                "deploy/caddy/Caddyfile": "0" * 64,
+                "wachbuch": "0" * 64,
+            },
+        )
+        result = self.run_cli("update", "0.26.0")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Prüfsumme", result.stderr)
+        self.assert_no_switch()
+        self.assertEqual(self.env("WACHBUCH_VERSION"), "0.25.0")
+        self.assertEqual((self.dir / "compose.yml").read_text(encoding="utf-8"), "# alt\n")
+
+    def test_matching_release_files_pass_verification(self):
+        self.publish_release("0.26.0")
+        new = self.images("0.26.0", self.NEW)
+        rel = self.remote / "v0.26.0"
+        self.set_state(
+            images=self.images("0.25.0", self.OLD),
+            remote=new,
+            release_files={
+                "compose.yml": hashlib.sha256((rel / "docker-compose.yml").read_bytes()).hexdigest(),
+                "deploy/caddy/Caddyfile": hashlib.sha256((rel / "deploy/caddy/Caddyfile").read_bytes()).hexdigest(),
+                "wachbuch": hashlib.sha256((rel / "scripts/wachbuch").read_bytes()).hexdigest(),
+            },
+        )
+        result = self.run_cli("update", "0.26.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_update_latest_prints_mutable_branch_warning(self):
+        self.publish_release("0.26.0")
+        (self.remote / "main").symlink_to(self.remote / "v0.26.0")
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("latest", self.NEW))
+        result = self.run_cli("update", "latest")
+        self.assertIn("main", result.stderr)
+
     # --- Ablauf ---------------------------------------------------------------
     def test_without_new_images_nothing_restarts(self):
         self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="sicherheit")
