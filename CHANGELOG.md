@@ -20,6 +20,11 @@
   Schwellenwerte (`HEALTH_AUTH_FAILURES_MAX_15MIN=50`, `HEALTH_AUTH_LOCKOUTS_MAX_24H=10`,
   `HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN=10`) sind über die Umgebung anpassbar und in
   `docs/BETRIEB-PI-LAN.md` begründet. Keine Migration, keine Änderung an der Anmeldung selbst.
+- **Prüfbericht für Begehungen (0.30)** – Unter „Audit“ können Master-Admins und
+  Auditoren MP-Buch, Bestandsverzeichnis, Desinfektionsnachweise, offene Fristen
+  und Lesequoten je Dienstanweisung im Browser drucken. Der Bericht enthält
+  Zeitraum, Stand, Seitenzahlen und eine SHA-256-Prüfsumme. Die Lesequoten
+  bleiben ohne Namen. Auditoren sehen keine fachlichen Freitexte.
 
 - **Strengere statische Prüfungen (R-012):** Ruff prüft zusätzlich auf wahrscheinliche Fehler,
   Sicherheitsregeln (Bandit) und Django-Regeln, mit einer gemeinsamen `ruff.toml` für CI und
