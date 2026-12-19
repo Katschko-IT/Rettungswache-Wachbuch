@@ -121,6 +121,7 @@ Abhängigkeiten sind nur nach unten zulässig (höhere Ebene darf niedrigere Ebe
 | `core.reminder_views` | `notifications` | 1 Querschnitt |
 | `core.signal_messenger` | `notifications` | 1 Querschnitt |
 | `core.signal_views` | `notifications` | 1 Querschnitt |
+| `core.audit_report` | `operations` | 3 Oberflächen und Betrieb |
 | `core.data_catalog` | `operations` | 3 Oberflächen und Betrieb |
 | `core.data_flows` | `operations` | 3 Oberflächen und Betrieb |
 | `core.diagnostics` | `operations` | 3 Oberflächen und Betrieb |

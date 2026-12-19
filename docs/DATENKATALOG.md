@@ -730,6 +730,7 @@ Nachvollziehbarkeit von Änderungen und Betrieb ohne fachliche Freitexte.
 | Ausgabe | URL-Name | Rollen | Personenbezug | Hinweis |
 | --- | --- | --- | --- | --- |
 | Audit-Protokoll mit Person, Zeit, Aktion und geänderten Feldern | `audit_log` | Auditor, Master-Admin | **ja** |  |
+| Prüfbericht für Begehungen als Druckansicht | `audit_report` | Auditor, Master-Admin | nein | MP-Buch, Bestandsverzeichnis, Desinfektionen, Fristen und Lesequoten je Dienstanweisung. Keine Personenlisten. Auditoren sehen Objekt-IDs ohne fachliche Freitexte, Stufe und Einwirkzeit nur für Master-Admins (Entscheidung D2). |
 | Fehlerereignisse ohne Personenbezug | `error_events` | Master-Admin | nein |  |
 | Supportbericht (Fehlercodes, Version, ohne Personen) | `support_export` | Master-Admin | nein | Felder siehe SUPPORT_EXPORT_FIELDS in core/diagnostics_export.py |
 

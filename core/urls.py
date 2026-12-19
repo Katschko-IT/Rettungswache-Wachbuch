@@ -2,6 +2,7 @@ from django.urls import include, path
 
 from . import (
     account_views,
+    audit_report,
     checklists_views,
     coffee_views,
     community_views,
@@ -253,4 +254,5 @@ urlpatterns = [
         name="masterdata_import_template",
     ),
     path("audit/", views.audit_log, name="audit_log"),
+    path("audit/pruefbericht/", audit_report.audit_report, name="audit_report"),
 ]

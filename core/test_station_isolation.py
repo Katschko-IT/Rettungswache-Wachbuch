@@ -641,6 +641,7 @@ WEB_LIST_ROUTES: dict[str, dict] = {
     "team": {"status": 200},
     "team_invites": {"status": 200},
     "audit_log": {"status": 200},
+    "audit_report": {"status": 200},
     "display_tokens": {"status": 200},
     "paper_hub": {"status": 200},
     "paper_deadlines": {"status": 200},
