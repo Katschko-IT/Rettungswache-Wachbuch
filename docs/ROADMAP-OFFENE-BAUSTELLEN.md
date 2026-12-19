@@ -3,15 +3,15 @@
 > **Abgelöst** am 30.10.2026 durch [ROADMAP.md](ROADMAP.md). Diese Datei bleibt als Verlauf erhalten.
 
 ## Ausgangsstand
-Arbeitsbaum: /opt/data/workspace/wachbuch-umlaute-pages-20261019. Parent-Vollsuite392 Tests OK,1 Skip; Site10OK. Setup/Wachendaten/Wetter/individuelle Konten/einmalige QR-Aktivierung vorhanden. Drei letzte Parent-Fixes wurden von gemini-4-argon-high ohne reproduzierbaren Defekt im begrenzten Scope nachgeprüft. Keine Produktionsfreigabe. Kein Push/Deployment beauftragt.
+Arbeitsbaum: <arbeitsbaum>. Parent-Vollsuite392 Tests OK,1 Skip; Site10OK. Setup/Wachendaten/Wetter/individuelle Konten/einmalige QR-Aktivierung vorhanden. Drei letzte Parent-Fixes wurden von unabhängiges Review ohne reproduzierbaren Defekt im begrenzten Scope nachgeprüft. Keine Produktionsfreigabe. Kein Push/Deployment beauftragt.
 
 ## Rollen und Arbeitsweise
-- Gemini3.8High als Hauptimplementierer; live exakte AGY-Modell-ID vor Auftrag prüfen, nicht in ein anderes Modell normalisieren. Voraussichtlich gemini-3.8-flash-high, nur nach Katalogbeleg. Wenn 'High' nicht eindeutig auflösbar: Blocker transparent, kein stiller Ersatz.
+- Hauptimplementierer als Hauptimplementierer; live exakte AGY-Modell-ID vor Auftrag prüfen, nicht in ein anderes Modell normalisieren. Voraussichtlich Hauptmodell, nur nach Katalogbeleg. Wenn 'High' nicht eindeutig auflösbar: Blocker transparent, kein stiller Ersatz.
 - Mistral Large übernimmt VIER kleine Aufträge M1–M4 unten; exakte verfügbare Modell-ID und tatsächliche Antwort belegen. 'Vier' bezeichnet hier die vier Pakete; keine erfundene Modell-ID 'large4'.
 - Ein integrierender Writer pro Worktree. Mistral liefert in isolierten Kopien mit enger Datei-Allowlist oder reine Test-/Reviewartefakte; keine gleichzeitigen Änderungen am aktiven Baum.
 - Nach jedem Paket echte gezielte Tests; nach Integration volle Suite, Migrationprüfung, Site/Lint/Diff, Browserprüfung soweit erreichbar. Externe Geräte-/Netztests nicht durch Mocks als erledigt ausgeben.
-- Argon4High erst auf finalem eingefrorenem Stand; Scope/Hashes/Quota/Modellroute offenlegen. Reproduzierbare Befunde fixen und fokussiert nachprüfen.
-- Ressourcen-/Quotenregel nach /opt/data/state/adaptive-agent-jobs/BETRIEB.md; 60min sinnvolle Laufzeit, kein kürzerer innerer Abbruch. Keine parallelen Duplikatreviews, kein Modellfallback ohne Freigabe. Jev nur bei begründeter sanitisierten Befundtriage, nicht zur Freigabe/Quotenberechnung.
+- Abschluss-Review erst auf finalem eingefrorenem Stand; Scope/Hashes/Quota/Modellroute offenlegen. Reproduzierbare Befunde fixen und fokussiert nachprüfen.
+- Ressourcen-/Quotenregel nach <interne-betriebsregeln>; 60min sinnvolle Laufzeit, kein kürzerer innerer Abbruch. Keine parallelen Duplikatreviews, kein Modellfallback ohne Freigabe. Jev nur bei begründeter sanitisierten Befundtriage, nicht zur Freigabe/Quotenberechnung.
 
 ## Phase1: Pilot-Blocker und verlässliche Testbasis (P0)
 ### M1: Entwicklungs-/Accesslog-Härtung
@@ -38,7 +38,7 @@ Nicht als Nebenfix in G3 einbauen. Vor Implementation Datensparsamkeit, Logout-/
 ## Phase4: Abschluss und Veröffentlichungsvorbereitung
 - Volle aktualisierte Testmatrix und Quellenhashmanifest.
 - GitHub-Projektseite (Pages) sachlich auf tatsächlich integrierten Funktionsstand bringen: keine Demo-/Werbeaufmachung, keine Behauptung "produktionsreif/zertifiziert/DSGVO-garantiert", QR-Login und Handy-Offline nicht als vorhanden darstellen. Screenshots nur synthetische Testoberfläche ohne Kundendaten. Existierenden Repo-/Pages-Status zuerst prüfen, Artefakt-Setup und Veröffentlichung über Parent.
-- Argon4High auf endgültigem Integrationsstand mit realer Modellroute/Exit/Belegen; keine automatische Gleichsetzung 'keine Befunde' = Produktionsreife.
+- Abschluss-Review auf endgültigem Integrationsstand mit realer Modellroute/Exit/Belegen; keine automatische Gleichsetzung 'keine Befunde' = Produktionsreife.
 - README, Funktionsmatrix, Offlinegrenzen und GitHub-Pages-Text auf tatsächlichen Stand bringen.
 - Kein Commit/Push/Pages-Aktivierung/Produktivdeployment ohne gesonderte Freigabe.
 

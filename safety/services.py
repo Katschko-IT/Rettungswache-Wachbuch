@@ -138,6 +138,15 @@ def due_state(form: SafetyForm, user, today: date) -> DueState:
     return _state_for(form, last, today)
 
 
+def due_states(forms, user, today: date) -> dict[int, DueState]:
+    """Batch-Variante von ``due_state`` über ``_last_map`` (ohne N+1-Abfragen)."""
+    form_list = list(forms)
+    if not form_list:
+        return {}
+    last = _last_map(form_list, [user.pk])
+    return {f.pk: _state_for(f, last.get((f.pk, user.pk)), today) for f in form_list}
+
+
 def _active_trainings(station):
     return SafetyForm.objects.filter(
         station=station, status=SafetyForm.Status.ACTIVE, kind=SafetyForm.Kind.TRAINING

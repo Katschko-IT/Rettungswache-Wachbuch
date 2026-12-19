@@ -34,6 +34,7 @@ from safety.services import (
     confirmation_refusal,
     display_name,
     due_state,
+    due_states,
     open_counts,
     open_names,
     own_open,
@@ -126,15 +127,18 @@ def safety_trainings(request):
     forms_qs = SafetyForm.objects.filter(station=station, kind=SafetyForm.Kind.TRAINING)
     if not manager:
         forms_qs = forms_qs.filter(status=SafetyForm.Status.ACTIVE)
+    forms = list(forms_qs.order_by("title"))
+    active_forms = [f for f in forms if f.status == SafetyForm.Status.ACTIVE]
+    states = due_states(active_forms, request.user, today)
     counts = open_counts(station, today) if manager else {}
     rows = []
-    for form in forms_qs.order_by("title"):
+    for form in forms:
         active = form.status == SafetyForm.Status.ACTIVE
         opened, total = counts.get(form.pk, (0, 0))
         rows.append(
             {
                 "form": form,
-                "due": due_state(form, request.user, today) if active else None,
+                "due": states.get(form.pk) if active else None,
                 "trained": total - opened if form.pk in counts else None,
                 "total": total,
             }

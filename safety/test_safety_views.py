@@ -809,3 +809,23 @@ class OversizedIdTests(SafetyViewBase):
         )
         self.assertEqual(response.status_code, 404)
         self.assertEqual(SafetyRecord.objects.count(), 0)
+
+
+class TrainingQueryCountTests(SafetyViewBase):
+    def test_safety_trainings_query_count_is_constant(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        self.login(self.member)
+        url = self.url("safety_trainings")
+        # Aufwärm-Abfrage (Sitzung/Caches), danach mit 1 vs. 6 Vorlagen vergleichen.
+        self.client.get(url)
+        with CaptureQueriesContext(connection) as base_ctx:
+            response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        for index in range(5):
+            self.training(f"Zusatz-{index}", interval_months=12)
+        with CaptureQueriesContext(connection) as more_ctx:
+            response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(more_ctx), len(base_ctx))

@@ -95,7 +95,7 @@ backlog = int(os.getenv("GUNICORN_BACKLOG", 2048))
 
 # Gunicorn >= 25.1 opens a control socket under $HOME/.gunicorn. The web
 # container has a read-only root file system, so every start and every worker
-# recycle logged "[ERROR] Control server error". Wachwerk does not use gunicornc.
+# recycle logged "[ERROR] Control server error". Staffeta does not use gunicornc.
 control_socket_disable = True
 
 # Security Settings
