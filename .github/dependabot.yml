@@ -58,3 +58,12 @@ updates:
     labels:
       - "dependencies"
       - "accessibility"
+
+  # SHA-gepinnte GitHub Actions aktuell halten
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+      - "ci"

@@ -14,8 +14,8 @@ permissions:
   vulnerability-alerts: read
 
 concurrency:
-  group: security-scan
-  cancel-in-progress: false
+  group: security-scan-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Gate semantics (documented, see docs/WAVE-3-READINESS.md):
 #   * BLOCKING: trivy-docker-scan (HIGH/CRITICAL, exit-code 1) and
@@ -94,32 +94,38 @@ jobs:
     name: Snyk Dependency Scan (conditional, non-blocking without token)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.15'
-
       - name: Report Snyk availability (no invented secret)
+        id: snyk
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: |
           if [ -z "${SNYK_TOKEN}" ]; then
+            echo "has_token=false" >> "$GITHUB_OUTPUT"
             echo "::warning title=Snyk scan skipped::SNYK_TOKEN is not configured. Snyk did NOT run and this job is not a security gate. pip-audit (ci.yml) and the blocking Docker Trivy scan are the effective gates."
           else
+            echo "has_token=true" >> "$GITHUB_OUTPUT"
             echo "SNYK_TOKEN present: Snyk will run."
           fi
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt
+      - name: Checkout repository
+        if: steps.snyk.outputs.has_token == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        if: steps.snyk.outputs.has_token == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15'
+
+      - name: Install locked dependencies with hash verification
+        if: steps.snyk.outputs.has_token == 'true'
+        run: pip install --require-hashes -r requirements.lock
 
       - name: Run Snyk to check for vulnerabilities
         # Only runs with a configured token. Do NOT treat a skipped step as a
         # passing scan (see the availability warning step above).
         uses: snyk/actions/python@11b673cfb4b0dc0d860a1323caa199d54950dcce # verified upstream commit
-        if: env.SNYK_TOKEN != ''
+        if: steps.snyk.outputs.has_token == 'true'
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
