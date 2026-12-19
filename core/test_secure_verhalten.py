@@ -8,6 +8,7 @@ from datetime import timedelta
 
 from django.contrib.auth.models import User
 from django.contrib.messages import get_messages
+from django.db import connection
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -38,6 +39,12 @@ def key_body(**patch):
     }
     body.update(patch)
     return body
+
+
+def _nur_unter_sqlite_fehlerhaft(test):
+    """expectedFailure nur dort, wo der Fehler auftritt: SQLite wirft OverflowError, PostgreSQL nicht."""
+    return unittest.expectedFailure(test) if connection.vendor == "sqlite" else test
+
 
 
 class SecureBase(TestCase):
@@ -430,7 +437,8 @@ class SecurePostVerhaltenTests(SecureBase):
     # FEHLER: secure_mail_inbox reicht eine zu große Empfängerkennung ungeprüft an
     # filter(pk__in=...) weiter (OverflowError der Datenbank) → HTTP 500 statt 400.
     # core/secure_views.py:296
-    @unittest.expectedFailure
+    # Nur unter SQLite: PostgreSQL liefert für eine Kennung außerhalb des Wertebereichs eine leere Menge.
+    @_nur_unter_sqlite_fehlerhaft
     def test_empfaenger_kennung_zu_gross_ergibt_400(self):
         response = self._post_json(self.inbox, self._mail_body([10**30]))
         self.assertEqual(response.status_code, 400)
