@@ -5,6 +5,7 @@ ungültige Eingaben, Wiederholungen und Audit. Gefundene Fehler stehen als
 import json
 import unittest
 
+from django.db import connection
 from django.urls import reverse
 
 from .models import (
@@ -21,6 +22,12 @@ from .test_chat_api import ChatApiBase, make_envelope
 
 # JSON-Zahlen wie 1e999 liest Python als unendlich; ein Client kann sie schicken.
 OVERFLOW_NUMBER = "1e999"
+
+
+def _nur_unter_sqlite_fehlerhaft(test):
+    """expectedFailure nur dort, wo der Fehler auftritt: SQLite wirft OverflowError, PostgreSQL nicht."""
+    return unittest.expectedFailure(test) if connection.vendor == "sqlite" else test
+
 
 
 class ChatApiVerhaltenBase(ChatApiBase):
@@ -446,7 +453,8 @@ class ChatApiEingabeTests(ChatApiVerhaltenBase):
 
     # FEHLER: mail_inbox (:383), groups (:518) und group_members (:658) reichen eine zu große
     # Kennung ungeprüft an filter(pk__in=...) weiter (OverflowError der Datenbank) → HTTP 500 statt 422.
-    @unittest.expectedFailure
+    # Nur unter SQLite: PostgreSQL liefert für eine Kennung außerhalb des Wertebereichs eine leere Menge.
+    @_nur_unter_sqlite_fehlerhaft
     def test_zu_grosse_kennung_in_liste_ergibt_422_statt_500(self):
         group = ChatGroup.objects.create(station=self.station, name="G", created_by=self.alex)
         ChatGroupMember.objects.create(group=group, user=self.alex)
