@@ -22,6 +22,8 @@
   jeder Veröffentlichung und beim wöchentlichen Neubau schlüssellos mit cosign signiert, bekommen eine
   GitHub-Attestation zur Build-Herkunft sowie SBOM und SLSA-Provenance im Image-Index. Prüfbefehle:
   `docs/OPERATIONS.md`, „Images prüfen“.
+- **SBOM-Scanner per Digest festgelegt (R-012):** `publish-image.yml` und `refresh-images.yml`
+  nennen `docker/buildkit-syft-scanner:stable-1` mit festem SHA-256-Digest statt `sbom: true`.
 
 ## [0.28.2] - 2026-12-18
 
