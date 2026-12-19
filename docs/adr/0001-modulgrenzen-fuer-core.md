@@ -82,7 +82,7 @@ Der Umbau erfolgt inkrementell – **genau ein Modul je Pull Request**, strikt g
 1. **Kein Tabellenumbau (`SeparateDatabaseAndState`):**
    - Jedes umziehende Modell behält explizit `Meta.db_table = "core_<modellname>"`.
    - Keine Datenbanktabelle wird umbenannt, kopiert oder neu befüllt; es entstehen keine langen Sperren gegen `lock_timeout=30s` oder `statement_timeout=60s` (`config/postgresql.conf`).
-   - Der Umzug erfolgt über zwei koordinierte State-Migrationen: Die aufnehmende App legt das Modell nur im Migrationszustand (`SeparateDatabaseAndState` mit `state_operations`) an, die abgebende App (`core`) entfernt es nur im Zustand (`run_before` auf die Ziel-Migration). Fremdschlüssel anderer Modelle wechseln nur im Migrationszustand ihr Ziel.
+   - Der Umzug erfolgt über zwei koordinierte State-Migrationen: Die aufnehmende App legt das Modell nur im Migrationszustand (`SeparateDatabaseAndState` mit `state_operations`) an, die abgebende App (`core`) entfernt es nur im Zustand (mit einer `dependencies`-Kante auf `<app>.0001_initial`). Fremdschlüssel anderer Modelle wechseln nur im Migrationszustand ihr Ziel.
 2. **`django_content_type` und Berechtigungen:**
    - Eine Datenmigration aktualisiert `app_label` in `django_content_type` (und zugehörige `auth_permission`-Einträge) auf die neue App, damit Berechtigungen und Verweise im Django-Admin gültig bleiben.
    - Bestehende Zeilen in `core_auditevent` bleiben als append-only-Verlauf unverändert.
@@ -118,7 +118,7 @@ Die Modulgrenzen werden automatisiert in der CI über **`import-linter`** geprü
 
 **Kosten und Risiken:**
 - **Übergangszeit:** Bis zum vollständigen Umzug existieren neue Apps und `core` nebeneinander; temporäre `ignore_imports`-Einträge müssen konsequent abgebaut werden.
-- **Migrationsdisziplin:** `SeparateDatabaseAndState` mit `run_before` und `ContentType`-Migrationen erfordert sorgfältige Prüfung anhand der PostgreSQL-Update-Probe in der CI.
+- **Migrationsdisziplin:** `SeparateDatabaseAndState` mit `dependencies`-Kante auf `<app>.0001_initial` und `ContentType`-Migrationen erfordert sorgfältige Prüfung anhand der PostgreSQL-Update-Probe in der CI.
 - **Historische Tabellennamen:** Die physischen Tabellen heißen dauerhaft `core_<modellname>`, auch wenn sie in eigenen Apps liegen. Das ist bewusst akzeptiert und reduziert Risiko sowie Ausfallzeit beim Umzug.
 
 ## Verworfene Alternativen

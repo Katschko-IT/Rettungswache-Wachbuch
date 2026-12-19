@@ -112,7 +112,7 @@ class ImportContractsGateTests(unittest.TestCase):
 
     def test_ci_runs_import_contracts_after_mypy(self):
         workflow = CI.read_text(encoding="utf-8")
-        mypy_pos = workflow.index("run: mypy config core")
+        mypy_pos = workflow.index("run: mypy config core wiki safety")
         step_pos = workflow.index("- name: Import contracts (.importlinter)")
         run_pos = workflow.index("run: lint-imports")
         self.assertLess(mypy_pos, step_pos)
