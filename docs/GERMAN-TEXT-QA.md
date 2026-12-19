@@ -1,7 +1,7 @@
 # Deutsche Textqualität – Quellenmaßstab, Korrekturen und Restbefunde
 
 Stand: 2026-10-19. Geltungsbereich: deutsche Quelltexte des Arbeitsbaums
-`/opt/data/workspace/wachbuch-release-20261019` (Basis-Commit `98bc6d4`).
+`.` (Basis-Commit `98bc6d4`).
 Kein Commit, kein Push, kein Deploy, keine Veröffentlichung.
 
 Dieses Dokument ist **kein Vollständigkeitsnachweis**. Es belegt, welche
@@ -26,10 +26,10 @@ bewusst offen gelassen wurden.
 Reproduktion:
 
 ```bash
-/opt/data/workspace/agy-eval-wachbuch/.venv/bin/python \
-  /opt/data/scripts/languagetool_check.py \
-  --root /opt/data/workspace/wachbuch-release-20261019 \
-  --include-md --out /opt/data/state/wachbuch-languagetool/post-corrections-final.json
+python \
+  <languagetool_check.py> \
+  --root . \
+  --include-md --out ./languagetool-report.json
 ```
 
 ## 2. Angewandte Korrekturen

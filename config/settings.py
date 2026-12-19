@@ -392,7 +392,7 @@ PUSH_RELAY_TOKEN = os.getenv("PUSH_RELAY_TOKEN", "").strip()
 if PUSH_RELAY_URL and not PUSH_RELAY_URL.startswith("https://"):
     raise ImproperlyConfigured("PUSH_RELAY_URL muss eine https://-Adresse sein.")
 # Optional: E-Mail über SMTP (z. B. Erinnerungen der Kaffeekasse mit
-# Überweisungs-QR). Ohne EMAIL_HOST verschickt Wachwerk keine E-Mails.
+# Überweisungs-QR). Ohne EMAIL_HOST verschickt Staffeta keine E-Mails.
 EMAIL_HOST = os.getenv("EMAIL_HOST", "").strip()
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587") or 587)
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "").strip()
@@ -407,7 +407,7 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "").strip() or EMAIL_HOST_U
 # Ohne Einrichtung sendet das Backend nichts.
 EMAIL_BACKEND = "core.mail_backend.IntegrationEmailBackend"
 if DEMO_SANDBOX:
-    # Öffentliche Demo: Besucher dürfen über Wachwerk keine E-Mails auslösen.
+    # Öffentliche Demo: Besucher dürfen über Staffeta keine E-Mails auslösen.
     EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"
 if EMAIL_USE_SSL and EMAIL_USE_TLS:
     raise ImproperlyConfigured("EMAIL_USE_SSL und EMAIL_USE_TLS schließen sich aus.")

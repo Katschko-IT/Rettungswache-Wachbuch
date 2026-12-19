@@ -148,7 +148,7 @@ Ein Docker-Compose-Projekt startet alles:
 | Dienst | Aufgabe |
 | --- | --- |
 | `db` | PostgreSQL 17 mit getrennten App-/Feed-Rollen |
-| `redis` | Cache und Rate-Limit-Zähler |
+| `redis` | Cache und Sitzungscache (Rate-Limit-Zähler liegen transaktional in PostgreSQL) |
 | `migrate` | einmalige Schema- und Bootstrap-Migration |
 | `web` | Gunicorn/Django hinter Loopback-Port |
 | `feed-worker` | periodischer Abruf freigegebener HTTPS-Quellen |
@@ -332,7 +332,7 @@ Löschfristen oder organisatorische Freigabe. Details stehen in
 
 ## Projektstand
 
-Version **0.26.1** ist ein Pilotstand für Entwicklung, Erprobung und
+Der aktuelle Stand (siehe [Releases](https://github.com/Katschko-IT/Rettungswache-Wachbuch/releases) und [CHANGELOG](CHANGELOG.md)) ist ein Pilotstand für Entwicklung, Erprobung und
 Präsentation, **keine Produktionsfreigabe**. Alle Seiten werden automatisiert und
 per Browserlauf über alle Rollen geprüft (siehe
 [`docs/REVIEW-2026-10-24.md`](docs/REVIEW-2026-10-24.md)); das ersetzt keine reale

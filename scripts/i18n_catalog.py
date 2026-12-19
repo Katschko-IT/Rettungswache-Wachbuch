@@ -547,7 +547,8 @@ def merge_po(path: Path, language: str, found: dict[tuple, list[str]]) -> tuple[
         else:
             msgstr = ""
             msgstr_plural = {}
-        for ref in found[key]:
+        file_refs = sorted({ref.split(":", 1)[0] for ref in found[key]})
+        for ref in file_refs:
             lines.append(f"#: {ref}")
         if entry and entry["fuzzy"]:
             lines.append("#, fuzzy")

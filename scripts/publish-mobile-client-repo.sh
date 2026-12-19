@@ -9,10 +9,9 @@ FEHLER: scripts/publish-mobile-client-repo.sh ist absichtlich deaktiviert.
 Quelle der Wahrheit fuer Flutter/iOS/Android ist:
   https://github.com/Katschko-IT/Wachbuch-Client
 
-Der Ordner clients/wachbuch-mobile/ im Server-Repo ist nur ein historischer
-Entwicklungs-Spiegel und darf den Standalone-Client nicht ueberschreiben.
-Insbesondere sind force/force-with-lease Publishes aus diesem Spiegel verboten,
-weil dadurch neuere Client-Commits verloren gehen koennen.
+Der frühere Spiegel clients/wachbuch-mobile/ wurde aus dem Server-Repo entfernt.
+Force/force-with-lease Publishes aus dem Server-Repo sind verboten, weil
+dadurch neuere Client-Commits verloren gehen koennen.
 
 Aenderungen am Mobile-Client bitte direkt im Wachbuch-Client-Repo entwickeln,
 testen und mergen. Der Server koppelt sich ueber den dokumentierten /api/v1/

@@ -2,8 +2,8 @@ name: CodeQL
 
 # Statische Sicherheitsanalyse (SAST, R-012) für den Servercode (Python),
 # die App-Skripte unter core/static (JavaScript) und die Workflows selbst.
-# Funde erscheinen unter Security → Code scanning. Die Dart-App deckt CodeQL
-# nicht ab; dort bleiben die Gates in clients/wachbuch-mobile.
+# Funde erscheinen unter Security → Code scanning. Die Dart-App liegt im
+# eigenen Repository Katschko-IT/Wachbuch-Client und wird dort geprüft.
 
 on:
   push:
