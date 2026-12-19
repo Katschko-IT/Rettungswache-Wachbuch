@@ -35,7 +35,7 @@ class NotifyCrewHeartbeatTests(SimpleTestCase):
             self.addCleanup(patcher.stop)
         # Kaffeekasse-Erinnerungen, Meldungen der Host-Überwachung und
         # Fristen-Erinnerungen laufen im selben Durchlauf; hier ohne Datenbank.
-        for target in ("remind_open_fees", "deliver_signal", "notify_host_health", "run_scheduled_reminders"):
+        for target in ("remind_open_fees", "deliver_signal", "notify_host_health", "notify_auth_health", "run_scheduled_reminders"):
             patcher = patch(f"{NOTIFY}.{target}", return_value=0)
             patcher.start()
             self.addCleanup(patcher.stop)

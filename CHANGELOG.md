@@ -12,6 +12,15 @@
 - **Behoben (Lager, Mengeneingabe):** Ungültige Mengen (keine Zahl, 0, negativ oder leer) beim
   Verbrauch und bei der Express-Umlagerung werden mit einer Fehlermeldung abgelehnt, statt einen
   Serverfehler auszulösen oder stillschweigend 1 zu buchen.
+- **Überwachung ungewöhnlicher Anmeldefehler (R-016):** Die Überwachung meldet jetzt zusätzlich
+  ungewöhnlich viele fehlgeschlagene Anmeldungen in Web und API über denselben Weg wie andere
+  Störungen (Banner, Systemseite, Posteingang der Master-Admins, E-Mail und App-Push), ohne
+  Benutzernamen oder IP-Adressen. Gezählt werden `django-axes`-Fehlversuche und gesperrte
+  Kombinationen sowie ausgeschöpfte 1-Minuten-Fenster der API-Token-Ratenbegrenzung; die
+  Schwellenwerte (`HEALTH_AUTH_FAILURES_MAX_15MIN=50`, `HEALTH_AUTH_LOCKOUTS_MAX_24H=10`,
+  `HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN=10`) sind über die Umgebung anpassbar und in
+  `docs/BETRIEB-PI-LAN.md` begründet. Keine Migration, keine Änderung an der Anmeldung selbst.
+
 - **Strengere statische Prüfungen (R-012):** Ruff prüft zusätzlich auf wahrscheinliche Fehler,
   Sicherheitsregeln (Bandit) und Django-Regeln, mit einer gemeinsamen `ruff.toml` für CI und
   pre-commit. Neu in der CI: mypy mit django-stubs, Testabdeckung mit Mindestwert und CodeQL. Dabei

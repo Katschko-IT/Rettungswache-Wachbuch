@@ -81,7 +81,7 @@ msgstr "%(expiring)s batches expire soon"
 msgid "%(fee)s € bar von %(person)s erhalten"
 msgstr "€%(fee)s received in cash from %(person)s"
 
-#: templates/core/_system_operations.html:40
+#: templates/core/_system_operations.html:61
 msgid "%(hours)s h alt"
 msgstr "%(hours)s h old"
 
@@ -131,9 +131,21 @@ msgstr "%(paid)s of %(total)s paid"
 msgid "%(paid)s von %(total)s haben schon bezahlt."
 msgstr "%(paid)s of %(total)s have already paid."
 
-#: core/host_health.py:93
+#: core/host_health.py:106
 msgid "%(param)s Serverfehler in den letzten 15 Minuten."
 msgstr "%(param)s server errors in the last 15 minutes."
+
+#: core/host_health.py:137
+msgid "%(param)s ausgeschöpfte Ratenbegrenzungen bei der API-Anmeldung in den letzten 15 Minuten."
+msgstr "%(param)s exhausted API sign-in rate limits in the last 15 minutes."
+
+#: core/host_health.py:131
+msgid "%(param)s fehlgeschlagene Anmeldeversuche in den letzten 15 Minuten."
+msgstr "%(param)s failed sign-in attempts in the last 15 minutes."
+
+#: core/host_health.py:134
+msgid "%(param)s gesperrte Anmeldekombinationen in den letzten 24 Stunden."
+msgstr "%(param)s locked-out sign-in combinations in the last 24 hours."
 
 #: core/coffee_views.py:311
 msgid "%(person)s hat heute schon eine Erinnerung bekommen."
@@ -163,8 +175,8 @@ msgstr "%(read)s of %(total)s have read it."
 msgid "%(role)s mit Funktion %(function)s"
 msgstr "%(role)s with function %(function)s"
 
-#: templates/core/_system_operations.html:66
-#: templates/core/_system_operations.html:80
+#: templates/core/_system_operations.html:87
+#: templates/core/_system_operations.html:101
 msgid "%(tables)s Tabellen, %(migrations)s Migrationen"
 msgstr "%(tables)s tables, %(migrations)s migrations"
 
@@ -188,7 +200,7 @@ msgstr "%(what)s of %(amount)s is offset by a counter-entry; the original remain
 msgid "%(y)s bezahlt"
 msgstr "Paid in %(y)s"
 
-#: core/host_health.py:507
+#: core/host_health.py:662
 #: templates/core/_host_health_banner.html:10
 msgid "(+%(count)s weitere)"
 msgstr "(+%(count)s more)"
@@ -1101,6 +1113,11 @@ msgstr "Create and approve"
 #: templates/core/install_guide.html:10
 msgid "Anleitung"
 msgstr "Guide"
+
+#: templates/core/_system_operations.html:9
+#: templates/core/_system_operations.html:47
+msgid "Anmeldefehler"
+msgstr "Sign-in failures"
 
 #: core/test_i18n_phase1.py:72
 #: core/test_i18n_phase1.py:73
@@ -3243,11 +3260,11 @@ msgstr "The account is created without a password. The person sets their passwor
 msgid "Das Passwort wird ausschließlich von dir gesetzt. Der Link ist einmalig gültig und läuft am %(date)s ab."
 msgstr "You set the password yourself. The link is valid once and expires on %(date)s."
 
-#: core/host_health.py:78
+#: core/host_health.py:91
 msgid "Das TLS-Zertifikat ist nicht lesbar."
 msgstr "The TLS certificate cannot be read."
 
-#: core/host_health.py:79
+#: core/host_health.py:92
 msgid "Das TLS-Zertifikat läuft in %(param)s Tagen ab."
 msgstr "The TLS certificate expires in %(param)s days."
 
@@ -3282,15 +3299,15 @@ msgstr "The watch log supports the internal organization of a station, in partic
 msgid "Das Wachenterminal-Konto kann keine Funktion übernehmen."
 msgstr "The station terminal account cannot take on a function."
 
-#: core/host_health.py:69
+#: core/host_health.py:82
 msgid "Das automatische Update hängt oder wurde unterbrochen."
 msgstr "The automatic update is stuck or was interrupted."
 
-#: core/host_health.py:70
+#: core/host_health.py:83
 msgid "Das automatische Update lief noch nie."
 msgstr "The automatic update has never run."
 
-#: core/host_health.py:72
+#: core/host_health.py:85
 msgid "Das automatische Update lief zuletzt vor %(param)s Stunden."
 msgstr "The automatic update last ran %(param)s hours ago."
 
@@ -3315,11 +3332,11 @@ msgstr "This has already been confirmed."
 msgid "Das ist eine Excel-Datei. Bitte in Excel „Speichern unter“ → „CSV UTF-8 (durch Trennzeichen getrennt)“ wählen."
 msgstr "This is an Excel file. In Excel, please choose “Save as” → “CSV UTF-8 (comma delimited)”."
 
-#: core/host_health.py:71
+#: core/host_health.py:84
 msgid "Das letzte automatische Update ist fehlgeschlagen."
 msgstr "The last automatic update failed."
 
-#: core/host_health.py:96
+#: core/host_health.py:109
 msgid "Das neueste Backup ist %(param)s Stunden alt."
 msgstr "The newest backup is %(param)s hours old."
 
@@ -3662,7 +3679,7 @@ msgstr "The article does not need cooling; the date is not imported."
 msgid "Der Assistent legt mit dem Einrichtungscode Wache und erstes Admin-Konto an."
 msgstr "With the setup code, the assistant creates the station and the first admin account."
 
-#: core/host_health.py:104
+#: core/host_health.py:117
 msgid "Der Backup-Stick außer Haus ist %(param)s Tage alt. Bitte Stick tauschen."
 msgstr "The backup stick kept off-site is %(param)s days old. Please swap the stick."
 
@@ -3821,7 +3838,7 @@ msgstr "The Signal service could not create a linking code. Does the container h
 msgid "Der Speicher dieser Demo ist voll (höchstens %(mb)s MB Dateien). Starte eine neue Demo, um weitere Dateien hochzuladen."
 msgstr "This demo's storage is full (at most %(mb)s MB of files). Start a new demo to upload more files."
 
-#: core/host_health.py:94
+#: core/host_health.py:107
 msgid "Der Speicherort der Backups fehlt."
 msgstr "The backup storage location is missing."
 
@@ -3881,7 +3898,7 @@ msgstr "The value must not start with =, +, -, @ or a tab."
 msgid "Der Wert ist länger als %(max)s Zeichen."
 msgstr "The value is longer than %(max)s characters."
 
-#: core/host_health.py:92
+#: core/host_health.py:105
 msgid "Der Zustand der Dienste ist nicht lesbar."
 msgstr "The state of the services cannot be read."
 
@@ -3913,7 +3930,7 @@ msgstr "The complete source code is licensed under the AGPL-3.0. There is no cen
 msgid "Der vollständige Quellcode steht unter der AGPL-3.0. Jede Wache kann ihn prüfen, selbst betreiben und verbessern."
 msgstr "The complete source code is licensed under AGPL-3.0. Every station can review, run and improve it."
 
-#: core/host_health.py:74
+#: core/host_health.py:87
 msgid "Der Überwachung fehlt die Adresse, die sie prüfen soll."
 msgstr "The monitoring is missing the address it should check."
 
@@ -4052,7 +4069,7 @@ msgstr "Disinfector / staff"
 msgid "Details"
 msgstr "Details"
 
-#: core/host_health.py:508
+#: core/host_health.py:663
 msgid "Details unter System."
 msgstr "Details under System."
 
@@ -4087,6 +4104,10 @@ msgstr "The details are now public under Legal notice and Privacy. Complete them
 #: templates/core/setup_done.html:21
 msgid "Die Angaben stehen unter Datenschutz und lassen sich unter Einstellungen → Impressum & Datenschutz ergänzen."
 msgstr "The details appear under Privacy and can be completed under Settings → Legal notice & privacy."
+
+#: core/host_health.py:825
+msgid "Die Anmeldefehler liegen seit %(time)s Uhr wieder unter den Schwellenwerten."
+msgstr "Sign-in failures have been back below the thresholds since %(time)s."
 
 #: core/setup_views.py:206
 msgid "Die Anschrift wurde nach der Wettervorschau geändert. Bitte die Wettervorschau für die aktuelle Anschrift erneut laden."
@@ -4234,7 +4255,7 @@ msgstr "The installation itself takes about five minutes. Allow an hour for setu
 msgid "Die Kasse"
 msgstr "The cash box"
 
-#: core/host_health.py:97
+#: core/host_health.py:110
 msgid "Die Kopie außer Haus ist noch nie gelungen."
 msgstr "The off-site copy has never succeeded."
 
@@ -4246,7 +4267,7 @@ msgstr "The state data protection authority where the provider is based. For chu
 msgid "Die Landesdatenschutzbehörde am Sitz des Betreibers oder die kirchliche Datenschutzaufsicht (z. B. nach KDG oder DSG-EKD)."
 msgstr "The state data protection authority where the operator is based, or the church data protection supervisor (e.g. under KDG or DSG-EKD)."
 
-#: core/host_health.py:75
+#: core/host_health.py:88
 msgid "Die Liste der zu prüfenden Dienste ist ungültig; geprüft wird die Grundliste."
 msgstr "The list of services to check is invalid; the default list is checked instead."
 
@@ -4285,7 +4306,7 @@ msgstr "The quick check is only available for devices that are ready for use. Pl
 msgid "Die Spalte „%(header)s“ kommt doppelt vor (auch als „%(other)s“)."
 msgstr "The column “%(header)s” appears twice (also as “%(other)s”)."
 
-#: core/host_health.py:109
+#: core/host_health.py:122
 msgid "Die Systemplatte ist zu %(param)s Prozent belegt."
 msgstr "The system disk is %(param)s percent full."
 
@@ -4337,19 +4358,19 @@ msgstr "The formal operator identity and serviceable address have not yet been a
 msgid "Die gespeicherten Angaben sind unten eingetragen und lassen sich fortsetzen."
 msgstr "The saved entries are filled in below and can be continued."
 
-#: core/host_health.py:98
+#: core/host_health.py:111
 msgid "Die letzte Kopie außer Haus liegt %(param)s Stunden zurück."
 msgstr "The last off-site copy was %(param)s hours ago."
 
-#: core/host_health.py:108
+#: core/host_health.py:121
 msgid "Die letzte Wiederherstellungsprobe ist fehlgeschlagen."
 msgstr "The last restore test failed."
 
-#: core/host_health.py:107
+#: core/host_health.py:120
 msgid "Die letzte Wiederherstellungsprobe liegt %(param)s Tage zurück."
 msgstr "The last restore test was %(param)s days ago."
 
-#: core/host_health.py:100
+#: core/host_health.py:113
 msgid "Die neueste verschlüsselte Kopie ist %(param)s Stunden alt."
 msgstr "The newest encrypted copy is %(param)s hours old."
 
@@ -4373,35 +4394,35 @@ msgstr "The overview shows what needs attention first: urgent handovers, due dea
 msgid "Die Überwachung des Servers ist nicht eingerichtet oder hat noch nichts gemeldet."
 msgstr "Server monitoring is not set up or has not reported anything yet."
 
-#: core/host_health.py:604
+#: core/host_health.py:764
 msgid "Die Überwachung meldet seit %(time)s Uhr wieder alles in Ordnung."
 msgstr "Since %(time)s the monitoring reports everything in order again."
 
-#: core/host_health.py:88
+#: core/host_health.py:101
 msgid "Dienst „%(param)s“ fehlt."
 msgstr "Service “%(param)s” is missing."
 
-#: core/host_health.py:89
+#: core/host_health.py:102
 msgid "Dienst „%(param)s“ läuft nicht."
 msgstr "Service “%(param)s” is not running."
 
-#: core/host_health.py:81
+#: core/host_health.py:94
 msgid "Dienst „%(param)s“ reagiert auch nach drei Neustarts in einer Stunde nicht richtig."
 msgstr "Service “%(param)s” is still not responding properly after three restarts within an hour."
 
-#: core/host_health.py:80
+#: core/host_health.py:93
 msgid "Dienst „%(param)s“ reagiert nicht richtig."
 msgstr "Service “%(param)s” is not responding properly."
 
-#: core/host_health.py:85
+#: core/host_health.py:98
 msgid "Dienst „%(param)s“ reagiert nicht richtig; der Neustart ist fehlgeschlagen."
 msgstr "Service “%(param)s” is not responding properly; the restart failed."
 
-#: core/host_health.py:84
+#: core/host_health.py:97
 msgid "Dienst „%(param)s“ reagierte nicht und wurde neu gestartet."
 msgstr "Service “%(param)s” was not responding and has been restarted."
 
-#: core/host_health.py:90
+#: core/host_health.py:103
 msgid "Dienst „%(param)s“ startet ständig neu."
 msgstr "Service “%(param)s” keeps restarting."
 
@@ -4589,7 +4610,7 @@ msgstr "This list stores nothing. It is only for printing and signing."
 msgid "Diese Nachricht bestätigt, dass der E-Mail-Versand eingerichtet ist."
 msgstr "This message confirms that email sending is set up."
 
-#: core/host_health.py:561
+#: core/host_health.py:721
 msgid "Diese Nachricht geht an die Master-Admins dieser Staffeta-Installation. Sie enthält keine Inhalte aus Staffeta, nur den technischen Zustand des Servers."
 msgstr "This message goes to the master admins of this Staffeta installation. It contains no content from Staffeta, only the technical state of the server."
 
@@ -4824,7 +4845,7 @@ msgstr "Display tokens"
 msgid "Docker Compose, Images für amd64 und arm64"
 msgstr "Docker Compose, images for amd64 and arm64"
 
-#: core/host_health.py:110
+#: core/host_health.py:123
 msgid "Docker fehlt auf dem Server."
 msgstr "Docker is missing on the server."
 
@@ -5882,11 +5903,11 @@ msgstr "Immediately creates a defect in the log and locks this device. It is rel
 msgid "Es gibt keine offenen Punkte ohne Messwert."
 msgstr "There are no open items without a measurement."
 
-#: core/host_health.py:99
+#: core/host_health.py:112
 msgid "Es gibt keine verschlüsselte Kopie für außer Haus."
 msgstr "There is no encrypted copy for off-site storage."
 
-#: core/host_health.py:95
+#: core/host_health.py:108
 msgid "Es gibt noch kein Backup."
 msgstr "There is no backup yet."
 
@@ -5894,7 +5915,7 @@ msgstr "There is no backup yet."
 msgid "Es ist noch kein Monatsbeitrag festgelegt."
 msgstr "No monthly fee has been set yet."
 
-#: core/host_health.py:91
+#: core/host_health.py:104
 msgid "Es laufen keine Dienste von Staffeta."
 msgstr "No Staffeta services are running."
 
@@ -7544,7 +7565,7 @@ msgstr "Manufacturer expiry date:"
 msgid "Hersteller:"
 msgstr "Manufacturer:"
 
-#: core/host_health.py:118
+#: core/host_health.py:146
 msgid "Hetzner Storage Box"
 msgstr "Hetzner Storage Box"
 
@@ -8986,11 +9007,11 @@ msgstr "Check with details"
 msgid "Kontrollierte Korrektur"
 msgstr "Controlled correction"
 
-#: templates/core/_system_operations.html:46
+#: templates/core/_system_operations.html:67
 msgid "Kopie außer Haus"
 msgstr "Off-site copy"
 
-#: templates/core/_system_operations.html:53
+#: templates/core/_system_operations.html:74
 msgid "Kopie außer Haus, Alter in Tagen: %(days)s"
 msgstr "Off-site copy, age in days: %(days)s"
 
@@ -9343,11 +9364,11 @@ msgstr "Latest function checks"
 msgid "Letzte Materialbewegungen (Audit-Journal)"
 msgstr "Latest material movements (audit journal)"
 
-#: templates/core/_system_operations.html:9
+#: templates/core/_system_operations.html:19
 msgid "Letzte Prüfung"
 msgstr "Last check"
 
-#: core/host_health.py:611
+#: core/host_health.py:771
 msgid "Letzte Prüfung um %(time)s Uhr. Bitte den Server prüfen (sudo wachwerk-health --verbose)."
 msgstr "Last check at %(time)s. Please check the server (sudo wachwerk-health --verbose)."
 
@@ -9880,11 +9901,11 @@ msgstr "Reports & traffic"
 msgid "Meldungen &amp; Verkehr"
 msgstr "Reports &amp; traffic"
 
-#: templates/core/_system_operations.html:19
+#: templates/core/_system_operations.html:29
 msgid "Meldungen: %(count)s"
 msgstr "Messages: %(count)s"
 
-#: templates/core/_system_operations.html:17
+#: templates/core/_system_operations.html:27
 msgid "Meldungen: %(count)s, seit %(time)s Uhr"
 msgstr "Messages: %(count)s, since %(time)s"
 
@@ -10600,7 +10621,7 @@ msgstr "Names are hidden: the station has not recorded an agreement with the emp
 msgid "Nein"
 msgstr "No"
 
-#: core/host_health.py:116
+#: core/host_health.py:144
 msgid "Netzlaufwerk (NAS)"
 msgstr "Network drive (NAS)"
 
@@ -10750,11 +10771,11 @@ msgstr "New password"
 msgid "Neues Token (nur einmal sichtbar):"
 msgstr "New token (visible only once):"
 
-#: templates/core/_system_operations.html:51
+#: templates/core/_system_operations.html:72
 msgid "Neueste verschlüsselte Kopie:"
 msgstr "Newest encrypted copy:"
 
-#: templates/core/_system_operations.html:37
+#: templates/core/_system_operations.html:58
 msgid "Neuestes Backup"
 msgstr "Newest backup"
 
@@ -11896,7 +11917,7 @@ msgstr "Private chats"
 msgid "Private Nachricht …"
 msgstr "Private message …"
 
-#: templates/core/_system_operations.html:74
+#: templates/core/_system_operations.html:95
 msgid "Probe mit Kopie außer Haus"
 msgstr "Restore test with off-site copy"
 
@@ -12833,11 +12854,11 @@ msgstr "Scopes:"
 msgid "Secure:"
 msgstr "Secure:"
 
-#: core/host_health.py:103
+#: core/host_health.py:116
 msgid "Seit %(param)s Stunden wurde kein Backup-Stick beschrieben."
 msgstr "No backup stick has been written for %(param)s hours."
 
-#: core/host_health.py:504
+#: core/host_health.py:659
 msgid "Seit %(time)s Uhr: %(problems)s"
 msgstr "Since %(time)s: %(problems)s"
 
@@ -12875,7 +12896,7 @@ msgstr "Page navigation"
 msgid "Sekunden"
 msgstr "Seconds"
 
-#: templates/core/_system_operations.html:30
+#: templates/core/_system_operations.html:40
 msgid "Selbst behoben:"
 msgstr "Fixed automatically:"
 
@@ -12949,7 +12970,7 @@ msgstr "Serial number:"
 msgid "Server"
 msgstr "Server"
 
-#: core/host_health.py:117
+#: core/host_health.py:145
 msgid "Server per SSH"
 msgstr "Server via SSH"
 
@@ -13328,7 +13349,7 @@ msgstr "Staffeta is a self-hosted organizational application. The controller wit
 msgid "Staffeta ist öffentlich im Internet erreichbar (eigene Domain)"
 msgstr "Staffeta is publicly reachable on the internet (own domain)"
 
-#: core/host_health.py:73
+#: core/host_health.py:86
 msgid "Staffeta ist über die Adresse der Wache nicht erreichbar."
 msgstr "Staffeta cannot be reached at the station's address."
 
@@ -13349,7 +13370,8 @@ msgstr "Staffeta provides technical deletion and cleanup mechanisms, but does no
 msgid "Staffeta verschickt Erinnerungen und Hinweise über ein Signal-Konto der Wache – in die Wachengruppe (ohne Namen) und an Personen, die ihre Nummer selbst bestätigt haben."
 msgstr "Staffeta sends reminders and notices via a Signal account of the station – to the station group (without names) and to people who confirmed their own number."
 
-#: core/host_health.py:607
+#: core/host_health.py:767
+#: core/host_health.py:840
 msgid "Staffeta: Störung behoben"
 msgstr "Staffeta: problem resolved"
 
@@ -13357,11 +13379,12 @@ msgstr "Staffeta: problem resolved"
 msgid "Staffeta: Testnachricht – die Signal-Benachrichtigungen funktionieren."
 msgstr "Staffeta: test message – Signal notifications are working."
 
-#: core/host_health.py:596
+#: core/host_health.py:756
+#: core/host_health.py:820
 msgid "Staffeta: technische Störung"
 msgstr "Staffeta: technical problem"
 
-#: core/host_health.py:614
+#: core/host_health.py:774
 msgid "Staffeta: Überwachung meldet sich nicht"
 msgstr "Staffeta: monitoring is silent"
 
@@ -13391,7 +13414,7 @@ msgstr "As of"
 msgid "Stand der Angaben"
 msgstr "Details as of"
 
-#: templates/core/_system_operations.html:79
+#: templates/core/_system_operations.html:100
 msgid "Stand der Kopie: %(time)s"
 msgstr "Copy from: %(time)s"
 
@@ -13530,7 +13553,7 @@ msgstr "Status remark:"
 msgid "Steht der Server in der Wache, laufen Anmeldung, Zwei-Faktor-Anmeldung und der Wachalltag im WLAN der Wache weiter, auch wenn die Leitung nach draußen ausfällt."
 msgstr "If the server is in the station, sign-in, two-factor sign-in and everyday station work keep running on the station Wi-Fi, even if the outside line fails."
 
-#: templates/core/_system_operations.html:54
+#: templates/core/_system_operations.html:75
 msgid "Stick „%(name)s“"
 msgstr "Stick “%(name)s”"
 
@@ -13902,7 +13925,7 @@ msgstr "Send test email to me"
 msgid "Test-E-Mail an mich senden"
 msgstr "Send me a test email"
 
-#: core/host_health.py:111
+#: core/host_health.py:124
 msgid "Testmeldung der Überwachung."
 msgstr "Test alert from the monitoring."
 
@@ -14056,7 +14079,7 @@ msgstr "UDI-DI (GS1 GTIN):"
 msgid "UDI-DI (GTIN):"
 msgstr "UDI-DI (GTIN):"
 
-#: core/host_health.py:115
+#: core/host_health.py:143
 msgid "USB-Sticks im Wechsel"
 msgstr "Rotating USB sticks"
 
@@ -15112,7 +15135,7 @@ msgstr "More questions or a bug? Detailed guide:"
 msgid "Weitere Konten mit Stand"
 msgstr "Other accounts with a balance"
 
-#: core/host_health.py:63
+#: core/host_health.py:76
 msgid "Weitere Meldung der Überwachung."
 msgstr "Another message from the monitoring."
 
@@ -15341,7 +15364,7 @@ msgstr "Reopen"
 msgid "Wiederherstellen"
 msgstr "Restore"
 
-#: templates/core/_system_operations.html:61
+#: templates/core/_system_operations.html:82
 msgid "Wiederherstellungsprobe"
 msgstr "Restore test"
 
@@ -15708,7 +15731,7 @@ msgstr "Last counted on %(date)s"
 msgid "Zuletzt geändert am %(date)s."
 msgstr "Last changed on %(date)s."
 
-#: templates/core/_system_operations.html:52
+#: templates/core/_system_operations.html:73
 msgid "Zuletzt übertragen vor %(hours)s h"
 msgstr "Last transferred %(hours)s h ago"
 
@@ -16033,7 +16056,7 @@ msgstr "Reset"
 msgid "Zusammenfassung"
 msgstr "Summary"
 
-#: templates/core/_system_operations.html:12
+#: templates/core/_system_operations.html:22
 msgid "Zustand"
 msgstr "State"
 
@@ -16221,7 +16244,7 @@ msgstr "active devices"
 msgid "alle einsatzbereit"
 msgstr "all ready"
 
-#: templates/core/_system_operations.html:27
+#: templates/core/_system_operations.html:37
 msgid "alles in Ordnung"
 msgstr "everything in order"
 
@@ -16319,7 +16342,7 @@ msgstr "of which from the current target group"
 msgid "der Sperrbildschirm am Raspberry Pi mit Uhr, Übergaben und Ziffernblock"
 msgstr "the lock screen on the Raspberry Pi with clock, handovers and keypad"
 
-#: templates/core/_system_operations.html:10
+#: templates/core/_system_operations.html:20
 msgid "die Überwachung meldet sich nicht"
 msgstr "the monitoring is silent"
 
@@ -16357,8 +16380,8 @@ msgstr "not applicable"
 msgid "erfasst von %(name)s"
 msgstr "entered by %(name)s"
 
-#: templates/core/_system_operations.html:65
-#: templates/core/_system_operations.html:78
+#: templates/core/_system_operations.html:86
+#: templates/core/_system_operations.html:99
 msgid "erfolgreich"
 msgstr "successful"
 
@@ -16376,8 +16399,8 @@ msgstr "completed"
 msgid "erreichbar"
 msgstr "reachable"
 
-#: templates/core/_system_operations.html:65
-#: templates/core/_system_operations.html:78
+#: templates/core/_system_operations.html:86
+#: templates/core/_system_operations.html:99
 msgid "fehlgeschlagen"
 msgstr "failed"
 
@@ -16471,14 +16494,14 @@ msgstr "yes"
 msgid "kein Beitrag"
 msgstr "no contribution"
 
-#: templates/core/_system_operations.html:51
+#: templates/core/_system_operations.html:72
 #: templates/core/privacy.html:20
 #: templates/core/privacy.html:243
 #: templates/core/system_status.html:31
 msgid "keine"
 msgstr "none"
 
-#: templates/core/_system_operations.html:42
+#: templates/core/_system_operations.html:63
 msgid "keines gefunden"
 msgstr "none found"
 
@@ -16548,7 +16571,7 @@ msgstr "not ready"
 msgid "nicht bewertet"
 msgstr "not rated"
 
-#: templates/core/_system_operations.html:57
+#: templates/core/_system_operations.html:78
 msgid "nicht eingerichtet"
 msgstr "not set up"
 
@@ -16584,7 +16607,7 @@ msgstr "low, fanless"
 msgid "noch keine"
 msgstr "none yet"
 
-#: templates/core/_system_operations.html:68
+#: templates/core/_system_operations.html:89
 msgid "noch keine (automatisch sonntags)"
 msgstr "none yet (automatically on Sundays)"
 
@@ -16596,7 +16619,7 @@ msgstr "no disinfectants added yet"
 msgid "noch keiner"
 msgstr "none yet"
 
-#: templates/core/_system_operations.html:54
+#: templates/core/_system_operations.html:75
 msgid "noch nicht beschrieben"
 msgstr "not written yet"
 
@@ -16604,11 +16627,11 @@ msgstr "not written yet"
 msgid "noch nicht eingerichtet"
 msgstr "not set up yet"
 
-#: templates/core/_system_operations.html:22
+#: templates/core/_system_operations.html:32
 msgid "noch nicht gemeldet: erst wenn der Fehler bei der nächsten Prüfung noch besteht"
 msgstr "not reported yet: only if the error persists at the next check"
 
-#: templates/core/_system_operations.html:82
+#: templates/core/_system_operations.html:103
 msgid "noch nie – vierteljährlich empfohlen"
 msgstr "never – recommended quarterly"
 
@@ -16686,6 +16709,10 @@ msgstr "vertical bar (|)"
 #: templates/core/install_guide.html:89
 msgid "sparsamer Wachen-Server"
 msgstr "energy-efficient station server"
+
+#: templates/core/_system_operations.html:54
+msgid "unauffällig"
+msgstr "normal"
 
 #: core/masterdata_import.py:427
 msgid "unbekannte Spalte – wird nicht übernommen"
@@ -16874,7 +16901,7 @@ msgstr "last %(km)s km"
 msgid "zuletzt aktiv"
 msgstr "last active"
 
-#: templates/core/_system_operations.html:54
+#: templates/core/_system_operations.html:75
 msgid "zuletzt beschrieben %(time)s"
 msgstr "last written %(time)s"
 
