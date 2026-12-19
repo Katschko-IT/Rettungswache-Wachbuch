@@ -457,6 +457,10 @@ MODULES = (
         entry_url="audit_log",
         evaluations=(
             EvaluationSpec("audit_log", "Audit-Protokoll mit Person, Zeit, Aktion und geänderten Feldern", ("auditor", "admin"), True),
+            EvaluationSpec("audit_report", "Prüfbericht für Begehungen als Druckansicht", ("auditor", "admin"), False,
+                           "MP-Buch, Bestandsverzeichnis, Desinfektionen, Fristen und Lesequoten je Dienstanweisung. "
+                           "Keine Personenlisten. Auditoren sehen Objekt-IDs ohne fachliche Freitexte, "
+                           "Stufe und Einwirkzeit nur für Master-Admins (Entscheidung D2)."),
             EvaluationSpec("error_events", "Fehlerereignisse ohne Personenbezug", ("admin",), False),
             EvaluationSpec("support_export", "Supportbericht (Fehlercodes, Version, ohne Personen)", ("admin",), False,
                            "Felder siehe SUPPORT_EXPORT_FIELDS in core/diagnostics_export.py"),
