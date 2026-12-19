@@ -2,6 +2,14 @@
 
 ## [Unveröffentlicht]
 
+- **Übergabe mit offenen Punkten für die Folgeschicht (Roadmap 0.30):** Übergaben lassen sich als
+  „Offen für die Folgeschicht“ markieren und erscheinen zusammen mit offenen Mängeln der letzten
+  24 Stunden an Fahrzeugen mit Fahrzeugübernahme oben unter „Von der Vorschicht offen“ (Mängel
+  direkt verlinkt). Die Folgeschicht kann eine Übergabe per append-only `HandoverResponse` als
+  „Verstanden“ oder als „Rückfrage“ mit Kurztext bestätigen; der Rückfragetext erscheint nicht im
+  Audit-Log und das Wachenterminal kann keine Rückbestätigung erfassen. Die Token-API liefert
+  `open_for_next_shift`, `open_from_previous_shift` und im Detail `responses` lesend mit.
+  Migration: `0085_handover_open_items_responses` (additiv).
 - **Strengere statische Prüfungen (R-012):** Ruff prüft zusätzlich auf wahrscheinliche Fehler,
   Sicherheitsregeln (Bandit) und Django-Regeln, mit einer gemeinsamen `ruff.toml` für CI und
   pre-commit. Neu in der CI: mypy mit django-stubs, Testabdeckung mit Mindestwert und CodeQL. Dabei

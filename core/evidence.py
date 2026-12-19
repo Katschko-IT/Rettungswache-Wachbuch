@@ -46,6 +46,7 @@ EVIDENCE_MODELS = (
     "core.HandoverEntry",
     "core.HandoverRevision",
     "core.HandoverAck",
+    "core.HandoverResponse",
     "core.HandoverAttachment",
     "core.NewsAttachment",
     "core.PinboardAttachment",

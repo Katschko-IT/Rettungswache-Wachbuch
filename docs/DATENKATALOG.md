@@ -18,7 +18,7 @@ Die Fristen in diesem Katalog sind die technisch umgesetzten. Verbindliche Frist
 | [Sitzungen und Anmeldeschutz](#modul-anmeldeschutz) | immer aktiv | ja | 0 | Sitzung, Sperrzähler, Anmeldeprotokoll, Rate-Limit-Zähler |
 | [Wache, Betreiber und Datenschutzkontakt](#modul-wache) | immer aktiv | ja | 0 | Einstellung, Technische Tabelle |
 | [Audit, Fehler und Verwaltungsprotokoll](#modul-audit) | immer aktiv | ja | 1 | Audit, Fehlerereignis, Lücke, Technische Tabelle |
-| [Übergaben](#modul-uebergaben) | immer aktiv | ja | 2 | Nachweis, Anhang |
+| [Übergaben](#modul-uebergaben) | immer aktiv | ja | 4 | Nachweis, Anhang |
 | [Neuigkeiten mit Lesebestätigung](#modul-neuigkeiten) | immer aktiv | ja | 0 | Organisationsdaten, Anhang |
 | [Wachen-Wiki](#modul-wiki) | immer aktiv | ja | 1 | Organisationsdaten, Nachweis |
 | [Mängel](#modul-maengel) | immer aktiv | ja | 5 | Nachweis, Anhang |
@@ -830,8 +830,10 @@ Informationen von Schicht zu Schicht mit Quittierung.
 
 | Ausgabe | URL-Name | Rollen | Personenbezug | Hinweis |
 | --- | --- | --- | --- | --- |
-| Lesebestätigungen und Änderungsverlauf einer Übergabe mit Namen und Zeit | `handover_detail` | Inhaltsrollen, Wachenterminal (Dienstkonto) | **ja** | für alle Inhaltsrollen und am Wachenterminal sichtbar |
+| Lesebestätigungen, Rückbestätigungen und Änderungsverlauf einer Übergabe mit Namen und Zeit | `handover_detail` | Inhaltsrollen, Wachenterminal (Dienstkonto) | **ja** | für alle Inhaltsrollen und am Wachenterminal sichtbar |
 | Lesebestätigungen mit Namen und Zeit (App) | `api_v1_handover_acks` | Inhaltsrollen | **ja** |  |
+| Autorin oder Autor sowie Rückbestätigungen mit Namen und Zeit (App) | `api_v1_handover_detail` | Inhaltsrollen | **ja** |  |
+| Autorin oder Autor sowie Rückbestätigungen mit Namen und Zeit (App, deutscher Alias) | `api_v1_uebergabe_detail` | Inhaltsrollen | **ja** |  |
 
 ### core.HandoverAck
 
@@ -879,7 +881,7 @@ Anhänge (Bild ohne Metadaten oder PDF)
 
 ### core.HandoverEntry
 
-Übergabe: Titel, Text, Kategorie, Priorität, Status, Autor
+Übergabe: Titel, Text, Kategorie, Priorität, Status, Autor, Markierung für Folgeschicht
 
 - Lesen: Inhaltsrollen, Wachenterminal (Dienstkonto), Wachen-Display
 - Schreiben: Inhaltsrollen, Wachenterminal (Dienstkonto)
@@ -901,11 +903,35 @@ Anhänge (Bild ohne Metadaten oder PDF)
 | `details` |  | Freitext |  |
 | `author` |  | Person (Konto) |  |
 | `version` |  | Wert |  |
+| `open_for_next_shift` | Offen für die Folgeschicht | Wert |  |
 | `is_paper_backfill` | Nachtrag vom Papierbogen | Wert |  |
 | `occurred_at` | Ereigniszeitpunkt (Papierbogen) | Zeitpunkt | Zeit laut Papierbogen, nur bei einem Nachtrag gesetzt (Datenbank-Bedingung) |
 | `created_at` |  | Zeitpunkt |  |
 | `updated_at` |  | Zeitpunkt |  |
 | `completed_at` |  | Zeitpunkt |  |
+
+### core.HandoverResponse
+
+Rückbestätigung der Folgeschicht: Art (verstanden/Rückfrage), optionaler Kurztext bei Rückfrage, Person und Zeit
+
+- Lesen: Inhaltsrollen, Wachenterminal (Dienstkonto)
+- Schreiben: Inhaltsrollen
+- Zugriffswege: Web, App (API), Wachenterminal
+- Nachweis: ja, append-only (Anwendung und Datenbankrechte)
+- Löschschutz: verknüpfte Einträge lassen sich nicht löschen, solange dieser Nachweis besteht (PROTECT)
+- Frist technisch: keine automatische Löschung; Web und App bieten kein Löschen an; Aufbewahrung laut Löschkonzept
+- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
+- Hinweis: Das Wachenterminal kann keine Rückbestätigung erfassen. Der Text einer Rückfrage erscheint nicht im Audit-Log.
+
+| Feld | Bezeichnung | Art | Hinweis |
+| --- | --- | --- | --- |
+| `id` |  | Wert |  |
+| `station` |  | Verweis |  |
+| `handover` |  | Verweis |  |
+| `user` |  | Person (Konto) |  |
+| `kind` |  | Auswahl |  |
+| `note` |  | Freitext |  |
+| `created_at` |  | Zeitpunkt |  |
 
 ### core.HandoverRevision
 

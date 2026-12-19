@@ -310,6 +310,10 @@ class HandoverEntry(PaperBackfillRecord, models.Model):
     details = models.TextField(max_length=3000)
     author = models.ForeignKey(User, on_delete=models.PROTECT, related_name="authored_handovers")
     version = models.PositiveIntegerField(default=1)
+    open_for_next_shift = models.BooleanField(
+        gettext_lazy("Offen für die Folgeschicht"),
+        default=False,
+    )
     is_paper_backfill = models.BooleanField("Nachtrag vom Papierbogen", default=False)
     occurred_at = models.DateTimeField("Ereigniszeitpunkt (Papierbogen)", null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

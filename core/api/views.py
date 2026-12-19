@@ -560,7 +560,48 @@ def _person(user):
     }
 
 
-def _handover_json(item, *, detail=False):
+def _handover_response_json(response):
+    return {
+        "id": response.pk,
+        "handover_id": response.handover_id,
+        "kind": response.kind,
+        "kind_label": str(response.get_kind_display()),
+        "note": response.note,
+        "by": response.user.username,
+        "display_name": response.user.get_full_name() or response.user.username,
+        "at": response.created_at.isoformat(),
+    }
+
+
+def _previous_shift_open_json(previous_open):
+    return {
+        "handovers": [
+            {
+                "id": item.pk,
+                "title": item.title,
+                "category": item.category,
+                "priority": item.priority,
+                "status": item.status,
+                "updated_at": item.updated_at.isoformat(),
+            }
+            for item in previous_open["handovers"]
+        ],
+        "vehicle_defects": [
+            {
+                "id": defect.pk,
+                "title": defect.title,
+                "priority": defect.priority,
+                "status": defect.status,
+                "vehicle_id": defect.vehicle_id,
+                "vehicle_call_sign": defect.vehicle.call_sign if defect.vehicle_id and defect.vehicle else "",
+                "created_at": defect.created_at.isoformat(),
+            }
+            for defect in previous_open["vehicle_defects"]
+        ],
+    }
+
+
+def _handover_json(item, *, detail=False, responses=None, previous_open=None):
     from ..paper_backfill import iso_utc
 
     data = {
@@ -569,6 +610,7 @@ def _handover_json(item, *, detail=False):
         "category": item.category,
         "priority": item.priority,
         "status": item.status,
+        "open_for_next_shift": item.open_for_next_shift,
         "updated_at": item.updated_at.isoformat(),
     }
     # Nachtrag vom Papierbogen: Ereigniszeit laut Bogen, sonst null (0.28).
@@ -579,6 +621,10 @@ def _handover_json(item, *, detail=False):
         data["created_at"] = item.created_at.isoformat()
         data["author"] = _person(item.author) if item.author_id else None
         data["version"] = item.version
+        if responses is not None:
+            data["responses"] = [_handover_response_json(response) for response in responses]
+        if previous_open is not None:
+            data["open_from_previous_shift"] = _previous_shift_open_json(previous_open)
     return data
 
 
@@ -593,8 +639,11 @@ def handovers_list(request):
         return _json_error(request, "Scope read:handovers fehlt.", status=403)
     if request.membership.role not in CONTENT_ROLES:
         return _json_error(request, "Rolle hat keinen Zugriff auf Übergaben.", status=403)
+    from ..shift_band import previous_shift_open_items
+
+    station = request.membership.station
     qs = (
-        HandoverEntry.objects.filter(station=request.membership.station)
+        HandoverEntry.objects.filter(station=station)
         .exclude(status=HandoverEntry.Status.DONE)
         .order_by("-updated_at", "-pk")
     )
@@ -607,6 +656,7 @@ def handovers_list(request):
         "api_version": API_VERSION,
         "count": total,
         "results": results,
+        "open_from_previous_shift": _previous_shift_open_json(previous_shift_open_items(station)),
         "next": _page_path(request, offset + limit, limit) if offset + limit < total else None,
         "previous": _page_path(request, max(0, offset - limit), limit) if offset > 0 else None,
     })
@@ -745,10 +795,21 @@ def handover_detail(request, pk):
         return _json_error(request, "Scope read:handovers fehlt.", status=403)
     if request.membership.role not in CONTENT_ROLES:
         return _json_error(request, "Rolle hat keinen Zugriff auf Übergaben.", status=403)
-    handover, err = _api_get_or_404(request, HandoverEntry, pk=pk, station=request.membership.station)
+    from ..shift_band import previous_shift_open_items
+    from ..wachalltag_models import HandoverResponse
+
+    station = request.membership.station
+    handover, err = _api_get_or_404(request, HandoverEntry, pk=pk, station=station)
     if err:
         return err
-    return JsonResponse({"ok": True, **_handover_json(handover, detail=True)})
+    responses = list(
+        HandoverResponse.objects.filter(handover=handover, station=station).select_related("user")
+    )
+    previous_open = previous_shift_open_items(station, exclude_handover_id=handover.pk)
+    return JsonResponse({
+        "ok": True,
+        **_handover_json(handover, detail=True, responses=responses, previous_open=previous_open),
+    })
 
 
 @csrf_exempt
