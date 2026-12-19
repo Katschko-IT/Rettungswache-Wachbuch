@@ -28,14 +28,17 @@ from core import host_health
 from core.api.views import hash_api_token
 from core.demo_models import DemoSandbox
 from core.host_health import (
+    AUTH_PROBLEM_TEXTS,
     MAX_PROBLEMS,
     PROBLEM_TEXTS,
     Problem,
+    auth_health_problems,
+    notify_auth_health,
     notify_host_health,
     parse_status,
     read_host_health,
 )
-from core.models import ApiToken, Membership, PushOutbox, PushSubscription, Station
+from core.models import ApiToken, Membership, PushOutbox, PushSubscription, RateLimit, Station
 from core.notification_models import MobilePushDevice, SignalContact, SignalOutbox, UserNotification
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -223,6 +226,21 @@ class ParserTests(StatusFileMixin, SimpleTestCase):
                 self.assertNotIn("%(", english)
         with translation.override("en"):
             self.assertNotEqual(Problem("x", "y").text, "Weitere Meldung der Überwachung.")
+
+    def test_auth_problem_texts_are_translated_to_english(self):
+        for key in AUTH_PROBLEM_TEXTS:
+            problem = Problem(*key, param="12", _catalog=AUTH_PROBLEM_TEXTS)
+            with translation.override("de"):
+                german = problem.text
+            with translation.override("en"):
+                english = problem.text
+            with self.subTest(code=key):
+                self.assertNotEqual(german, english)
+                self.assertNotIn("%(", english)
+
+    def test_auth_code_in_status_file_gets_generic_text(self):
+        health = parse_status(status(problems=[{"area": "auth", "issue": "failures", "param": "99"}]))
+        self.assertEqual(health.problems[0].text, "Weitere Meldung der Überwachung.")
 
     def test_cache_rereads_after_atomic_replace(self):
         self.write(status())
@@ -764,3 +782,277 @@ class NotificationTests(HostHealthPageMixin, TestCase):
         host_health.reset_state()
         self.notify_crew()
         self.assertFalse(self.notes().exists())
+
+
+class AuthHealthTests(HostHealthPageMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.admin.email = "chefin@example.org"
+        self.admin.save()
+
+    def attempt(self, username="zielperson", ip="203.0.113.42", failures=1, age=timedelta(),
+                user_agent="TestBrowser/9.9", path_info="/anmelden/", at=None):
+        from axes.models import AccessAttempt
+
+        row = AccessAttempt.objects.create(
+            username=username,
+            ip_address=ip,
+            user_agent=user_agent,
+            http_accept="*/*",
+            path_info=path_info,
+            failures_since_start=failures,
+        )
+        AccessAttempt.objects.filter(pk=row.pk).update(attempt_time=at if at is not None else timezone.now() - age)
+        return row
+
+    def failure_log(self, username="zielperson", ip="203.0.113.42", locked_out=False, age=timedelta()):
+        from axes.models import AccessFailureLog
+
+        row = AccessFailureLog.objects.create(
+            username=username,
+            ip_address=ip,
+            user_agent="TestBrowser/9.9",
+            http_accept="*/*",
+            path_info="/api/v1/token/",
+            locked_out=locked_out,
+        )
+        AccessFailureLog.objects.filter(pk=row.pk).update(attempt_time=timezone.now() - age)
+        return row
+
+    def rate_limit_row(self, bucket="token", key="k", count=10, age=timedelta()):
+        return RateLimit.objects.create(
+            bucket=bucket,
+            key_hash=f"{bucket}-{key}".ljust(64, "0")[:64],
+            window_start=timezone.now() - age,
+            count=count,
+        )
+
+    def notes(self, **filters):
+        return UserNotification.objects.filter(
+            kind=UserNotification.Kind.SYSTEM_HEALTH, dedupe_key__startswith="auth_health:", **filters
+        )
+
+    def test_below_thresholds_returns_no_problems(self):
+        for idx in range(9):
+            self.attempt(username=f"user-{idx}", ip=f"198.51.100.{idx + 1}", failures=5)
+        self.attempt(username="user-9", ip="198.51.100.20", failures=4)
+        for idx in range(9):
+            self.rate_limit_row(bucket="token", key=f"t{idx}", count=10)
+        self.assertEqual(auth_health_problems(), ())
+
+    def test_failures_15min_threshold_and_window(self):
+        now = timezone.now()
+        self.attempt(username="u1", failures=49, age=timedelta(minutes=2))
+        self.attempt(username="u2", failures=20, age=timedelta(minutes=16))
+        self.assertEqual(auth_health_problems(now=now), ())
+
+        self.attempt(username="u3", failures=1, age=timedelta(minutes=1))
+        problems = auth_health_problems(now=now)
+        self.assertEqual(len(problems), 1)
+        self.assertEqual((problems[0].area, problems[0].issue, problems[0].param), ("auth", "failures", "50"))
+        self.assertEqual(problems[0].text, "50 fehlgeschlagene Anmeldeversuche in den letzten 15 Minuten.")
+
+    @override_settings(HEALTH_AUTH_FAILURES_MAX_15MIN=0)
+    def test_lockouts_24h_threshold_window_and_user_agent_grouping(self):
+        now = timezone.now()
+        for idx in range(9):
+            self.attempt(username=f"u-{idx}", ip=f"198.51.100.{idx + 1}", failures=5, age=timedelta(hours=2))
+        # Alte Sperre (> 24 h) und nicht gesperrte Kombination (< 5) zählen nicht.
+        self.attempt(username="alt", ip="198.51.100.99", failures=5, age=timedelta(hours=25))
+        self.attempt(username="offen", ip="198.51.100.98", failures=4, age=timedelta(minutes=10))
+        self.assertEqual(auth_health_problems(now=now), ())
+
+        # 10. Kombination verteilt auf zwei User-Agents (3 + 2 = 5) zählt wie axes als eine Sperre.
+        self.attempt(username="kombi", ip="203.0.113.55", user_agent="UA-1", failures=3, age=timedelta(minutes=5))
+        self.attempt(username="kombi", ip="203.0.113.55", user_agent="UA-2", failures=2, age=timedelta(minutes=4))
+        problems = auth_health_problems(now=now)
+        self.assertEqual(len(problems), 1)
+        self.assertEqual((problems[0].area, problems[0].issue, problems[0].param), ("auth", "lockouts", "10"))
+        self.assertEqual(problems[0].text, "10 gesperrte Anmeldekombinationen in den letzten 24 Stunden.")
+
+    def test_access_failure_log_used_only_when_enabled_without_double_counting(self):
+        now = timezone.now()
+        for idx in range(55):
+            self.failure_log(username=f"log-{idx}", ip="203.0.113.7", locked_out=idx < 10)
+        with override_settings(AXES_ENABLE_ACCESS_FAILURE_LOG=False):
+            self.assertEqual(auth_health_problems(now=now), ())
+
+        with override_settings(AXES_ENABLE_ACCESS_FAILURE_LOG=True):
+            # Gleiche Kombinationen zusätzlich in AccessAttempt: kein Doppelzählen.
+            for idx in range(10):
+                self.attempt(username=f"log-{idx}", ip="203.0.113.7", failures=5)
+            problems = auth_health_problems(now=now)
+            self.assertEqual(
+                [(p.area, p.issue, p.param) for p in problems],
+                [("auth", "failures", "55"), ("auth", "lockouts", "10")],
+            )
+
+    def test_token_rate_limit_windows_threshold_and_window(self):
+        now = timezone.now()
+        for idx in range(6):
+            self.rate_limit_row(bucket="token", key=f"t{idx}", count=10, age=timedelta(minutes=5))
+        for idx in range(3):
+            self.rate_limit_row(bucket="token_address", key=f"a{idx}", count=30, age=timedelta(minutes=5))
+        # Nicht ausgeschöpft, falsches Bucket oder außerhalb des 15-Minuten-Fensters:
+        self.rate_limit_row(bucket="token", key="unter", count=9, age=timedelta(minutes=2))
+        self.rate_limit_row(bucket="token_address", key="unter-a", count=29, age=timedelta(minutes=2))
+        self.rate_limit_row(bucket="me", key="anderes", count=999, age=timedelta(minutes=2))
+        self.rate_limit_row(bucket="token", key="alt", count=10, age=timedelta(minutes=16))
+        self.assertEqual(auth_health_problems(now=now), ())
+
+        self.rate_limit_row(bucket="token_address", key="a3", count=30, age=timedelta(minutes=1))
+        problems = auth_health_problems(now=now)
+        self.assertEqual(len(problems), 1)
+        self.assertEqual((problems[0].area, problems[0].issue, problems[0].param), ("auth", "token_limits", "10"))
+        self.assertEqual(
+            problems[0].text,
+            "10 ausgeschöpfte Ratenbegrenzungen bei der API-Anmeldung in den letzten 15 Minuten.",
+        )
+
+    @override_settings(
+        HEALTH_AUTH_FAILURES_MAX_15MIN=0,
+        HEALTH_AUTH_LOCKOUTS_MAX_24H=0,
+        HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN=0,
+    )
+    def test_zero_thresholds_disable_checks(self):
+        self.attempt(failures=100)
+        self.rate_limit_row(count=10)
+        with self.assertNumQueries(0):
+            self.assertEqual(auth_health_problems(), ())
+
+    @override_settings(EMAIL_HOST="smtp.example.org")
+    def test_messages_contain_no_personal_data(self):
+        self.attempt(
+            username="geheimer.benutzer",
+            ip="198.51.100.77",
+            failures=55,
+            user_agent="SpezialBrowser/42",
+            path_info="/anmelden/privat",
+        )
+        forbidden = ("geheimer.benutzer", "198.51.100.77", "SpezialBrowser/42", "/anmelden/privat")
+        self.assertEqual(notify_auth_health(), 1)
+        note = self.notes().get()
+        self.client.force_login(self.admin)
+        dashboard = self.client.get(reverse("dashboard")).content.decode("utf-8")
+        system_page = self.client.get(reverse("system_status")).content.decode("utf-8")
+        email = mail.outbox[0]
+        for target in (note.title, note.body, dashboard, system_page, email.subject, email.body):
+            for secret in forbidden:
+                self.assertNotIn(secret, target)
+
+    def test_banner_and_system_page_show_auth_problems_without_status_file(self):
+        self.attempt(failures=52)
+        self.client.force_login(self.admin)
+        dashboard = self.client.get(reverse("dashboard"))
+        self.assertContains(dashboard, "data-host-health")
+        self.assertContains(dashboard, "52 fehlgeschlagene Anmeldeversuche in den letzten 15 Minuten.")
+        system_page = self.client.get(reverse("system_status"))
+        self.assertContains(system_page, "Anmeldefehler")
+        self.assertContains(system_page, "52 fehlgeschlagene Anmeldeversuche in den letzten 15 Minuten.")
+
+        member = self.member("normales-mitglied", Membership.Role.MEMBER)
+        self.client.force_login(member)
+        self.assertNotContains(self.client.get(reverse("dashboard")), "data-host-health")
+
+    @override_settings(DEMO_MODE=True, DEMO_SANDBOX=False, MFA_REQUIRED=False)
+    def test_shared_demo_hides_and_suppresses_auth_alerts(self):
+        self.attempt(failures=60)
+        self.client.force_login(self.admin)
+        self.assertNotContains(self.client.get(reverse("dashboard")), "data-host-health")
+        with self.assertNumQueries(0):
+            self.assertEqual(notify_auth_health(), 0)
+        self.assertFalse(self.notes().exists())
+
+    def test_banner_combines_host_and_auth_problems(self):
+        self.write(alerting(("service", "stopped", "backup")))
+        self.attempt(failures=51)
+        self.client.force_login(self.admin)
+        dashboard = self.client.get(reverse("dashboard"))
+        self.assertContains(dashboard, "Dienst „backup“ läuft nicht.")
+        self.assertContains(dashboard, "(+1 weitere)")
+        system_page = self.client.get(reverse("system_status"))
+        self.assertContains(system_page, "51 fehlgeschlagene Anmeldeversuche in den letzten 15 Minuten.")
+
+    def test_system_page_shows_calm_auth_state(self):
+        self.write(status())
+        self.client.force_login(self.admin)
+        system_page = self.client.get(reverse("system_status"))
+        self.assertContains(system_page, "Anmeldefehler")
+        self.assertContains(system_page, "unauffällig")
+
+    @override_settings(
+        EMAIL_HOST="smtp.example.org",
+        HEALTH_ALERT_EMAIL=["betrieb@example.org"],
+        WEB_PUSH_ENABLED=True,
+        PUSH_RELAY_URL="https://relay.example.org/v1/push",
+    )
+    def test_notify_auth_health_alerts_dedupes_across_restart_and_recovers(self):
+        PushSubscription.objects.create(
+            user=self.admin, station=self.station, endpoint="https://fcm.googleapis.com/a-1", p256dh="k", auth="a",
+        )
+        MobilePushDevice.objects.create(
+            user=self.admin, station=self.station, platform="android", token="a-tok-1",
+        )
+        t1 = timezone.make_aware(datetime(2026, 12, 19, 12, 0))
+        self.attempt(username="angriff", ip="203.0.113.99", failures=55, at=t1)
+        self.assertEqual(notify_auth_health(now=t1), 1)
+        note = self.notes().get()
+        self.assertEqual(note.title, "Staffeta: technische Störung")
+        self.assertIn("55 fehlgeschlagene Anmeldeversuche", note.body)
+        self.assertNotIn("angriff", note.body)
+        self.assertNotIn("203.0.113.99", note.body)
+        self.assertEqual(note.dedupe_key, "auth_health:20261219T110000Z")
+        self.assertEqual(sorted(m.to[0] for m in mail.outbox), ["betrieb@example.org", "chefin@example.org"])
+        self.assertEqual(PushOutbox.objects.count(), 2)
+        for push in PushOutbox.objects.all():
+            self.assertNotIn("angriff", json.dumps(push.payload))
+            self.assertNotIn("203.0.113.99", json.dumps(push.payload))
+        alert_key = note.dedupe_key
+
+        # Neustart simulieren und Admin markiert Hinweis als gelesen: trotzdem kein Doppelalarm.
+        UserNotification.objects.filter(pk=note.pk).update(read_at=t1 + timedelta(minutes=1))
+        host_health.reset_state()
+        self.assertEqual(notify_auth_health(now=t1 + timedelta(minutes=2)), 0)
+        self.assertEqual(self.notes().count(), 1)
+
+        # Nach Abklingen folgt eine Behebungsmeldung.
+        from axes.models import AccessAttempt
+
+        AccessAttempt.objects.all().delete()
+        t2 = t1 + timedelta(minutes=20)
+        self.assertEqual(notify_auth_health(now=t2), 1)
+        recovery = self.notes(dedupe_key=f"{alert_key}:ok").get()
+        self.assertEqual(recovery.title, "Staffeta: Störung behoben")
+        self.assertIn("wieder unter den Schwellenwerten", recovery.body)
+
+        # Ein späterer neuer Vorfall meldet erneut mit neuer Kennung.
+        t3 = t2 + timedelta(minutes=30)
+        self.attempt(username="neu", ip="203.0.113.100", failures=60, at=t3)
+        self.assertEqual(notify_auth_health(now=t3), 1)
+        self.assertEqual(self.notes().count(), 3)
+
+    def test_notify_auth_health_throttles_without_explicit_now(self):
+        self.attempt(failures=55)
+        self.assertEqual(notify_auth_health(), 1)
+        with self.assertNumQueries(0):
+            self.assertEqual(notify_auth_health(), 0)
+
+    def test_deactivated_alerted_admin_does_not_block_active_admin(self):
+        t1 = timezone.make_aware(datetime(2026, 12, 19, 12, 0))
+        self.attempt(failures=55, at=t1)
+        self.assertEqual(notify_auth_health(now=t1), 1)
+        Membership.objects.filter(user=self.admin).update(is_active=False)
+        second = self.member("vertretung", Membership.Role.ADMIN)
+        self.assertEqual(notify_auth_health(now=t1 + timedelta(minutes=2)), 1)
+        self.assertTrue(self.notes(user=second).exists())
+
+    def test_notify_crew_runs_auth_health_and_isolates_failure(self):
+        self.attempt(failures=55)
+        out = io.StringIO()
+        with mock.patch("core.management.commands.notify_crew.close_old_connections"):
+            call_command("notify_crew", stdout=out)
+        self.assertEqual(self.notes().count(), 1)
+        with mock.patch("core.management.commands.notify_crew.close_old_connections"), \
+                mock.patch("core.management.commands.notify_crew.notify_auth_health", side_effect=RuntimeError("boom")), \
+                self.assertLogs("core.management.commands.notify_crew", level="ERROR"):
+            call_command("notify_crew", stdout=io.StringIO())

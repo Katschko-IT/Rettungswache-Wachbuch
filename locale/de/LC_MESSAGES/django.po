@@ -17272,3 +17272,27 @@ msgstr "☕ Kassensturz zu zweit erledigt: Die Kasse stimmt."
 #: templates/core/coffee_book.html:90
 msgid "✓ bezahlt · offen · befreit · – kein Beitrag (noch nicht oder nicht mehr dabei)"
 msgstr "✓ bezahlt · offen · befreit · – kein Beitrag (noch nicht oder nicht mehr dabei)"
+
+#: core/host_health.py:132
+msgid "%(param)s fehlgeschlagene Anmeldeversuche in den letzten 15 Minuten."
+msgstr "%(param)s fehlgeschlagene Anmeldeversuche in den letzten 15 Minuten."
+
+#: core/host_health.py:135
+msgid "%(param)s gesperrte Anmeldekombinationen in den letzten 24 Stunden."
+msgstr "%(param)s gesperrte Anmeldekombinationen in den letzten 24 Stunden."
+
+#: core/host_health.py:138
+msgid "%(param)s ausgeschöpfte Ratenbegrenzungen bei der API-Anmeldung in den letzten 15 Minuten."
+msgstr "%(param)s ausgeschöpfte Ratenbegrenzungen bei der API-Anmeldung in den letzten 15 Minuten."
+
+#: core/host_health.py:854
+msgid "Die Anmeldefehler liegen seit %(time)s Uhr wieder unter den Schwellenwerten."
+msgstr "Die Anmeldefehler liegen seit %(time)s Uhr wieder unter den Schwellenwerten."
+
+#: templates/core/_system_operations.html:9
+msgid "Anmeldefehler"
+msgstr "Anmeldefehler"
+
+#: templates/core/_system_operations.html:54
+msgid "unauffällig"
+msgstr "unauffällig"
