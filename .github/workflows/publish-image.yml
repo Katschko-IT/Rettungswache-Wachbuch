@@ -148,7 +148,8 @@ jobs:
           target: ${{ matrix.target }}
           push: true
           # SBOM (SPDX) und SLSA-Provenance von BuildKit im Image-Index.
-          sbom: true
+          # Scanner-Image per Digest festgelegt (Docker Hub, 18.12.2026, vom Orchestrator gelesen).
+          sbom: generator=docker/buildkit-syft-scanner:stable-1@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430
           provenance: mode=max
           platforms: linux/amd64,linux/arm64
           pull: true

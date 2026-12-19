@@ -157,7 +157,7 @@ Seit Dezember 2026 umgesetzt: Ruff mit Sicherheits-, Bugbear- und Django-Regeln 
 - Secret Scanning mit Push Protection einschalten; CodeQL-Funde ab „hoch“ sperren den Merge (Branch-Schutz).
 - `ruff format` und Importsortierung als eigener Formatierungs-PR ohne Logikänderung; danach `SIM`, `DTZ` und Ruff für `scripts/`.
 - mypy-Altbestand von 35 auf höchstens 20 Module; Mindestwert der Testabdeckung auf 88 %.
-- Scanner-Image der SBOM per Digest festlegen.
+- [x] Scanner-Image der SBOM per Digest festlegen.
 
 ### D – Zentraler Server für mehrere Wachen vorbereiten (ca. 1 PW, kein Bau)
 
