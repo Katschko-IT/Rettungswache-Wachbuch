@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Prüfbericht" %} | {{ app_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'core/audit_report.css' %}">{% endblock %}
+{% block body_class %}audit-report{% endblock %}
+{% block content %}
+<a class="back-link report-tools" href="{% url 'audit_log' %}">{% include "core/_icon.html" with name="back" %}{% translate "Zurück zum Audit" %}</a>
+<h1>{% translate "Prüfbericht" %}</h1>
+<form class="report-tools report-period" method="get">
+  {% if form.errors %}<div class="notice danger" role="alert">{{ form.non_field_errors }}{{ form.von.errors }}{{ form.bis.errors }}</div>{% endif %}
+  {% for field in form %}<div>{{ field.label_tag }}{{ field }}</div>{% endfor %}
+  <button type="submit" class="button secondary">{% translate "Zeitraum anwenden" %}</button>
+  {% if report %}<button type="button" class="button primary" data-print>{% include "core/_icon.html" with name="print" %}{% translate "Drucken" %}</button>{% endif %}
+</form>
+{% if report %}
+<article class="report-sheet">
+  <header>
+    <strong>{{ report.station }}</strong> · {{ report.start }} – {{ report.end }}<br>
+    {% translate "Stand" %} <time datetime="{{ generated_at|date:'c' }}">{{ generated_at|date:"d.m.Y H:i:s" }}</time> ({{ report.zone }})
+    <p>{% translate "Der Zeitraum gilt für Nachweise und offene Fristen. Das Bestandsverzeichnis zeigt den aktuellen Stand." %}</p>
+    {% if current_membership.station.orga_enabled %}<p>{% translate "Die Lesequote zählt Bestätigungen im Zeitraum für die aktuelle Version und Zielgruppe jeder gültigen Pflichtlektüre." %}</p>{% endif %}
+    {% if not admin %}<p>{% translate "Die Nummern mit # sind Objekt-IDs. Fachliche Freitexte sind ausgeblendet." %}</p>{% endif %}
+  </header>
+  {% for table in report.tables %}
+  <section>
+    <h2 id="report-{{ forloop.counter }}">{{ table.title }}</h2>
+    {% if table.rows %}
+    <div class="report-scroll" tabindex="0" role="region" aria-labelledby="report-{{ forloop.counter }}">
+      <table aria-labelledby="report-{{ forloop.counter }}">
+        <thead><tr>{% for column in table.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for row in table.rows %}
+          <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p>{% translate "Keine Einträge." %}</p>{% endif %}
+  </section>
+  {% endfor %}
+  <footer>{% translate "Prüfsumme der Berichtsdaten (SHA-256)" %}<br><code>{{ checksum }}</code></footer>
+</article>
+{% endif %}
+{% endblock %}

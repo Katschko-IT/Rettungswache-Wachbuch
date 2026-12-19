@@ -158,14 +158,14 @@ Seit Dezember 2026 umgesetzt: Ruff mit Sicherheits-, Bugbear- und Django-Regeln 
 - Secret Scanning mit Push Protection einschalten; CodeQL-Funde ab „hoch“ sperren den Merge (Branch-Schutz).
 - `ruff format` und Importsortierung als eigener Formatierungs-PR ohne Logikänderung; danach `SIM`, `DTZ` und Ruff für `scripts/`.
 - mypy-Altbestand von 35 auf höchstens 20 Module; Mindestwert der Testabdeckung auf 88 %.
-- Scanner-Image der SBOM per Digest festlegen.
+- [x] Scanner-Image der SBOM per Digest festlegen.
 
 ### D – Zentraler Server für mehrere Wachen vorbereiten (ca. 1 PW, kein Bau)
 
 Heute läuft je Wache eine Installation. Das Datenmodell bindet schon jede fachliche Abfrage an `request.membership.station`; mehrere Wachen auf einem Server sind deshalb möglich, aber nicht belegt.
 
 - **Isolationstest über alle Routen:** zwei Wachen mit Musterdaten; für jede URL und jeden API-Endpunkt mit Wachenbezug wird geprüft, dass keine Daten der anderen Wache erscheinen oder sich ändern lassen. Neue Routen fallen ohne Eintrag durch.
-- **ADR „Ein Server, mehrere Wachen“:** gemeinsame Datenbank mit Wachenbindung oder je Wache eine Datenbank; Backup, Restore, Export und Löschung je Wache; Rollen über mehrere Wachen (Träger-Ansicht unter „Später“); Betreiber und Auftragsverarbeitung (AVV); Last (R-019). Entscheidung Nr. 14.
+- **ADR „Ein Server, mehrere Wachen“:** [`ADR-0002`](adr/0002-ein-server-mehrere-wachen.md) (Status: Vorgeschlagen) – gemeinsame Datenbank mit Wachenbindung, je Wache eine Datenbank oder Mischform; Backup, Restore, Export und Löschung je Wache; Rollen über mehrere Wachen (Träger-Ansicht unter „Später“); Betreiber und Auftragsverarbeitung (AVV); Last (R-019). Entscheidung Nr. 14.
 - Das Push-Relay ist der erste zentral betriebene Dienst; seine Betriebserfahrung (Monitoring, Updates, Vorfälle) fließt in die ADR ein.
 
 **Messbare Ziele 0.29:**
@@ -182,7 +182,7 @@ Bisher als 0.29 geplant; verschoben, weil 0.29 Signal ablöst und die Modulgrenz
 **Ziel:** Das MP-Buch ist vollständig, Begehungen sind vorbereitet, Fahrzeuge sind sichtbar vollständig beladen.
 
 - MP-Buch nach § 13 MPBetreibV 2025 vollständig: Inbetriebnahme und Funktionsprüfung am Betriebsort, beauftragte Person, Funktionsstörungen und Bedienungsfehler, Vorkommnis nur als Metadaten, Sicherheitsmitteilung (FSCA) je Typ und Seriennummer mit Sperre bis zur Erledigung, Software-Update als Anlass zur Wiederholungseinweisung, Fristart IT-Sicherheitsüberprüfung, Herstelleranschrift; Gerätestandort und Fahrzeugzuordnung strukturiert mit Verlauf (§ 14 Abs. 2 Nr. 4). (2,5 PW)
-- Prüfbericht als Druckansicht (MP-Buch, Bestandsverzeichnis, Desinfektionsnachweise, Fristen, Lesequote als Summe) mit Stand, Seitenzahlen und SHA-256-Prüfsumme über den Export; keine PDF-Bibliothek. (1 PW)
+- [~] Prüfbericht als Druckansicht (MP-Buch, Bestandsverzeichnis, Desinfektionsnachweise, Fristen, Lesequote als Summe) mit Stand, Seitenzahlen und SHA-256-Prüfsumme über den Export; keine PDF-Bibliothek. (1 PW)
 - Fahrzeugübernahme auf den gemeinsamen Prüflauf, Fahrzeugseite aufgeteilt (Status und Fristen; eine Primäraktion „Übernahme starten“, die anderen Aktionen sekundär); die Tagesaufgabe „Fahrzeugcheck“ hakt sich selbst ab. Grundlage im Text: DGUV V70 § 36, MPBetreibV § 4 Abs. 6. (2 PW)
 - Soll-Beladung je Lagerort (Fahrzeug, Koffer, Fach), Schritt „Beladung prüfen“ in der Übernahme, der nur Abweichungen zeigt; Nachfüllliste nach FEFO. Nur Bestand, kein Verbrauch je Einsatz. (3 PW)
 - Übergabe mit offenen Punkten für die Folgeschicht („Von der Vorschicht offen“) und Rückbestätigung „verstanden / Rückfrage“; Mängel aus der Übernahme gehen an die Ablösung. (1,5 PW)
@@ -259,7 +259,7 @@ Ebenfalls am 30.10.2026 entschieden: Bis zum Funktionsmodell (0.28) sehen die Ar
 | 11 | Wer betreibt das Push-Relay? Vorschlag: Katschko-IT als Herausgeber der App, weil die Schlüssel für APNs und FCM dem Herausgeber gehören; Auftragsverarbeitung klären | **vor 0.29** (vorgezogen von 1.0) |
 | 12 | Offline-Umfang der App (8 Fragen, BYOD/MDM) | nach 1.0 |
 | 13 | Lokale KI (RAG) gegenüber der Aussage „kein KI-System“ | nach 1.0 |
-| 14 | Zentraler Server für mehrere Wachen: gemeinsame Datenbank mit Wachenbindung oder je Wache eine; wer betreibt ihn (AVV)? | ADR in 0.29, Entscheidung vor 1.0 |
+| 14 | Zentraler Server für mehrere Wachen: gemeinsame Datenbank mit Wachenbindung oder je Wache eine; wer betreibt ihn (AVV)? | [ADR-0002](adr/0002-ein-server-mehrere-wachen.md) in 0.29 (Vorgeschlagen), Entscheidung vor 1.0 |
 
 ## Abhängigkeiten
 

@@ -15,8 +15,8 @@ omit =
     */test_*.py
 
 [report]
-# Stand 0.28.2: 87,71 % (SQLite, 2548 Tests). Nur anheben, nie senken.
-fail_under = 87
+# Mindestwert ab 0.29 (R-012). Nur anheben, nie senken.
+fail_under = 88
 precision = 1
 show_missing = false
 exclude_also =

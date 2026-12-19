@@ -215,7 +215,7 @@ class ImageSigningContractTests(unittest.TestCase):
             with self.subTest(workflow=workflow):
                 for permission in ("id-token: write", "attestations: write", "packages: write"):
                     self.assertIn(permission, block)
-                self.assertIn("sbom: true", block)
+                self.assertRegex(block, r"(?m)^\s*sbom: generator=\S+@sha256:[0-9a-f]{64}$")
                 self.assertIn("provenance: mode=max", block)
                 self.assertIn("id: push", block)
                 self.assertIn("digest: ${{ steps.push.outputs.digest }}", block)
@@ -243,6 +243,22 @@ class ImageSigningContractTests(unittest.TestCase):
         self.assertTrue(uses)
         for line in uses:
             self.assertRegex(line, r"uses: [\w./-]+@[0-9a-f]{40} # v\d")
+
+    def test_sbom_scanner_is_pinned_by_digest(self):
+        checked = 0
+        for path in sorted(WORKFLOWS.glob("*.yml")):
+            for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+                stripped = line.strip()
+                if stripped.startswith("#"):
+                    continue
+                if "sbom:" in stripped:
+                    checked += 1
+                    self.assertRegex(
+                        stripped,
+                        r"^sbom:\s*generator=\S+@sha256:[0-9a-f]{64}$",
+                        f"{path.name}:{lineno}",
+                    )
+        self.assertGreater(checked, 0)
 
 
 class RefreshWorkflowContractTests(unittest.TestCase):

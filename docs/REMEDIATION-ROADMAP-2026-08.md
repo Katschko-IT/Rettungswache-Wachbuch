@@ -123,7 +123,10 @@ Noch offen/zu vertiefen:
    verbleibende Ausnahme steht mit Begründung im Code oder in `ruff.toml`.
    Zusätzlich laufen mypy mit django-stubs (`mypy.ini`, 35 Altmodule als
    schrumpfende Liste, Vertrag in `core/test_quality_gates.py`) und die
-   Testabdeckung mit Mindestwert 87 % (`.coveragerc`, Stand 87,71 %). Offen:
+   Testabdeckung mit Mindestwert 88 % (`.coveragerc`, 0.29 C). Die Tests für
+   Wachalltag-API und Lager erhöhen die Abdeckung von Zeilen und Zweigen unter
+   SQLite von 87,96 % auf 88,70 % (2.618 Tests, 80 übersprungen, vier erwartete
+   Fehlschläge im Lager). Der Anwendungsbetrieb bleibt unverändert. Offen:
    `ruff format`, Importsortierung (`I`), `SIM`/`PL`/`RUF`/`DTZ`, strikteres
    mypy und Ruff auch für `scripts/`.
 2. Ein reproduzierbarer Python-Dependency-Scan ist umgesetzt: `pip-audit` wird
@@ -312,7 +315,7 @@ Schwerpunkte: Rollen-/Stationsisolation, Auth/MFA/Passkeys, API-Tokens, SSRF, PW
 
 Health, Fehlerquote, Queue/Worker, DB, Backupalter, Zertifikate, Speicher und ungewöhnliche Auth-Fehler alarmieren. Incident-Runbook praktisch üben.
 
-Stand 0.27 (Paket D1): `wachwerk-health` prüft im Internet, im Wachen-Netz und auf dem Pi Erreichbarkeit, Dienste (inkl. notify-worker), Fehlerquote, Backupalter, Offsite-Kopie, Wiederherstellungsprobe, Platte und Updates. Meldung über Banner, Posteingang der Master-Admins, E-Mail, Signal und optional `PING_URL`; Statusdatei nur lesend in `web`/`notify-worker` (`core/host_health.py`, `docs/BETRIEB-PI-LAN.md`). Belegt durch `core.test_hetzner_scripts`, `core.test_lan_scripts`, `core.test_host_health`. Offen: ungewöhnliche Auth-Fehler, geübtes Incident-Runbook, Ausfallprobe auf echter Pi-Hardware (`docs/PI-ABNAHME.md` §8a); `web`/`proxy`/`db` ohne Internet nur lokal sichtbar und nicht Teil des 15-Minuten-Ziels (offene Betreiberentscheidung, Alternative Fehlerseite im `proxy`; `docs/BETRIEB-PI-LAN.md`, „Offene Fragen“).
+Stand 0.27 (Paket D1): `wachwerk-health` prüft im Internet, im Wachen-Netz und auf dem Pi Erreichbarkeit, Dienste (inkl. notify-worker), Fehlerquote, Backupalter, Offsite-Kopie, Wiederherstellungsprobe, Platte und Updates. Meldung über Banner, Posteingang der Master-Admins, E-Mail, Signal und optional `PING_URL`; Statusdatei nur lesend in `web`/`notify-worker` (`core/host_health.py`, `docs/BETRIEB-PI-LAN.md`). Belegt durch `core.test_hetzner_scripts`, `core.test_lan_scripts`, `core.test_host_health`. Umgesetzt (Unveröffentlicht): ungewöhnliche Auth-Fehler (`core/host_health.py`, `auth_health_problems` / `notify_auth_health`) über `django-axes` und ausgeschöpfte API-Token-Ratenbegrenzungen mit konfigurierbaren Schwellenwerten, ohne Benutzernamen oder IP-Adressen in den Meldungen. Offen: geübtes Incident-Runbook, Ausfallprobe auf echter Pi-Hardware (`docs/PI-ABNAHME.md` §8a); `web`/`proxy`/`db` ohne Internet nur lokal sichtbar und nicht Teil des 15-Minuten-Ziels (offene Betreiberentscheidung, Alternative Fehlerseite im `proxy`; `docs/BETRIEB-PI-LAN.md`, „Offene Fragen“).
 
 ### [ ] R-017 Verschlüsseltes Offsite-Backup und Restore-Nachweis
 
