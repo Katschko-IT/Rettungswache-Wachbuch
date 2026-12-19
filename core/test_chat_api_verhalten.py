@@ -1,9 +1,8 @@
 """Verhaltenstests der Chat-/Post-API (core/api/chat.py): Rollen, Wachengrenze,
-ungültige Eingaben, Wiederholungen und Audit. Gefundene Fehler stehen als
-``expectedFailure`` mit ``# FEHLER:``-Kommentar; der Produktivcode bleibt unverändert."""
+ungültige Eingaben, Wiederholungen und Audit. Die dabei gefundenen Fehler sind behoben;
+die Tests sichern das Verhalten ab."""
 
 import json
-import unittest
 
 from django.urls import reverse
 
@@ -118,11 +117,6 @@ class ChatApiRollenTests(ChatApiVerhaltenBase):
         response = self.client.get(reverse("api_v1_post_detail", args=[mail.pk]), **self._auth(raw))
         self.assertEqual(response.status_code, 404)
 
-    # FEHLER: mail_detail (core/api/chat.py:449) und group_members (core/api/chat.py:628)
-    # prüfen _require_content_role nicht (anders als secure_mail_detail im Web und alle
-    # übrigen Chat-API-Endpunkte); ein zum Auditor herabgestufter Nutzer liest frühere
-    # Mail-Umschläge samt Empfänger-/Lesestatus (und setzt read_at) bzw. verwaltet Gruppenmitglieder.
-    @unittest.expectedFailure
     def test_herabgestufter_auditor_gesperrt_in_mail_detail_und_gruppenverwaltung(self):
         mail = SecureMail.objects.create(
             station=self.station, sender=self.alex, ciphertext="AAAABBBB", nonce="AAAAAAAA",
@@ -391,9 +385,6 @@ class ChatApiEingabeTests(ChatApiVerhaltenBase):
         self.assertNotIn("GEHEIMERUMSCHLAG", json.dumps(event.metadata))
         self.assertEqual(event.station, self.station)
 
-    # FEHLER: identity speichert einen öffentlichen Schlüssel ohne x/y (None); danach
-    # meldet has_keys=True, obwohl niemand dafür einen Umschlag bilden kann. core/api/chat.py:119
-    @unittest.expectedFailure
     def test_identity_ohne_koordinaten_wird_abgelehnt(self):
         payload = {
             "public_jwk": {"kty": "EC", "crv": "P-256"},
@@ -405,10 +396,6 @@ class ChatApiEingabeTests(ChatApiVerhaltenBase):
         response = self._post_json(reverse("api_v1_chat_identity"), self.raw, payload)
         self.assertEqual(response.status_code, 422)
 
-    # FEHLER: identity (:94), private_home (:247), mail_inbox (:376), groups (:513) und
-    # group_members (:648) fangen OverflowError nicht ab (int(inf) bei 1e999) → HTTP 500 statt 422.
-    # Die Web-Variante crypto_setup liefert dafür bereits 400 (R2).
-    @unittest.expectedFailure
     def test_unendliche_json_zahl_ergibt_422_statt_500(self):
         group = ChatGroup.objects.create(station=self.station, name="G", created_by=self.alex)
         ChatGroupMember.objects.create(group=group, user=self.alex)
@@ -444,9 +431,6 @@ class ChatApiEingabeTests(ChatApiVerhaltenBase):
                 self.assertEqual(response.status_code, 422)
         self.assertEqual(ChatGroup.objects.count(), 1)
 
-    # FEHLER: mail_inbox (:383), groups (:518) und group_members (:658) reichen eine zu große
-    # Kennung ungeprüft an filter(pk__in=...) weiter (OverflowError der Datenbank) → HTTP 500 statt 422.
-    @unittest.expectedFailure
     def test_zu_grosse_kennung_in_liste_ergibt_422_statt_500(self):
         group = ChatGroup.objects.create(station=self.station, name="G", created_by=self.alex)
         ChatGroupMember.objects.create(group=group, user=self.alex)

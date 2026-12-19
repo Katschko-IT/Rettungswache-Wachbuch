@@ -758,7 +758,9 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
 
 
 class RegistrationForm(forms.Form):
-    username = forms.CharField(max_length=150, label=_("Benutzername (z. B. E-Mail)"))
+    username = forms.CharField(
+        max_length=150, label=_("Benutzername (z. B. E-Mail)"), validators=[User.username_validator]
+    )
     first_name = forms.CharField(max_length=150, label=_("Vorname"), required=False)
     preferred_station = forms.ModelChoiceField(
         queryset=Station.objects.none(),

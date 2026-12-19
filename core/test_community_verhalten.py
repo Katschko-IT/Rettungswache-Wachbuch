@@ -1,9 +1,8 @@
 """Verhaltenstests für Registrierung, Konto, Profilbild und Wachenchat
-(core/community_views.py). Gefundene Fehler stehen als ``expectedFailure`` mit
-``# FEHLER:``-Kommentar; der Produktivcode bleibt unverändert."""
+(core/community_views.py). Die dabei gefundenen Fehler sind behoben;
+die Tests sichern das Verhalten ab."""
 
 import json
-import unittest
 from io import BytesIO
 
 from django.contrib.auth.models import User
@@ -150,10 +149,6 @@ class RegistrierungTests(CommunityBase):
         other_ip = Client(REMOTE_ADDR="203.0.113.9").post(self.url, self._data(username="neu8@example.org"))
         self.assertEqual(other_ip.status_code, 302)
 
-    # FEHLER: RegistrationForm prüft den Benutzernamen nicht gegen den UnicodeUsernameValidator
-    # des User-Modells; Namen mit Leerzeichen, Tab, Schrägstrich oder spitzen Klammern werden
-    # angelegt (erlaubt wären nur Buchstaben, Ziffern sowie @ . + - _). core/forms.py:761, :785
-    @unittest.expectedFailure
     @override_settings(REGISTRATION_RATE_LIMIT=50)
     def test_benutzername_mit_unerlaubten_zeichen_wird_abgelehnt(self):
         for name in ("max muster", "max<b>", "max\tmuster", "max/muster"):
