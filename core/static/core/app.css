@@ -2585,6 +2585,25 @@ button.text-action {
 .ack-list li::before { content: "\2713"; content: "\2713" / ""; color: var(--success); font-weight: 700; }
 .ack-list time { margin-left: auto; color: var(--muted); font-size: .85rem; font-weight: 400; }
 
+/* Von der Vorschicht offen und Rückbestätigungen der Folgeschicht */
+.previous-shift-open { margin-bottom: 1rem; border-left: 3px solid var(--warning); }
+.previous-shift-open-head { padding: .85rem 1.15rem .35rem; }
+.previous-shift-open-head h2 { margin: 0; font-size: 1.05rem; }
+.previous-shift-group + .previous-shift-group { border-top: 1px solid var(--line); }
+.previous-shift-subtitle { margin: 0; padding: .6rem 1.15rem .2rem; font-size: .85rem; font-weight: 600; color: var(--muted); }
+.response-list { list-style: none; margin: .5rem 0 1rem; padding: 0; display: grid; gap: .6rem; }
+.response-item { padding: .65rem .85rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-soft); }
+.response-item.response-question { border-color: var(--warning); }
+.response-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .45rem .65rem; }
+.response-head time { margin-left: auto; color: var(--muted); font-size: .85rem; }
+.response-note { margin: .4rem 0 0; overflow-wrap: anywhere; }
+.handover-response-form { margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--line); display: grid; gap: .75rem; }
+.response-kind-group { border: 0; margin: 0; padding: 0; }
+.response-kind-group legend { margin-bottom: .35rem; font-weight: 600; }
+.response-kind-options { display: flex; flex-wrap: wrap; gap: .5rem; }
+.response-kind-option { display: inline-flex; align-items: center; gap: .45rem; min-height: 48px; padding: .4rem .85rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); cursor: pointer; }
+.handover-response-form .button { justify-self: start; min-height: 48px; }
+
 /* Posteingang für Rückmeldungen */
 .feedback-list { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: .75rem; }
 .feedback-entry { padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }

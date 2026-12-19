@@ -13,8 +13,9 @@ Alle Positionen sind Minuten seit Mitternacht in der Zeitzone der Anwendung
 from __future__ import annotations
 
 from datetime import datetime, time, timedelta
-from typing import TypedDict
+from typing import Any, TypedDict
 
+from django.db.models import Case, IntegerField, Value, When
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -58,6 +59,77 @@ def _span(begin, end, start):
     x = _minute(begin, start)
     width = max(MIN_SPAN, _minute(end, start) - x)
     return {"x": x, "w": min(width, DAY_MINUTES - x)}
+
+
+class PreviousShiftOpenItems(TypedDict):
+    handovers: list[Any]
+    vehicle_defects: list[Any]
+    has_items: bool
+
+
+def previous_shift_open_items(
+    station, *, exclude_handover_id: int | None = None, now=None
+) -> PreviousShiftOpenItems:
+    """Offene Punkte der Vorschicht: markierte Übergaben und Mängel aus der Fahrzeugübernahme.
+
+    Fahrzeugmängel stammen aus dem Zeitfenster der letzten Schicht (``CREW_WINDOW``,
+    24 Stunden) und nur von Fahrzeugen mit einer Fahrzeugübernahme in demselben
+    Zeitraum (nach Ereigniszeit). Alle Abfragen bleiben an ``station`` gebunden.
+    """
+    from .crew_notifications import CREW_WINDOW
+    from .fleet_models import VehicleHandover
+    from .models import HandoverEntry
+    from .paper_backfill import event_time
+    from .wachalltag_models import DEFECT_WORKFLOW_ORDERING, Defect
+
+    now = now or timezone.now()
+    handovers_qs = (
+        HandoverEntry.objects.filter(station=station, open_for_next_shift=True)
+        .exclude(status=HandoverEntry.Status.DONE)
+        .select_related("author")
+    )
+    if exclude_handover_id is not None:
+        handovers_qs = handovers_qs.exclude(pk=exclude_handover_id)
+    open_handovers = list(
+        handovers_qs.order_by(
+            Case(
+                When(priority=HandoverEntry.Priority.URGENT, then=Value(0)),
+                When(priority=HandoverEntry.Priority.IMPORTANT, then=Value(1)),
+                default=Value(2),
+                output_field=IntegerField(),
+            ),
+            "-updated_at",
+            "-id",
+        )[:20]
+    )
+
+    vehicle_defects: list[Defect] = []
+    if station.fleet_enabled:
+        since = now - CREW_WINDOW
+        vehicle_ids = set(
+            VehicleHandover.objects.filter(station=station)
+            .annotate(event_time=event_time("performed_at"))
+            .filter(event_time__gte=since)
+            .values_list("vehicle_id", flat=True)
+        )
+        if vehicle_ids:
+            vehicle_defects = list(
+                Defect.objects.filter(
+                    station=station,
+                    vehicle_id__in=vehicle_ids,
+                    vehicle__is_active=True,
+                    created_at__gte=since,
+                )
+                .exclude(status=Defect.Status.DONE)
+                .select_related("vehicle")
+                .order_by(*DEFECT_WORKFLOW_ORDERING)[:20]
+            )
+
+    return {
+        "handovers": open_handovers,
+        "vehicle_defects": vehicle_defects,
+        "has_items": bool(open_handovers or vehicle_defects),
+    }
 
 
 def unacknowledged_handovers(station, user) -> int:

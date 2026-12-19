@@ -30,6 +30,7 @@ class HandoverForm(PaperBackfillFormMixin, forms.ModelForm):
             "priority",
             "title",
             "details",
+            "open_for_next_shift",
             "is_paper_backfill",
             "occurred_at",
         ]
@@ -56,13 +57,22 @@ class HandoverEditForm(PaperBackfillFormMixin, forms.ModelForm):
 
     class Meta:
         model = HandoverEntry
-        fields = ["category", "priority", "title", "details", "is_paper_backfill", "occurred_at"]
+        fields = [
+            "category",
+            "priority",
+            "title",
+            "details",
+            "open_for_next_shift",
+            "is_paper_backfill",
+            "occurred_at",
+        ]
         widgets = {"details": forms.Textarea(attrs={"rows": 6})}
         labels = {
             "category": "Kategorie",
             "priority": "Priorität",
             "title": "Titel",
             "details": "Details",
+            "open_for_next_shift": _("Offen für die Folgeschicht"),
         }
 
     def __init__(self, *args, **kwargs):
@@ -77,6 +87,44 @@ class HandoverStatusForm(forms.ModelForm):
     class Meta:
         model = HandoverEntry
         fields = ["status"]
+
+
+class HandoverResponseForm(forms.Form):
+    """Rückbestätigung der Folgeschicht: „Verstanden“ oder „Rückfrage“ mit Kurztext."""
+
+    def __init__(self, *args, **kwargs):
+        from .wachalltag_models import HandoverResponse
+
+        super().__init__(*args, **kwargs)
+        self.fields["kind"] = forms.ChoiceField(
+            choices=HandoverResponse.Kind.choices,
+            label=_("Rückbestätigung"),
+            widget=forms.RadioSelect,
+        )
+        self.fields["note"] = forms.CharField(
+            max_length=500,
+            required=False,
+            label=_("Rückfrage (bei „Rückfrage“ kurz beschreiben)"),
+            widget=forms.Textarea(attrs={"rows": 2, "maxlength": 500}),
+        )
+
+    def clean(self):
+        from .wachalltag_models import HandoverResponse
+
+        cleaned = super().clean()
+        if cleaned is None:
+            return cleaned
+        kind = cleaned.get("kind")
+        note = (cleaned.get("note") or "").strip()
+        cleaned["note"] = note
+        if kind == HandoverResponse.Kind.QUESTION and not note:
+            self.add_error("note", _("Bitte die Rückfrage kurz formulieren."))
+        if kind == HandoverResponse.Kind.UNDERSTOOD and note:
+            self.add_error(
+                "note",
+                _("Bei „Verstanden“ bitte keinen Text eintragen – für einen Hinweis „Rückfrage“ wählen."),
+            )
+        return cleaned
 
 
 class TotpConfirmForm(forms.Form):

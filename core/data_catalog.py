@@ -480,12 +480,14 @@ MODULES = (
         "Informationen von Schicht zu Schicht mit Quittierung.",
         web_prefixes=("/uebergaben/",), entry_url="handover_list",
         evaluations=(
-            EvaluationSpec("handover_detail", "Lesebestätigungen und Änderungsverlauf einer Übergabe mit Namen und Zeit", C + ("terminal",), True,
+            EvaluationSpec("handover_detail", "Lesebestätigungen, Rückbestätigungen und Änderungsverlauf einer Übergabe mit Namen und Zeit", C + ("terminal",), True,
                            "für alle Inhaltsrollen und am Wachenterminal sichtbar"),
             EvaluationSpec("api_v1_handover_acks", "Lesebestätigungen mit Namen und Zeit (App)", C, True),
+            EvaluationSpec("api_v1_handover_detail", "Autorin oder Autor sowie Rückbestätigungen mit Namen und Zeit (App)", C, True),
+            EvaluationSpec("api_v1_uebergabe_detail", "Autorin oder Autor sowie Rückbestätigungen mit Namen und Zeit (App, deutscher Alias)", C, True),
         ),
         models=(
-            ModelSpec("core.HandoverEntry", "Übergabe: Titel, Text, Kategorie, Priorität, Status, Autor", C + ("terminal", "display"), C + ("terminal",), ("web", "app", "terminal", "display"),
+            ModelSpec("core.HandoverEntry", "Übergabe: Titel, Text, Kategorie, Priorität, Status, Autor, Markierung für Folgeschicht", C + ("terminal", "display"), C + ("terminal",), ("web", "app", "terminal", "display"),
                       "evidence", evidence=True,
                       note="Display: nur die Zahl dringender offener Übergaben, ohne Nachträge vom Papierbogen. Status und Bearbeitung: "
                            "Schichtleitung und Master-Admin; jede Änderung bleibt als Version in core.HandoverRevision erhalten. "
@@ -493,6 +495,8 @@ MODULES = (
             ModelSpec("core.HandoverRevision", "Versionen einer Übergabe (Schnappschuss, Person)", C, ("system",), ("web",), "evidence", evidence=True),
             ModelSpec("core.HandoverAttachment", "Anhänge (Bild ohne Metadaten oder PDF)", C + ("terminal",), C + ("terminal",), ("web", "app", "terminal"), "attachment", evidence=True),
             ModelSpec("core.HandoverAck", "Lesebestätigung: Person und Zeit", C + ("terminal",), C, ("web", "app", "terminal"), "evidence", evidence=True),
+            ModelSpec("core.HandoverResponse", "Rückbestätigung der Folgeschicht: Art (verstanden/Rückfrage), optionaler Kurztext bei Rückfrage, Person und Zeit", C + ("terminal",), C, ("web", "app", "terminal"), "evidence", evidence=True,
+                      note="Das Wachenterminal kann keine Rückbestätigung erfassen. Der Text einer Rückfrage erscheint nicht im Audit-Log."),
         ),
     ),
     ModuleSpec(
@@ -1108,6 +1112,7 @@ ROW_APPEND_ONLY = (
     "core.DisinfectionProtocol",
     "core.HandoverAck",
     "core.HandoverAttachment",
+    "core.HandoverResponse",
     "core.HandoverRevision",
     "core.InventoryEvent",
     "core.MaintenanceLog",
@@ -1133,6 +1138,7 @@ DB_APPEND_ONLY = (
     "core.DeviceRoutineCheck",
     "core.DeviceTrainingRecord",
     "core.DisinfectionProtocol",
+    "core.HandoverResponse",
     "core.HandoverRevision",
     "core.MaintenanceLog",
     "core.SOPReceipt",
@@ -1162,7 +1168,7 @@ NOT_EVALUATIONS = {
 # Seiten, die andere Personen namentlich auflisten. Jede muss im Katalog als
 # Auswertung mit Personenbezug stehen.
 PERSON_LIST_VIEWS = (
-    "handover_detail", "api_v1_handover_acks", "sop_detail", "sop_export_audit",
+    "handover_detail", "api_v1_handover_acks", "api_v1_handover_detail", "api_v1_uebergabe_detail", "sop_detail", "sop_export_audit",
     "coffee_book", "coffee_ledger", "coffee_participants", "coffee_export", "api_v1_kaffeekasse",
     "tasks_today", "tasks_week", "checklists", "api_v1_checklisten", "api_v1_checkliste_zwischenstand",
     "checklist_history", "checklist_run_detail", "checklist_runs_export", "birthdays", "team", "team_invites", "audit_log",
@@ -1178,8 +1184,6 @@ PERSON_LIST_VIEWS = (
 # mit Namen anderer Personen gehört in PERSON_LIST_VIEWS;
 # core/test_data_catalog.py ruft dafür alle lesenden Schnittstellen auf.
 API_NAMES_WITHOUT_EVALUATION = {
-    "api_v1_handover_detail": "Autorin oder Autor der Übergabe, wie die Übergabe im Web",
-    "api_v1_uebergabe_detail": "Autorin oder Autor der Übergabe, wie die Übergabe im Web",
     "api_v1_pinnwand": "Autorin oder Autor je Aushang, wie die Pinnwand im Web",
     "api_v1_chat_keys": "Empfängerauswahl im Chat: Mitglieder der Wache mit Namen und öffentlichem Schlüssel",
     "api_v1_chat_private": "Empfängerauswahl für Privatnachrichten: Mitglieder der Wache mit Namen",

@@ -43,7 +43,7 @@ class Command(BaseCommand):
             # Fristen) läuft mit Eigentümerrechten. Eine Anweisung, damit
             # core/test_review_final_core.py sie lesen kann.
             f"REVOKE UPDATE, DELETE ON core_coffeeentry, core_coffeecashmovement, core_auditevent, "
-            f"core_handoverrevision, core_checklistcompletion, core_stockmovement, "
+            f"core_handoverrevision, core_handoverresponse, core_checklistcompletion, core_stockmovement, "
             f"core_maintenancelog, core_deviceroutinecheck, core_devicetrainingrecord, "
             f"core_vehiclehandover, core_disinfectionprotocol, core_sopreceipt, core_soprevision, "
             f"core_safetyformrevision, core_safetysession, core_safetyrecord FROM {app_role}",

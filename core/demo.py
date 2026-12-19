@@ -204,6 +204,17 @@ def reset_demo_data(station: Station):
         articles = WikiArticle.objects.filter(station=station, created_by_id__in=user_ids)
         WikiRevision.objects.filter(article__in=articles).delete()
         articles.delete()
+        # Rückbestätigungen sind append-only und schützen ihre Übergabe (PROTECT).
+        _raw_delete(
+            f"""
+            DELETE FROM core_handoverresponse
+            WHERE station_id = %s AND (user_id IN ({placeholders}) OR handover_id IN (
+              SELECT id FROM core_handoverentry
+              WHERE station_id = %s AND (title LIKE %s OR author_id IN ({placeholders}))
+            ))
+            """,
+            [station.id, *user_ids, station.id, f"{DEMO_MARKER}%", *user_ids],
+        )
         _raw_delete(
             f"""
             DELETE FROM core_handoverrevision

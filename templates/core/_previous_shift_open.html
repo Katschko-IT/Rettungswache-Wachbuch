@@ -1,0 +1,42 @@
+{% load i18n %}
+{% if previous_open and previous_open.has_items %}
+<section class="section-block flush previous-shift-open" aria-labelledby="previous-shift-open-title">
+  <div class="previous-shift-open-head">
+    <h2 id="previous-shift-open-title">{% translate "Von der Vorschicht offen" %}</h2>
+  </div>
+  {% if previous_open.handovers %}
+    <div class="previous-shift-group">
+      <h3 class="previous-shift-subtitle">{% translate "Offene Punkte aus Übergaben" %}</h3>
+      <div class="item-list">
+        {% for item in previous_open.handovers %}
+          <a class="list-row handover-list-row" href="{% url 'handover_detail' item.pk %}">
+            <span class="status-label priority-{{ item.priority }}">{{ item.get_priority_display }}</span>
+            <span class="row-content">
+              <strong>{{ item.title }}</strong>
+              <small>{{ item.get_category_display }} &middot; {{ item.get_status_display }}</small>
+            </span>
+            <time datetime="{{ item.updated_at|date:'c' }}">{{ item.updated_at|date:"d.m.Y H:i" }}</time>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+  {% if previous_open.vehicle_defects %}
+    <div class="previous-shift-group">
+      <h3 class="previous-shift-subtitle">{% translate "Mängel aus der Fahrzeugübernahme" %}</h3>
+      <div class="item-list">
+        {% for defect in previous_open.vehicle_defects %}
+          <a class="list-row handover-list-row" href="{% url 'defect_detail_web' defect.pk %}">
+            <span class="status-label priority-{{ defect.priority }}">{{ defect.get_priority_display }}</span>
+            <span class="row-content">
+              <strong>#{{ defect.pk }} {{ defect.title }}</strong>
+              <small>{% if defect.vehicle %}{{ defect.vehicle.call_sign }} &middot; {% endif %}{{ defect.get_status_display }}</small>
+            </span>
+            <time datetime="{{ defect.created_at|date:'c' }}">{{ defect.created_at|date:"d.m.Y H:i" }}</time>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+</section>
+{% endif %}

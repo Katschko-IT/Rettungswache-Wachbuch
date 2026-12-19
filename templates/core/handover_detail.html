@@ -10,12 +10,14 @@
     <div class="status-row">
       <span class="status-label priority-{{ handover.priority }}">{{ handover.get_priority_display }}</span>
       <span class="status-label neutral">{{ handover.get_status_display }}</span>
+      {% if handover.open_for_next_shift and handover.status != 'done' %}<span class="status-label warning">{% translate "Offen für die Folgeschicht" %}</span>{% endif %}
       {% include "core/_paper_backfill_badge.html" with record=handover %}
     </div>
   </div>
   {% if can_edit_content %}<a class="button secondary" href="{% url 'handover_edit' handover.pk %}">{% translate "Inhalt korrigieren" %}</a>{% endif %}
 </header>
 <div class="content-flow narrow">
+  {% include "core/_previous_shift_open.html" with previous_open=previous_open %}
   <section class="section-block prose"><h2>{% translate "Information" %}</h2><p>{{ handover.details|linebreaksbr }}</p></section>
   {% if can_ack %}
     <div class="handover-ack-action">
@@ -50,6 +52,50 @@
       <p class="helptext">{% translate "Du hast diese Übergabe bereits quittiert." %}</p>
     {% elif is_author %}
       <p class="helptext">{% translate "Deine eigene Übergabe quittieren die Kolleginnen und Kollegen." %}</p>
+    {% endif %}
+  </section>
+  <section class="section-block handover-responses" aria-labelledby="handover-responses-title">
+    <h2 id="handover-responses-title">{% translate "Rückbestätigung der Folgeschicht" %}</h2>
+    {% if responses %}
+      <ul class="response-list">
+        {% for response in responses %}
+          <li class="response-item response-{{ response.kind }}">
+            <div class="response-head">
+              <span class="status-label {% if response.kind == 'question' %}warning{% else %}success{% endif %}">{{ response.get_kind_display }}</span>
+              <strong>{{ response.user.first_name|default:response.user.username }}</strong>
+              <time datetime="{{ response.created_at|date:'c' }}">{{ response.created_at|date:"d.m.Y H:i" }}</time>
+            </div>
+            {% if response.note %}<p class="response-note">{{ response.note|linebreaksbr }}</p>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty-state">{% translate "Noch keine Rückbestätigung der Folgeschicht." %}</p>
+    {% endif %}
+    {% if can_respond %}
+      <form method="post" action="{% url 'handover_detail' handover.pk %}" class="handover-response-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="respond">
+        {% include "core/form_errors.html" with form=response_form %}
+        <fieldset class="field response-kind-group">
+          <legend>{{ response_form.kind.label }}</legend>
+          {{ response_form.kind.errors }}
+          <div class="response-kind-options">
+            {% for choice in response_form.kind %}
+              <label class="response-kind-option" for="{{ choice.id_for_label }}">{{ choice.tag }} <span>{{ choice.choice_label }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <div class="field">
+          {{ response_form.note.errors }}
+          <label for="{{ response_form.note.id_for_label }}">{{ response_form.note.label }}</label>
+          <p class="field-hint">{% translate "Keine Namen, Diagnosen, Einsatznummern, Adressen oder Krankheitsgründe eintragen." %}</p>
+          {{ response_form.note }}
+        </div>
+        <button class="button primary" type="submit">{% translate "Rückbestätigung speichern" %}</button>
+      </form>
+    {% elif is_author %}
+      <p class="helptext">{% translate "Rückbestätigungen und Rückfragen der Folgeschicht erscheinen hier." %}</p>
     {% endif %}
   </section>
   <section class="section-block">

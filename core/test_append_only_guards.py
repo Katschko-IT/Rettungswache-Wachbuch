@@ -43,6 +43,7 @@ from core.wachalltag_models import (
     DefectAttachment,
     DefectEvent,
     HandoverAck,
+    HandoverResponse,
     InventoryEvent,
     InventoryItem,
     StationAsset,
@@ -137,6 +138,10 @@ class AppendOnlyGuardTests(TestCase):
             ("HandoverAck", lambda: HandoverAck.objects.create(
                 station=self.station, handover=self.handover, user=self.user),
              "created_at", "Quittierungen " + changed, "Quittierungen " + deleted),
+            ("HandoverResponse", lambda: HandoverResponse.objects.create(
+                station=self.station, handover=self.handover, user=self.user,
+                kind=HandoverResponse.Kind.QUESTION, note="Kurztext"),
+             "note", "Rückbestätigungen " + changed, "Rückbestätigungen " + deleted),
             ("InventoryEvent", lambda: InventoryEvent.objects.create(
                 item=self.inventory, station=self.station, action=InventoryEvent.Action.CHECKOUT, actor=self.user),
              "action", "Inventar-Ereignisse " + changed, "Inventar-Ereignisse " + deleted),

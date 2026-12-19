@@ -49,6 +49,7 @@ from core.wachalltag_models import (
     DefectAttachment,
     DefectEvent,
     HandoverAck,
+    HandoverResponse,
     InventoryEvent,
     InventoryItem,
     StationAsset,
@@ -183,6 +184,10 @@ class EvidenceRows:
             "core.HandoverRevision": HandoverRevision.objects.create(
                 handover=handover, version=99, snapshot={"title": "x"}, changed_by=u),
             "core.HandoverAck": HandoverAck.objects.create(station=s, handover=handover, user=o),
+            "core.HandoverResponse": HandoverResponse.objects.create(
+                station=s, handover=handover, user=o,
+                kind=HandoverResponse.Kind.QUESTION, note="Rückfrage",
+            ),
             "core.HandoverAttachment": attachment(HandoverAttachment, handover=handover),
             "core.NewsAttachment": attachment(NewsAttachment, post=post),
             "core.PinboardAttachment": attachment(PinboardAttachment, note=note),
@@ -385,6 +390,7 @@ class DatabaseRevokeTests(TestCase):
             "core_maintenancelog", "core_deviceroutinecheck", "core_coffeeentry",
             "core_stockmovement", "core_auditevent",
             "core_vehiclehandover", "core_disinfectionprotocol",
+            "core_handoverrevision", "core_handoverresponse",
             "core_sopreceipt", "core_soprevision",
             "core_safetyformrevision", "core_safetysession", "core_safetyrecord",
         }, read_only)

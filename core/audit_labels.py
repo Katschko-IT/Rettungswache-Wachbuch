@@ -21,6 +21,7 @@ ACTION_LABELS = {
     "handover.status_changed": _("Status einer Übergabe geändert"),
     "handover.content_updated": _("Übergabe bearbeitet"),
     "handover.acknowledged": _("Übergabe als gelesen bestätigt"),
+    "handover.responded": _("Rückbestätigung zu einer Übergabe erfasst"),
     "handover.attachment_added": _("Anhang zu einer Übergabe hinzugefügt"),
     "defect.created": _("Mangel gemeldet"),
     "defect.updated": _("Mangel bearbeitet"),
