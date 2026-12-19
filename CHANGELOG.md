@@ -2,6 +2,16 @@
 
 ## [Unveröffentlicht]
 
+- **Behoben (Lager, Schnellaufrüstung):** Fehlt am Zentrallager oder Kühlschrank genug Bestand
+  oder gibt es kein Zentrallager, lehnt die Express-Umlagerung die Buchung ab, statt den
+  Zielbestand ohne Abbuchung zu erhöhen.
+- **Behoben (Lager, Umlagerung):** Zurückgerufene Chargen lassen sich auch über die normale
+  Umlagerung nicht mehr umbuchen.
+- **Behoben (Lager, Verbrauch):** Zurückgerufene Chargen lassen sich nicht mehr als regulärer
+  Verbrauch buchen; das Ausscheiden aus dem Bestand bleibt möglich.
+- **Behoben (Lager, Mengeneingabe):** Ungültige Mengen (keine Zahl, 0, negativ oder leer) beim
+  Verbrauch und bei der Express-Umlagerung werden mit einer Fehlermeldung abgelehnt, statt einen
+  Serverfehler auszulösen oder stillschweigend 1 zu buchen.
 - **Überwachung ungewöhnlicher Anmeldefehler (R-016):** Die Überwachung meldet jetzt zusätzlich
   ungewöhnlich viele fehlgeschlagene Anmeldungen in Web und API über denselben Weg wie andere
   Störungen (Banner, Systemseite, Posteingang der Master-Admins, E-Mail und App-Push), ohne
@@ -21,6 +31,8 @@
   jeder Veröffentlichung und beim wöchentlichen Neubau schlüssellos mit cosign signiert, bekommen eine
   GitHub-Attestation zur Build-Herkunft sowie SBOM und SLSA-Provenance im Image-Index. Prüfbefehle:
   `docs/OPERATIONS.md`, „Images prüfen“.
+- **SBOM-Scanner per Digest festgelegt (R-012):** `publish-image.yml` und `refresh-images.yml`
+  nennen `docker/buildkit-syft-scanner:stable-1` mit festem SHA-256-Digest statt `sbom: true`.
 
 ## [0.28.2] - 2026-12-18
 

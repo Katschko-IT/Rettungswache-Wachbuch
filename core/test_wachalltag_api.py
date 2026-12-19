@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from core.api.views import hash_api_token
 from core.errors import build_error_payload
-from core.models import ApiToken, Checklist, HandoverEntry, Membership, Station
+from core.models import ApiToken, AuditEvent, Checklist, HandoverEntry, Membership, Station
 from core.wachalltag_models import (
     AssetEvent,
     ChecklistSchedule,
@@ -23,7 +23,7 @@ from core.wachalltag_models import (
 )
 
 
-class WachalltagApiTests(TestCase):
+class _WachalltagApiCase(TestCase):
     def setUp(self):
         self.station = Station.objects.create(name="Wache Nord", slug="wache-nord", checklists_enabled=True)
         self.user = User.objects.create_user(username="michael", password="secret-test-password")
@@ -57,6 +57,8 @@ class WachalltagApiTests(TestCase):
             **self.auth,
         )
 
+
+class WachalltagApiTests(_WachalltagApiCase):
     def _image_bytes(self, image_format="JPEG"):
         output = BytesIO()
         mode = "RGBA" if image_format == "PNG" else "RGB"
@@ -302,3 +304,181 @@ class WachalltagApiTests(TestCase):
         for path in ["/maengel/", "/geraete/", "/checklisten/intervalle/", "/auswertung/"]:
             response = self.client.get(path)
             self.assertEqual(response.status_code, 200, path)
+
+
+class WachalltagWorkflowTests(_WachalltagApiCase):
+    def test_patch_defect_records_field_names_and_can_clear_owner_and_deadline(self):
+        defect = Defect.objects.create(station=self.station, title="Tür", created_by=self.user)
+        path = f"/api/v1/defects/{defect.pk}/"
+        due = timezone.now() + timedelta(days=2)
+        changes = {
+            "description": "Scharnier prüfen", "asset_ref": "Schrank 2",
+            "owner": self.user.username, "due_at": due.isoformat(), "priority": "urgent",
+        }
+        response = self._json("patch", path, changes)
+        self.assertEqual(response.status_code, 200)
+        detail = self.client.get(path, **self.auth).json()
+        self.assertEqual({field: detail[field] for field in changes}, changes)
+        self.assertEqual([(e["kind"], e["by"]) for e in detail["events"]], [("updated", self.user.username)])
+        event = defect.events.get()
+        audit = AuditEvent.objects.get(station=self.station, action="defect.updated", object_id=str(defect.pk))
+        for record in (event, audit):
+            self.assertEqual(record.actor, self.user)
+            self.assertEqual(set(record.metadata), {"fields"})
+            self.assertCountEqual(record.metadata["fields"], changes.keys())
+
+        cleared = self._json("patch", path, {"owner": None, "due_at": None})
+        self.assertEqual(cleared.status_code, 200)
+        defect.refresh_from_db()
+        self.assertIsNone(defect.owner)
+        self.assertIsNone(defect.due_at)
+        self.assertEqual(defect.description, changes["description"])
+        self.assertEqual(defect.events.count(), 2)
+
+    def test_invalid_patch_never_partially_updates_a_defect(self):
+        other = Station.objects.create(name="Süd", slug="sued")
+        foreign = User.objects.create_user(username="sued")
+        Membership.objects.create(station=other, user=foreign)
+        defect = Defect.objects.create(station=self.station, title="Tür", created_by=self.user)
+        for body, status in (
+            (["kein Objekt"], 400), ({"status": "done"}, 422),
+            ({"description": "neu", "owner": foreign.username}, 422),
+            ({"description": "neu", "due_at": "morgen"}, 422),
+            ({"description": "neu", "priority": "unbekannt"}, 422),
+        ):
+            with self.subTest(body=body):
+                response = self._json("patch", f"/api/v1/defects/{defect.pk}/", body)
+                self.assertEqual(response.status_code, status)
+                self.assertEqual(response.json()["error"]["code"], "validation_error")
+                defect.refresh_from_db()
+                self.assertEqual(defect.description, "")
+                self.assertEqual(defect.status, Defect.Status.OPEN)
+                self.assertIsNone(defect.owner)
+                self.assertFalse(defect.events.exists())
+                self.assertFalse(AuditEvent.objects.filter(action="defect.updated").exists())
+
+    def test_defect_status_is_idempotent_and_member_cannot_close(self):
+        Membership.objects.filter(user=self.user).update(role=Membership.Role.MEMBER)
+        defect = Defect.objects.create(station=self.station, title="Tür", created_by=self.user)
+        path = f"/api/v1/defects/{defect.pk}/status/"
+        for status, expected in (("unbekannt", 422), ("done", 403), ("in_progress", 200), ("in_progress", 200)):
+            with self.subTest(status=status):
+                self.assertEqual(self._json("post", path, {"status": status}).status_code, expected)
+        defect.refresh_from_db()
+        self.assertEqual(defect.status, Defect.Status.IN_PROGRESS)
+        self.assertIsNone(defect.closed_at)
+        event = defect.events.get()
+        self.assertEqual((event.from_status, event.to_status), ("open", "in_progress"))
+        self.assertEqual(AuditEvent.objects.filter(action="defect.status_changed").count(), 1)
+
+    def test_auditor_cannot_read_or_change_daily_content_with_full_scopes(self):
+        Membership.objects.filter(user=self.user).update(role=Membership.Role.AUDITOR)
+        defect = Defect.objects.create(station=self.station, title="Intern", created_by=self.user)
+        item = InventoryItem.objects.create(station=self.station, item_id="bund", label="Intern")
+        checklist = Checklist.objects.create(station=self.station, title="Intern")
+        paths = (
+            "defects/", f"defects/{defect.pk}/", f"defects/{defect.pk}/attachments/",
+            "assets/", "inventory/", "reports/", f"checklisten/{checklist.pk}/schedule/",
+        )
+        for path in paths:
+            with self.subTest(path=path):
+                response = self.client.get(f"/api/v1/{path}", **self.auth)
+                self.assertNotContains(response, "Intern", status_code=403)
+                self.assertEqual(response.json()["error"]["code"], "forbidden")
+        for method, path, body in (
+            ("post", "defects/", {"title": "Neu"}),
+            ("patch", f"defects/{defect.pk}/", {"priority": "urgent"}),
+            ("post", f"defects/{defect.pk}/status/", {"status": "waiting"}),
+            ("post", f"defects/{defect.pk}/attachments/", {}),
+            ("post", "inventory/bund/checkout/", {}),
+            ("post", "inventory/bund/checkin/", {}),
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(self._json(method, f"/api/v1/{path}", body).status_code, 403)
+        self.assertEqual(Defect.objects.count(), 1)
+        self.assertFalse(defect.events.exists())
+        item.refresh_from_db()
+        self.assertIsNone(item.holder)
+        self.assertFalse(InventoryEvent.objects.exists())
+
+    def test_member_cannot_take_over_or_return_another_members_key(self):
+        holder = User.objects.create_user(username="ausleiher")
+        Membership.objects.create(station=self.station, user=holder)
+        item = InventoryItem.objects.create(station=self.station, item_id="bund", label="Bund", kind="key",
+                                            holder=holder, checked_out_at=timezone.now())
+        membership = Membership.objects.filter(user=self.user)
+        membership.update(role=Membership.Role.MEMBER)
+        path = "/api/v1/inventory/bund/"
+        self.assertEqual(self._json("post", path + "checkout/").status_code, 409)
+        self.assertEqual(self._json("post", path + "checkin/").status_code, 403)
+        item.refresh_from_db()
+        self.assertEqual(item.holder, holder)
+        self.assertFalse(InventoryEvent.objects.exists())
+
+        membership.update(role=Membership.Role.SHIFT_LEAD)
+        for _ in range(2):
+            returned = self._json("post", path + "checkin/")
+            self.assertEqual(returned.status_code, 200)
+            self.assertIsNone(returned.json()["holder"])
+            self.assertIsNone(returned.json()["since"])
+        event = InventoryEvent.objects.get(item=item)
+        self.assertEqual((event.actor, event.holder, event.action), (self.user, holder, InventoryEvent.Action.CHECKIN))
+
+    def test_checklist_schedule_validation_permissions_and_removal(self):
+        checklist = Checklist.objects.create(station=self.station, title="Woche")
+        path = f"/api/v1/checklisten/{checklist.pk}/schedule/"
+        due = timezone.now() - timedelta(days=1)
+        plan = {"interval": "weekly", "due_next": due.isoformat()}
+        self.assertEqual(self._json("put", path, plan).status_code, 200)
+        for invalid in ({"interval": "yearly"}, {"interval": "daily", "due_next": "morgen"}):
+            self.assertEqual(self._json("put", path, invalid).status_code, 422)
+        membership = Membership.objects.filter(user=self.user)
+        membership.update(role=Membership.Role.MEMBER)
+        self.assertEqual(self._json("put", path, {"interval": "daily"}).status_code, 403)
+        self.assertEqual(self._json("delete", path).status_code, 403)
+        self.assertEqual(self.client.get(path, **self.auth).json(), {"ok": True, **plan, "overdue": True})
+        membership.update(role=Membership.Role.SHIFT_LEAD)
+        self.assertEqual(self._json("delete", path).status_code, 200)
+        self.assertFalse(ChecklistSchedule.objects.filter(checklist=checklist).exists())
+        self.assertEqual(self.client.get(path, **self.auth).json(),
+                         {"ok": True, "interval": "", "due_next": None, "overdue": False})
+        self.assertTrue(AuditEvent.objects.filter(action="checklist.schedule_removed", actor=self.user).exists())
+
+    def test_member_can_borrow_but_cannot_manage_inventory_or_device_status(self):
+        Membership.objects.filter(user=self.user).update(role=Membership.Role.MEMBER)
+        device = StationAsset.objects.create(station=self.station, asset_id="funk", label="Funk", status="oob")
+        key = InventoryItem.objects.create(station=self.station, item_id="bund", label="Bund", kind="key")
+        for path, body in (
+            ("assets/", {"label": "Neu"}),
+            ("assets/funk/status/", {"status": "ready"}),
+            ("inventory/", {"label": "Neu"}),
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(self._json("post", f"/api/v1/{path}", body).status_code, 403)
+        self.assertEqual(StationAsset.objects.get(), device)
+        device.refresh_from_db()
+        self.assertEqual(device.status, StationAsset.Status.OOB)
+        self.assertEqual(InventoryItem.objects.get(), key)
+        for _ in range(2):
+            borrowed = self._json("post", "/api/v1/inventory/bund/checkout/")
+            self.assertEqual(borrowed.status_code, 200)
+            self.assertEqual(borrowed.json()["holder"], self.user.username)
+        self.assertEqual(InventoryEvent.objects.get(item=key).action, InventoryEvent.Action.CHECKOUT)
+
+    def test_overdue_filter_excludes_closed_and_not_yet_due_defects(self):
+        now = timezone.now()
+        yesterday = now - timedelta(days=1)
+        for title, status, due, priority in (
+            ("Offen", "open", yesterday, "urgent"),
+            ("Erledigt", "done", yesterday, "urgent"),
+            ("Morgen", "open", now + timedelta(days=1), "urgent"),
+            ("Normal", "open", yesterday, "normal"),
+            ("Wartend", "waiting", yesterday, "urgent"),
+        ):
+            Defect.objects.create(station=self.station, created_by=self.user, title=title,
+                                  status=status, due_at=due, priority=priority)
+        filters = {"overdue": "1", "priority": "urgent"}
+        result = self.client.get("/api/v1/defects/", filters, **self.auth).json()
+        self.assertCountEqual([row["title"] for row in result["results"]], ["Offen", "Wartend"])
+        result = self.client.get("/api/v1/defects/", {**filters, "status": "waiting"}, **self.auth).json()
+        self.assertEqual([row["title"] for row in result["results"]], ["Wartend"])
