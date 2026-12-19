@@ -6,12 +6,13 @@ import re
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.db import connection
 
 from .access import CONTENT_ROLES
 from .models import UserCryptoIdentity
 
 
-B64_RE = re.compile(r"^[A-Za-z0-9_\-=]+$")
+B64_RE = re.compile(r"[A-Za-z0-9_\-=]+")
 MAX_CIPHER_CHARS = 8000
 MAX_WRAPS = 80
 
@@ -19,7 +20,16 @@ MAX_WRAPS = 80
 def b64url_ok(value, *, max_len=4096):
     if not isinstance(value, str) or not value or len(value) > max_len:
         return False
-    return bool(B64_RE.match(value))
+    return bool(B64_RE.fullmatch(value))
+
+
+def parse_user_ids(values):
+    """Check the database range before using user IDs in an IN lookup."""
+    _, max_id = connection.ops.integer_field_range(User._meta.pk.get_internal_type())
+    ids = {int(value) for value in values}
+    if any(not 0 < user_id <= max_id for user_id in ids):
+        raise ValueError("Invalid user ID")
+    return ids
 
 
 def station_content_users(station):

@@ -18,8 +18,10 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from ..access import CONTENT_ROLES
 from ..messaging import (
+    b64url_ok,
     key_fingerprint,
     ordered_pair,
+    parse_user_ids,
     public_keys_for_users,
     serialize_message_for_client,
     station_content_users,
@@ -92,12 +94,14 @@ def identity(request):
         salt = body.get("kdf_salt")
         try:
             iterations = int(body.get("kdf_iterations") or 600_000)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             return _json_error(request, "KDF-Iterationen ungültig.", status=422)
         if (
             not isinstance(public_jwk, dict)
             or public_jwk.get("kty") != "EC"
             or public_jwk.get("crv") != "P-256"
+            or not b64url_ok(public_jwk.get("x"), max_len=128)
+            or not b64url_ok(public_jwk.get("y"), max_len=128)
         ):
             return _json_error(request, "Öffentlicher Schlüssel ungültig.", status=422)
         if not isinstance(wrapped, str) or not (32 <= len(wrapped) <= 8000):
@@ -245,7 +249,7 @@ def private_home(request):
         body = _parse_json(request) or {}
         try:
             peer_id = int(body.get("peer_id"))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             return _json_error(request, "Bitte einen Kollegen wählen.", status=422)
         peer = station_content_users(station).filter(pk=peer_id).first()
         if peer is None:
@@ -373,8 +377,8 @@ def mail_inbox(request):
         if not isinstance(recipient_ids, list) or not recipient_ids:
             return _json_error(request, "Bitte Empfänger wählen.", status=422)
         try:
-            recipient_ids = sorted({int(item) for item in recipient_ids})
-        except (TypeError, ValueError):
+            recipient_ids = sorted(parse_user_ids(recipient_ids))
+        except (TypeError, ValueError, OverflowError):
             return _json_error(request, "Empfänger ungültig.", status=422)
         if request.user.id in recipient_ids:
             return _json_error(request, "Eigenversand ist nicht vorgesehen.", status=422)
@@ -453,6 +457,9 @@ def mail_detail(request, pk):
         return module_error
     if not _scope_allowed(request.api_token, "read:chat"):
         return _json_error(request, "Scope read:chat fehlt.", status=403)
+    role_error = _require_content_role(request)
+    if role_error:
+        return role_error
     mail = SecureMail.objects.filter(pk=pk, station=station).first()
     if mail is None:
         return _json_error(request, "Nicht gefunden.", status=404)
@@ -510,8 +517,8 @@ def groups(request):
         if not isinstance(raw_ids, list):
             return _json_error(request, "Mitglieder ungültig.", status=422)
         try:
-            member_ids = {int(item) for item in raw_ids}
-        except (TypeError, ValueError):
+            member_ids = parse_user_ids(raw_ids)
+        except (TypeError, ValueError, OverflowError):
             return _json_error(request, "Mitglieder ungültig.", status=422)
         member_ids.add(request.user.id)
         allowed = set(
@@ -632,6 +639,9 @@ def group_members(request, pk):
         return module_error
     if not _scope_allowed(request.api_token, "write:chat"):
         return _json_error(request, "Scope write:chat fehlt.", status=403)
+    role_error = _require_content_role(request)
+    if role_error:
+        return role_error
     group = ChatGroup.objects.filter(pk=pk, station=station).first()
     if group is None or not _is_group_member(request.user, group):
         return _json_error(request, "Nicht gefunden.", status=404)
@@ -645,8 +655,8 @@ def group_members(request, pk):
 
     def _ids(key):
         try:
-            return {int(item) for item in (body.get(key) or [])}
-        except (TypeError, ValueError):
+            return parse_user_ids(body.get(key) or [])
+        except (TypeError, ValueError, OverflowError):
             return None
 
     add_ids = _ids("add")
