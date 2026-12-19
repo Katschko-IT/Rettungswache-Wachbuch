@@ -1225,7 +1225,7 @@ msgstr "Suggestion"
 
 #: core/audit_report.py:95
 msgid "Anschaffung"
-msgstr ""
+msgstr "Acquisition"
 
 #: templates/core/mpg_device_form.html:95
 msgid "Anschaffungsdatum:"
@@ -1764,7 +1764,7 @@ msgstr "Withdrawn"
 
 #: core/audit_report.py:95
 msgid "Außerbetriebnahme"
-msgstr ""
+msgstr "Decommissioning"
 
 #: templates/core/install_guide.html:107
 msgid "Außerdem"
@@ -1920,7 +1920,7 @@ msgstr "Qualification valid in digital device passport"
 
 #: core/audit_report.py:137
 msgid "Beginn"
-msgstr ""
+msgstr "Start"
 
 #: templates/core/paper_disinfection.html:17
 msgid "Beginn (Uhrzeit)"
@@ -2237,7 +2237,7 @@ msgstr "Stock control & minimum quantities"
 
 #: core/audit_report.py:97
 msgid "Bestandsverzeichnis"
-msgstr ""
+msgstr "Inventory register"
 
 #: templates/core/mpg_dashboard.html:22
 msgid "Bestandsverzeichnis (CSV)"
@@ -2428,7 +2428,7 @@ msgstr "Designation"
 
 #: core/audit_report.py:91
 msgid "Bezeichnung / Inventarnummer"
-msgstr ""
+msgstr "Name / inventory number"
 
 #: core/masterdata_import.py:1721
 msgid "Bezeichnung des Artikels."
@@ -2687,7 +2687,7 @@ msgstr "Please enter a valid period (from and to, as dates)."
 
 #: core/audit_report.py:39
 msgid "Bitte einen gültigen Zeitraum wählen."
-msgstr ""
+msgstr "Please select a valid date range."
 
 #: templates/core/privacy.html:104
 msgid "Bitte geben Sie keine echten Beschäftigten-, Patienten-, Einsatz- oder sonstigen vertraulichen Daten ein. Die Anwendung ist kein System für Patienten-, Diagnose-, Einsatz- oder Leistungsdaten."
@@ -3931,7 +3931,7 @@ msgstr "The value is longer than %(max)s characters."
 
 #: templates/core/audit_report.html:20
 msgid "Der Zeitraum gilt für Nachweise und offene Fristen. Das Bestandsverzeichnis zeigt den aktuellen Stand."
-msgstr ""
+msgstr "The date range applies to records and outstanding deadlines. The inventory register shows the current stock."
 
 #: core/host_health.py:105
 msgid "Der Zustand der Dienste ist nicht lesbar."
@@ -4051,7 +4051,7 @@ msgstr "Disinfectant: %(name)s"
 
 #: core/audit_report.py:151
 msgid "Desinfektionsnachweise"
-msgstr ""
+msgstr "Disinfection records"
 
 #: templates/core/fleet_dashboard.html:29
 #: templates/core/fleet_disinfection_level_confirm.html:10
@@ -4308,7 +4308,7 @@ msgstr "The state data protection authority where the operator is based, or the 
 
 #: templates/core/audit_report.html:21
 msgid "Die Lesequote zählt Bestätigungen im Zeitraum für die aktuelle Version und Zielgruppe jeder gültigen Pflichtlektüre."
-msgstr ""
+msgstr "The read confirmation rate counts confirmations during the selected period for the current version and target audience of each mandatory work instruction in force."
 
 #: core/host_health.py:88
 msgid "Die Liste der zu prüfenden Dienste ist ungültig; geprüft wird die Grundliste."
@@ -4320,7 +4320,7 @@ msgstr "Nobody on the team sees the number. It is only used for your own notific
 
 #: templates/core/audit_report.html:22
 msgid "Die Nummern mit # sind Objekt-IDs. Fachliche Freitexte sind ausgeblendet."
-msgstr ""
+msgstr "Numbers prefixed with # are object IDs. Free text from operational records is hidden."
 
 #: templates/core/coffee_correction.html:4
 msgid "Die Originalbuchung bleibt unverändert erhalten."
@@ -5519,7 +5519,7 @@ msgstr "Instructor:"
 
 #: core/audit_report.py:110
 msgid "Einweisung"
-msgstr ""
+msgstr "Instruction"
 
 #: templates/core/mpg_device_detail.html:175
 #: templates/core/mpg_device_detail.html:297
@@ -6409,7 +6409,7 @@ msgstr "The following contacts were provided for publication by the respective o
 
 #: core/audit_report.py:127
 msgid "Folgetermin / gültig bis / Nachtrag"
-msgstr ""
+msgstr "Next due / valid until / late entry"
 
 #: templates/core/help_index.html:46
 msgid "Formulare, Fristenliste und Telefonbuch zum Ausdrucken"
@@ -6572,7 +6572,7 @@ msgstr "Deadline due"
 
 #: core/audit_report.py:194
 msgid "Fristen"
-msgstr ""
+msgstr "Deadlines"
 
 #: templates/core/fleet_dashboard.html:171
 msgid "Fristen & Prüfungen"
@@ -6671,7 +6671,7 @@ msgstr "Function %(function)s"
 
 #: core/audit_report.py:123
 msgid "Funktionskontrolle"
-msgstr ""
+msgstr "Function check"
 
 #: core/paper_views.py:127
 #: templates/core/paper_device_checks.html:4
@@ -7629,7 +7629,7 @@ msgstr "Origin"
 
 #: core/audit_report.py:91
 msgid "Hersteller / Modell"
-msgstr ""
+msgstr "Manufacturer / model"
 
 #: templates/core/warehouse_item_detail.html:158
 msgid "Hersteller-MHD:"
@@ -7642,7 +7642,7 @@ msgstr "Manufacturer:"
 
 #: core/audit_report.py:103
 msgid "Herstellerwartung"
-msgstr ""
+msgstr "Manufacturer service"
 
 #: core/host_health.py:146
 msgid "Hetzner Storage Box"
@@ -8210,7 +8210,7 @@ msgstr "Install"
 
 #: core/audit_report.py:103
 msgid "Instandsetzung"
-msgstr ""
+msgstr "Repair"
 
 #: templates/core/mpg_device_form.html:195
 msgid "Interne Notizen / Historie:"
@@ -8724,7 +8724,7 @@ msgstr "No restrictions noted"
 
 #: templates/core/audit_report.html:38
 msgid "Keine Einträge."
-msgstr ""
+msgstr "No entries."
 
 #: templates/core/mpg_device_detail.html:123
 #: templates/core/mpg_geraetepass.html:83
@@ -9425,7 +9425,7 @@ msgstr "Reading deadlines (quota) and QM review. Shift lead and master admin onl
 
 #: core/audit_report.py:178
 msgid "Lesequote"
-msgstr ""
+msgstr "Read confirmation rate"
 
 #: templates/core/sop_detail.html:48
 msgid "Lesequote (Aggregiert)"
@@ -9433,7 +9433,7 @@ msgstr "Reading rate (aggregated)"
 
 #: core/audit_report.py:177
 msgid "Lesequote der Dienstanweisungen"
-msgstr ""
+msgstr "Read confirmation rates for work instructions"
 
 #: templates/core/_demo_stats_card.html:15
 msgid "Letzte 14 Tage"
@@ -9623,7 +9623,7 @@ msgstr "MFA is required for this installation."
 
 #: core/audit_report.py:127
 msgid "MP-Buch"
-msgstr ""
+msgstr "Medical device log"
 
 #: core/navigation.py:22
 msgid "MPG & Geräte"
@@ -10228,7 +10228,7 @@ msgstr "Station notices. With “Read” you acknowledge them personally."
 
 #: core/audit_report.py:137
 msgid "Mittel"
-msgstr ""
+msgstr "Disinfectant"
 
 #: templates/core/paper_disinfection.html:8
 msgid "Mittel der Wache:"
@@ -10561,7 +10561,7 @@ msgstr "Message areas"
 
 #: core/audit_report.py:151
 msgid "Nachtrag"
-msgstr ""
+msgstr "Late entry"
 
 #: core/checklists_views.py:346
 #: core/paper_backfill.py:147
@@ -12095,7 +12095,7 @@ msgstr "Processor / storage"
 #: templates/core/audit_report.html:3
 #: templates/core/audit_report.html:8
 msgid "Prüfbericht"
-msgstr ""
+msgstr "Inspection report"
 
 #: templates/core/mpg_device_detail.html:438
 msgid "Prüfdatum:"
@@ -12161,7 +12161,7 @@ msgstr "Checksum (SHA-256):"
 
 #: templates/core/audit_report.html:41
 msgid "Prüfsumme der Berichtsdaten (SHA-256)"
-msgstr ""
+msgstr "Report data checksum (SHA-256)"
 
 #: templates/core/mpg_device_detail.html:429
 msgid "Prüfung / STK dokumentieren"
@@ -12598,7 +12598,7 @@ msgstr "Interval: %(interval)s"
 
 #: core/audit_report.py:94
 msgid "Risikoklasse"
-msgstr ""
+msgstr "Risk class"
 
 #: templates/core/mpg_device_form.html:42
 msgid "Risikoklasse gem. EU-MDR:"
@@ -12753,7 +12753,7 @@ msgstr "STK (safety check)"
 
 #: core/audit_report.py:94
 msgid "STK / MTK / DGUV V3 (Monate)"
-msgstr ""
+msgstr "STK / MTK / DGUV V3 (months)"
 
 #: core/deadline_reminders.py:112
 msgid "STK, MTK, DGUV V3 und Mängel an Medizingeräten."
@@ -13078,7 +13078,7 @@ msgstr "Sending failed: %(error)s"
 
 #: core/audit_report.py:92
 msgid "Seriennummer"
-msgstr ""
+msgstr "Serial number"
 
 #: templates/core/mpg_device_form.html:63
 msgid "Seriennummer (SN):"
@@ -13578,7 +13578,7 @@ msgstr "Default title"
 
 #: core/audit_report.py:91
 msgid "Standort"
-msgstr ""
+msgstr "Location"
 
 #: templates/core/mpg_device_form.html:103
 msgid "Standort & Betriebsstatus"
@@ -14219,7 +14219,7 @@ msgstr "UDI-DI (GTIN):"
 
 #: core/audit_report.py:92
 msgid "UDI-DI / CE"
-msgstr ""
+msgstr "UDI-DI / CE number"
 
 #: core/host_health.py:143
 msgid "USB-Sticks im Wechsel"
@@ -15731,7 +15731,7 @@ msgstr "Time"
 
 #: templates/core/audit_report.html:12
 msgid "Zeitraum anwenden"
-msgstr ""
+msgstr "Apply date range"
 
 #: core/forms.py:1066
 msgid "Zeitzone"
@@ -16055,7 +16055,7 @@ msgstr "Back to handovers"
 
 #: templates/core/audit_report.html:7
 msgid "Zurück zum Audit"
-msgstr ""
+msgstr "Back to audit"
 
 #: templates/core/fleet_disinfection_levels.html:16
 msgid "Zurück zum Fuhrpark"
