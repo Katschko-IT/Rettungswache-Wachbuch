@@ -164,7 +164,7 @@ Seit Dezember 2026 umgesetzt: Ruff mit Sicherheits-, Bugbear- und Django-Regeln 
 Heute läuft je Wache eine Installation. Das Datenmodell bindet schon jede fachliche Abfrage an `request.membership.station`; mehrere Wachen auf einem Server sind deshalb möglich, aber nicht belegt.
 
 - **Isolationstest über alle Routen:** zwei Wachen mit Musterdaten; für jede URL und jeden API-Endpunkt mit Wachenbezug wird geprüft, dass keine Daten der anderen Wache erscheinen oder sich ändern lassen. Neue Routen fallen ohne Eintrag durch.
-- **ADR „Ein Server, mehrere Wachen“:** gemeinsame Datenbank mit Wachenbindung oder je Wache eine Datenbank; Backup, Restore, Export und Löschung je Wache; Rollen über mehrere Wachen (Träger-Ansicht unter „Später“); Betreiber und Auftragsverarbeitung (AVV); Last (R-019). Entscheidung Nr. 14.
+- **ADR „Ein Server, mehrere Wachen“:** [`ADR-0002`](adr/0002-ein-server-mehrere-wachen.md) (Status: Vorgeschlagen) – gemeinsame Datenbank mit Wachenbindung, je Wache eine Datenbank oder Mischform; Backup, Restore, Export und Löschung je Wache; Rollen über mehrere Wachen (Träger-Ansicht unter „Später“); Betreiber und Auftragsverarbeitung (AVV); Last (R-019). Entscheidung Nr. 14.
 - Das Push-Relay ist der erste zentral betriebene Dienst; seine Betriebserfahrung (Monitoring, Updates, Vorfälle) fließt in die ADR ein.
 
 **Messbare Ziele 0.29:**
@@ -258,7 +258,7 @@ Ebenfalls am 30.10.2026 entschieden: Bis zum Funktionsmodell (0.28) sehen die Ar
 | 11 | Wer betreibt das Push-Relay? Vorschlag: Katschko-IT als Herausgeber der App, weil die Schlüssel für APNs und FCM dem Herausgeber gehören; Auftragsverarbeitung klären | **vor 0.29** (vorgezogen von 1.0) |
 | 12 | Offline-Umfang der App (8 Fragen, BYOD/MDM) | nach 1.0 |
 | 13 | Lokale KI (RAG) gegenüber der Aussage „kein KI-System“ | nach 1.0 |
-| 14 | Zentraler Server für mehrere Wachen: gemeinsame Datenbank mit Wachenbindung oder je Wache eine; wer betreibt ihn (AVV)? | ADR in 0.29, Entscheidung vor 1.0 |
+| 14 | Zentraler Server für mehrere Wachen: gemeinsame Datenbank mit Wachenbindung oder je Wache eine; wer betreibt ihn (AVV)? | [ADR-0002](adr/0002-ein-server-mehrere-wachen.md) in 0.29 (Vorgeschlagen), Entscheidung vor 1.0 |
 
 ## Abhängigkeiten
 
