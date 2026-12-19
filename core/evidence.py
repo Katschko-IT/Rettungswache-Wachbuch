@@ -67,9 +67,9 @@ EVIDENCE_MODELS = (
     "core.DeviceTrainingRecord",
     "core.SOPRevision",
     "core.SOPReceipt",
-    "core.SafetyFormRevision",
-    "core.SafetySession",
-    "core.SafetyRecord",
+    "safety.SafetyFormRevision",
+    "safety.SafetySession",
+    "safety.SafetyRecord",
 )
 
 # Nachweisähnliche Namen ohne Nachweischarakter, jeweils mit Grund.

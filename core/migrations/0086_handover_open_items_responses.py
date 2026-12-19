@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('core', '0084_wiki_nach_eigener_app'),
+        ('core', '0085_safety_nach_eigener_app'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

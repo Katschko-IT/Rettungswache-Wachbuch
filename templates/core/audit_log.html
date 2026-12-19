@@ -2,7 +2,9 @@
 {% load i18n %}
 {% block title %}{% translate "Audit" %} | {{ app_name }}{% endblock %}
 {% block content %}
-<header class="page-heading"><p class="context-line">{% translate "Nachvollziehbarkeit" %}</p><h1>{% translate "Audit" %}</h1><p class="lead">{% translate "Aktionen und strukturierte Vorher/Nachher-Werte, ohne fachliche Freitexte." %}</p></header>
+<header class="page-heading"><p class="context-line">{% translate "Nachvollziehbarkeit" %}</p><h1>{% translate "Audit" %}</h1><p class="lead">{% translate "Aktionen und strukturierte Vorher/Nachher-Werte, ohne fachliche Freitexte." %}</p>
+  <a class="button secondary" href="{% url 'audit_report' %}">{% include "core/_icon.html" with name="print" %}{% translate "Prüfbericht" %}</a>
+</header>
 <div class="table-wrap" tabindex="0" role="region" aria-label="{% translate 'Audit-Ereignisse, horizontal scrollbar auf kleinen Bildschirmen' %}"><table class="responsive-table audit-table"><caption>{% translate "Letzte Audit-Ereignisse" %}</caption><thead><tr><th scope="col">{% translate "Zeit" %}</th><th scope="col">{% translate "Akteur" %}</th><th scope="col">{% translate "Aktion" %}</th><th scope="col">{% translate "Objekt" %}</th><th scope="col">{% translate "Änderung" %}</th></tr></thead><tbody>
 {% for event in page_obj %}<tr>
   <td data-label="Zeit"><time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"d.m.Y H:i:s" }}</time></td>

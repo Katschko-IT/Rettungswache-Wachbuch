@@ -9,7 +9,31 @@
   „Verstanden“ oder als „Rückfrage“ mit Kurztext bestätigen; der Rückfragetext erscheint nicht im
   Audit-Log und das Wachenterminal kann keine Rückbestätigung erfassen. Die Token-API liefert
   `open_for_next_shift`, `open_from_previous_shift` und im Detail `responses` lesend mit.
-  Migration: `0085_handover_open_items_responses` (additiv).
+  Migration: `0086_handover_open_items_responses` (additiv).
+- **Behoben (Lager, Schnellaufrüstung):** Fehlt am Zentrallager oder Kühlschrank genug Bestand
+  oder gibt es kein Zentrallager, lehnt die Express-Umlagerung die Buchung ab, statt den
+  Zielbestand ohne Abbuchung zu erhöhen.
+- **Behoben (Lager, Umlagerung):** Zurückgerufene Chargen lassen sich auch über die normale
+  Umlagerung nicht mehr umbuchen.
+- **Behoben (Lager, Verbrauch):** Zurückgerufene Chargen lassen sich nicht mehr als regulärer
+  Verbrauch buchen; das Ausscheiden aus dem Bestand bleibt möglich.
+- **Behoben (Lager, Mengeneingabe):** Ungültige Mengen (keine Zahl, 0, negativ oder leer) beim
+  Verbrauch und bei der Express-Umlagerung werden mit einer Fehlermeldung abgelehnt, statt einen
+  Serverfehler auszulösen oder stillschweigend 1 zu buchen.
+- **Überwachung ungewöhnlicher Anmeldefehler (R-016):** Die Überwachung meldet jetzt zusätzlich
+  ungewöhnlich viele fehlgeschlagene Anmeldungen in Web und API über denselben Weg wie andere
+  Störungen (Banner, Systemseite, Posteingang der Master-Admins, E-Mail und App-Push), ohne
+  Benutzernamen oder IP-Adressen. Gezählt werden `django-axes`-Fehlversuche und gesperrte
+  Kombinationen sowie ausgeschöpfte 1-Minuten-Fenster der API-Token-Ratenbegrenzung; die
+  Schwellenwerte (`HEALTH_AUTH_FAILURES_MAX_15MIN=50`, `HEALTH_AUTH_LOCKOUTS_MAX_24H=10`,
+  `HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN=10`) sind über die Umgebung anpassbar und in
+  `docs/BETRIEB-PI-LAN.md` begründet. Keine Migration, keine Änderung an der Anmeldung selbst.
+- **Prüfbericht für Begehungen (0.30)** – Unter „Audit“ können Master-Admins und
+  Auditoren MP-Buch, Bestandsverzeichnis, Desinfektionsnachweise, offene Fristen
+  und Lesequoten je Dienstanweisung im Browser drucken. Der Bericht enthält
+  Zeitraum, Stand, Seitenzahlen und eine SHA-256-Prüfsumme. Die Lesequoten
+  bleiben ohne Namen. Auditoren sehen keine fachlichen Freitexte.
+
 - **Strengere statische Prüfungen (R-012):** Ruff prüft zusätzlich auf wahrscheinliche Fehler,
   Sicherheitsregeln (Bandit) und Django-Regeln, mit einer gemeinsamen `ruff.toml` für CI und
   pre-commit. Neu in der CI: mypy mit django-stubs, Testabdeckung mit Mindestwert und CodeQL. Dabei
@@ -20,6 +44,8 @@
   jeder Veröffentlichung und beim wöchentlichen Neubau schlüssellos mit cosign signiert, bekommen eine
   GitHub-Attestation zur Build-Herkunft sowie SBOM und SLSA-Provenance im Image-Index. Prüfbefehle:
   `docs/OPERATIONS.md`, „Images prüfen“.
+- **SBOM-Scanner per Digest festgelegt (R-012):** `publish-image.yml` und `refresh-images.yml`
+  nennen `docker/buildkit-syft-scanner:stable-1` mit festem SHA-256-Digest statt `sbom: true`.
 
 ## [0.28.2] - 2026-12-18
 

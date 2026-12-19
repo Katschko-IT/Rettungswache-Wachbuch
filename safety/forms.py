@@ -8,7 +8,7 @@ from django.contrib.auth.models import User
 from django.forms import formset_factory
 from django.utils.translation import gettext, gettext_lazy as _
 
-from .safety_models import (
+from safety.models import (
     CONTENT_MAX,
     FIELD_TYPES,
     FREE_TEXT_HELP,
@@ -16,8 +16,8 @@ from .safety_models import (
     TEXT_MAX,
     SafetyForm,
     SafetySession,
-    trainees,
 )
+from safety.services import trainees
 
 FIELD_TYPE_LABELS = {
     "confirm": _("Bestätigung (Kästchen)"),

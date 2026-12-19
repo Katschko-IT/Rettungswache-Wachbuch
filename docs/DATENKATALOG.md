@@ -730,6 +730,7 @@ Nachvollziehbarkeit von Änderungen und Betrieb ohne fachliche Freitexte.
 | Ausgabe | URL-Name | Rollen | Personenbezug | Hinweis |
 | --- | --- | --- | --- | --- |
 | Audit-Protokoll mit Person, Zeit, Aktion und geänderten Feldern | `audit_log` | Auditor, Master-Admin | **ja** |  |
+| Prüfbericht für Begehungen als Druckansicht | `audit_report` | Auditor, Master-Admin | nein | MP-Buch, Bestandsverzeichnis, Desinfektionen, Fristen und Lesequoten je Dienstanweisung. Keine Personenlisten. Auditoren sehen Objekt-IDs ohne fachliche Freitexte, Stufe und Einwirkzeit nur für Master-Admins (Entscheidung D2). |
 | Fehlerereignisse ohne Personenbezug | `error_events` | Master-Admin | nein |  |
 | Supportbericht (Fehlercodes, Version, ohne Personen) | `support_export` | Master-Admin | nein | Felder siehe SUPPORT_EXPORT_FIELDS in core/diagnostics_export.py |
 
@@ -2851,7 +2852,7 @@ Formularvorlagen und Unterweisungen mit Terminen, Nachweisen und Fristen.
 - Schalter: `Station.safety_enabled`
 - Bereiche: `/arbeitssicherheit/`
 
-### core.SafetyForm
+### safety.SafetyForm
 
 Formularvorlage: Titel, Rechtsgrundlage, Wiederholung, Status
 
@@ -2861,7 +2862,7 @@ Formularvorlage: Titel, Rechtsgrundlage, Wiederholung, Status
 - Nachweis: nein
 - Frist technisch: keine automatische Löschung; bleibt, bis die Wache den Eintrag nicht mehr braucht
 - Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
-- Hinweis: Stammdaten; der Wortlaut steht versioniert in core.SafetyFormRevision. Nicht löschen, sondern außer Kraft setzen.
+- Hinweis: Stammdaten; der Wortlaut steht versioniert in safety.SafetyFormRevision. Nicht löschen, sondern außer Kraft setzen.
 
 | Feld | Bezeichnung | Art | Hinweis |
 | --- | --- | --- | --- |
@@ -2876,7 +2877,7 @@ Formularvorlage: Titel, Rechtsgrundlage, Wiederholung, Status
 | `created_by` |  | Person (Konto) |  |
 | `created_at` |  | Zeitpunkt |  |
 
-### core.SafetyFormRevision
+### safety.SafetyFormRevision
 
 Version einer Formularvorlage mit Text und Feldliste
 
@@ -2898,7 +2899,7 @@ Version einer Formularvorlage mit Text und Feldliste
 | `created_by` |  | Person (Konto) |  |
 | `created_at` |  | Zeitpunkt |  |
 
-### core.SafetyRecord
+### safety.SafetyRecord
 
 Nachweis: Person, Version, Antworten und Zeit der Bestätigung
 
@@ -2922,7 +2923,7 @@ Nachweis: Person, Version, Antworten und Zeit der Bestätigung
 | `answers` |  | strukturierte Angaben |  |
 | `confirmed_at` |  | Zeitpunkt |  |
 
-### core.SafetySession
+### safety.SafetySession
 
 Termin einer mündlichen Unterweisung: Datum und unterweisende Person
 
