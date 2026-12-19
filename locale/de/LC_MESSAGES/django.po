@@ -582,11 +582,11 @@ msgstr "Administration & Profil"
 msgid "Akku, Sichtprüfung und Selbsttest geprüft und in Ordnung?"
 msgstr "Akku, Sichtprüfung und Selbsttest geprüft und in Ordnung?"
 
-#: templates/core/audit_log.html:6
+#: templates/core/audit_log.html:8
 msgid "Akteur"
 msgstr "Akteur"
 
-#: templates/core/audit_log.html:6
+#: templates/core/audit_log.html:8
 #: templates/core/coffee_book.html:37
 #: templates/core/coffee_cash.html:33
 #: templates/core/coffee_cash.html:43
@@ -1206,6 +1206,10 @@ msgstr "Anpinnen"
 msgid "Anregung"
 msgstr "Anregung"
 
+#: core/audit_report.py:95
+msgid "Anschaffung"
+msgstr "Anschaffung"
+
 #: templates/core/mpg_device_form.html:95
 msgid "Anschaffungsdatum:"
 msgstr "Anschaffungsdatum:"
@@ -1341,6 +1345,8 @@ msgstr "Archiviert"
 msgid "Archivierte"
 msgstr "Archivierte"
 
+#: core/audit_report.py:127
+#: core/audit_report.py:194
 #: core/coffee_views.py:685
 #: core/feedback_models.py:34
 #: core/forms.py:330
@@ -1423,7 +1429,7 @@ msgstr "Audit-Einträge mit früheren Einsatzphasen (neutralisiert)"
 msgid "Audit-Einträge nur mit Wechsel der Einsatzphase (gelöscht)"
 msgstr "Audit-Einträge nur mit Wechsel der Einsatzphase (gelöscht)"
 
-#: templates/core/audit_log.html:6
+#: templates/core/audit_log.html:8
 msgid "Audit-Ereignisse, horizontal scrollbar auf kleinen Bildschirmen"
 msgstr "Audit-Ereignisse, horizontal scrollbar auf kleinen Bildschirmen"
 
@@ -1739,6 +1745,10 @@ msgstr "Außer Dienst"
 msgid "Außer Kraft"
 msgstr "Außer Kraft"
 
+#: core/audit_report.py:95
+msgid "Außerbetriebnahme"
+msgstr "Außerbetriebnahme"
+
 #: templates/core/install_guide.html:107
 msgid "Außerdem"
 msgstr "Außerdem"
@@ -1800,6 +1810,7 @@ msgstr "Bargeld aus der Kasse aufs Konto eingezahlt"
 msgid "Bargeld in der Kasse (laut Buchungen)"
 msgstr "Bargeld in der Kasse (laut Buchungen)"
 
+#: core/audit_report.py:94
 #: templates/core/fleet_vehicle_form.html:55
 msgid "Baujahr"
 msgstr "Baujahr"
@@ -1889,6 +1900,10 @@ msgstr "Befund / Bemerkungen:"
 #: templates/core/mpg_device_detail.html:128
 msgid "Befähigung im digitalen Gerätepass gültig"
 msgstr "Befähigung im digitalen Gerätepass gültig"
+
+#: core/audit_report.py:137
+msgid "Beginn"
+msgstr "Beginn"
 
 #: templates/core/paper_disinfection.html:17
 msgid "Beginn (Uhrzeit)"
@@ -2194,6 +2209,7 @@ msgstr "Bestand nach Lagerorten (Fahrzeuge, Schränke, Koffer)"
 msgid "Bestand, Chargen und Verfallsdaten, Mindestbestände und Bestellvorschlag."
 msgstr "Bestand, Chargen und Verfallsdaten, Mindestbestände und Bestellvorschlag."
 
+#: core/audit_report.py:59
 #: core/mpg_forms.py:94
 msgid "Bestanden"
 msgstr "Bestanden"
@@ -2201,6 +2217,10 @@ msgstr "Bestanden"
 #: templates/core/warehouse_item_form.html:63
 msgid "Bestandssteuerung & Mindestmengen"
 msgstr "Bestandssteuerung & Mindestmengen"
+
+#: core/audit_report.py:97
+msgid "Bestandsverzeichnis"
+msgstr "Bestandsverzeichnis"
 
 #: templates/core/mpg_dashboard.html:22
 msgid "Bestandsverzeichnis (CSV)"
@@ -2257,6 +2277,7 @@ msgstr "Bestätigen"
 msgid "Bestätigen ist nur mit dem eigenen Konto möglich."
 msgstr "Bestätigen ist nur mit dem eigenen Konto möglich."
 
+#: core/audit_report.py:178
 #: templates/core/fleet_disinfection_levels.html:54
 msgid "Bestätigt"
 msgstr "Bestätigt"
@@ -2388,6 +2409,10 @@ msgstr "Bezahlt aus"
 msgid "Bezeichnung"
 msgstr "Bezeichnung"
 
+#: core/audit_report.py:91
+msgid "Bezeichnung / Inventarnummer"
+msgstr "Bezeichnung / Inventarnummer"
+
 #: core/masterdata_import.py:1721
 msgid "Bezeichnung des Artikels."
 msgstr "Bezeichnung des Artikels."
@@ -2459,6 +2484,7 @@ msgstr "Bildschirm-Zone"
 msgid "Bildschirmtastatur"
 msgstr "Bildschirmtastatur"
 
+#: core/audit_report.py:32
 #: templates/core/calendar.html:24
 msgid "Bis"
 msgstr "Bis"
@@ -2641,6 +2667,10 @@ msgstr "Bitte einen gültigen Ereigniszeitpunkt angeben."
 #: core/checklists_views.py:328
 msgid "Bitte einen gültigen Zeitraum angeben (von bis bis, als Datum)."
 msgstr "Bitte einen gültigen Zeitraum angeben (von bis bis, als Datum)."
+
+#: core/audit_report.py:39
+msgid "Bitte einen gültigen Zeitraum wählen."
+msgstr "Bitte einen gültigen Zeitraum wählen."
 
 #: templates/core/privacy.html:104
 msgid "Bitte geben Sie keine echten Beschäftigten-, Patienten-, Einsatz- oder sonstigen vertraulichen Daten ein. Die Anwendung ist kein System für Patienten-, Diagnose-, Einsatz- oder Leistungsdaten."
@@ -3436,6 +3466,7 @@ msgstr "Datenschutzinformation für das Team"
 msgid "Datenschutzkonforme Geburtstagsanzeige von Teammitgliedern (nur mit Einwilligung)."
 msgstr "Datenschutzkonforme Geburtstagsanzeige von Teammitgliedern (nur mit Einwilligung)."
 
+#: core/audit_report.py:127
 #: core/coffee_views.py:685
 #: templates/core/coffee.html:146
 #: templates/core/coffee.html:150
@@ -3881,6 +3912,10 @@ msgstr "Der Wert darf nicht mit =, +, -, @ oder einem Tabulator beginnen."
 msgid "Der Wert ist länger als %(max)s Zeichen."
 msgstr "Der Wert ist länger als %(max)s Zeichen."
 
+#: templates/core/audit_report.html:20
+msgid "Der Zeitraum gilt für Nachweise und offene Fristen. Das Bestandsverzeichnis zeigt den aktuellen Stand."
+msgstr "Der Zeitraum gilt für Nachweise und offene Fristen. Das Bestandsverzeichnis zeigt den aktuellen Stand."
+
 #: core/host_health.py:92
 msgid "Der Zustand der Dienste ist nicht lesbar."
 msgstr "Der Zustand der Dienste ist nicht lesbar."
@@ -3996,6 +4031,10 @@ msgstr "Desinfektionsmittel auffüllen"
 #: templates/core/fleet_vehicle_detail.html:377
 msgid "Desinfektionsmittel: %(name)s"
 msgstr "Desinfektionsmittel: %(name)s"
+
+#: core/audit_report.py:151
+msgid "Desinfektionsnachweise"
+msgstr "Desinfektionsnachweise"
 
 #: templates/core/fleet_dashboard.html:29
 #: templates/core/fleet_disinfection_level_confirm.html:10
@@ -4246,6 +4285,10 @@ msgstr "Die Landesdatenschutzbehörde am Sitz des Anbieters. Bei kirchlichen Tr�
 msgid "Die Landesdatenschutzbehörde am Sitz des Betreibers oder die kirchliche Datenschutzaufsicht (z. B. nach KDG oder DSG-EKD)."
 msgstr "Die Landesdatenschutzbehörde am Sitz des Betreibers oder die kirchliche Datenschutzaufsicht (z. B. nach KDG oder DSG-EKD)."
 
+#: templates/core/audit_report.html:21
+msgid "Die Lesequote zählt Bestätigungen im Zeitraum für die aktuelle Version und Zielgruppe jeder gültigen Pflichtlektüre."
+msgstr "Die Lesequote zählt Bestätigungen im Zeitraum für die aktuelle Version und Zielgruppe jeder gültigen Pflichtlektüre."
+
 #: core/host_health.py:75
 msgid "Die Liste der zu prüfenden Dienste ist ungültig; geprüft wird die Grundliste."
 msgstr "Die Liste der zu prüfenden Dienste ist ungültig; geprüft wird die Grundliste."
@@ -4253,6 +4296,10 @@ msgstr "Die Liste der zu prüfenden Dienste ist ungültig; geprüft wird die Gru
 #: templates/core/signal_account.html:44
 msgid "Die Nummer sieht niemand im Team. Sie wird nur für deine eigenen Benachrichtigungen verwendet und beim Abschalten gelöscht. Nachrichten laufen Ende-zu-Ende-verschlüsselt über Signal."
 msgstr "Die Nummer sieht niemand im Team. Sie wird nur für deine eigenen Benachrichtigungen verwendet und beim Abschalten gelöscht. Nachrichten laufen Ende-zu-Ende-verschlüsselt über Signal."
+
+#: templates/core/audit_report.html:22
+msgid "Die Nummern mit # sind Objekt-IDs. Fachliche Freitexte sind ausgeblendet."
+msgstr "Die Nummern mit # sind Objekt-IDs. Fachliche Freitexte sind ausgeblendet."
 
 #: templates/core/coffee_correction.html:4
 msgid "Die Originalbuchung bleibt unverändert erhalten."
@@ -4406,6 +4453,7 @@ msgid "Dienst „%(param)s“ startet ständig neu."
 msgstr "Dienst „%(param)s“ startet ständig neu."
 
 #: core/audit_labels.py:163
+#: core/audit_report.py:178
 #: core/module_overview.py:132
 #: core/paper.py:204
 msgid "Dienstanweisung"
@@ -4882,6 +4930,7 @@ msgstr "Dringlichkeit"
 msgid "Dringlichkeit:"
 msgstr "Dringlichkeit:"
 
+#: templates/core/audit_report.html:13
 #: templates/core/paper_base.html:13
 msgid "Drucken"
 msgstr "Drucken"
@@ -5447,6 +5496,10 @@ msgstr "Einweiser / Gerätebeauftragter:"
 msgid "Einweiser:"
 msgstr "Einweiser:"
 
+#: core/audit_report.py:110
+msgid "Einweisung"
+msgstr "Einweisung"
+
 #: templates/core/mpg_device_detail.html:175
 #: templates/core/mpg_device_detail.html:297
 msgid "Einweisung dokumentieren"
@@ -5484,6 +5537,7 @@ msgstr "Einwirkzeit %(minutes)s Min."
 msgid "Einwirkzeit (Min)"
 msgstr "Einwirkzeit (Min)"
 
+#: core/audit_report.py:140
 #: core/fleet_models.py:331
 #: templates/core/fleet_disinfection_level_confirm.html:41
 msgid "Einwirkzeit (Minuten)"
@@ -5647,6 +5701,7 @@ msgstr "Erforderlich bei Freigabe nach Einwirkzeit."
 msgid "Erfordert persönliche Anmeldung"
 msgstr "Erfordert persönliche Anmeldung"
 
+#: core/audit_report.py:127
 #: core/checklists_views.py:347
 #: core/mpg_forms.py:93
 #: templates/core/_masterdata_import_rows.html:9
@@ -6013,6 +6068,7 @@ msgid "Fahrgestell-Hersteller"
 msgstr "Fahrgestell-Hersteller"
 
 #: core/audit_labels.py:162
+#: core/audit_report.py:137
 #: core/module_overview.py:53
 #: core/module_overview.py:59
 #: core/paper.py:182
@@ -6330,6 +6386,10 @@ msgstr "Filtern"
 msgid "Folgende Kontakte wurden durch die jeweiligen Betreiber im Administrationsbereich zur Veröffentlichung hinterlegt:"
 msgstr "Folgende Kontakte wurden durch die jeweiligen Betreiber im Administrationsbereich zur Veröffentlichung hinterlegt:"
 
+#: core/audit_report.py:127
+msgid "Folgetermin / gültig bis / Nachtrag"
+msgstr "Folgetermin / gültig bis / Nachtrag"
+
 #: templates/core/help_index.html:46
 msgid "Formulare, Fristenliste und Telefonbuch zum Ausdrucken"
 msgstr "Formulare, Fristenliste und Telefonbuch zum Ausdrucken"
@@ -6489,6 +6549,10 @@ msgstr "Frist (optional)"
 msgid "Frist fällig"
 msgstr "Frist fällig"
 
+#: core/audit_report.py:194
+msgid "Fristen"
+msgstr "Fristen"
+
 #: templates/core/fleet_dashboard.html:171
 msgid "Fristen & Prüfungen"
 msgstr "Fristen & Prüfungen"
@@ -6584,6 +6648,10 @@ msgstr "Funkrufname (OPTA), z. B. „Rotkreuz 01/83-01“."
 msgid "Funktion %(function)s"
 msgstr "Funktion %(function)s"
 
+#: core/audit_report.py:123
+msgid "Funktionskontrolle"
+msgstr "Funktionskontrolle"
+
 #: core/paper_views.py:127
 #: templates/core/paper_device_checks.html:4
 #: templates/core/paper_hub.html:13
@@ -6643,6 +6711,7 @@ msgstr "Funktionskontrollen werden nicht übernommen."
 msgid "Fußzeile / Ticker"
 msgstr "Fußzeile / Ticker"
 
+#: core/audit_report.py:194
 #: templates/core/_paper_deadline_table.html:7
 #: templates/core/safety_training_detail.html:26
 #: templates/core/safety_trainings.html:36
@@ -7032,6 +7101,8 @@ msgstr "Gerade aktiv: %(count)s Demo-Wachen"
 msgid "Gerade laufen sehr viele Demos. Bitte in ein paar Minuten erneut versuchen."
 msgstr "Gerade laufen sehr viele Demos. Bitte in ein paar Minuten erneut versuchen."
 
+#: core/audit_report.py:89
+#: core/audit_report.py:127
 #: core/wachalltag_models.py:67
 #: templates/core/install_guide.html:83
 #: templates/core/paper_device_checks.html:22
@@ -7535,6 +7606,10 @@ msgstr "Hell oder dunkel umschalten"
 msgid "Herkunft"
 msgstr "Herkunft"
 
+#: core/audit_report.py:91
+msgid "Hersteller / Modell"
+msgstr "Hersteller / Modell"
+
 #: templates/core/warehouse_item_detail.html:158
 msgid "Hersteller-MHD:"
 msgstr "Hersteller-MHD:"
@@ -7543,6 +7618,10 @@ msgstr "Hersteller-MHD:"
 #: templates/core/mpg_device_form.html:50
 msgid "Hersteller:"
 msgstr "Hersteller:"
+
+#: core/audit_report.py:103
+msgid "Herstellerwartung"
+msgstr "Herstellerwartung"
 
 #: core/host_health.py:118
 msgid "Hetzner Storage Box"
@@ -8108,6 +8187,10 @@ msgstr "Installierbar als Web-App, dazu quelloffene Apps für iOS und Android ü
 msgid "Installieren"
 msgstr "Installieren"
 
+#: core/audit_report.py:103
+msgid "Instandsetzung"
+msgstr "Instandsetzung"
+
 #: templates/core/mpg_device_form.html:195
 msgid "Interne Notizen / Historie:"
 msgstr "Interne Notizen / Historie:"
@@ -8617,6 +8700,10 @@ msgstr "Keine Dienstpläne und keine Leistungs- oder Lesestatistiken über Perso
 #: templates/core/mpg_device_detail.html:93
 msgid "Keine Einschränkungen vermerkt"
 msgstr "Keine Einschränkungen vermerkt"
+
+#: templates/core/audit_report.html:38
+msgid "Keine Einträge."
+msgstr "Keine Einträge."
 
 #: templates/core/mpg_device_detail.html:123
 #: templates/core/mpg_geraetepass.html:83
@@ -9315,15 +9402,23 @@ msgstr "Lesefrist bis"
 msgid "Lesefristen (Quote) und QM-Überprüfung. Nur Schichtleitung und Master-Admin."
 msgstr "Lesefristen (Quote) und QM-Überprüfung. Nur Schichtleitung und Master-Admin."
 
+#: core/audit_report.py:178
+msgid "Lesequote"
+msgstr "Lesequote"
+
 #: templates/core/sop_detail.html:48
 msgid "Lesequote (Aggregiert)"
 msgstr "Lesequote (Aggregiert)"
+
+#: core/audit_report.py:177
+msgid "Lesequote der Dienstanweisungen"
+msgstr "Lesequote der Dienstanweisungen"
 
 #: templates/core/_demo_stats_card.html:15
 msgid "Letzte 14 Tage"
 msgstr "Letzte 14 Tage"
 
-#: templates/core/audit_log.html:6
+#: templates/core/audit_log.html:8
 msgid "Letzte Audit-Ereignisse"
 msgstr "Letzte Audit-Ereignisse"
 
@@ -9504,6 +9599,10 @@ msgstr "MFA einrichten"
 #: core/views.py:1574
 msgid "MFA ist für diese Installation vorgeschrieben."
 msgstr "MFA ist für diese Installation vorgeschrieben."
+
+#: core/audit_report.py:127
+msgid "MP-Buch"
+msgstr "MP-Buch"
 
 #: core/navigation.py:22
 msgid "MPG & Geräte"
@@ -10106,6 +10205,10 @@ msgstr "Mitte rechts"
 msgid "Mitteilungen der Wache. Mit „Gelesen“ quittierst du sie persönlich."
 msgstr "Mitteilungen der Wache. Mit „Gelesen“ quittierst du sie persönlich."
 
+#: core/audit_report.py:137
+msgid "Mittel"
+msgstr "Mittel"
+
 #: templates/core/paper_disinfection.html:8
 msgid "Mittel der Wache:"
 msgstr "Mittel der Wache:"
@@ -10434,6 +10537,10 @@ msgstr "Nachrichten werden im Browser verschlüsselt; die Datenbank speichert nu
 #: templates/core/secure_mail_inbox.html:10
 msgid "Nachrichtenbereiche"
 msgstr "Nachrichtenbereiche"
+
+#: core/audit_report.py:151
+msgid "Nachtrag"
+msgstr "Nachtrag"
 
 #: core/checklists_views.py:346
 #: core/paper_backfill.py:147
@@ -10786,6 +10893,7 @@ msgstr "Neuigkeit wurde veröffentlicht."
 msgid "Neuigkeiten"
 msgstr "Neuigkeiten"
 
+#: core/audit_report.py:59
 #: core/mpg_forms.py:94
 msgid "Nicht bestanden"
 msgstr "Nicht bestanden"
@@ -10885,7 +10993,7 @@ msgstr "Noch keine Anhänge."
 msgid "Noch keine App-Tokens."
 msgstr "Noch keine App-Tokens."
 
-#: templates/core/audit_log.html:13
+#: templates/core/audit_log.html:15
 msgid "Noch keine Audit-Ereignisse."
 msgstr "Noch keine Audit-Ereignisse."
 
@@ -11224,7 +11332,8 @@ msgstr "Obere Leiste"
 msgid "Obergrenze"
 msgstr "Obergrenze"
 
-#: templates/core/audit_log.html:6
+#: core/audit_report.py:194
+#: templates/core/audit_log.html:8
 msgid "Objekt"
 msgstr "Objekt"
 
@@ -11961,6 +12070,12 @@ msgstr "Prozessor"
 msgid "Prozessor / Speicher"
 msgstr "Prozessor / Speicher"
 
+#: templates/core/audit_log.html:6
+#: templates/core/audit_report.html:3
+#: templates/core/audit_report.html:8
+msgid "Prüfbericht"
+msgstr "Prüfbericht"
+
 #: templates/core/mpg_device_detail.html:438
 msgid "Prüfdatum:"
 msgstr "Prüfdatum:"
@@ -12022,6 +12137,10 @@ msgstr "Prüfpunkte zum Abhaken"
 #: templates/core/masterdata_import_preview.html:14
 msgid "Prüfsumme (SHA-256):"
 msgstr "Prüfsumme (SHA-256):"
+
+#: templates/core/audit_report.html:41
+msgid "Prüfsumme der Berichtsdaten (SHA-256)"
+msgstr "Prüfsumme der Berichtsdaten (SHA-256)"
 
 #: templates/core/mpg_device_detail.html:429
 msgid "Prüfung / STK dokumentieren"
@@ -12456,6 +12575,10 @@ msgstr "Revisionsprüfung fällig am"
 msgid "Rhythmus: %(interval)s"
 msgstr "Rhythmus: %(interval)s"
 
+#: core/audit_report.py:94
+msgid "Risikoklasse"
+msgstr "Risikoklasse"
+
 #: templates/core/mpg_device_form.html:42
 msgid "Risikoklasse gem. EU-MDR:"
 msgstr "Risikoklasse gem. EU-MDR:"
@@ -12606,6 +12729,10 @@ msgstr "STK"
 #: core/paper.py:193
 msgid "STK (sicherheitstechnische Kontrolle)"
 msgstr "STK (sicherheitstechnische Kontrolle)"
+
+#: core/audit_report.py:94
+msgid "STK / MTK / DGUV V3 (Monate)"
+msgstr "STK / MTK / DGUV V3 (Monate)"
 
 #: core/deadline_reminders.py:112
 msgid "STK, MTK, DGUV V3 und Mängel an Medizingeräten."
@@ -12927,6 +13054,10 @@ msgstr "Senden fehlgeschlagen."
 #: core/signal_views.py:97
 msgid "Senden fehlgeschlagen: %(error)s"
 msgstr "Senden fehlgeschlagen: %(error)s"
+
+#: core/audit_report.py:92
+msgid "Seriennummer"
+msgstr "Seriennummer"
 
 #: templates/core/mpg_device_form.html:63
 msgid "Seriennummer (SN):"
@@ -13381,6 +13512,7 @@ msgstr "Stammdaten importieren"
 msgid "Stammdaten, technische Merkmale und gesetzliche Prüfintervalle (StVZO § 29 HU / DGUV Vorschrift 70)."
 msgstr "Stammdaten, technische Merkmale und gesetzliche Prüfintervalle (StVZO § 29 HU / DGUV Vorschrift 70)."
 
+#: templates/core/audit_report.html:19
 #: templates/core/feeds.html:9
 #: templates/core/safety_trainings.html:66
 #: templates/core/vorfuehrung.html:146
@@ -13420,6 +13552,10 @@ msgstr "Standard"
 #: templates/core/display_tokens.html:68
 msgid "Standard-Titel"
 msgstr "Standard-Titel"
+
+#: core/audit_report.py:91
+msgid "Standort"
+msgstr "Standort"
 
 #: templates/core/mpg_device_form.html:103
 msgid "Standort & Betriebsstatus"
@@ -13538,6 +13674,7 @@ msgstr "Stick „%(name)s“"
 msgid "Stornieren"
 msgstr "Stornieren"
 
+#: core/audit_report.py:122
 #: templates/core/mpg_device_detail.html:260
 msgid "Storniert"
 msgstr "Storniert"
@@ -13576,6 +13713,7 @@ msgstr "Strom im Leerlauf (Richtwert)"
 msgid "Strukturierte Prüflisten für Schichtübernahmen und Wachenrundgänge."
 msgstr "Strukturierte Prüflisten für Schichtübernahmen und Wachenrundgänge."
 
+#: core/audit_report.py:140
 #: core/fleet_models.py:323
 #: core/fleet_models.py:425
 #: templates/core/fleet_disinfection_levels.html:28
@@ -14056,6 +14194,10 @@ msgstr "UDI-DI (GS1-GTIN):"
 msgid "UDI-DI (GTIN):"
 msgstr "UDI-DI (GTIN):"
 
+#: core/audit_report.py:92
+msgid "UDI-DI / CE"
+msgstr "UDI-DI / CE"
+
 #: core/host_health.py:115
 msgid "USB-Sticks im Wechsel"
 msgstr "USB-Sticks im Wechsel"
@@ -14402,6 +14544,7 @@ msgstr "Verschlüsselte Nachricht gesendet"
 msgid "Verschlüsselung"
 msgstr "Verschlüsselung"
 
+#: core/audit_report.py:178
 #: core/orga_views.py:472
 #: core/orga_views.py:450
 #: templates/base.html:183
@@ -14528,6 +14671,7 @@ msgstr "Vollständige https://…-URL zu einer ICS-Datei. Der Host muss in FEED_
 msgid "Vollständige https://…-URL zum Wero-Profil."
 msgstr "Vollständige https://…-URL zum Wero-Profil."
 
+#: core/audit_report.py:31
 #: templates/core/secure_mail_detail.html:9
 #: templates/core/secure_mail_inbox.html:26
 msgid "Von"
@@ -15554,13 +15698,17 @@ msgstr "Zeile %(line)s lässt sich nicht lesen. Bitte Anführungszeichen in dies
 msgid "Zeilen mit Fehlern oder Hinweisen"
 msgstr "Zeilen mit Fehlern oder Hinweisen"
 
-#: templates/core/audit_log.html:6
+#: templates/core/audit_log.html:8
 msgid "Zeit"
 msgstr "Zeit"
 
 #: core/checklists_views.py:346
 msgid "Zeitpunkt"
 msgstr "Zeitpunkt"
+
+#: templates/core/audit_report.html:12
+msgid "Zeitraum anwenden"
+msgstr "Zeitraum anwenden"
 
 #: core/forms.py:1066
 msgid "Zeitzone"
@@ -15570,6 +15718,7 @@ msgstr "Zeitzone"
 msgid "Zertifikate"
 msgstr "Zertifikate"
 
+#: core/audit_report.py:178
 #: templates/core/sop_detail.html:26
 #: templates/core/sop_detail.html:51
 msgid "Zielgruppe"
@@ -15881,6 +16030,10 @@ msgstr "Zurück zu den Unterweisungen"
 msgid "Zurück zu Übergaben"
 msgstr "Zurück zu Übergaben"
 
+#: templates/core/audit_report.html:7
+msgid "Zurück zum Audit"
+msgstr "Zurück zum Audit"
+
 #: templates/core/fleet_disinfection_levels.html:16
 msgid "Zurück zum Fuhrpark"
 msgstr "Zurück zum Fuhrpark"
@@ -16033,6 +16186,7 @@ msgstr "Zurücksetzen"
 msgid "Zusammenfassung"
 msgstr "Zusammenfassung"
 
+#: core/audit_report.py:94
 #: templates/core/_system_operations.html:12
 msgid "Zustand"
 msgstr "Zustand"
@@ -16420,7 +16574,7 @@ msgstr "gekoppelt"
 msgid "gezählt"
 msgstr "gezählt"
 
-#: templates/core/audit_log.html:12
+#: templates/core/audit_log.html:14
 msgid "geändert"
 msgstr "geändert"
 
@@ -16882,7 +17036,7 @@ msgstr "zuletzt beschrieben %(time)s"
 msgid "§ 25 Abs. 2 Nr. 2 TDDDG"
 msgstr "§ 25 Abs. 2 Nr. 2 TDDDG"
 
-#: templates/core/audit_log.html:6
+#: templates/core/audit_log.html:8
 msgid "Änderung"
 msgstr "Änderung"
 

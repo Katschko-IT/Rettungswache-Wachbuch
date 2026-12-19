@@ -181,7 +181,7 @@ Bisher als 0.29 geplant; verschoben, weil 0.29 Signal ablöst und die Modulgrenz
 **Ziel:** Das MP-Buch ist vollständig, Begehungen sind vorbereitet, Fahrzeuge sind sichtbar vollständig beladen.
 
 - MP-Buch nach § 13 MPBetreibV 2025 vollständig: Inbetriebnahme und Funktionsprüfung am Betriebsort, beauftragte Person, Funktionsstörungen und Bedienungsfehler, Vorkommnis nur als Metadaten, Sicherheitsmitteilung (FSCA) je Typ und Seriennummer mit Sperre bis zur Erledigung, Software-Update als Anlass zur Wiederholungseinweisung, Fristart IT-Sicherheitsüberprüfung, Herstelleranschrift; Gerätestandort und Fahrzeugzuordnung strukturiert mit Verlauf (§ 14 Abs. 2 Nr. 4). (2,5 PW)
-- Prüfbericht als Druckansicht (MP-Buch, Bestandsverzeichnis, Desinfektionsnachweise, Fristen, Lesequote als Summe) mit Stand, Seitenzahlen und SHA-256-Prüfsumme über den Export; keine PDF-Bibliothek. (1 PW)
+- [~] Prüfbericht als Druckansicht (MP-Buch, Bestandsverzeichnis, Desinfektionsnachweise, Fristen, Lesequote als Summe) mit Stand, Seitenzahlen und SHA-256-Prüfsumme über den Export; keine PDF-Bibliothek. (1 PW)
 - Fahrzeugübernahme auf den gemeinsamen Prüflauf, Fahrzeugseite aufgeteilt (Status und Fristen; eine Primäraktion „Übernahme starten“, die anderen Aktionen sekundär); die Tagesaufgabe „Fahrzeugcheck“ hakt sich selbst ab. Grundlage im Text: DGUV V70 § 36, MPBetreibV § 4 Abs. 6. (2 PW)
 - Soll-Beladung je Lagerort (Fahrzeug, Koffer, Fach), Schritt „Beladung prüfen“ in der Übernahme, der nur Abweichungen zeigt; Nachfüllliste nach FEFO. Nur Bestand, kein Verbrauch je Einsatz. (3 PW)
 - Übergabe mit offenen Punkten für die Folgeschicht („Von der Vorschicht offen“) und Rückbestätigung „verstanden / Rückfrage“; Mängel aus der Übernahme gehen an die Ablösung. (1,5 PW)

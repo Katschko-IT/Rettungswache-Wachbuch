@@ -2,6 +2,12 @@
 
 ## [Unveröffentlicht]
 
+- **Prüfbericht für Begehungen (0.30)** – Unter „Audit“ können Master-Admins und
+  Auditoren MP-Buch, Bestandsverzeichnis, Desinfektionsnachweise, offene Fristen
+  und Lesequoten je Dienstanweisung im Browser drucken. Der Bericht enthält
+  Zeitraum, Stand, Seitenzahlen und eine SHA-256-Prüfsumme. Die Lesequoten
+  bleiben ohne Namen. Auditoren sehen keine fachlichen Freitexte.
+
 - **Strengere statische Prüfungen (R-012):** Ruff prüft zusätzlich auf wahrscheinliche Fehler,
   Sicherheitsregeln (Bandit) und Django-Regeln, mit einer gemeinsamen `ruff.toml` für CI und
   pre-commit. Neu in der CI: mypy mit django-stubs, Testabdeckung mit Mindestwert und CodeQL. Dabei
