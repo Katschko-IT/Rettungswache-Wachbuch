@@ -11,7 +11,7 @@ fehlenden Schutz nicht verdeckt. Die Datenbank-Sperre (REVOKE UPDATE, DELETE) pr
 from __future__ import annotations
 
 import io
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
@@ -43,12 +43,15 @@ from core.wachalltag_models import (
     DefectAttachment,
     DefectEvent,
     HandoverAck,
+    HandoverResponse,
     InventoryEvent,
     InventoryItem,
     StationAsset,
 )
 from core.warehouse_models import ItemBatch, MedicalItem, StockMovement, StorageLocation
-from core.wiki_models import WikiArticle, WikiRevision
+from safety.models import SafetyForm, SafetyRecord, SafetySession
+from safety.services import publish_revision
+from wiki.models import WikiArticle, WikiRevision
 
 
 def _png() -> bytes:
@@ -135,6 +138,10 @@ class AppendOnlyGuardTests(TestCase):
             ("HandoverAck", lambda: HandoverAck.objects.create(
                 station=self.station, handover=self.handover, user=self.user),
              "created_at", "Quittierungen " + changed, "Quittierungen " + deleted),
+            ("HandoverResponse", lambda: HandoverResponse.objects.create(
+                station=self.station, handover=self.handover, user=self.user,
+                kind=HandoverResponse.Kind.QUESTION, note="Kurztext"),
+             "note", "Rückbestätigungen " + changed, "Rückbestätigungen " + deleted),
             ("InventoryEvent", lambda: InventoryEvent.objects.create(
                 item=self.inventory, station=self.station, action=InventoryEvent.Action.CHECKOUT, actor=self.user),
              "action", "Inventar-Ereignisse " + changed, "Inventar-Ereignisse " + deleted),
@@ -179,7 +186,24 @@ class AppendOnlyGuardTests(TestCase):
             ("SOPReceipt", lambda: SOPReceipt.objects.create(
                 station=self.station, sop=self.sop, revision=self.revision, user=self.user),
              "acknowledged_at", "Lesebestätigungen " + changed, "Lesebestätigungen " + deleted),
+            ("SafetyFormRevision", lambda: self.safety_revision(),
+             "content", "Versionen von Formularvorlagen " + changed, "Versionen von Formularvorlagen " + deleted),
+            ("SafetySession", lambda: SafetySession.objects.create(
+                station=self.station, form=self.safety_form(), revision=self.safety_revision(),
+                held_on=date(2026, 1, 1), instructor=self.user, created_by=self.user),
+             "held_on", "Termine " + changed, "Termine " + deleted),
+            ("SafetyRecord", lambda: SafetyRecord.objects.create(
+                station=self.station, form=self.safety_form(), revision=self.safety_revision(), user=self.user),
+             "answers", "Nachweise " + changed, "Nachweise " + deleted),
         ]
+
+    def safety_form(self):
+        form, _ = SafetyForm.objects.get_or_create(
+            station=self.station, title="Vorlage", defaults={"created_by": self.user})
+        return form
+
+    def safety_revision(self):
+        return publish_revision(self.safety_form(), content="Text", fields=[], user=self.user)
 
     def test_rows_cannot_be_changed_or_deleted(self):
         for name, factory, field, change_message, delete_message in self.cases():
@@ -202,10 +226,10 @@ class AppendOnlyGuardTests(TestCase):
 
     def test_every_guarded_model_is_covered(self):
         """Neue append-only-Modelle gehören in die Liste oben."""
-        from django.apps import apps
+        from core.apps import own_models
 
         guarded = set()
-        for model in apps.get_app_config("core").get_models():
+        for model in own_models():
             delete = model.__dict__.get("delete")
             texts = [c for c in getattr(getattr(delete, "__code__", None), "co_consts", ()) if isinstance(c, str)]
             if any("nicht gelöscht" in text for text in texts):

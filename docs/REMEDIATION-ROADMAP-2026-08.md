@@ -112,10 +112,23 @@ Vorhanden sind u. a. Python-Compile, JavaScript-Syntax, Django-Migrationscheck, 
 Noch offen/zu vertiefen:
 
 1. Ruff Format/Lint mit dokumentierter Baseline. Der erste abgegrenzte Gate-Schritt
-   ist umgesetzt: Ruff `0.16.3` wird aus `requirements-ci.lock` mit SHA256-Hashes
-   installiert und erzwingt die fehlerkritische E4/E7/E9-Baseline. Eine vollständige
-   Formatprüfung und breitere Regelmenge bleiben wegen des bestehenden Altbestands
-   ein separater Folge-Schritt.
+   ist umgesetzt: Ruff wird aus `requirements-ci.lock` mit SHA256-Hashes
+   installiert. Seit Dezember 2026 (nach 0.28.2) stehen die Regeln nur noch in
+   `ruff.toml` (CI und pre-commit gleich, pre-commit ohne black/isort/flake8):
+   E4/E7/E9, `F`, `W`, Bugbear (`B`), Bandit-Sicherheitsregeln (`S`, SAST im
+   Servercode; Tests nur davon ausgenommen), Django (`DJ` ohne DJ008/DJ012),
+   pyupgrade (`UP`), `C4`, `PIE`, `PLE`, `T10`/`T20` und weitere fehlerfreie
+   Gruppen. Altbestand bereinigt (u. a. `fields = "__all__"` im Admin-Formular
+   der Desinfektionsmittel, Ausnahmeketten, stummes `except … pass`); jede
+   verbleibende Ausnahme steht mit Begründung im Code oder in `ruff.toml`.
+   Zusätzlich laufen mypy mit django-stubs (`mypy.ini`, 35 Altmodule als
+   schrumpfende Liste, Vertrag in `core/test_quality_gates.py`) und die
+   Testabdeckung mit Mindestwert 88 % (`.coveragerc`, 0.29 C). Die Tests für
+   Wachalltag-API und Lager erhöhen die Abdeckung von Zeilen und Zweigen unter
+   SQLite von 87,96 % auf 88,70 % (2.618 Tests, 80 übersprungen, vier erwartete
+   Fehlschläge im Lager). Der Anwendungsbetrieb bleibt unverändert. Offen:
+   `ruff format`, Importsortierung (`I`), `SIM`/`PL`/`RUF`/`DTZ`, strikteres
+   mypy und Ruff auch für `scripts/`.
 2. Ein reproduzierbarer Python-Dependency-Scan ist umgesetzt: `pip-audit` wird
    als CI-Werkzeug über `requirements-audit.lock` mit SHA256-Hashes installiert und
    mit `--strict` gegen die CI-Umgebung ausgeführt. Container-Scan sowie
@@ -125,8 +138,25 @@ Noch offen/zu vertiefen:
    fixierten Trivy-Action auf HIGH/CRITICAL-Schwachstellen. Ungefixte Findings
    werden nicht als behoben behauptet, sondern bleiben wegen der begrenzten
    Aussagekraft des Upstream-Fixes explizit ausgenommen.
-4. CodeQL/SAST und Secret Scan
-5. Server-SBOM + Build-Provenance
+4. CodeQL/SAST und Secret Scan: CodeQL ist umgesetzt (`.github/workflows/codeql.yml`,
+   Python, JavaScript und Workflows, Abfragesatz `security-extended`, bei jedem
+   PR, auf `main` und wöchentlich). Funde sperren den Merge erst mit einer
+   Regel für Code-Scanning-Ergebnisse im Branch-Schutz. Secret Scanning und
+   Push Protection sind im Repository noch ausgeschaltet (Einstellung unter
+   Settings → Code security; für öffentliche Repositorys kostenlos).
+5. Server-SBOM + Build-Provenance: umgesetzt im Workflow (Dezember 2026).
+   `publish-image.yml` und `refresh-images.yml` veröffentlichen App-, Backup- und
+   db-Image mit BuildKit-SBOM (SPDX) und SLSA-Provenance (`mode=max`) im
+   Image-Index, signieren den Index-Digest schlüssellos mit cosign, legen eine
+   GitHub-Attestation (Build-Provenance) an und prüfen die Signatur im selben
+   Job mit `cosign verify` gegen die Workflow-Identität
+   (`.github/actions/sign-image`). Beleg steht aus, bis der erste Tag-Lauf grün
+   ist; danach Prüfbefehle in `docs/OPERATIONS.md` („Images prüfen“).
+   `[~]` 0.29 C – `staffeta update` und `auto-update` prüfen vor dem Umschalten
+   die Signaturen (Skripttests mit Attrappen in `core.test_docker_install`).
+   cosign läuft als Container `ghcr.io/sigstore/cosign/cosign:v3.1.5` per Digest.
+   Offen bleiben die Probe gegen veröffentlichte, signierte Images (nach dem
+   nächsten Tag- oder Neubau-Lauf) und die Festlegung des SBOM-Scanners per Digest.
 6. Browser-Smoke-Test, CSP-Konsole und Axe-Core
 7. Django-Suite gegen PostgreSQL in Version und Konfiguration des db-Images
    (Job `django-postgres`) mit Update vom letzten Release mit Musterdaten –
@@ -285,7 +315,7 @@ Schwerpunkte: Rollen-/Stationsisolation, Auth/MFA/Passkeys, API-Tokens, SSRF, PW
 
 Health, Fehlerquote, Queue/Worker, DB, Backupalter, Zertifikate, Speicher und ungewöhnliche Auth-Fehler alarmieren. Incident-Runbook praktisch üben.
 
-Stand 0.27 (Paket D1): `wachwerk-health` prüft im Internet, im Wachen-Netz und auf dem Pi Erreichbarkeit, Dienste (inkl. notify-worker), Fehlerquote, Backupalter, Offsite-Kopie, Wiederherstellungsprobe, Platte und Updates. Meldung über Banner, Posteingang der Master-Admins, E-Mail, Signal und optional `PING_URL`; Statusdatei nur lesend in `web`/`notify-worker` (`core/host_health.py`, `docs/BETRIEB-PI-LAN.md`). Belegt durch `core.test_hetzner_scripts`, `core.test_lan_scripts`, `core.test_host_health`. Offen: ungewöhnliche Auth-Fehler, geübtes Incident-Runbook, Ausfallprobe auf echter Pi-Hardware (`docs/PI-ABNAHME.md` §8a); `web`/`proxy`/`db` ohne Internet nur lokal sichtbar und nicht Teil des 15-Minuten-Ziels (offene Betreiberentscheidung, Alternative Fehlerseite im `proxy`; `docs/BETRIEB-PI-LAN.md`, „Offene Fragen“).
+Stand 0.27 (Paket D1): `wachwerk-health` prüft im Internet, im Wachen-Netz und auf dem Pi Erreichbarkeit, Dienste (inkl. notify-worker), Fehlerquote, Backupalter, Offsite-Kopie, Wiederherstellungsprobe, Platte und Updates. Meldung über Banner, Posteingang der Master-Admins, E-Mail, Signal und optional `PING_URL`; Statusdatei nur lesend in `web`/`notify-worker` (`core/host_health.py`, `docs/BETRIEB-PI-LAN.md`). Belegt durch `core.test_hetzner_scripts`, `core.test_lan_scripts`, `core.test_host_health`. Umgesetzt (Unveröffentlicht): ungewöhnliche Auth-Fehler (`core/host_health.py`, `auth_health_problems` / `notify_auth_health`) über `django-axes` und ausgeschöpfte API-Token-Ratenbegrenzungen mit konfigurierbaren Schwellenwerten, ohne Benutzernamen oder IP-Adressen in den Meldungen. Offen: geübtes Incident-Runbook, Ausfallprobe auf echter Pi-Hardware (`docs/PI-ABNAHME.md` §8a); `web`/`proxy`/`db` ohne Internet nur lokal sichtbar und nicht Teil des 15-Minuten-Ziels (offene Betreiberentscheidung, Alternative Fehlerseite im `proxy`; `docs/BETRIEB-PI-LAN.md`, „Offene Fragen“).
 
 ### [ ] R-017 Verschlüsseltes Offsite-Backup und Restore-Nachweis
 
@@ -361,6 +391,15 @@ Details und Abnahmebelege: `docs/REVIEW-REMEDIATION-2026-10.md`.
 - [~] L4-R3: Upload-Fehlermeldung nennt das tatsächliche 5-MiB-Eingabelimit, ohne das 2-MiB-Bildbereinigungsziel zu ändern.
 - [~] L4-R4: Ungültige RSS-Artikel-URLs/Ports verwerfen statt Quellenimport abzubrechen.
 - [~] L4-R5: ICS-TZID einschließlich quoted IANA-Zone beachten; unbekannte Zone nicht still durch Ortszeit ersetzen.
+
+## Nachprüfung 2026-12 – Server 0.28.1
+
+Befunde eines Reviews vom 17. Dezember 2026 auf `main` (`ab82d8b`); keine
+Produktions- oder Sicherheitsfreigabe. Status `[x]` erst nach grünem PR-Head
+einschließlich `django-postgres`.
+
+- [~] D12-R1 (Nachzügler zu R-011): `POST /api/v1/token/` zählt zusätzlich je Adresse (30 je Minute), bevor der Zähler je Adresse und Benutzername greift. Ursache: Der Schlüssel `Adresse|Benutzername` gab jedem neuen Namen einen frischen Zähler und eine eigene Zeile in `RateLimit`. Nachweis: `core.test_rate_limit.TokenEndpointAddressLimitTests`. Grenze: Die Web-Anmeldung (`/anmelden/`) hat weiterhin nur die Sperre je Konto und Adresse von django-axes.
+- [~] D12-R2: Zeitabhängiger Test `test_alert_body_names_time_and_first_three_problems` (Fehlschlag zwischen 0:00 und 0:10 Uhr) prüft mit fester Uhrzeit; eigener Test für den Beginn am Vortag (`core.test_host_health.NotificationTests`).
 
 ## Agenten-Handoff
 

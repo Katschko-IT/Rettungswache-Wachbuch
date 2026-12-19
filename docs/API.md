@@ -96,6 +96,18 @@ Die vollständige, maschinenlesbare Beschreibung ist `core/api/openapi_v1.yaml` 
 
 ## Wachalltag-Datenmodell
 
+### Übergaben: Offene Punkte der Vorschicht und Rückbestätigung
+
+Jede Übergabe in Liste und Detail enthält `open_for_next_shift` (ja/nein).
+`GET /api/v1/handovers/` liefert zusätzlich auf oberster Ebene
+`open_from_previous_shift` mit `handovers` (offene, für die Folgeschicht
+markierte Übergaben) und `vehicle_defects` (offene Mängel der letzten
+24 Stunden an Fahrzeugen mit Fahrzeugübernahme im selben Zeitraum, nur bei
+aktivem Fuhrparkmodul). `GET /api/v1/handovers/<id>/` liefert ebenfalls
+`open_from_previous_shift` (ohne die geöffnete Übergabe selbst) sowie
+`responses` mit den append-only Rückbestätigungen (`kind`: `understood` oder
+`question`, `kind_label`, `note`, `by`, `display_name`, `at`).
+
 ### Übergaben: Nachtrag vom Papierbogen
 
 Seit 0.28 enthält jede Übergabe in Liste, Detail und Übersicht
@@ -178,8 +190,8 @@ außerhalb der Produktgrenze. Der Server liefert das Feld nur noch als leere
 Liste (`"defects_by_owner": []`), damit ältere Clients nicht brechen.
 Ältere App-Versionen zeigen unter der Überschrift zu den Mängeln je Person
 dann „Keine Mängel“, auch wenn Mängel offen sind – maßgeblich ist die Zahl
-`open_defects`. Die App im Ordner `clients/wachbuch-mobile` blendet den
-Abschnitt bei leerer Liste aus. Clients sollen das Feld nicht mehr
+`open_defects`. Die App (Wachbuch-Client ab 1.1) zeigt den
+Abschnitt nicht mehr. Clients sollen das Feld nicht mehr
 auswerten und den Abschnitt entfernen. Das Feld entfällt in einer späteren
 API-Version. Eine Auswertung je Person gibt es nicht, auch nicht als
 Ersatzfeld.
@@ -198,6 +210,13 @@ Angemeldete Anfragen werden pro Person gezählt, nicht pro IP (alle Handys im
 Wachen-WLAN teilen sich hinter NAT eine Adresse). Nur Anmeldung und
 Token-Ausgabe zählen zusätzlich nach Client-IP. Eine `429`-Antwort enthält
 `Retry-After` in Sekunden.
+
+`POST /api/v1/token/` (Alias `/anmeldung/`) hat zwei Grenzen je Minute: 30
+Anfragen je Adresse (IPv6: je /64-Netz), gleich mit welchem Benutzernamen, und
+10 je Adresse und Benutzername. Die Grenze je Adresse wird zuerst geprüft; eine
+abgelehnte Anfrage erreicht weder die Passwortprüfung noch den zweiten Zähler.
+Apps melden sich einmal je Gerät an, eine Wache hinter einer gemeinsamen
+Adresse erreicht die Grenze im Alltag nicht.
 
 ## Retry-Regeln für Clients
 

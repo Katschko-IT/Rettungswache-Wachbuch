@@ -172,7 +172,7 @@ class DataCatalogCoverageTests(SimpleTestCase):
                 self.assertIn(module.gate, dc.GATES)
 
     def test_retention_keys_and_field_overrides_exist(self):
-        for module, spec in dc.iter_model_specs():
+        for _module, spec in dc.iter_model_specs():
             with self.subTest(label=spec.label):
                 self.assertIn(spec.retention, dc.RETENTION_RULES)
                 self.assertTrue(set(spec.read) <= set(dc.ROLE_LABELS), spec.read)
@@ -184,7 +184,7 @@ class DataCatalogCoverageTests(SimpleTestCase):
                 app_label, model_name, field_name = key.split(".")
                 model = apps.get_model(app_label, model_name)
                 self.assertIn(field_name, [f.name for f in dc.model_fields(model)], f"veralteter Eintrag in FIELD_OVERRIDES: {key}")
-        for module, evaluation in dc.all_evaluations():
+        for _module, evaluation in dc.all_evaluations():
             self.assertTrue(set(evaluation.roles) <= set(dc.ROLE_LABELS), evaluation)
 
     def test_committed_reference_catalog_is_current(self):
@@ -607,7 +607,7 @@ def _quiet_error_logs():
     try:
         yield
     finally:
-        for logger, disabled in zip(loggers, previous):
+        for logger, disabled in zip(loggers, previous, strict=True):
             logger.disabled = disabled
 
 

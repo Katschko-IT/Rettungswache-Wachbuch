@@ -79,11 +79,9 @@ def apply_level_defaults(cleaned_data: dict, level: DisinfectionLevel | None) ->
 
     # Desinfektionsmittel übernehmen, falls nicht angegeben
     disinfectant = cleaned_data.get("disinfectant")
-    is_empty_disinfectant = False
-    if disinfectant is None:
-        is_empty_disinfectant = True
-    elif isinstance(disinfectant, str) and not disinfectant.strip():
-        is_empty_disinfectant = True
+    is_empty_disinfectant = disinfectant is None or (
+        isinstance(disinfectant, str) and not disinfectant.strip()
+    )
 
     if is_empty_disinfectant and getattr(level, "disinfectant", None):
         cleaned_data["disinfectant"] = level.disinfectant

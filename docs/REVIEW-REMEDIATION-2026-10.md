@@ -35,7 +35,7 @@ Zusätzlich entdeckte die gegenseitige Endprüfung zwei weitere echte Lücken (f
 - Keine unabhängige Live-Penetration, keine PostgreSQL-Concurrency-, Browser- oder Lasttests.
 - Die Modelle haben keine Tests ausgeführt; alle Testläufe sind Parent-Läufe in No-Network-Containern mit synthetischen SQLite-Fixtures.
 - Die Gegenprüfungen bezogen sich auf die tatsächlich gelieferten Dateien, nicht auf das gesamte Repository.
-- Kein Commit, kein Push, kein Deploy. Änderungen liegen ausschließlich im Arbeitsbaum `/opt/data/workspace/wachwerk-remediation-integration-20261021`.
+- Kein Commit, kein Push, kein Deploy. Änderungen liegen ausschließlich im Arbeitsbaum `<arbeitsbaum>`.
 
 ## Abhängigkeitskorrektur für den CI-Audit
 

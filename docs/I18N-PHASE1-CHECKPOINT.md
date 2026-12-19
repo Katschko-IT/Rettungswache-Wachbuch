@@ -1,8 +1,8 @@
 # i18n Etappe 1 – Checkpoint (de/en)
 
-Stand: 2026-10-19. Arbeitsbaum `/opt/data/workspace/wachbuch-release-20261019`
+Stand: 2026-10-19. Arbeitsbaum `<arbeitsbaum>`
 (Basis-Commit `98bc6d4`), Integration aus der Lane
-`/opt/data/workspace/wachbuch-i18n-agy-20261019`. Kein Commit, kein Push, kein
+`<i18n-arbeitsbaum>`. Kein Commit, kein Push, kein
 Deploy, keine Veröffentlichung.
 
 ## Was in dieser Etappe übersetzt ist
@@ -79,12 +79,12 @@ GNU gettext vergleicht (`core/test_i18n_catalog.py`, wird ohne `msgfmt`
 
 ## Terminologiepruefung (Mistral Large)
 
-169 Einträge, zwei Anfragen an `mistral-large-latest` (HTTP 200,
+169 Einträge, zwei Anfragen an externes Sprachmodell (HTTP 200,
 `finish_reason=stop`, Modell in der Antwort bestätigt). 14 Hinweise, davon
 4 übernommen und 10 mit Begründung verworfen (u. a. "rescue station" bleibt
 für "Rettungswache" stehen, weil das Glossar nur "Wache = station" festlegt;
 zwei Hinweise waren in sich widersprüchlich). Details:
-`/opt/data/state/wachbuch-i18n-phase1/abschluss/mistral-review/`.
+`<review-protokoll>`.
 
 ## Verifikation
 

@@ -133,4 +133,19 @@ def module_attention_cards(station, user, membership=None, vehicles=None) -> lis
                 _("von dir noch nicht quittiert"), pending,
             ))
 
+    if station.safety_enabled and station.safety_trainings_enabled:
+        from .access import get_membership
+        from .orga_models import in_reading_audience
+        from safety.services import own_open
+
+        membership = membership or get_membership(user)
+        if membership is not None and membership.station_id == station.pk and in_reading_audience(membership):
+            open_total = len(own_open(station, user, timezone.localdate()))
+            if open_total:
+                cards.append(_card(
+                    "safety", "safety_trainings", "",
+                    _("Unterweisung") if open_total == 1 else _("Unterweisungen"),
+                    _("offen"), open_total,
+                ))
+
     return cards

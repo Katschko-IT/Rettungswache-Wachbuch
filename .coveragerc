@@ -1,0 +1,24 @@
+# Testabdeckung in der CI (R-012): `coverage run manage.py test …`, danach
+# `coverage report`. Gemessen werden Zeilen und Zweige des Servercodes.
+[run]
+branch = true
+source =
+    config
+    core
+    wiki
+    safety
+omit =
+    core/migrations/*
+    wiki/migrations/*
+    safety/migrations/*
+    core/tests.py
+    */test_*.py
+
+[report]
+# Mindestwert ab 0.29 (R-012). Nur anheben, nie senken.
+fail_under = 88
+precision = 1
+show_missing = false
+exclude_also =
+    if TYPE_CHECKING:
+    raise NotImplementedError

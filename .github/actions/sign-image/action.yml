@@ -1,0 +1,47 @@
+name: Image signieren und Herkunft belegen
+description: >
+  Signiert ein veröffentlichtes Image schlüssellos mit cosign (Sigstore, GitHub
+  OIDC), legt eine Build-Provenance-Attestation an und prüft die Signatur so,
+  wie es eine Wache tun würde (R-012). Der Job braucht die Rechte
+  id-token: write, attestations: write und packages: write.
+
+inputs:
+  image:
+    description: Image ohne Tag, z. B. ghcr.io/katschko-it/rettungswache-wachbuch
+    required: true
+  digest:
+    description: Digest des veröffentlichten Image-Index (sha256:…)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+    - name: Signieren (cosign, ohne Schlüsseldatei)
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+        DIGEST: ${{ inputs.digest }}
+      run: |
+        set -eu
+        case "$DIGEST" in sha256:*) ;; *) echo "Kein Digest: $DIGEST" >&2; exit 1 ;; esac
+        cosign sign --yes "${IMAGE}@${DIGEST}"
+    - name: Build-Provenance als GitHub-Attestation
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      with:
+        subject-name: ${{ inputs.image }}
+        subject-digest: ${{ inputs.digest }}
+        push-to-registry: true
+        create-storage-record: false
+    - name: Signatur prüfen wie eine Wache
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+        DIGEST: ${{ inputs.digest }}
+        IDENTITY: https://github.com/${{ github.workflow_ref }}
+      run: |
+        set -eu
+        cosign verify "${IMAGE}@${DIGEST}" \
+          --certificate-identity "$IDENTITY" \
+          --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null
+        echo "Signatur von ${IMAGE}@${DIGEST} geprüft (${IDENTITY})."

@@ -283,6 +283,8 @@ class RepositoryCatalogTests(SimpleTestCase):
             "%(category)s &middot; Version %(version)s": "nur Platzhalter und Produktwort",
             # Automatischer Mangeltitel aus Kategorie und Bezug (0.28)
             "%(category)s: %(reference)s": "nur Platzhalter",
+            # Arbeitssicherheit: „Version“ ist im Englischen dasselbe Wort
+            "Version %(v)s": "Lehnwort, identisch",
         }
         identical = set()
         for entry in parse_po(po):

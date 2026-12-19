@@ -32,8 +32,8 @@ class Command(BaseCommand):
             for role, password_env in role_passwords
         ]
         statements += [
-            f"REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC",
-            f"REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC",
+            "REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC",
+            "REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC",
             f"GRANT CONNECT ON DATABASE {database} TO {app_role}, {feed_role}, {backup_role}, {push_role}",
             f"GRANT USAGE ON SCHEMA public TO {app_role}, {feed_role}, {backup_role}, {push_role}",
             f"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {app_role}",
@@ -43,9 +43,10 @@ class Command(BaseCommand):
             # Fristen) läuft mit Eigentümerrechten. Eine Anweisung, damit
             # core/test_review_final_core.py sie lesen kann.
             f"REVOKE UPDATE, DELETE ON core_coffeeentry, core_coffeecashmovement, core_auditevent, "
-            f"core_handoverrevision, core_checklistcompletion, core_stockmovement, "
+            f"core_handoverrevision, core_handoverresponse, core_checklistcompletion, core_stockmovement, "
             f"core_maintenancelog, core_deviceroutinecheck, core_devicetrainingrecord, "
-            f"core_vehiclehandover, core_disinfectionprotocol, core_sopreceipt, core_soprevision FROM {app_role}",
+            f"core_vehiclehandover, core_disinfectionprotocol, core_sopreceipt, core_soprevision, "
+            f"core_safetyformrevision, core_safetysession, core_safetyrecord FROM {app_role}",
             f"GRANT SELECT, UPDATE (last_success_at, last_error_at, last_error) ON core_feedsource TO {feed_role}",
             f"GRANT SELECT, INSERT, UPDATE, DELETE ON core_feeditem TO {feed_role}",
             f"GRANT USAGE, SELECT ON SEQUENCE core_feeditem_id_seq TO {feed_role}",

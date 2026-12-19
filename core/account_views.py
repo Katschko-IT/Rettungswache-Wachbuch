@@ -6,7 +6,6 @@ import io
 import json
 import secrets
 
-import qrcode
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.models import User
@@ -16,10 +15,10 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
-from webauthn.helpers import bytes_to_base64url
 
 from .access import CONTENT_ROLES, get_membership, membership_required, station_module_required
 from .api.views import generate_api_token
+from .auth_session import STEP_UP_MAX_AGE_SECONDS, is_auth_fresh, stale_auth_redirect
 from .mfa import mfa_enabled, mfa_required, user_has_confirmed_mfa, user_has_totp
 from .models import (
     ApiToken,
@@ -33,6 +32,7 @@ from .push import push_endpoint_allowed, vapid_public_key, web_push_enabled
 from .services import audit
 from .webauthn_auth import (
     authentication_options,
+    bytes_to_base64url,
     registration_options_for,
     user_has_passkey,
     verify_and_store_registration,
@@ -42,13 +42,30 @@ from .webauthn_auth import (
 
 
 MFA_MAX_FAILURES = 8
+_MAX_BIGINT_PK = 2**63 - 1
 
 
 def _json_body(request):
     try:
-        return json.loads(request.body.decode("utf-8") or "{}")
-    except json.JSONDecodeError:
+        data = json.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, json.JSONDecodeError):
         return None
+    return data if isinstance(data, dict) else None
+
+
+def _parse_token_id(raw: object) -> int | None:
+    if not isinstance(raw, str) or not raw.isascii() or not raw.isdigit() or len(raw) > 19:
+        return None
+    value = int(raw)
+    if value < 1 or value > _MAX_BIGINT_PK:
+        return None
+    return value
+
+
+def _stale_json():
+    return JsonResponse(
+        {"ok": False, "error": "Bitte erneut anmelden, um den zweiten Faktor zu ändern."}, status=403,
+    )
 
 
 def _mfa_failure(request):
@@ -70,6 +87,7 @@ def _ics_escape(value):
         .replace(";", "\\;")
         .replace(",", "\\,")
         .replace("\r\n", "\\n")
+        .replace("\r", "\\n")
         .replace("\n", "\\n")
     )
 
@@ -200,6 +218,8 @@ def passkey_mfa_verify(request):
 def passkey_register_options(request):
     if not webauthn_enabled() or not request.user.is_authenticated:
         raise Http404
+    if not is_auth_fresh(request, STEP_UP_MAX_AGE_SECONDS):
+        return _stale_json()
     options, options_json = registration_options_for(request.user)
     request.session["webauthn_register_challenge"] = bytes_to_base64url(options.challenge)
     return HttpResponse(options_json, content_type="application/json")
@@ -209,6 +229,8 @@ def passkey_register_options(request):
 def passkey_register_verify(request):
     if not webauthn_enabled() or not request.user.is_authenticated:
         raise Http404
+    if not is_auth_fresh(request, STEP_UP_MAX_AGE_SECONDS):
+        return _stale_json()
     challenge = request.session.get("webauthn_register_challenge")
     body = _json_body(request)
     if not challenge or not body or "credential" not in body:
@@ -236,11 +258,18 @@ def passkey_delete(request, pk):
     if not webauthn_enabled() or not request.user.is_authenticated:
         raise Http404
     credential = get_object_or_404(WebAuthnCredential, pk=pk, user=request.user)
-    if mfa_required() and not user_has_totp(request.user):
+    stale = stale_auth_redirect(request, reverse("mfa_setup"))
+    if stale:
+        return stale
+    if mfa_enabled() and mfa_required() and not user_has_totp(request.user):
         remaining = WebAuthnCredential.objects.filter(user=request.user).exclude(pk=pk).count()
         if remaining == 0:
             messages.error(request, _("Mindestens ein zweiter Faktor muss erhalten bleiben."))
             return redirect("mfa_setup")
+    membership = get_membership(request.user)
+    audit(request.user, membership.station if membership else None, "webauthn.deleted", credential, {
+        "fields": ["credential_id"],
+    })
     credential.delete()
     messages.success(request, _("Passkey wurde entfernt."))
     return redirect("mfa_setup")
@@ -258,14 +287,25 @@ def push_settings(request):
             PushSubscription.objects.filter(user=request.user, station=station).delete()
             messages.success(request, _("Push-Benachrichtigungen deaktiviert."))
             return redirect("push_settings")
-        if not body or body.get("action") == "unsubscribe":
+        if body is None:
+            return JsonResponse({"ok": False, "error": "Ungültige Anfrage."}, status=400)
+        if body.get("action") == "unsubscribe":
             PushSubscription.objects.filter(user=request.user, station=station).delete()
             return JsonResponse({"ok": True})
         endpoint = body.get("endpoint", "")
-        keys = body.get("keys") or {}
-        if not endpoint or not keys.get("p256dh") or not keys.get("auth"):
+        keys = body.get("keys")
+        p256dh = keys.get("p256dh") if isinstance(keys, dict) else None
+        auth = keys.get("auth") if isinstance(keys, dict) else None
+        if (
+            not isinstance(endpoint, str)
+            or not endpoint
+            or not isinstance(p256dh, str)
+            or not p256dh
+            or not isinstance(auth, str)
+            or not auth
+        ):
             return JsonResponse({"ok": False, "error": "Unvollständige Subscription."}, status=400)
-        if not push_endpoint_allowed(str(endpoint)):
+        if not push_endpoint_allowed(endpoint):
             return JsonResponse(
                 {"ok": False, "error": "Push-Endpunkt ist nicht in der HTTPS-Allowlist."},
                 status=400,
@@ -275,8 +315,8 @@ def push_settings(request):
             defaults={
                 "user": request.user,
                 "station": station,
-                "p256dh": keys["p256dh"][:200],
-                "auth": keys["auth"][:100],
+                "p256dh": p256dh[:200],
+                "auth": auth[:100],
                 "user_agent": request.META.get("HTTP_USER_AGENT", "")[:300],
             },
         )
@@ -339,9 +379,11 @@ def calendar_feed_manage(request):
             )
             messages.success(request, _("Abo-Link wurde erzeugt."))
         elif action == "revoke":
-            CalendarFeedToken.objects.filter(
-                station=station, pk=request.POST.get("token_id")
-            ).update(is_active=False)
+            token_id = _parse_token_id(request.POST.get("token_id"))
+            if token_id is not None:
+                CalendarFeedToken.objects.filter(
+                    station=station, pk=token_id
+                ).update(is_active=False)
             messages.success(request, _("Abo-Link wurde widerrufen."))
         return redirect("calendar_feed_manage")
     tokens = CalendarFeedToken.objects.filter(station=station).select_related("created_by")
@@ -379,11 +421,16 @@ def api_tokens_manage(request):
             plaintext = raw
             messages.success(request, _("App-Token erzeugt. Bitte jetzt kopieren – es wird nur einmal angezeigt."))
         elif action == "revoke":
-            updated = ApiToken.objects.filter(
-                user=request.user,
-                pk=request.POST.get("token_id"),
-                is_active=True,
-            ).update(is_active=False)
+            token_id = _parse_token_id(request.POST.get("token_id"))
+            updated = (
+                ApiToken.objects.filter(
+                    user=request.user,
+                    pk=token_id,
+                    is_active=True,
+                ).update(is_active=False)
+                if token_id is not None
+                else 0
+            )
             if updated:
                 audit(request.user, membership.station, "api.token_revoked", request.user, {
                     "fields": ["is_active"],
@@ -414,6 +461,8 @@ def mobile_setup_qr(request):
         setup_url = connect_link(request)
     else:
         setup_url = request.build_absolute_uri("/").rstrip("/")
+    import qrcode
+
     image = qrcode.make(setup_url, box_size=6, border=2)
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")

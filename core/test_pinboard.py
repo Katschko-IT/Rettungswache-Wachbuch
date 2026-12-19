@@ -64,7 +64,7 @@ class PinboardWebTests(PinboardBase):
         self.assertEqual(self.client.get(reverse("pinboard")).status_code, 404)
 
     def test_list_only_shows_own_station_and_not_archived(self):
-        mine = self._note(title="Meins")
+        self._note(title="Meins")
         self._note(station=self.other, author=self.admin, title="Fremd")
         archived = self._note(title="Archiviert")
         archived.is_archived = True

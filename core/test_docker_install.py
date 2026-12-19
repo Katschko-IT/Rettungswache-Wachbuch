@@ -1,6 +1,7 @@
 """Verträge für den Docker-Installationsweg (Worker-Gesundheit, Rollen, Compose)."""
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
@@ -34,7 +35,7 @@ class NotifyCrewHeartbeatTests(SimpleTestCase):
             self.addCleanup(patcher.stop)
         # Kaffeekasse-Erinnerungen, Meldungen der Host-Überwachung und
         # Fristen-Erinnerungen laufen im selben Durchlauf; hier ohne Datenbank.
-        for target in ("remind_open_fees", "deliver_signal", "notify_host_health", "run_scheduled_reminders"):
+        for target in ("remind_open_fees", "deliver_signal", "notify_host_health", "notify_auth_health", "run_scheduled_reminders"):
             patcher = patch(f"{NOTIFY}.{target}", return_value=0)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -244,9 +245,9 @@ class FeedWorkerHeartbeatTests(SimpleTestCase):
 
 
 class AutoUpdateCliTests(SimpleTestCase):
-    """`wachbuch auto-update`: nächtliche Updates mit Backup und Rollback.
+    """`staffeta auto-update`: nächtliche Updates mit Backup und Rollback.
 
-    Läuft gegen Attrappen für docker und crontab (scripts/tests/fake_docker.py),
+    Läuft gegen Attrappen für docker, cosign und crontab (scripts/tests/fake_docker.py),
     damit die Abläufe ohne Docker-Daemon in der CI prüfbar sind.
     """
 
@@ -265,6 +266,13 @@ class AutoUpdateCliTests(SimpleTestCase):
         self.bin = self.tmp / "bin"
         self.bin.mkdir()
         (self.bin / "docker").symlink_to(ROOT / "scripts" / "tests" / "fake_docker.py")
+        cosign = self.bin / "cosign"
+        cosign.write_text(
+            '#!/bin/sh\n[ "$1" = verify ] || exit 2\n'
+            'for arg do [ "$arg" != "$FAKE_UNSIGNED" ] || exit 1; done\n',
+            encoding="utf-8",
+        )
+        cosign.chmod(0o755)
         crontab = self.bin / "crontab"
         crontab.write_text(
             '#!/bin/sh\nf="$FAKE_CRONTAB"\n'
@@ -273,7 +281,7 @@ class AutoUpdateCliTests(SimpleTestCase):
             encoding="utf-8",
         )
         crontab.chmod(0o755)
-        # Healthcheck von `wachbuch status` beantworten, alles andere (file://) echt.
+        # Healthcheck von `staffeta status` beantworten, alles andere (file://) echt.
         curl = self.bin / "curl"
         curl.write_text(
             '#!/bin/sh\ncase "$*" in *127.0.0.1:18090/healthz/*) echo \'{"status": "ok"}\'; exit 0 ;; esac\n'
@@ -287,7 +295,7 @@ class AutoUpdateCliTests(SimpleTestCase):
 
     # --- Hilfen -------------------------------------------------------------
     def images(self, version, ids):
-        base = "ghcr.io/katschko-it/rettungswache-wachbuch"
+        base = (self.env("WACHBUCH_REGISTRY") or "ghcr.io/katschko-it") + "/rettungswache-wachbuch"
         return {f"{base}:{version}": ids["app"], f"{base}-backup:{version}": ids["backup"],
                 f"{base}-db:{version}": ids["db"]}
 
@@ -327,12 +335,13 @@ class AutoUpdateCliTests(SimpleTestCase):
             handle.write(f"WACHBUCH_BASE_URL=file://{self.remote}\n")
             handle.write(f"WACHBUCH_RELEASES_API=file://{self.remote}/latest.json\n")
 
-    def run_cli(self, *args):
+    def run_cli(self, *args, **env):
         environment = {
             "PATH": f"{self.bin}{os.pathsep}{os.environ.get('PATH', os.defpath)}",
             "HOME": str(self.tmp),
             "FAKE_DOCKER_STATE": str(self.state_file),
             "FAKE_CRONTAB": str(self.tmp / "crontab.txt"),
+            **env,
         }
         # Eigene Sitzung ohne Terminal: Rückfragen können nicht hängen bleiben.
         return subprocess.run(
@@ -350,6 +359,185 @@ class AutoUpdateCliTests(SimpleTestCase):
     def log(self):
         path = self.dir / "logs" / "auto-update.log"
         return path.read_text(encoding="utf-8") if path.exists() else ""
+
+    # --- Signaturprüfung vor der ersten Verwendung der Images (R-012) ----------
+    def digest_refs(self, images):
+        return [f"{name.rsplit(':', 1)[0]}@sha256:{hashlib.sha256(image_id.encode()).hexdigest()}"
+                for name, image_id in images.items()]
+
+    def verifications(self):
+        return [c for c in self.calls() if c[:2] == ["run", "--rm"] and "verify" in c]
+
+    def assert_no_switch(self):
+        for command in ("run", "stop", "up"):
+            self.assertFalse(self.compose_calls(command), command)
+        self.assertNotIn("backups", self.state())
+
+    def test_update_verifies_all_pulled_digests_from_mirror_before_first_use(self):
+        self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_REGISTRY="registry.wache.lan:5000/team")
+        self.publish_release("0.26.0")
+        new = self.images("0.26.0", self.NEW)
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=new)
+        result = self.run_cli("update", "0.26.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.calls()
+        checks = self.verifications()
+        self.assertCountEqual([c[-1] for c in checks], self.digest_refs(new))
+        pull = calls.index(self.compose_calls("pull")[0])
+        first_use = calls.index(self.compose_calls("run")[0])
+        for check in checks:
+            self.assertLess(pull, calls.index(check))
+            self.assertLess(calls.index(check), first_use)
+            self.assertRegex(check[2], r"^ghcr\.io/sigstore/cosign/cosign:[^@]+@sha256:.+$")
+            self.assertEqual(check[3:-1], [
+                "verify", "--certificate-identity-regexp",
+                r"^https://github\.com/Katschko-IT/Rettungswache-Wachbuch/\.github/workflows/(publish-image|refresh-images)\.yml@",
+                "--certificate-oidc-issuer", "https://token.actions.githubusercontent.com",
+            ])
+        for call in self.compose_calls("run") + self.compose_calls("up"):
+            self.assertEqual(call[call.index("--pull") + 1], "never")
+        self.assertEqual(self.state()["running"], new)
+
+    def test_unsigned_db_aborts_manual_update_and_restores_files(self):
+        self.publish_release("0.26.0")
+        new = self.images("0.26.0", self.NEW)
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=new)
+        result = self.run_cli("update", "0.26.0", FAKE_UNSIGNED=self.digest_refs(new)[2])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Signatur", result.stderr)
+        self.assertIn("cosign copy", result.stderr)
+        self.assert_no_switch()
+        self.assertEqual(self.env("WACHBUCH_VERSION"), "0.25.0")
+        self.assertEqual((self.dir / "compose.yml").read_text(encoding="utf-8"), "# alt\n")
+
+    def test_unsigned_refresh_restores_previous_tags_without_restart(self):
+        self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="sicherheit")
+        old = self.images("0.25.0", self.OLD)
+        new = self.images("0.25.0", self.NEW)
+        self.set_state(images=old, remote=new, running=old)
+        result = self.run_cli("auto-update", "run", FAKE_UNSIGNED=self.digest_refs(new)[1])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Signatur", self.log())
+        self.assertIn("cosign copy", self.log())
+        self.assert_no_switch()
+        self.assertEqual(self.state()["images"], old)
+        self.assertEqual(self.state()["running"], old)
+
+    def test_explicit_opt_out_warns_and_updates(self):
+        self.publish_release("0.26.0")
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.26.0", self.NEW))
+        result = self.run_cli("update", "0.26.0", STAFFETA_SIGNATUR_PRUEFEN="aus")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("STAFFETA_SIGNATUR_PRUEFEN=aus", result.stdout + result.stderr)
+        self.assertFalse(self.verifications())
+        self.assertTrue(self.compose_calls("up"))
+
+    def test_auto_update_logs_opt_out_from_env_file(self):
+        self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="sicherheit",
+                       STAFFETA_SIGNATUR_PRUEFEN="aus")
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.25.0", self.NEW))
+        result = self.run_cli("auto-update", "run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("STAFFETA_SIGNATUR_PRUEFEN=aus", self.log())
+        self.assertFalse(self.verifications())
+        self.assertTrue(self.compose_calls("up"))
+
+    def test_update_builds_from_checkout_without_cosign(self):
+        self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_SOURCE=ROOT,
+                       COMPOSE_FILE="compose.yml:compose.build.yml")
+        result = self.run_cli("update")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("lokal gebaut", result.stdout)
+        self.assertTrue(self.compose_calls("build"))
+        self.assertFalse(self.compose_calls("pull"))
+        self.assertFalse(self.verifications())
+        self.assertTrue(self.compose_calls("up"))
+
+    def test_only_local_image_without_repo_digest_is_skipped(self):
+        self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="sicherheit")
+        new = self.images("0.25.0", self.NEW)
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=new, local_ids=[self.NEW["app"]])
+        result = self.run_cli("auto-update", "run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("lokal gebaut", self.log())
+        self.assertCountEqual([c[-1] for c in self.verifications()], self.digest_refs(new)[1:])
+        self.assertTrue(self.compose_calls("up"))
+
+    def test_failed_inspect_is_not_a_local_build(self):
+        self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="sicherheit")
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.25.0", self.NEW),
+                       inspect_fails=True)
+        result = self.run_cli("auto-update", "run")
+        self.assertNotEqual(result.returncode, 0)
+        self.assert_no_switch()
+
+    def test_unpinned_foreign_image_aborts_update_and_restores_files(self):
+        self.publish_release("0.26.0")
+        new = self.images("0.26.0", self.NEW)
+        self.set_state(
+            images=self.images("0.25.0", self.OLD),
+            remote=new,
+            extra_images=["evil/unpinned:latest"],
+        )
+        result = self.run_cli("update", "0.26.0")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("SHA-256-Digest", result.stderr)
+        self.assert_no_switch()
+        self.assertEqual(self.env("WACHBUCH_VERSION"), "0.25.0")
+        self.assertEqual((self.dir / "compose.yml").read_text(encoding="utf-8"), "# alt\n")
+
+    def test_pinned_foreign_image_is_allowed(self):
+        self.publish_release("0.26.0")
+        new = self.images("0.26.0", self.NEW)
+        self.set_state(
+            images=self.images("0.25.0", self.OLD),
+            remote=new,
+            extra_images=["redis:8.8.3-alpine@sha256:" + "a" * 64],
+        )
+        result = self.run_cli("update", "0.26.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_mismatched_release_files_abort_update_and_restore_files(self):
+        self.publish_release("0.26.0")
+        new = self.images("0.26.0", self.NEW)
+        self.set_state(
+            images=self.images("0.25.0", self.OLD),
+            remote=new,
+            release_files={
+                "compose.yml": "0" * 64,
+                "deploy/caddy/Caddyfile": "0" * 64,
+                "wachbuch": "0" * 64,
+            },
+        )
+        result = self.run_cli("update", "0.26.0")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Prüfsumme", result.stderr)
+        self.assert_no_switch()
+        self.assertEqual(self.env("WACHBUCH_VERSION"), "0.25.0")
+        self.assertEqual((self.dir / "compose.yml").read_text(encoding="utf-8"), "# alt\n")
+
+    def test_matching_release_files_pass_verification(self):
+        self.publish_release("0.26.0")
+        new = self.images("0.26.0", self.NEW)
+        rel = self.remote / "v0.26.0"
+        self.set_state(
+            images=self.images("0.25.0", self.OLD),
+            remote=new,
+            release_files={
+                "compose.yml": hashlib.sha256((rel / "docker-compose.yml").read_bytes()).hexdigest(),
+                "deploy/caddy/Caddyfile": hashlib.sha256((rel / "deploy/caddy/Caddyfile").read_bytes()).hexdigest(),
+                "wachbuch": hashlib.sha256((rel / "scripts/wachbuch").read_bytes()).hexdigest(),
+            },
+        )
+        result = self.run_cli("update", "0.26.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_update_latest_prints_mutable_branch_warning(self):
+        self.publish_release("0.26.0")
+        (self.remote / "main").symlink_to(self.remote / "v0.26.0")
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("latest", self.NEW))
+        result = self.run_cli("update", "latest")
+        self.assertIn("main", result.stderr)
 
     # --- Ablauf ---------------------------------------------------------------
     def test_without_new_images_nothing_restarts(self):
@@ -659,7 +847,7 @@ class AutoUpdateCliTests(SimpleTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.caddy_recreates(), [])
 
-    # --- wachbuch update (von Hand) --------------------------------------------
+    # --- staffeta update (von Hand) --------------------------------------------
     def test_manual_update_with_failed_pull_changes_nothing(self):
         self.publish_release("0.26.0")
         self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.26.0", self.NEW),
@@ -717,6 +905,80 @@ class AutoUpdateCliTests(SimpleTestCase):
         self.assertEqual((self.dir / "compose.build.yml").read_text(encoding="utf-8"), "# alt build\n")
         self.assertEqual((self.dir / "compose.yml").read_text(encoding="utf-8"), "# alt\n")
         self.assertEqual(self.env("WACHBUCH_VERSION"), "0.25.0")
+
+    # --- Befehlsname staffeta (wachbuch bleibt gültig) -------------------------
+    def run_as(self, name, *args):
+        environment = {
+            "PATH": f"{self.bin}{os.pathsep}{os.environ.get('PATH', os.defpath)}",
+            "HOME": str(self.tmp),
+            "FAKE_DOCKER_STATE": str(self.state_file),
+            "FAKE_CRONTAB": str(self.tmp / "crontab.txt"),
+        }
+        return subprocess.run(
+            [str(self.dir / name), *args], cwd=self.tmp, env=environment, capture_output=True, text=True,
+            timeout=60, stdin=subprocess.DEVNULL, start_new_session=True, check=False,
+        )
+
+    def test_staffeta_command_appears_next_to_wachbuch(self):
+        # Bestehende Installationen bekommen den neuen Namen beim ersten Aufruf;
+        # die Datei bleibt wachbuch (Updates und Zeitpläne zeigen darauf).
+        self.assertFalse((self.dir / "staffeta").exists())
+        result = self.run_cli("help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        link = self.dir / "staffeta"
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(os.readlink(link), "wachbuch")
+        self.assertFalse((self.dir / "wachbuch").is_symlink())
+
+    def test_staffeta_command_runs_the_installation(self):
+        self.run_cli("help")
+        result = self.run_as("staffeta", "help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("staffeta – Verwaltung", result.stdout)
+        self.assertIn("update [VERSION]", result.stdout)
+        # Aus einem anderen Ordner aufgerufen: Der Installationsordner wird über den Link gefunden.
+        status = self.run_as("staffeta", "auto-update", "status")
+        self.assertEqual(status.returncode, 0, status.stderr + status.stdout)
+
+    def test_help_names_the_old_command_as_still_valid(self):
+        result = self.run_cli("help")
+        self.assertIn("wachbuch", result.stdout)
+        self.assertIn("weiter", result.stdout)
+
+    def test_foreign_file_named_staffeta_is_left_alone(self):
+        other = self.dir / "staffeta"
+        other.write_text("eigene Notizen\n", encoding="utf-8")
+        result = self.run_cli("help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(other.is_symlink())
+        self.assertEqual(other.read_text(encoding="utf-8"), "eigene Notizen\n")
+
+    def test_read_only_folder_does_not_stop_the_command(self):
+        if os.geteuid() == 0:
+            self.skipTest("root schreibt in jeden Ordner")
+        self.dir.chmod(0o555)
+        self.addCleanup(self.dir.chmod, 0o755)
+        result = self.run_cli("help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.dir / "staffeta").exists())
+
+    def test_update_keeps_both_command_names(self):
+        self.publish_release("0.26.0")
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.26.0", self.NEW), migrations=88)
+        result = self.run_as("wachbuch", "-y", "update", "0.26.0")
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertFalse((self.dir / "wachbuch").is_symlink())
+        self.assertEqual(os.readlink(self.dir / "staffeta"), "wachbuch")
+        self.assertEqual(self.run_as("staffeta", "help").returncode, 0)
+
+    def test_messages_name_the_new_command(self):
+        # Hinweise im Protokoll nennen den Befehl, den neue Installationen kennen.
+        self.postgres_major_update()
+        with open(self.dir / ".env", "a", encoding="utf-8") as handle:
+            handle.write("WACHBUCH_AUTO_UPDATE=alle\n")
+        self.run_cli("auto-update", "run")
+        self.assertIn("'staffeta update 0.29.0'", self.log())
+        self.assertNotIn("wachbuch " + "update", self.log())
 
     # --- Wechsel der PostgreSQL-Hauptversion (z. B. 17 -> 18) ------------------
     def postgres_major_update(self, **state):
@@ -829,7 +1091,7 @@ class AutoUpdateCliTests(SimpleTestCase):
         self.assertFalse(self.compose_calls("stop"))
         self.assertNotIn("running", self.state(), "nichts neu gestartet")
         self.assertIn("Übersprungen", self.log())
-        self.assertIn("wachbuch update 0.29.0", self.log())
+        self.assertIn("staffeta update 0.29.0", self.log())
 
     def test_same_postgres_major_needs_no_transfer(self):
         self.publish_release("0.26.0")
@@ -979,6 +1241,13 @@ exit 0
         return values
 
     DEMO = ("--mode", "domain", "--domain", "demo.example.org", "--email", "ops@example.org", "--demo")
+
+    def test_installer_sets_up_both_command_names(self):
+        result = self.install()
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertFalse((self.dir / "wachbuch").is_symlink())
+        self.assertEqual(os.readlink(self.dir / "staffeta"), "wachbuch")
+        self.assertIn(f"{self.dir}/staffeta start", result.stdout)
 
     def test_demo_sets_sandbox_profile_and_mfa(self):
         result = self.install(*self.DEMO, "--version", "0.26.0")

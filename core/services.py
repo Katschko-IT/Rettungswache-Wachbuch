@@ -64,6 +64,7 @@ def handover_snapshot(handover):
         "status": handover.status,
         "title": handover.title,
         "details": handover.details,
+        "open_for_next_shift": bool(getattr(handover, "open_for_next_shift", False)),
         "is_paper_backfill": getattr(handover, "is_paper_backfill", False),
         "occurred_at": iso_utc(getattr(handover, "occurred_at", None)),
     }
@@ -82,6 +83,8 @@ def create_handover(form, membership):
         changed_by=membership.user,
     )
     fields = ["category", "priority", "title", "details"]
+    if handover.open_for_next_shift:
+        fields.append("open_for_next_shift")
     if handover.is_paper_backfill:
         fields += ["is_paper_backfill", "occurred_at"]
     audit(membership.user, membership.station, "handover.created", handover, {
@@ -125,11 +128,20 @@ def update_handover_content(handover, cleaned_data, membership):
     before = {
         "category": locked.category,
         "priority": locked.priority,
+        "open_for_next_shift": locked.open_for_next_shift,
         "is_paper_backfill": locked.is_paper_backfill,
         "occurred_at": iso_utc(locked.occurred_at),
     }
     field_names = []
-    for field in ("category", "priority", "title", "details", "is_paper_backfill", "occurred_at"):
+    for field in (
+        "category",
+        "priority",
+        "title",
+        "details",
+        "open_for_next_shift",
+        "is_paper_backfill",
+        "occurred_at",
+    ):
         if field not in cleaned_data:
             continue
         old_value, new_value = getattr(locked, field), cleaned_data[field]
@@ -158,6 +170,7 @@ def update_handover_content(handover, cleaned_data, membership):
     after = {
         "category": locked.category,
         "priority": locked.priority,
+        "open_for_next_shift": locked.open_for_next_shift,
         "is_paper_backfill": locked.is_paper_backfill,
         "occurred_at": iso_utc(locked.occurred_at),
     }
@@ -186,6 +199,25 @@ def acknowledge_handover(handover, user):
     if created:
         audit(user, handover.station, "handover.acknowledged", handover, {"handover": handover.pk})
     return ack, created
+
+
+@transaction.atomic
+def respond_to_handover(handover, *, kind, note="", user):
+    """Rückbestätigung einer Übergabe erfassen (append-only, ohne Freitext im Audit)."""
+    from .wachalltag_models import HandoverResponse
+
+    response = HandoverResponse.objects.create(
+        station=handover.station,
+        handover=handover,
+        user=user,
+        kind=kind,
+        note=(note or "").strip(),
+    )
+    audit(user, handover.station, "handover.responded", handover, {
+        "handover": handover.pk,
+        "kind": response.kind,
+    })
+    return response
 
 
 @transaction.atomic

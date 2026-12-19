@@ -14,12 +14,14 @@ from __future__ import annotations
 
 import json
 import math
+from itertools import pairwise
 import re
 import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.core.cache import cache
@@ -87,7 +89,7 @@ def _fetch_json(url: str, params: dict) -> dict | list:
     if parsed.scheme != "https" or (parsed.hostname or "").lower() not in ALLOWED_HOSTS:
         raise WeatherUnavailable("Nicht erlaubter Wetter-Endpunkt.")
     full = f"{url}?{urllib.parse.urlencode(params)}"
-    request = urllib.request.Request(
+    request = urllib.request.Request(  # noqa: S310 – Schema und Host oben geprüft
         full,
         headers={"User-Agent": "Staffeta-Rettungswache/1.0 (https://github.com/Katschko-IT/Rettungswache-Wachbuch)"},
     )
@@ -131,12 +133,18 @@ def _record_success() -> None:
     cache.delete("weather:circuit:open")
 
 
-def _valid_coordinate(value, low: float, high: float) -> bool:
+def _parse_coordinate(value: Any, low: float, high: float) -> float | None:
     try:
         number = float(value)
     except (TypeError, ValueError):
-        return False
-    return math.isfinite(number) and low <= number <= high
+        return None
+    if math.isfinite(number) and low <= number <= high:
+        return number
+    return None
+
+
+def _valid_coordinate(value: Any, low: float, high: float) -> bool:
+    return _parse_coordinate(value, low, high) is not None
 
 
 def _normalized_timezone(timezone_name: str) -> str:
@@ -278,13 +286,13 @@ def _geocode_osm(query: str) -> dict | None:
     if isinstance(data, list) and data:
         first = data[0]
         if isinstance(first, dict):
-            lat = first.get("lat")
-            lon = first.get("lon")
-            if _valid_coordinate(lat, -90, 90) and _valid_coordinate(lon, -180, 180):
+            lat = _parse_coordinate(first.get("lat"), -90, 90)
+            lon = _parse_coordinate(first.get("lon"), -180, 180)
+            if lat is not None and lon is not None:
                 display_name = first.get("display_name") or query
                 return {
-                    "latitude": round(float(lat), 4),
-                    "longitude": round(float(lon), 4),
+                    "latitude": round(lat, 4),
+                    "longitude": round(lon, 4),
                     "label": str(display_name)[:120],
                 }
     return None
@@ -307,8 +315,9 @@ def _geocode_open_meteo(query: str, language: str) -> dict | None:
     first = results[0]
     if not isinstance(first, dict):
         raise WeatherUnavailable("Ungültige Antwort des Wetterdienstes.")
-    latitude, longitude = first.get("latitude"), first.get("longitude")
-    if not (_valid_coordinate(latitude, -90, 90) and _valid_coordinate(longitude, -180, 180)):
+    latitude = _parse_coordinate(first.get("latitude"), -90, 90)
+    longitude = _parse_coordinate(first.get("longitude"), -180, 180)
+    if latitude is None or longitude is None:
         raise WeatherUnavailable("Wetterdienst lieferte ungültige Koordinaten.")
     label_parts = [
         str(part)
@@ -316,8 +325,8 @@ def _geocode_open_meteo(query: str, language: str) -> dict | None:
         if isinstance(part, str) and part
     ]
     return {
-        "latitude": round(float(latitude), 4),
-        "longitude": round(float(longitude), 4),
+        "latitude": round(latitude, 4),
+        "longitude": round(longitude, 4),
         "label": ", ".join(label_parts),
     }
 
@@ -478,7 +487,7 @@ def _entry_days_valid(entry, timezone_name: str) -> bool:
         dates = [datetime.fromisoformat(str(day["date"])).date() for day in days]
     except (KeyError, TypeError, ValueError):
         return False
-    if any(later != earlier + timedelta(days=1) for earlier, later in zip(dates, dates[1:])):
+    if any(later != earlier + timedelta(days=1) for earlier, later in pairwise(dates)):
         return False
     local_today = datetime.now(ZoneInfo(timezone_name)).date()
     return dates[0] == local_today
@@ -546,6 +555,8 @@ def fetch_forecast(
                 "timezone": timezone_name,
             },
         )
+        if not isinstance(data, dict):
+            raise WeatherUnavailable("Ungültige Antwort des Wetterdienstes.")
         days = _build_days(data.get("daily"))
         if not _entry_days_valid({"days": days}, timezone_name):
             raise WeatherUnavailable("Wetterdaten passen nicht zu den nächsten fünf lokalen Tagen.")

@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import hashlib
 import itertools
+import logging
 import os
 import secrets
 import threading
 import time
-from functools import wraps
 
 from django.contrib import messages
 from django.core.cache import cache
@@ -167,7 +167,8 @@ def notify_station_display(station_id: int):
             r = redis.from_url(redis_url)
             r.publish(f"station_display_{station_id}", "refresh")
     except Exception:
-        pass
+        # Nur ein Beschleuniger: Das Display fragt ohnehin regelmäßig selbst ab.
+        logging.getLogger(__name__).debug("Display-Aktualisierung per Redis nicht möglich", exc_info=True)
 
 
 def _is_demo_visit(request) -> bool:
@@ -452,7 +453,8 @@ def configure_display_token(request, pk: int):
     token = get_object_or_404(DisplayToken, pk=pk, station=membership.station)
 
     config = token.layout_config or DEFAULT_DISPLAY_CONFIG
-    modules_map = {m["id"]: m for m in config.get("modules", [])}
+    raw_modules = config.get("modules", [])
+    modules_map = {m["id"]: m for m in raw_modules} if isinstance(raw_modules, list) else {}
 
     if request.method == "POST":
         current_config = dict(token.layout_config or DEFAULT_DISPLAY_CONFIG)

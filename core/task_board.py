@@ -111,7 +111,7 @@ def completions_for_dates(station, dates):
 def day_board(station, work_date: date):
     tasks = tasks_for_date(station, work_date)
     done_map = completions_for_dates(station, [work_date])
-    groups = {
+    groups: dict[str, list[dict]] = {
         StationTask.Band.DAILY: [],
         StationTask.Band.WEEKDAY: [],
         StationTask.Band.EXTRA: [],

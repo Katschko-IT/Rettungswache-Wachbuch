@@ -168,7 +168,7 @@ configure_compose_env() {
     APP_DISPLAY=1
     if ! grep -q '/run/wachwerk-health' "$(compose_file_of "$1" "$2")" 2>/dev/null; then
         APP_DISPLAY=0
-        warn "Anzeige in Wachwerk erst ab Version 0.27 – zuerst aktualisieren (wachbuch update), dann dieses Skript erneut starten. Die Prüfung auf dem Server läuft trotzdem (Journal, PING_URL)."
+        warn "Anzeige in Wachwerk erst ab Version 0.27 – zuerst aktualisieren (staffeta update), dann dieses Skript erneut starten. Die Prüfung auf dem Server läuft trotzdem (Journal, PING_URL)."
         return 0
     fi
     if [ "$(file_get "$1/.env" WACHWERK_HEALTH_DIR)" != "$3" ]; then

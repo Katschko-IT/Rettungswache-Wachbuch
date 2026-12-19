@@ -18,7 +18,7 @@ from urllib.parse import quote
 
 from PIL import Image, UnidentifiedImageError
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Sum
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -425,9 +425,12 @@ def advance_checklist_schedule(checklist_id, done_at=None):
     """
     schedule = ChecklistSchedule.objects.select_for_update().filter(checklist_id=checklist_id).first()
     if schedule is not None:
-        if done_at is not None and schedule.due_next is not None:
-            if done_at < _step_schedule_back(schedule.due_next, schedule.interval):
-                return schedule
+        if (
+            done_at is not None
+            and schedule.due_next is not None
+            and done_at < _step_schedule_back(schedule.due_next, schedule.interval)
+        ):
+            return schedule
         _advance_schedule(schedule, done_at=done_at)
     return schedule
 
@@ -892,6 +895,7 @@ def handover_ack(request, pk):
 @csrf_exempt
 @require_http_methods(["GET", "POST"])
 @base.api_token_required
+@base.api_rate_limit("attachments")
 def defect_attachments(request, pk):
     station = request.membership.station
     defect = Defect.objects.filter(pk=pk, station=station).first()
@@ -914,6 +918,9 @@ def defect_attachments(request, pk):
     encoded = body.get("data_base64")
     if not isinstance(encoded, str) or not encoded:
         return base._json_error(request, "Bilddaten fehlen.", status=422)
+    max_b64_len = ((MAX_ATTACHMENT_BYTES + 2) // 3) * 4 + 64
+    if len(encoded) > max_b64_len:
+        return base._json_error(request, "Bild darf maximal 5 MiB gross sein.", status=413)
     try:
         raw = base64.b64decode(encoded, validate=True)
     except (binascii.Error, ValueError):

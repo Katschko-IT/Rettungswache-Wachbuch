@@ -41,7 +41,7 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 LOCALE_DIR = BASE_DIR / "locale"
-SOURCE_DIRS = ("core", "config", "templates")
+SOURCE_DIRS = ("core", "wiki", "safety", "config", "templates")
 SKIP_PARTS = {"__pycache__", "migrations", "staticfiles", "node_modules", ".venv"}
 LANGUAGES = ("de", "en")
 DOMAIN = "django"
@@ -547,7 +547,8 @@ def merge_po(path: Path, language: str, found: dict[tuple, list[str]]) -> tuple[
         else:
             msgstr = ""
             msgstr_plural = {}
-        for ref in found[key]:
+        file_refs = sorted({ref.split(":", 1)[0] for ref in found[key]})
+        for ref in file_refs:
             lines.append(f"#: {ref}")
         if entry and entry["fuzzy"]:
             lines.append("#, fuzzy")

@@ -17,7 +17,7 @@ from core.demo_models import DemoSandbox
 from core.models import AuditEvent, CoffeeEntry, HandoverEntry, HandoverRevision, Membership, Station
 
 DEMO = {"username": "Demo", "password": "Demo"}
-SANDBOX_ON = dict(DEMO_MODE=True, DEMO_SANDBOX=True, MFA_REQUIRED=False)
+SANDBOX_ON = {"DEMO_MODE": True, "DEMO_SANDBOX": True, "MFA_REQUIRED": False}
 
 
 @override_settings(**SANDBOX_ON)
@@ -215,7 +215,7 @@ class InstallGuideTests(TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, "install.sh")
         self.assertContains(page, "In der Wache (Insellösung)")
-        self.assertContains(page, "wachbuch setup-code")
+        self.assertContains(page, "staffeta setup-code")
         landing = self.client.get(reverse("landing"))
         self.assertContains(landing, reverse("install_guide"))
 
@@ -575,9 +575,9 @@ class DemoSampleDataTests(TestCase):
         self.station = self.sandbox.station
 
     def test_no_test_markers_in_a_sandbox(self):
-        from django.apps import apps
+        from core.apps import own_models
 
-        for model in apps.get_app_config("core").get_models():
+        for model in own_models():
             fields = {field.name for field in model._meta.concrete_fields}
             if "station" not in fields:
                 continue
@@ -618,10 +618,11 @@ class DemoSampleDataTests(TestCase):
         self.assertEqual(coffee.member_status(self.station, self.users["demo-kasse"]).open_cents, 0)
 
     def test_modules_are_filled_and_chat_stays_empty(self):
-        from core.models import ChatMessage, NewsPost, PinboardNote, WikiArticle
+        from core.models import ChatMessage, NewsPost, PinboardNote
         from core.fleet_models import Vehicle
         from core.wachalltag_models import Defect, InventoryItem, StationAsset
         from core.warehouse_models import StockMovement
+        from wiki.models import WikiArticle
 
         for model, minimum in ((NewsPost, 2), (PinboardNote, 2), (WikiArticle, 1), (StationAsset, 5),
                                (InventoryItem, 2), (StockMovement, 5), (Defect, 2), (Vehicle, 5)):
@@ -931,12 +932,14 @@ class AuditLabelCoverageTests(SimpleTestCase):
         import ast
         from pathlib import Path
 
+        from core.apps import OWN_APP_LABELS
         from core.audit_labels import ACTION_LABELS
 
-        root = Path(__file__).resolve().parent
-        # Zur Laufzeit zusammengesetzte Codes (core/wiki_services.py, core/views.py).
+        root = Path(__file__).resolve().parents[1]
+        # Zur Laufzeit zusammengesetzte Codes (wiki/services.py, core/views.py).
         codes = {"wiki.article_archived", "wiki.article_restored", "membership.created", "membership.reactivated"}
-        for path in root.rglob("*.py"):
+        paths = (path for app in OWN_APP_LABELS for path in (root / app).rglob("*.py"))
+        for path in paths:
             if path.name.startswith("test") or "migrations" in path.parts:
                 continue
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
@@ -1033,6 +1036,21 @@ class SharedDemoResetTests(TestCase):
         self.assertFalse(NewsAttachment.objects.exists())
         self.assertFalse(PinboardAttachment.objects.exists())
         self.assertFalse(HandoverAttachment.objects.exists())
+        self.assertTrue(HandoverEntry.objects.filter(title__startswith="[Demo]").exists())
+
+    def test_reset_removes_handover_responses_on_demo_rows(self):
+        from core.wachalltag_models import HandoverResponse
+
+        call_command("load_demo_data", stdout=StringIO())
+        handover = HandoverEntry.objects.filter(title__startswith="[Demo]").first()
+        reader = User.objects.filter(username__startswith="demo-").exclude(pk=handover.author_id).first()
+        HandoverResponse.objects.create(
+            station=handover.station, handover=handover, user=reader,
+            kind=HandoverResponse.Kind.QUESTION, note="Rückfrage zur Demo",
+        )
+        call_command("load_demo_data", "--reset", stdout=StringIO())
+        connection.check_constraints()
+        self.assertFalse(HandoverResponse.objects.exists())
         self.assertTrue(HandoverEntry.objects.filter(title__startswith="[Demo]").exists())
 
     def test_first_seed_sends_no_delete_to_append_only_stock_movements(self):

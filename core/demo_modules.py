@@ -25,7 +25,7 @@ PREFIX = "demo-"
 CONTACT_MARKER = "[Demo]"
 
 # Fahrzeugzustand → Status in „Geräte & Fahrzeuge“.
-VEHICLE_TO_ASSET = {
+VEHICLE_TO_ASSET: dict[str, str] = {
     Vehicle.TacticalStatus.READY: StationAsset.Status.READY,
     Vehicle.TacticalStatus.LIMITED: StationAsset.Status.LIMITED,
     Vehicle.TacticalStatus.DISINFECTION: StationAsset.Status.LIMITED,
@@ -159,13 +159,13 @@ def seed_module_demo(station, users: dict, *, marker: str = CONTACT_MARKER, fres
          "Aspira", "Akku-Absaugpumpe A 40", "A40-1822-010", "Gerätelager", -3, 24, False, 45,
          MedicalDevice.Status.MAINTENANCE, 200, (member, lead, jonas)),
     ]
-    devices = []
-    for (slug, name, category, maker, model_type, serial, location, stk_days, stk_months, mtk, dguv_days,
-         status, checked_hours, trained) in devices_spec:
+    devices: list[MedicalDevice] = []
+    for (slug, name, category, maker, model_type, serial, device_location, stk_days, stk_months, mtk, dguv_days,
+         status, checked_hours, _trained) in devices_spec:
         next_stk = today + timedelta(days=stk_days) if stk_days is not None else None
         devices.append(MedicalDevice(
             station=station, slug=slug, name=name, category=category, manufacturer=maker, model_type=model_type,
-            serial_number=serial, inventory_number=f"MPG-{len(devices) + 101:04d}", location=location,
+            serial_number=serial, inventory_number=f"MPG-{len(devices) + 101:04d}", location=device_location,
             is_anlage_1=stk_days is not None, is_anlage_2=mtk, stk_interval_months=stk_months,
             mtk_interval_months=24 if mtk else None, next_stk_date=next_stk,
             next_mtk_date=next_stk if mtk else None, next_dguv_date=today + timedelta(days=dguv_days),
@@ -177,7 +177,7 @@ def seed_module_demo(station, users: dict, *, marker: str = CONTACT_MARKER, fres
     if any(device.pk is None for device in devices):
         devices = list(MedicalDevice.objects.filter(station=station, slug__startswith=PREFIX).order_by("pk"))
     logs, trainings = [], []
-    for device, spec in zip(devices, devices_spec):
+    for device, spec in zip(devices, devices_spec, strict=False):
         trained, checked_hours = spec[-1], spec[-2]
         if device.next_stk_date:
             logs.append(MaintenanceLog(
@@ -191,11 +191,12 @@ def seed_module_demo(station, users: dict, *, marker: str = CONTACT_MARKER, fres
                 performed_at=_months_before(device.next_mtk_date, 24), performed_by=service,
                 next_due_date=device.next_mtk_date,
             ))
-        logs.append(MaintenanceLog(
-            device=device, station=station, kind=MaintenanceLog.Kind.DGUV, passed=True, created_by=admin,
-            performed_at=_months_before(device.next_dguv_date, 12), performed_by="Elektrofachkraft Haustechnik",
-            next_due_date=device.next_dguv_date,
-        ))
+        if device.next_dguv_date:
+            logs.append(MaintenanceLog(
+                device=device, station=station, kind=MaintenanceLog.Kind.DGUV, passed=True, created_by=admin,
+                performed_at=_months_before(device.next_dguv_date, 12), performed_by="Elektrofachkraft Haustechnik",
+                next_due_date=device.next_dguv_date,
+            ))
         for index, person in enumerate(dict.fromkeys(trained)):
             trainings.append(DeviceTrainingRecord(
                 station=station, device=device, trainee=person, instructor="Nora Yilmaz (Gerätebeauftragte)",
@@ -238,7 +239,7 @@ def seed_module_demo(station, users: dict, *, marker: str = CONTACT_MARKER, fres
     if any(vehicle.pk is None for vehicle in vehicles):
         vehicles = list(Vehicle.objects.filter(station=station, slug__startswith=PREFIX).order_by("pk"))
     crews = (member, jonas, lea, lead, nora)
-    for vehicle, crew_member in zip(vehicles, crews):
+    for vehicle, crew_member in zip(vehicles, crews, strict=False):
         insert_at(VehicleHandover(
             station=station, vehicle=vehicle, crew_member=crew_member, mileage=vehicle.current_mileage,
             fuel_percent=vehicle.fuel_level_percent, adblue_percent=vehicle.adblue_level_percent,
@@ -327,7 +328,7 @@ def seed_module_demo(station, users: dict, *, marker: str = CONTACT_MARKER, fres
     if any(item.pk is None for item in items):
         items = list(MedicalItem.objects.filter(station=station, slug__startswith=PREFIX).order_by("pk"))
     batches, stock = [], []
-    for item, (*_spec, location, _min, _target, batch_specs) in zip(items, items_spec):
+    for item, (*_spec, location, _min, _target, batch_specs) in zip(items, items_spec, strict=False):
         for number, quantity, days, recall in batch_specs:
             expires = today + timedelta(days=days)
             batch = ItemBatch(item=item, station=station, batch_number=number, manufacturer_exp_date=expires,

@@ -3,8 +3,8 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 
 from core.models import Membership, Station
-from core.wachalltag_models import Defect, InventoryItem, StationAsset
-from core.wiki_models import WikiArticle
+from core.wachalltag_models import InventoryItem, StationAsset
+from wiki.models import WikiArticle
 
 
 class ModuleDashboardTests(TestCase):

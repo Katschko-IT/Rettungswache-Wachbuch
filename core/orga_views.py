@@ -1,7 +1,6 @@
 """Views für Organisation, SOPs & Dienstanweisungen und Stations-Telefonbuch."""
 from __future__ import annotations
 
-import csv
 import hashlib
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -14,7 +13,8 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .access import CONTENT_ROLES, membership_required, station_module_required
-from .models import CalendarEvent, Membership, Station
+from .models import CalendarEvent, Membership
+from .csv_safety import safe_csv_writer
 from .orga_forms import SOPDocumentForm, SOPRevisionForm, StationContactForm
 from .orga_models import (
     SOPDocument,
@@ -25,7 +25,7 @@ from .orga_models import (
     record_acknowledgement,
 )
 from .services import audit
-from .wiki_models import WikiArticle
+from wiki.services import recent_articles
 
 
 @membership_required(allowed_roles=CONTENT_ROLES)
@@ -90,7 +90,7 @@ def orga_dashboard(request):
     # Rückwärtskompatibilität: Termine & Wiki
     now = timezone.now()
     events = CalendarEvent.objects.filter(station=station, ends_at__gte=now).order_by("starts_at")[:5]
-    articles = WikiArticle.objects.filter(station=station, is_archived=False).order_by("-updated_at")[:5]
+    articles = recent_articles(station)[:5]
 
     return render(
         request,
@@ -185,12 +185,11 @@ def sop_acknowledge(request, slug: str):
     # und Zeitpunkt. IP-Adresse und Browser werden nicht mehr gespeichert;
     # Altbestände bleiben unverändert (append-only), werden aber nirgends
     # mehr angezeigt oder exportiert.
-    latest_revision = sop.latest_revision
     receipt, created = record_acknowledgement(sop, request.user)
 
     if created:
         messages.success(request, _("Kenntnisnahme für „%(doc)s“ (v%(version)s) bestätigt.") % {
-            "doc": sop.doc_number, "version": latest_revision.version_label,
+            "doc": sop.doc_number, "version": receipt.revision.version_label,
         })
     else:
         messages.info(request, _("Du hast diese Version der Dienstanweisung bereits bestätigt."))
@@ -437,10 +436,10 @@ def export_sop_receipts_csv(request, slug: str):
         messages.error(request, _("Den Quittierungsnachweis exportiert die Wachleitung."))
         return redirect("sop_detail", slug=sop.slug)
 
-    response = HttpResponse(content_type="text/csv; charset=utf-8-sig")
+    response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="QM_Audit_{sop.doc_number}_{timezone.localdate().isoformat()}.csv"'
 
-    writer = csv.writer(response, delimiter=";")
+    writer = safe_csv_writer(response, delimiter=";")
     if not station.sop_receipt_names_agreed:
         # „Namen nur nach Vereinbarung“: ohne Vereinbarung nur Anzahlen je
         # Version, keine Personen (Station.sop_receipt_names_agreed).

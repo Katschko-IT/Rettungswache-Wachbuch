@@ -20,14 +20,13 @@ bestehen und zeigt die übrigen Quellen. Es gibt keine erfundenen Ersatzdaten.
 from __future__ import annotations
 
 import hashlib
-import html
 import json
 import math
 import re
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date, timedelta
 from html.parser import HTMLParser
 
@@ -204,7 +203,7 @@ def _validate_traffic_url(url: str, allowed_hosts: set[str], error_label: str) -
 
 def _guarded_request(url: str, *, accept: str) -> bytes:
     _validate_traffic_url(url, ALLOWED_HOSTS, "Verkehrsquelle")
-    request = urllib.request.Request(
+    request = urllib.request.Request(  # noqa: S310 – Adresse oben per _validate_traffic_url geprüft (https, Host-Liste)
         url, headers={"User-Agent": USER_AGENT, "Accept": accept}
     )
     try:
@@ -418,8 +417,10 @@ def _autobahn_items(
                 distance = None
             else:
                 distance = distance_km(origin[0], origin[1], lat, lon)
-        impact = entry.get("impact") if isinstance(entry.get("impact"), dict) else {}
-        symbols = impact.get("symbols") if isinstance(impact.get("symbols"), list) else []
+        raw_impact = entry.get("impact")
+        impact: dict = raw_impact if isinstance(raw_impact, dict) else {}
+        raw_symbols = impact.get("symbols")
+        symbols: list = raw_symbols if isinstance(raw_symbols, list) else []
         # ``isBlocked`` ist die Vollsperrung. Das Symbol ``CLOSED`` allein
         # bedeutet in der Autobahn-API nur, dass mindestens eine Spur zu ist.
         closed = str(entry.get("isBlocked", "")).lower() == "true"

@@ -36,12 +36,14 @@ import io
 import logging
 import re
 from collections import defaultdict
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import date
+from typing import ClassVar, Protocol
 
 from django.core import signing
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, models, transaction
 from django.utils import timezone, translation
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
@@ -64,7 +66,7 @@ MAX_COLUMNS = 50
 MAX_CELL_CHARS = 1000
 # Übliche Platzhalter für „leer“ in Excel-Listen.
 EMPTY_PLACEHOLDERS = frozenset({"-", "–", "—"})
-TOKEN_SALT = "core.masterdata_import"
+TOKEN_SALT = "core.masterdata_import"  # noqa: S105 – Namensraum für signing, kein Geheimnis
 TOKEN_MAX_AGE = 3600
 # Größe des Base64-Inhalts im Bestätigungsformular (1 MiB Datei → 1 398 104 Zeichen).
 MAX_PAYLOAD_CHARS = 1_400_000
@@ -128,8 +130,8 @@ class Column:
     key: str
     help: object
     required: bool = False
-    aliases: tuple = ()
-    allowed: object = None  # Callable → Liste erlaubter (deutscher) Werte
+    aliases: tuple[str, ...] = ()
+    allowed: Callable[[], Iterable[object]] | None = None  # Callable → Liste erlaubter (deutscher) Werte
 
     def allowed_values(self) -> list[str]:
         if self.allowed is None:
@@ -145,8 +147,8 @@ class ImportKind:
     description: object
     module_flag: str
     audit_action: str
-    columns: tuple
-    handler_cls: type
+    columns: tuple[Column, ...]
+    handler_cls: type[KindHandler]
     not_imported_text: object
     ignored_headers: tuple = ()  # ((Überschrift, Grund), …)
     max_rows: int = MAX_ROWS
@@ -263,7 +265,7 @@ class ImportReport:
 def decode_upload(raw: bytes) -> tuple[str, str]:
     if not raw or not raw.strip():
         raise ImportFileError(_("Die Datei ist leer."))
-    if raw.startswith(b"PK\x03\x04") or raw.startswith(b"\xd0\xcf\x11\xe0"):
+    if raw.startswith((b"PK\x03\x04", b"\xd0\xcf\x11\xe0")):
         raise ImportFileError(
             _("Das ist eine Excel-Datei. Bitte in Excel „Speichern unter“ → „CSV UTF-8 (durch Trennzeichen getrennt)“ wählen.")
         )
@@ -686,8 +688,12 @@ def _model_errors(instance, exclude, result: RowResult) -> None:
 # --- Arten -----------------------------------------------------------------
 
 
+class _StationModel(Protocol):
+    objects: ClassVar[models.Manager[models.Model]]
+
+
 class KindHandler:
-    model = None
+    model: ClassVar[type[_StationModel] | None] = None
 
     def __init__(self, kind: ImportKind, *, station: Station, actor, digest: str):
         self.kind = kind
@@ -699,7 +705,9 @@ class KindHandler:
         self.current_line = None
 
     @classmethod
-    def existing_count(cls, station) -> int:
+    def existing_count(cls, station: Station) -> int:
+        if cls.model is None:
+            raise NotImplementedError
         return cls.model.objects.filter(station=station).count()
 
     def preload(self) -> None:
@@ -1382,9 +1390,12 @@ class MedicalDeviceHandler(KindHandler):
         existing = self.by_inventory.get(inventory_key) or self.by_serial.get(serial_key)
         if existing is None and serial:
             cand = self.by_serial_only.get(norm(serial))
-            if cand is not None:
-                if not norm(cand.manufacturer) or not norm(manufacturer) or norm(cand.manufacturer) == norm(manufacturer):
-                    existing = cand
+            if cand is not None and (
+                not norm(cand.manufacturer)
+                or not norm(manufacturer)
+                or norm(cand.manufacturer) == norm(manufacturer)
+            ):
+                existing = cand
 
         update_existing = None
         if existing is not None:
@@ -1403,7 +1414,7 @@ class MedicalDeviceHandler(KindHandler):
 
     def apply_all(self, entries) -> None:
         super().apply_all(entries)
-        for result, plan in entries:
+        for _result, plan in entries:
             if plan.get("update_existing"):
                 dev, mfg = plan["update_existing"]
                 dev.manufacturer = mfg

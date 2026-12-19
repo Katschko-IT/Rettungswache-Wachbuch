@@ -11,8 +11,10 @@ from django.urls import reverse
 
 from core import coffee as logic
 from core.coffee_models import CoffeeCashMovement, CoffeeFund, CoffeeParticipant
-from core.models import AuditEvent, CoffeeEntry, Membership, Station
-from core.notification_models import UserNotification
+from core.demo_models import DemoSandbox
+from core.models import AuditEvent, CoffeeEntry, Membership, PushOutbox, PushSubscription, Station
+from core.notification_models import MobilePushDevice, UserNotification
+from core.terminal_models import StationTerminalCode
 
 MONTH = dt.date(2026, 10, 1)
 
@@ -358,3 +360,149 @@ class CoffeeEmailTests(CoffeeFixture):
             self.assertNotIn("email_reminder", CoffeeFundForm(instance=self.fund).fields)
             logic.remind_open_fees()
             self.assertEqual(self.mail.outbox, [])
+
+
+@override_settings(
+    WEB_PUSH_ENABLED=True,
+    PUSH_RELAY_URL="https://relay.example.org/v1/push",
+    SIGNAL_API_URL="",
+    SIGNAL_NUMBER="",
+    LANGUAGE_CODE="de",
+)
+class CoffeeGroupNotificationTests(CoffeeFixture):
+    def setUp(self):
+        super().setUp()
+        self.fund.reminder_day = 1
+        self.fund.signal_group_reminder = True
+        self.fund.signal_group_counts = True
+        self.fund.save()
+        self.shift_lead = User.objects.create_user("schicht", first_name="Sven", last_name="Schicht")
+        self.auditor = User.objects.create_user("pruefer", first_name="Anton", last_name="Auditor")
+        self.inactive = User.objects.create_user("ausgeschieden", first_name="Ina", last_name="Inaktiv")
+        self.terminal_user = User.objects.create_user("terminal-rw-nord")
+        Membership.objects.create(user=self.shift_lead, station=self.station, role=Membership.Role.SHIFT_LEAD)
+        Membership.objects.create(user=self.auditor, station=self.station, role=Membership.Role.AUDITOR)
+        Membership.objects.create(user=self.inactive, station=self.station, role=Membership.Role.MEMBER, is_active=False)
+        Membership.objects.create(user=self.terminal_user, station=self.station, role=Membership.Role.MEMBER)
+        StationTerminalCode.objects.create(station=self.station, code_hash="hash-1", service_user=self.terminal_user)
+
+        self.foreign_station = Station.objects.create(name="RW Süd", slug="rw-sued")
+        self.foreign_user = User.objects.create_user("fremd", first_name="Frida", last_name="Fremd")
+        Membership.objects.create(user=self.foreign_user, station=self.foreign_station, role=Membership.Role.MEMBER)
+
+        for idx, user in enumerate((
+            self.cashier, self.admin, self.member, self.other, self.shift_lead,
+            self.auditor, self.inactive, self.terminal_user,
+        )):
+            PushSubscription.objects.create(
+                user=user, station=self.station,
+                endpoint=f"https://fcm.googleapis.com/sub-{idx}", p256dh="k", auth="a",
+            )
+            MobilePushDevice.objects.create(
+                user=user, station=self.station, platform="ios", token=f"tok-{idx}",
+            )
+        PushSubscription.objects.create(
+            user=self.foreign_user, station=self.foreign_station,
+            endpoint="https://fcm.googleapis.com/sub-foreign", p256dh="k", auth="a",
+        )
+        MobilePushDevice.objects.create(
+            user=self.foreign_user, station=self.foreign_station, platform="android", token="tok-foreign",
+        )
+
+    def _count(self):
+        return CoffeeCashMovement.objects.create(
+            station=self.station, pot=CoffeeCashMovement.Pot.CASH, kind=CoffeeCashMovement.Kind.COUNT,
+            amount_cents=0, counted_cents=0, expected_cents=0, reason="Kassensturz", created_by=self.cashier,
+        )
+
+    def test_monthly_reminder_only_notifies_participants_with_open_fees_once(self):
+        month = logic.month_start(logic.station_today(self.station))
+        self.join(self.member, logic.add_months(month, -2))
+        self.join(self.other, month)
+        self.pay(self.other, 500)
+
+        self.assertEqual(logic.remind_open_fees(), 1)
+        self.assertEqual(logic.remind_open_fees(), 0)
+        personal = UserNotification.objects.get()
+        self.assertEqual((personal.user, personal.dedupe_key), (self.member, f"coffee:{month:%Y-%m}"))
+        self.assertIn("15,00 €", personal.body)
+        self.assertEqual(PushOutbox.objects.filter(subscription__isnull=False).get().user, self.member)
+        self.assertEqual(PushOutbox.objects.filter(device__isnull=False).get().user, self.member)
+
+    def test_cash_count_only_notifies_active_participants_without_names_or_duplicates(self):
+        month = logic.month_start(logic.station_today(self.station))
+        for user in (self.member, self.other, self.auditor, self.inactive, self.terminal_user, self.shift_lead):
+            self.join(user, month)
+        self.shift_lead.is_active = False
+        self.shift_lead.save(update_fields=["is_active"])
+        CoffeeParticipant.objects.create(station=self.foreign_station, user=self.foreign_user, since=month)
+        self.pay(self.other, 500)
+        self.client.force_login(self.cashier)
+        self.client.post(reverse("coffee_count"), {
+            "counted_eur": "17.50", "witness": self.member.pk, "note": "Mit Mara gezählt",
+        })
+        movement = CoffeeCashMovement.objects.get(kind=CoffeeCashMovement.Kind.COUNT)
+        self.assertFalse(logic.announce_count(movement))
+
+        recipients = [self.member, self.other]
+        notes = list(UserNotification.objects.all())
+        self.assertCountEqual([note.user for note in notes], recipients)
+        for note in notes:
+            self.assertEqual(note.station, self.station)
+            self.assertEqual(note.dedupe_key, f"coffee-count:{movement.pk}")
+            self.assertEqual(note.kind, UserNotification.Kind.COFFEE_DUE)
+            self.assertEqual(note.title, "Kaffeekasse: Kassensturz")
+            self.assertEqual(note.url, reverse("coffee_cash"))
+            self.assertIn("Differenz 12,50 €", note.body)
+            for forbidden in ("Mara", "Muster", "Karla", "Olaf", "Ohnegeld", "gezählt", "5,00", "17,50"):
+                self.assertNotIn(forbidden, note.body)
+
+        self.assertCountEqual([row.user for row in PushOutbox.objects.filter(subscription__isnull=False)], recipients)
+        self.assertCountEqual([row.user for row in PushOutbox.objects.filter(device__isnull=False)], recipients)
+
+    def test_cash_count_respects_first_and_last_month_of_participation(self):
+        month = logic.month_start(logic.station_today(self.station))
+        last_month = logic.add_months(month, -1)
+        self.join(self.member, logic.add_months(month, 1))
+        CoffeeParticipant.objects.create(station=self.station, user=self.other, since=last_month, until=last_month)
+        CoffeeParticipant.objects.create(station=self.station, user=self.cashier, since=last_month, until=month)
+        self.assertTrue(logic.announce_count(self._count()))
+        self.assertEqual(UserNotification.objects.get().user, self.cashier)
+
+    def _assert_no_notifications(self):
+        self.join(self.member, logic.month_start(logic.station_today(self.station)))
+        self.assertEqual(logic.remind_open_fees(), 0)
+        self.assertFalse(logic.announce_count(self._count()))
+        self.assertFalse(UserNotification.objects.exists())
+        self.assertFalse(PushOutbox.objects.exists())
+
+    def test_disabled_coffee_station_sends_no_notifications(self):
+        self.station.coffee_enabled = False
+        self.station.save(update_fields=["coffee_enabled"])
+        self._assert_no_notifications()
+
+    def _assert_no_count_notification(self):
+        """Demo: Die persönliche Monatserinnerung bleibt wie bisher, der Kassensturz meldet nichts."""
+        self.join(self.member, logic.month_start(logic.station_today(self.station)))
+        logic.remind_open_fees()
+        before = set(UserNotification.objects.values_list("pk", flat=True))
+        self.assertFalse(logic.announce_count(self._count()))
+        self.assertEqual(set(UserNotification.objects.values_list("pk", flat=True)), before)
+        self.assertFalse(UserNotification.objects.filter(dedupe_key__startswith="coffee-count:").exists())
+
+    def test_demo_station_sends_no_cash_count_notification(self):
+        DemoSandbox.objects.create(station=self.station, token="coffee-demo")
+        self._assert_no_count_notification()
+
+    @override_settings(DEMO_MODE=True, DEMO_SANDBOX=False)
+    def test_shared_demo_sends_no_cash_count_notification(self):
+        self._assert_no_count_notification()
+
+    @override_settings(LANGUAGE_CODE="en")
+    def test_cash_count_notification_is_translated(self):
+        self.join(self.member, logic.month_start(logic.station_today(self.station)))
+        self.assertTrue(logic.announce_count(self._count()))
+        count_note = UserNotification.objects.get()
+        self.assertEqual(count_note.title, "Coffee fund: cash count")
+        self.assertIn("the cash box is correct", count_note.body)
+        self.assertNotIn("%(", count_note.body)

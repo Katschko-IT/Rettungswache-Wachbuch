@@ -13,12 +13,11 @@ from django.contrib.auth.models import User
 from django.contrib.auth.views import LogoutView
 from django.db.models import F
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
-from webauthn.helpers import bytes_to_base64url
 
 from .access import get_membership
 from .auth_session import get_auth_method, get_auth_time
@@ -31,7 +30,6 @@ from .qr_login import (
     create_qr_login_request,
     deny_qr_request,
     exchange_qr_request,
-    get_canonical_origin,
     get_external_state,
     hash_manual_code,
     is_qr_login_enabled,
@@ -42,10 +40,15 @@ from .qr_login import (
     verify_secret,
 )
 from .services import audit
-from .webauthn_auth import authentication_options, verify_authentication, webauthn_enabled
+from .webauthn_auth import (
+    authentication_options,
+    bytes_to_base64url,
+    verify_authentication,
+    webauthn_enabled,
+)
 
 
-def qr_response_headers(response: HttpResponse) -> HttpResponse:
+def qr_response_headers[R: HttpResponse](response: R) -> R:
     """Set mandatory security headers on all QR login responses."""
     response["Cache-Control"] = "no-store"
     response["Pragma"] = "no-cache"
@@ -530,7 +533,11 @@ def qr_login_exchange(request: HttpRequest, login_id: str) -> JsonResponse:
         return qr_error("qr_conflict", 409)
 
     # Re-verify approving user, station, role, and active membership
-    user = User.objects.filter(pk=qr_req.approved_by_id, is_active=True).first()
+    user = (
+        User.objects.filter(pk=qr_req.approved_by_id, is_active=True).first()
+        if qr_req.approved_by_id is not None
+        else None
+    )
     membership = (
         Membership.objects.filter(
             user=user,

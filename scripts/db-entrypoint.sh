@@ -7,7 +7,7 @@
 # Sperre tut nichts). Ohne sie legte das offizielle Image in einem
 # leeren neuen Volume stillschweigend eine leere Datenbank an – die Anwendung
 # liefe, alle Einträge schienen verschwunden, und neue landeten neben den
-# alten Daten. Die Daten überträgt `wachbuch update` (scripts/wachbuch,
+# alten Daten. Die Daten überträgt `staffeta update` (scripts/wachbuch,
 # migrate_pg_major); nur dieser Schritt setzt WACHBUCH_DB_MIGRATION=1.
 set -eu
 
@@ -28,9 +28,9 @@ if [ ! -s "$new/PG_VERSION" ] && [ "${WACHBUCH_DB_MIGRATION:-}" != 1 ] && [ -d "
 Fehler: In dieser Installation liegen Daten von PostgreSQL ${old_major:-?}; die Datenbank
 für PostgreSQL ${PG_MAJOR:-?} ist noch leer. Es wird keine leere Datenbank angelegt.
 
-Die Daten überträgt das Update: wachbuch update VERSION
+Die Daten überträgt das Update: staffeta update VERSION
 (Sicherung, neue Datenbank, Einspielen, Prüfung; die bisherige Datenbank bleibt
-als Rückweg erhalten). Zurück zur vorherigen Version: wachbuch update ALTE_VERSION.
+als Rückweg erhalten). Zurück zur vorherigen Version: staffeta update ALTE_VERSION.
 Siehe docs/OPERATIONS.md, Abschnitt 'PostgreSQL-Hauptversion wechseln'.
 MSG
         exit 1

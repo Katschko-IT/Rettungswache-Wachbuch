@@ -40,15 +40,22 @@ jobs:
       - name: Install locked dependencies with hash verification
         run: pip install --require-hashes -r requirements.lock -r requirements-ci.lock
       - name: Compile Python sources
-        run: python -m compileall -q config core
+        run: python -m compileall -q config core wiki safety
       - name: Run dependency vulnerability audit
         run: |
           python -m venv "$RUNNER_TEMP/pip-audit-venv"
           "$RUNNER_TEMP/pip-audit-venv/bin/pip" install --require-hashes -r requirements-audit.lock
           "$RUNNER_TEMP/pip-audit-venv/bin/pip-audit" --strict --format=columns \
             --requirement requirements.lock
-      - name: Run Ruff baseline lint
-        run: ruff check config core --select E4,E7,E9,F63,F7,F82 --output-format=concise
+      - name: Run Ruff lint (rules in ruff.toml)
+        run: ruff check config core wiki safety scripts .github/scripts manage.py --output-format=concise
+      - name: Type check (mypy.ini, legacy modules listed there)
+        env:
+          DJANGO_SECRET_KEY: ci-only-secret
+          DJANGO_DEBUG: "false"
+        run: mypy config core wiki safety
+      - name: Import contracts (.importlinter)
+        run: lint-imports
       - name: Check JavaScript syntax
         run: |
           # Alle App-Skripte, auch neue; den gerenderten Service Worker prüft
@@ -73,11 +80,25 @@ jobs:
           ALLOWED_HOSTS: example.test
           CSRF_TRUSTED_ORIGINS: https://example.test
         run: python manage.py check --deploy --settings=config.settings
-      - name: Run tests
+      - name: Run tests with coverage
         env:
           DJANGO_SECRET_KEY: ci-only-secret
           DJANGO_DEBUG: "false"
-        run: python manage.py test --settings=config.test_settings
+        run: coverage run manage.py test --settings=config.test_settings
+      - name: Coverage report (minimum in .coveragerc)
+        if: ${{ !cancelled() }}
+        run: |
+          coverage html --quiet --fail-under=0 --directory "$RUNNER_TEMP/coverage-html"
+          coverage report --fail-under=0 --skip-covered --sort=cover | tail -n 40
+          echo "Gesamt: $(coverage report --fail-under=0 --format=total) %"
+          coverage report --format=total >/dev/null
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-html
+          path: ${{ runner.temp }}/coverage-html
+          retention-days: 14
 
   django-postgres:
     # Produktion läuft auf PostgreSQL, der Job „django“ testet mit SQLite.
@@ -291,6 +312,9 @@ jobs:
           curl --fail --silent --show-error http://127.0.0.1:18092/healthz/
           curl --fail --silent --show-error -o /dev/null http://localhost:18092/setup/
           "$target/wachbuch" status
+          # Neuer Befehlsname: Link auf dieselbe Datei.
+          test "$(readlink "$target/staffeta")" = wachbuch
+          "$target/staffeta" status
           "$target/wachbuch" backup
           ls "$target"/backups/rwsth-*.dump
       - name: Installer logs after failure

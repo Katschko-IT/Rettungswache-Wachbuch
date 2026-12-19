@@ -82,7 +82,7 @@ class MPGModuleTests(TestCase):
         self.device.current_status = MedicalDevice.Status.MAINTENANCE
         self.device.save()
 
-        log = MaintenanceLog.objects.create(
+        MaintenanceLog.objects.create(
             device=self.device,
             station=self.station,
             kind=MaintenanceLog.Kind.STK,

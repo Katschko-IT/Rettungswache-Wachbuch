@@ -28,9 +28,11 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
+from collections.abc import Callable
 
 from django.conf import settings
+
+from core.app_labels import OWN_APP_LABELS
 
 REFERENCE_PATH = Path(settings.BASE_DIR) / "docs" / "DATENKATALOG.md"
 
@@ -439,6 +441,9 @@ MODULES = (
                            "„Namen bei Lesebestätigungen anzeigen“ (Standard aus) schaltet nur der Master-Admin, wenn eine "
                            "Vereinbarung mit der Beschäftigtenvertretung das erlaubt; die Änderung steht im Audit."),
             ModelSpec("core.SiteProfile", "Betreiberangaben für Impressum und Datenschutzinformation", ("public",), ("admin",), ("public", "terminal"), "config"),
+            ModelSpec("core.IntegrationConfig", "Anbindungen: SMTP-Zugang, Empfänger für Störungsmeldungen, Signal-Absendernummer", ("admin",), ("admin",), ("web",), "config",
+                      note="Das SMTP-Passwort liegt verschlüsselt in der Datenbank und wird nie angezeigt; Änderungen stehen ohne Werte im Audit. "
+                           "Werte aus der Datei .env haben Vorrang."),
             ModelSpec("core.DataProtectionOfficer", "Kontakt der Datenschutzbeauftragten", ("public", "admin", "superuser"), ("admin", "superuser"), ("public", "terminal"), "config",
                       note="Öffentlich nur, wenn „in der Datenschutzinformation veröffentlichen“ gesetzt ist; interne Notizen nie."),
             ModelSpec("core.InstallationSetup", "Abschluss der Ersteinrichtung", ("system",), ("system",), (), "config"),
@@ -452,6 +457,10 @@ MODULES = (
         entry_url="audit_log",
         evaluations=(
             EvaluationSpec("audit_log", "Audit-Protokoll mit Person, Zeit, Aktion und geänderten Feldern", ("auditor", "admin"), True),
+            EvaluationSpec("audit_report", "Prüfbericht für Begehungen als Druckansicht", ("auditor", "admin"), False,
+                           "MP-Buch, Bestandsverzeichnis, Desinfektionen, Fristen und Lesequoten je Dienstanweisung. "
+                           "Keine Personenlisten. Auditoren sehen Objekt-IDs ohne fachliche Freitexte, "
+                           "Stufe und Einwirkzeit nur für Master-Admins (Entscheidung D2)."),
             EvaluationSpec("error_events", "Fehlerereignisse ohne Personenbezug", ("admin",), False),
             EvaluationSpec("support_export", "Supportbericht (Fehlercodes, Version, ohne Personen)", ("admin",), False,
                            "Felder siehe SUPPORT_EXPORT_FIELDS in core/diagnostics_export.py"),
@@ -471,12 +480,14 @@ MODULES = (
         "Informationen von Schicht zu Schicht mit Quittierung.",
         web_prefixes=("/uebergaben/",), entry_url="handover_list",
         evaluations=(
-            EvaluationSpec("handover_detail", "Lesebestätigungen und Änderungsverlauf einer Übergabe mit Namen und Zeit", C + ("terminal",), True,
+            EvaluationSpec("handover_detail", "Lesebestätigungen, Rückbestätigungen und Änderungsverlauf einer Übergabe mit Namen und Zeit", C + ("terminal",), True,
                            "für alle Inhaltsrollen und am Wachenterminal sichtbar"),
             EvaluationSpec("api_v1_handover_acks", "Lesebestätigungen mit Namen und Zeit (App)", C, True),
+            EvaluationSpec("api_v1_handover_detail", "Autorin oder Autor sowie Rückbestätigungen mit Namen und Zeit (App)", C, True),
+            EvaluationSpec("api_v1_uebergabe_detail", "Autorin oder Autor sowie Rückbestätigungen mit Namen und Zeit (App, deutscher Alias)", C, True),
         ),
         models=(
-            ModelSpec("core.HandoverEntry", "Übergabe: Titel, Text, Kategorie, Priorität, Status, Autor", C + ("terminal", "display"), C + ("terminal",), ("web", "app", "terminal", "display"),
+            ModelSpec("core.HandoverEntry", "Übergabe: Titel, Text, Kategorie, Priorität, Status, Autor, Markierung für Folgeschicht", C + ("terminal", "display"), C + ("terminal",), ("web", "app", "terminal", "display"),
                       "evidence", evidence=True,
                       note="Display: nur die Zahl dringender offener Übergaben, ohne Nachträge vom Papierbogen. Status und Bearbeitung: "
                            "Schichtleitung und Master-Admin; jede Änderung bleibt als Version in core.HandoverRevision erhalten. "
@@ -484,6 +495,8 @@ MODULES = (
             ModelSpec("core.HandoverRevision", "Versionen einer Übergabe (Schnappschuss, Person)", C, ("system",), ("web",), "evidence", evidence=True),
             ModelSpec("core.HandoverAttachment", "Anhänge (Bild ohne Metadaten oder PDF)", C + ("terminal",), C + ("terminal",), ("web", "app", "terminal"), "attachment", evidence=True),
             ModelSpec("core.HandoverAck", "Lesebestätigung: Person und Zeit", C + ("terminal",), C, ("web", "app", "terminal"), "evidence", evidence=True),
+            ModelSpec("core.HandoverResponse", "Rückbestätigung der Folgeschicht: Art (verstanden/Rückfrage), optionaler Kurztext bei Rückfrage, Person und Zeit", C + ("terminal",), C, ("web", "app", "terminal"), "evidence", evidence=True,
+                      note="Das Wachenterminal kann keine Rückbestätigung erfassen. Der Text einer Rückfrage erscheint nicht im Audit-Log."),
         ),
     ),
     ModuleSpec(
@@ -509,8 +522,8 @@ MODULES = (
             EvaluationSpec("wiki_detail", "Versionsverlauf eines Artikels mit Vorname der bearbeitenden Person", C, True),
         ),
         models=(
-            ModelSpec("core.WikiArticle", "Artikel: Titel, Text, Autor", C, ("admin",), ("web",)),
-            ModelSpec("core.WikiRevision", "Versionen mit bearbeitender Person", C, ("system",), ("web",), "evidence", evidence=True),
+            ModelSpec("wiki.WikiArticle", "Artikel: Titel, Text, Autor", C, ("admin",), ("web",)),
+            ModelSpec("wiki.WikiRevision", "Versionen mit bearbeitender Person", C, ("system",), ("web",), "evidence", evidence=True),
         ),
     ),
     ModuleSpec(
@@ -838,6 +851,21 @@ MODULES = (
         ),
     ),
     ModuleSpec(
+        "safety", "Arbeitssicherheit",
+        "Formularvorlagen und Unterweisungen mit Terminen, Nachweisen und Fristen.",
+        flag="safety_enabled", web_prefixes=("/arbeitssicherheit/",), entry_url="safety_dashboard",
+        models=(
+            ModelSpec("safety.SafetyForm", "Formularvorlage: Titel, Rechtsgrundlage, Wiederholung, Status", C, CS, ("web",),
+                      note="Stammdaten; der Wortlaut steht versioniert in safety.SafetyFormRevision. Nicht löschen, sondern außer Kraft setzen."),
+            ModelSpec("safety.SafetyFormRevision", "Version einer Formularvorlage mit Text und Feldliste", C, CS, ("web",), "evidence", evidence=True),
+            ModelSpec("safety.SafetySession", "Termin einer mündlichen Unterweisung: Datum und unterweisende Person", C, CS, ("web",), "evidence", evidence=True,
+                      note="Frist: 5 Jahre empfohlen, vom Betreiber festzulegen."),
+            ModelSpec("safety.SafetyRecord", "Nachweis: Person, Version, Antworten und Zeit der Bestätigung", ("self",) + CS, ("self",), ("web",), "evidence", evidence=True,
+                      note="Mitglieder sehen nur ihre eigenen Nachweise. Frist: 5 Jahre empfohlen, vom Betreiber festzulegen. "
+                           "Nicht am Wachenterminal und nicht für Auditoren."),
+        ),
+    ),
+    ModuleSpec(
         "papier", "Papier-Rückfallebene",
         "Druckansichten für den Ausfall des Wachbuchs: leere Formulare, Fristenliste und Telefonbuch (docs/OFFLINE-BETRIEB.md).",
         web_prefixes=("/papier/",), entry_url="paper_hub",
@@ -1052,7 +1080,7 @@ def field_kind(model, f) -> tuple[str, str]:
 
 def _verbose(model, f) -> str:
     """Nur ausdrücklich gesetzte Bezeichnungen eigener Modelle (Snapshot bleibt bei Django-Updates stabil)."""
-    if model._meta.app_label != "core":
+    if model._meta.app_label not in OWN_APP_LABELS:
         return ""
     text = str(f.verbose_name)
     return "" if text == f.name.replace("_", " ") or text == "ID" else text
@@ -1060,7 +1088,10 @@ def _verbose(model, f) -> str:
 
 # ---- Prüfbare Konstanten ----------------------------------------------------
 
-STATION_FLAGS_WITHOUT_OWN_DATA = ("holidays_enabled", "weather_enabled", "traffic_enabled", "traffic_local_sources")
+STATION_FLAGS_WITHOUT_OWN_DATA = (
+    "holidays_enabled", "weather_enabled", "traffic_enabled", "traffic_local_sources",
+    "safety_trainings_enabled",  # Unterschalter von safety_enabled; Tabellen stehen im Modul „safety“
+)
 
 # Daten, die die Display-Ansicht selbst liest (Name der Wache in der Kopfzeile).
 DISPLAY_VIEW_MODELS = ("core.Station",)
@@ -1081,6 +1112,7 @@ ROW_APPEND_ONLY = (
     "core.DisinfectionProtocol",
     "core.HandoverAck",
     "core.HandoverAttachment",
+    "core.HandoverResponse",
     "core.HandoverRevision",
     "core.InventoryEvent",
     "core.MaintenanceLog",
@@ -1090,7 +1122,10 @@ ROW_APPEND_ONLY = (
     "core.SOPRevision",
     "core.StockMovement",
     "core.VehicleHandover",
-    "core.WikiRevision",
+    "safety.SafetyFormRevision",
+    "safety.SafetyRecord",
+    "safety.SafetySession",
+    "wiki.WikiRevision",
 )
 
 # Tabellen, die die Datenbankrolle der App nicht ändern oder löschen darf
@@ -1103,12 +1138,16 @@ DB_APPEND_ONLY = (
     "core.DeviceRoutineCheck",
     "core.DeviceTrainingRecord",
     "core.DisinfectionProtocol",
+    "core.HandoverResponse",
     "core.HandoverRevision",
     "core.MaintenanceLog",
     "core.SOPReceipt",
     "core.SOPRevision",
     "core.StockMovement",
     "core.VehicleHandover",
+    "safety.SafetyFormRevision",
+    "safety.SafetyRecord",
+    "safety.SafetySession",
 )
 
 _FORBIDDEN_TOKENS = (
@@ -1129,7 +1168,7 @@ NOT_EVALUATIONS = {
 # Seiten, die andere Personen namentlich auflisten. Jede muss im Katalog als
 # Auswertung mit Personenbezug stehen.
 PERSON_LIST_VIEWS = (
-    "handover_detail", "api_v1_handover_acks", "sop_detail", "sop_export_audit",
+    "handover_detail", "api_v1_handover_acks", "api_v1_handover_detail", "api_v1_uebergabe_detail", "sop_detail", "sop_export_audit",
     "coffee_book", "coffee_ledger", "coffee_participants", "coffee_export", "api_v1_kaffeekasse",
     "tasks_today", "tasks_week", "checklists", "api_v1_checklisten", "api_v1_checkliste_zwischenstand",
     "checklist_history", "checklist_run_detail", "checklist_runs_export", "birthdays", "team", "team_invites", "audit_log",
@@ -1145,8 +1184,6 @@ PERSON_LIST_VIEWS = (
 # mit Namen anderer Personen gehört in PERSON_LIST_VIEWS;
 # core/test_data_catalog.py ruft dafür alle lesenden Schnittstellen auf.
 API_NAMES_WITHOUT_EVALUATION = {
-    "api_v1_handover_detail": "Autorin oder Autor der Übergabe, wie die Übergabe im Web",
-    "api_v1_uebergabe_detail": "Autorin oder Autor der Übergabe, wie die Übergabe im Web",
     "api_v1_pinnwand": "Autorin oder Autor je Aushang, wie die Pinnwand im Web",
     "api_v1_chat_keys": "Empfängerauswahl im Chat: Mitglieder der Wache mit Namen und öffentlichem Schlüssel",
     "api_v1_chat_private": "Empfängerauswahl für Privatnachrichten: Mitglieder der Wache mit Namen",
@@ -1193,9 +1230,7 @@ def module_channels(module) -> set:
 def module_active(module, station) -> bool:
     if module.flag and not getattr(station, module.flag, False):
         return False
-    if module.gate and not GATES[module.gate][1]():
-        return False
-    return True
+    return not module.gate or bool(GATES[module.gate][1]())
 
 
 def all_evaluations():
@@ -1319,7 +1354,8 @@ def deletion_guard_text(model) -> str:
     relations = [f for f in model._meta.concrete_fields if f.is_relation]
     if not relations:
         return "keine Verknüpfungen"
-    cascade, released = [], []
+    cascade: list[str] = []
+    released: list[str] = []
     for f in relations:
         on_delete = f.remote_field.on_delete
         if on_delete in (models.PROTECT, models.RESTRICT):

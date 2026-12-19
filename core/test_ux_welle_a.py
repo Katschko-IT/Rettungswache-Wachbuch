@@ -9,18 +9,15 @@ Prüft:
 - A10: Login-Knopf am Handy vollbreit (in .form-actions verpackt)
 """
 
-from datetime import date
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.template.loader import render_to_string
-from django.test import RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from core.models import HandoverEntry, Membership, Station, StationTask, StationTerminal
-from core.wachalltag_models import HandoverAck
+from core.models import HandoverEntry, Membership, StationTask
 from core.tests import PilotTestCase
 
 User = get_user_model()

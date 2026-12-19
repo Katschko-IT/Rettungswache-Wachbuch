@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% if form %}{% translate "Formularvorlage bearbeiten" %}{% else %}{% translate "Neue Formularvorlage" %}{% endif %} | {{ app_name }}{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb-nav" aria-label="{% translate 'Brotkrumen' %}">
+  <a class="back-link" href="{% if form %}{% url 'safety_training_detail' form.pk %}{% else %}{% url 'safety_trainings' %}{% endif %}">{% include "core/_icon.html" with name="back" %}{% translate "Zurück" %}</a>
+</nav>
+
+<header class="page-heading">
+  <p class="context-line">{{ current_membership.station.name }} &middot; {% translate "Arbeitssicherheit" %}</p>
+  <h1>{% if form %}{% translate "Formularvorlage bearbeiten" %}{% else %}{% translate "Neue Formularvorlage" %}{% endif %}</h1>
+  <p class="lead">
+    {% if latest %}{% blocktranslate with v=latest.version %}Aktuell ist Version {{ v }}. Ändern sich Inhalt oder Felder, entsteht beim Speichern eine neue Version. Bisherige Nachweise bleiben unverändert.{% endblocktranslate %}
+    {% else %}{% translate "Mit dem Speichern von Inhalt oder Feldern entsteht Version 1." %}{% endif %}
+  </p>
+</header>
+
+<form method="post" class="form-card narrow">
+  {% csrf_token %}
+  {% if page_error %}<div class="alert danger" role="alert">{{ page_error }}</div>{% endif %}
+  {% if meta_form.errors or revision_form.errors or formset.errors or formset.non_form_errors %}
+  <div class="error-summary" role="alert" tabindex="-1">
+    <h2>{% translate "Bitte Eingaben prüfen" %}</h2>
+    <p>{% translate "Mindestens eine Angabe fehlt oder ist ungültig." %}</p>
+    {{ formset.non_form_errors }}
+  </div>
+  {% endif %}
+
+  <fieldset class="form-section">
+    <legend>{% translate "Formularvorlage" %}</legend>
+    {% for field in meta_form %}{% include "core/_safety_form_field.html" %}{% endfor %}
+  </fieldset>
+
+  <fieldset class="form-section">
+    <legend>{% translate "Inhalt" %}</legend>
+    {% for field in revision_form %}{% include "core/_safety_form_field.html" %}{% endfor %}
+  </fieldset>
+
+  <fieldset class="form-section">
+    <legend>{% translate "Felder zum Ausfüllen" %}</legend>
+    <p class="helptext">{% translate "Leere Zeilen werden übersprungen. Zum Entfernen die Bezeichnung leeren. Höchstens 30 Felder." %}</p>
+    {{ formset.management_form }}
+    {% for row in formset %}
+    <fieldset class="form-section">
+      <legend>{% blocktranslate with n=forloop.counter %}Feld {{ n }}{% endblocktranslate %}</legend>
+      {% for field in row %}{% include "core/_safety_form_field.html" %}{% endfor %}
+    </fieldset>
+    {% endfor %}
+  </fieldset>
+
+  <div class="form-actions">
+    <button type="submit" class="button primary">{% translate "Speichern" %}</button>
+    <a class="button secondary" href="{% if form %}{% url 'safety_training_detail' form.pk %}{% else %}{% url 'safety_trainings' %}{% endif %}">{% translate "Abbrechen" %}</a>
+  </div>
+</form>
+{% endblock %}

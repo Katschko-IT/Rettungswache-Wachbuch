@@ -2,7 +2,7 @@
 
 Status: **Entwurf vor Implementierung, vom Implementierer eigenständig fortgeschrieben.**
 Kein Commit, kein Push, kein Deployment. Arbeitsbaum ausschließlich
-`/opt/data/workspace/wachbuch-umlaute-pages-20261019`.
+`<arbeitsbaum>`.
 
 ## 1. Ziel und Produktgrenze
 
@@ -209,13 +209,13 @@ Station-Grenzen, Produktionskonfiguration, fremde Arbeitsbäume.
 
 ## 11. Ergebnisse der Plan-Gegenprüfung (echte Läufe)
 
-- **Mistral** (`mistral-large-latest`, HTTP 200, `finish_reason=stop`):
+- **Mistral** (externes Review-Modell, HTTP 200, `finish_reason=stop`):
   5 Hinweise. Übernommen: kein `token_prefix` in der DB (nur Hash), CSRF-Token
   im Aktivierungsformular, MFA-Test nach Aktivierung, SSRF-Antwortvalidierung,
   expliziter Doppel-Claim-Test. Nicht als Fehler übernommen: „CSRF fehlt im
   GET-Formular“ (Token wird im Template gesetzt) und „CSRF fehlt in
   `setup_weather_preview`“ (globale `CsrfViewMiddleware`; per Test belegt).
-- **AGY** (`gemini-3.8-flash-medium`, read-only): Planlauf vollständig,
+- **AGY** (zweites Review-Modell, read-only): Planlauf vollständig,
   Ergebnis `KEINE_BEFUNDE`. Diffreview-Läufe: erster Lauf Timeout ohne Ausgabe,
   zweiter Lauf durch Gemini-Filter blockiert. Beides wird **nicht** als Befund
   gewertet; die Diffreview-Abdeckung stützt sich auf Mistral plus Tests.
@@ -223,7 +223,7 @@ Station-Grenzen, Produktionskonfiguration, fremde Arbeitsbäume.
 ## 12. Ergebnisse des echten Diffreviews
 
 Mistral-Diffreview (`evidence/diff-review-mistral-wizard.json`, HTTP 200,
-`model_reported=mistral-large-latest`, `finish_reason=stop`) meldete 5 Punkte:
+`finish_reason=stop`) meldete 5 Punkte:
 
 | Befund | Bewertung |
 |---|---|

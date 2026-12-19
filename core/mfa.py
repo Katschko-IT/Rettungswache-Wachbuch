@@ -1,4 +1,3 @@
-import pyotp
 from django.conf import settings
 from django.utils import timezone
 
@@ -26,9 +25,7 @@ def user_has_confirmed_mfa(user):
     """True if the user has at least one confirmed second factor (TOTP and/or Passkey)."""
     if TotpDevice.objects.filter(user=user, is_confirmed=True).exists():
         return True
-    if webauthn_enabled() and user_has_passkey(user):
-        return True
-    return False
+    return bool(webauthn_enabled() and user_has_passkey(user))
 
 
 def user_has_totp(user):
@@ -41,6 +38,8 @@ def totp_plaintext(device):
 
 
 def provisioning_uri(device, issuer=None):
+    import pyotp
+
     issuer = issuer or settings.APP_NAME
     return pyotp.TOTP(totp_plaintext(device)).provisioning_uri(
         name=user_label(device.user),
@@ -53,6 +52,8 @@ def user_label(user):
 
 
 def create_pending_device(user):
+    import pyotp
+
     secret = pyotp.random_base32()
     device, _ = TotpDevice.objects.update_or_create(
         user=user,
@@ -75,6 +76,8 @@ def verify_totp(device, token):
     token = (token or "").strip().replace(" ", "")
     if not token.isdigit():
         return False
+    import pyotp
+
     totp = pyotp.TOTP(totp_plaintext(device))
     return totp.verify(token, valid_window=1)
 
@@ -95,3 +98,28 @@ def disable_device(user):
 def disable_all_mfa(user):
     disable_device(user)
     WebAuthnCredential.objects.filter(user=user).delete()
+
+
+# Code-Prüfungen beim Login je Konto, über alle Sitzungen und Worker hinweg.
+LOGIN_TOTP_ATTEMPTS = 10
+LOGIN_TOTP_WINDOW_SECONDS = 15 * 60
+
+
+def login_totp_attempt_allowed(user) -> bool:
+    """Zählt einen Versuch; False, sobald die Grenze im Zeitfenster erreicht ist."""
+    from .rate_limit import consume
+
+    return consume(
+        "mfa_login_totp", f"user:{user.pk}",
+        limit=LOGIN_TOTP_ATTEMPTS, window_seconds=LOGIN_TOTP_WINDOW_SECONDS,
+    )
+
+
+def verify_login_totp(device, token) -> bool:
+    """Prüft den Code für die Anmeldung; jeder Zeitschritt gilt je Konto nur einmal."""
+    from .qr_login import consume_totp_step, verify_totp_with_time_step
+
+    ok, time_step = verify_totp_with_time_step(device, token)
+    if not ok or time_step is None:
+        return False
+    return consume_totp_step(device.user, time_step)

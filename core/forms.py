@@ -30,6 +30,7 @@ class HandoverForm(PaperBackfillFormMixin, forms.ModelForm):
             "priority",
             "title",
             "details",
+            "open_for_next_shift",
             "is_paper_backfill",
             "occurred_at",
         ]
@@ -56,13 +57,22 @@ class HandoverEditForm(PaperBackfillFormMixin, forms.ModelForm):
 
     class Meta:
         model = HandoverEntry
-        fields = ["category", "priority", "title", "details", "is_paper_backfill", "occurred_at"]
+        fields = [
+            "category",
+            "priority",
+            "title",
+            "details",
+            "open_for_next_shift",
+            "is_paper_backfill",
+            "occurred_at",
+        ]
         widgets = {"details": forms.Textarea(attrs={"rows": 6})}
         labels = {
             "category": "Kategorie",
             "priority": "Priorität",
             "title": "Titel",
             "details": "Details",
+            "open_for_next_shift": _("Offen für die Folgeschicht"),
         }
 
     def __init__(self, *args, **kwargs):
@@ -77,6 +87,44 @@ class HandoverStatusForm(forms.ModelForm):
     class Meta:
         model = HandoverEntry
         fields = ["status"]
+
+
+class HandoverResponseForm(forms.Form):
+    """Rückbestätigung der Folgeschicht: „Verstanden“ oder „Rückfrage“ mit Kurztext."""
+
+    def __init__(self, *args, **kwargs):
+        from .wachalltag_models import HandoverResponse
+
+        super().__init__(*args, **kwargs)
+        self.fields["kind"] = forms.ChoiceField(
+            choices=HandoverResponse.Kind.choices,
+            label=_("Rückbestätigung"),
+            widget=forms.RadioSelect,
+        )
+        self.fields["note"] = forms.CharField(
+            max_length=500,
+            required=False,
+            label=_("Rückfrage (bei „Rückfrage“ kurz beschreiben)"),
+            widget=forms.Textarea(attrs={"rows": 2, "maxlength": 500}),
+        )
+
+    def clean(self):
+        from .wachalltag_models import HandoverResponse
+
+        cleaned = super().clean()
+        if cleaned is None:
+            return cleaned
+        kind = cleaned.get("kind")
+        note = (cleaned.get("note") or "").strip()
+        cleaned["note"] = note
+        if kind == HandoverResponse.Kind.QUESTION and not note:
+            self.add_error("note", _("Bitte die Rückfrage kurz formulieren."))
+        if kind == HandoverResponse.Kind.UNDERSTOOD and note:
+            self.add_error(
+                "note",
+                _("Bei „Verstanden“ bitte keinen Text eintragen – für einen Hinweis „Rückfrage“ wählen."),
+            )
+        return cleaned
 
 
 class TotpConfirmForm(forms.Form):
@@ -456,7 +504,7 @@ class TrafficConfigMixin:
             raise ValidationError(
                 _("Nur Kennungen wie A2, A33 oder B61 (höchstens %(max)s), durch Komma getrennt.")
                 % {"max": MAX_ROADS}
-            )
+            ) from None
         return ", ".join(roads)
 
     def clean_traffic_warning_areas(self):
@@ -510,6 +558,9 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
             "display_enabled",
             "orga_enabled",
             "sop_receipt_names_agreed",
+            "safety_enabled",
+            "safety_trainings_enabled",
+            "safety_names_agreed",
             "traffic_enabled",
             "traffic_roads",
             "traffic_radius_km",
@@ -536,6 +587,9 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
             "display_enabled": _("Wachen-Display"),
             "orga_enabled": _("Organisation & Desk"),
             "sop_receipt_names_agreed": _("Namen bei Lesebestätigungen von Dienstanweisungen anzeigen"),
+            "safety_enabled": _("Arbeitssicherheit"),
+            "safety_trainings_enabled": _("Unterweisungen (Arbeitssicherheit)"),
+            "safety_names_agreed": _("Namen offener Unterweisungen für die Leitung anzeigen"),
             "holidays_enabled": _("Feiertage im Kalender"),
             "holiday_state": _("Bundesland für Feiertage"),
             "weather_enabled": _("Wettervorhersage aktiviert (Open-Meteo)"),
@@ -638,7 +692,7 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
         try:
             port = parsed.port
         except ValueError:
-            raise forms.ValidationError(_("Die Portangabe der Müllkalender-URL ist ungültig."))
+            raise forms.ValidationError(_("Die Portangabe der Müllkalender-URL ist ungültig.")) from None
         if port not in {None, 443}:
             raise forms.ValidationError(_("Müllkalender-URLs dürfen nur HTTPS-Port 443 verwenden."))
         if host not in settings.FEED_ALLOWED_HOSTS:
@@ -752,7 +806,9 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
 
 
 class RegistrationForm(forms.Form):
-    username = forms.CharField(max_length=150, label=_("Benutzername (z. B. E-Mail)"))
+    username = forms.CharField(
+        max_length=150, label=_("Benutzername (z. B. E-Mail)"), validators=[User.username_validator]
+    )
     first_name = forms.CharField(max_length=150, label=_("Vorname"), required=False)
     preferred_station = forms.ModelChoiceField(
         queryset=Station.objects.none(),
@@ -1029,6 +1085,16 @@ def _translated_profile_choices():
     return [(value, labels[value]) for value in Station.Profile.values]
 
 
+SMTP_SETUP_FIELDS = {
+    "smtp_host": "email_host",
+    "smtp_port": "email_port",
+    "smtp_security": "email_security",
+    "smtp_user": "email_user",
+    "smtp_password": "email_password",
+    "smtp_from": "email_from",
+}
+
+
 class SetupWizardForm(TrafficConfigMixin, forms.Form):
     """First-installation data. The bootstrap token is only used on step 1."""
 
@@ -1144,9 +1210,24 @@ class SetupWizardForm(TrafficConfigMixin, forms.Form):
                 self.fields[name].required = False
         from .site_profile import SiteProfile
 
-        self.fields["server_location"].choices = SiteProfile.ServerLocation.choices
+        server_location_field = self.fields["server_location"]
+        if isinstance(server_location_field, forms.ChoiceField):
+            server_location_field.choices = SiteProfile.ServerLocation.choices
+        from . import integrations
+        from .integration_forms import IntegrationEmailForm
+
+        self.smtp_available = not integrations.email_from_env() and not getattr(settings, "DEMO_SANDBOX", False)
+        if self.smtp_available:
+            # Optionaler Schritt „Anbindungen“: dieselben Felder und Prüfungen
+            # wie unter Einstellungen → Anbindungen.
+            source = IntegrationEmailForm()
+            for target, name in SMTP_SETUP_FIELDS.items():
+                field = source.fields[name]
+                field.required = False
+                self.fields[target] = field
         from .terminal import terminal_enabled
 
+        self._mark_secrets = ["password1", "password2", "smtp_password", "terminal_code"]
         if terminal_enabled():
             # Optionaler Schritt für den Touch-Bildschirm der Wache (Pi).
             self.fields["terminal_code"] = forms.CharField(
@@ -1163,6 +1244,11 @@ class SetupWizardForm(TrafficConfigMixin, forms.Form):
                 required=False,
                 help_text=_("Für den Touch-Bildschirm auf der Wache. Auf einem Laptop oder Handy nicht ankreuzen."),
             )
+
+        # Geheimnisse erscheinen in der Zusammenfassung des Assistenten nie im Klartext.
+        for name in self._mark_secrets:
+            if name in self.fields:
+                self.fields[name].widget.attrs["data-wizard-secret"] = "1"
 
     def clean_admin_username(self):
         username = (self.cleaned_data.get("admin_username") or "").strip()
@@ -1216,7 +1302,34 @@ class SetupWizardForm(TrafficConfigMixin, forms.Form):
         if cleaned.get("postal_code") and not (cleaned["postal_code"].isdigit() and len(cleaned["postal_code"]) in (4, 5)):
             self.add_error("postal_code", _("Bitte eine vier- oder fünfstellige Postleitzahl angeben."))
         self._clean_operator(cleaned)
+        self._clean_smtp(cleaned)
         return cleaned
+
+    def _clean_smtp(self, cleaned):
+        """Optionaler E-Mail-Versand: nur prüfen, wenn ein Server eingetragen ist."""
+        cleaned["smtp"] = None
+        if not getattr(self, "smtp_available", False):
+            return
+        if not (self.data.get("smtp_host") or "").strip():
+            if (self.data.get("smtp_user") or "").strip() or self.data.get("smtp_password"):
+                self.add_error("smtp_host", _("Bitte den SMTP-Server eintragen oder die übrigen Angaben leeren."))
+            return
+        from .integration_forms import IntegrationEmailForm
+        from .integration_models import IntegrationConfig
+
+        inner = IntegrationEmailForm(
+            {name: self.data.get(target, "") for target, name in SMTP_SETUP_FIELDS.items()},
+            instance=IntegrationConfig.load(),
+        )
+        if inner.is_valid():
+            cleaned["smtp"] = inner
+            return
+        reverse_names = {name: target for target, name in SMTP_SETUP_FIELDS.items()}
+        for name, errors in inner.errors.items():
+            target = reverse_names.get(name, "smtp_host")
+            if target in self.errors:
+                continue
+            self.add_error(target, errors)
 
     def _clean_operator(self, cleaned):
         """Betreiberangaben vervollständigen; bei öffentlicher Erreichbarkeit Pflichtangaben prüfen."""

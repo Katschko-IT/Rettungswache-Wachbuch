@@ -46,6 +46,10 @@ paths:
         "200": { description: Token created and shown once }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+        "429":
+          description: >-
+            Rate limit exceeded (30 requests per minute per client address,
+            10 per address and username); Retry-After in seconds
     delete:
       summary: Revoke the presented API token
       responses:
@@ -59,6 +63,7 @@ paths:
         "200": { description: Token created and shown once }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+        "429": { description: Rate limit exceeded, same limits as /token/ }
     delete:
       summary: German alias for DELETE /token/
       responses:
@@ -88,7 +93,7 @@ paths:
       summary: Active handovers
       responses:
         "200":
-          description: Handover list (results are Handover objects without detail fields)
+          description: Handover list (results are Handover objects without detail fields) plus open_from_previous_shift
           content:
             application/json:
               schema:
@@ -97,6 +102,7 @@ paths:
                   results:
                     type: array
                     items: { $ref: "#/components/schemas/Handover" }
+                  open_from_previous_shift: { $ref: "#/components/schemas/PreviousShiftOpen" }
         "403": { $ref: "#/components/responses/Error" }
     post:
       summary: Create handover
@@ -762,12 +768,20 @@ components:
         category: { type: string, enum: [station, vehicle, material, task, safety] }
         priority: { type: string, enum: [normal, important, urgent] }
         status: { type: string, enum: [open, in_progress, done] }
+        open_for_next_shift: { type: boolean }
         updated_at: { type: string, format: date-time }
         is_paper_backfill: { type: boolean, description: "Nachtrag vom Papierbogen (0.28)" }
         occurred_at: { type: string, format: date-time, nullable: true, description: "Event time from the paper sheet; null unless is_paper_backfill" }
         details: { type: string, description: detail only }
         created_at: { type: string, format: date-time, description: "detail only; for a backfill the entry time" }
         version: { type: integer, description: detail only }
+        responses:
+          type: array
+          description: detail only
+          items: { $ref: "#/components/schemas/HandoverResponse" }
+        open_from_previous_shift:
+          description: detail only
+          allOf: [{ $ref: "#/components/schemas/PreviousShiftOpen" }]
     HandoverWrite:
       type: object
       required: [category, title, details]
@@ -776,8 +790,48 @@ components:
         priority: { type: string, enum: [normal, important, urgent] }
         title: { type: string, maxLength: 160 }
         details: { type: string, maxLength: 3000 }
+        open_for_next_shift: { type: boolean }
         is_paper_backfill: { type: boolean }
         occurred_at: { type: string, format: date-time, nullable: true, description: "Required with is_paper_backfill: not in the future, at most 365 days ago; truncated to the minute" }
+    HandoverResponse:
+      type: object
+      required: [id, handover_id, kind, kind_label, note, by, display_name, at]
+      properties:
+        id: { type: integer }
+        handover_id: { type: integer }
+        kind: { type: string, enum: [understood, question] }
+        kind_label: { type: string }
+        note: { type: string, maxLength: 500 }
+        by: { type: string }
+        display_name: { type: string }
+        at: { type: string, format: date-time }
+    PreviousShiftOpen:
+      type: object
+      required: [handovers, vehicle_defects]
+      properties:
+        handovers:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              title: { type: string }
+              category: { type: string }
+              priority: { type: string }
+              status: { type: string }
+              updated_at: { type: string, format: date-time }
+        vehicle_defects:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              title: { type: string }
+              priority: { type: string }
+              status: { type: string }
+              vehicle_id: { type: integer, nullable: true }
+              vehicle_call_sign: { type: string }
+              created_at: { type: string, format: date-time }
     HandoverAck:
       type: object
       required: [handover_id, by, at]

@@ -1,15 +1,14 @@
 """Module dashboards for dedicated Hauptreiter (MPG, Lager, Fuhrpark, Organisation)."""
 from __future__ import annotations
 
-from django.contrib import messages
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from .access import CONTENT_ROLES, membership_required, station_module_required
-from .models import CalendarEvent, Membership, Station
+from .models import CalendarEvent, Membership
 from .wachalltag_models import Defect, InventoryItem, StationAsset
-from .wiki_models import WikiArticle
+from wiki.services import recent_articles
 
 
 @membership_required(allowed_roles=CONTENT_ROLES)
@@ -121,7 +120,7 @@ def fleet_dashboard(request):
 def orga_dashboard(request):
     """Zentrale für Organisation, SOP-Dienstanweisungen, Wiki und Termine."""
     station = request.membership.station
-    articles = WikiArticle.objects.filter(station=station, is_archived=False).order_by("-updated_at")
+    articles = recent_articles(station)
 
     now = timezone.now()
     events = CalendarEvent.objects.filter(

@@ -216,6 +216,47 @@ Die Seite `/mehr/` („Alle Bereiche“) zeigt alle für die Rolle erreichbaren 
 
 ---
 
+### Prüfbericht für Begehungen (0.30)
+
+Unter **Mehr → Audit → Prüfbericht** (`/audit/pruefbericht/`) wählen Master-Admins
+und Auditoren den Zeitraum und drücken **Zeitraum anwenden**. Voreingestellt sind
+die letzten zwölf Monate einschließlich heute. Beide Grenztage zählen in der
+Zeitzone der Wache. Der Bericht enthält nur Daten der eigenen Wache.
+
+- Das **MP-Buch** zeigt Prüfungen, Wartungen, Einweisungen und Funktionskontrollen
+  im Zeitraum. Stornierte Kontrollen sind gekennzeichnet. Bei Nachträgen zählt
+  der Zeitpunkt auf dem Bogen, auch die Erfassungszeit steht im Bericht.
+- Das **Bestandsverzeichnis** zeigt den aktuellen Bestand einschließlich
+  ausgemusterter Geräte. Die Gerätenummer mit # verbindet die Einträge mit
+  dem MP-Buch. Frühere Bestände lassen sich damit nicht rekonstruieren.
+- **Desinfektionsnachweise** erscheinen nach Beginn der Desinfektion. Stufe und
+  Einwirkzeit sehen im Bericht nur Master-Admins.
+- **Fristen** sind die aktuell offenen Termine mit Fälligkeit im Zeitraum.
+  Es gelten die Regeln der Fristen-Erinnerungen, etwa Monatsende für STK und
+  Jahresende für MTK. Für künftige Termine ein späteres Enddatum wählen.
+- Die **Lesequote** zählt je aktiver Dienstanweisung mit Lesepflicht, wie viele
+  Mitglieder der heutigen Zielgruppe die aktuelle Version im Zeitraum bestätigt
+  haben. Freiwillige Bestätigungen außerhalb der Zielgruppe zählen nicht.
+  Ohne Version oder Zielgruppe steht ein Strich anstelle der Prozentzahl.
+  Namen und einzelne Bestätigungen erscheinen auch bei aktivierter Namensanzeige
+  nicht. Bei sehr kleinen Zielgruppen können Rückschlüsse möglich sein.
+
+Auditoren sehen Objekt-IDs anstelle fachlicher Freitexte. Für eine Begehung
+**Drucken** wählen und die Vorschau auf A4 quer prüfen. Die Seitenzahlen stehen
+im unteren Seitenrand. Falls der Browser diese Randfelder nicht unterstützt,
+seine eigenen Kopf- und Fußzeilen aktivieren. Ausdrucke intern aufbewahren.
+
+Die SHA-256-Prüfsumme am Ende umfasst Wachenname, Zeitzone, beide Datumsgrenzen
+und die sichtbaren Tabellen der gewählten Rolle und Sprache. Für den Vergleich
+denselben Zeitraum mit derselben Rolle und Sprache erneut aufrufen. Stand,
+Seitenzahlen und Drucklayout ändern die Summe nicht. Die Summe ist keine Signatur.
+
+Die kanonische Textform ist kompaktes UTF-8-JSON mit sortierten Schlüsseln
+(`end`, `start`, `station`, `tables`, `zone`), ohne ASCII-Escapes für Umlaute.
+Jede Tabelle ist eine Liste aus Überschrift, Spaltennamen und lexikografisch
+sortierten Zeilen in Druckreihenfolge. Alle Zellen sind Zeichenketten.
+Der Server legt keine Berichtskopie ab.
+
 ## 4. Änderungen in 0.24.0 (Review 2026-10-22)
 
 - Alle Modulseiten arbeiten unter der Content-Security-Policy: Verhalten über

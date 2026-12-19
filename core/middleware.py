@@ -165,7 +165,7 @@ def rate_limit_ip(request) -> str:
         address = ipaddress.ip_address(ip)
     except ValueError:
         return ip or "unknown"
-    if address.version == 6:
+    if isinstance(address, ipaddress.IPv6Address):
         if address.ipv4_mapped:
             return str(address.ipv4_mapped)
         return str(ipaddress.ip_network(f"{address}/64", strict=False))
@@ -240,7 +240,7 @@ class MfaEnforcementMiddleware:
         # QR-Bestätigung meldet eine andere Sitzung an und braucht daher selbst
         # einen vollständig angemeldeten Account.
         if "/bestaetigen/" not in path and (
-            path.startswith(settings.STATIC_URL) or path.startswith(self.ALLOWED_PREFIXES)
+            path.startswith((settings.STATIC_URL, *self.ALLOWED_PREFIXES))
         ):
             return False
         from .terminal import is_service_user

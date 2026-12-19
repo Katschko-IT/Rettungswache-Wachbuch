@@ -37,8 +37,13 @@ Musterdaten (Job `django-postgres`).
 
 ### Mobile-Client (AGPL)
 
+Die App wird im Repository
+[Wachbuch-Client](https://github.com/Katschko-IT/Wachbuch-Client) entwickelt,
+nicht im historischen Spiegel `clients/wachbuch-mobile/` dieses Repositories:
+
 ```bash
-cd clients/wachbuch-mobile
+git clone https://github.com/Katschko-IT/Wachbuch-Client
+cd Wachbuch-Client
 flutter pub get
 flutter test
 flutter analyze
@@ -64,25 +69,46 @@ docker build --tag rettungswache-wachbuch:test .  # Builder erzwingt denselben L
 ```
 
 Für reproduzierbare CI-Qualitätswerkzeuge gilt derselbe Fail-Closed-Grundsatz:
-`requirements-ci.in` beschreibt Ruff; `requirements-ci.lock` enthält die
-aufgelöste Version und SHA256-Hashes. Der separate Audit-Scanner steht in
-`requirements-audit.in`/`requirements-audit.lock`, damit seine transitiven
-Werkzeuge die Produktions-/Lint-Umgebung nicht verändern. Die CI verwendet
-Ruff für den Baseline-Gate (E4/E7/E9 sowie F63/F7/F82: fehlerhafte Vergleiche,
-Syntaxfehler und undefinierte Namen wie ein fehlender Import) und `pip-audit` für den reproduzierbaren
-Dependency-Vulnerability-Scan. Die vollständige Formatpruefung und eine
-breitere Regelmenge bleiben wegen des bestehenden Altbestands bewusst separate
-Folge-Schritte.
+`requirements-ci.in` beschreibt Ruff, coverage, mypy und django-stubs;
+`requirements-ci.lock` enthält die aufgelösten Versionen mit SHA256-Hashes und
+wird gegen `requirements.lock` aufgelöst (`-c`), weil die CI beide zusammen
+installiert und django-stubs Django mitbringt. Der separate Audit-Scanner steht
+in `requirements-audit.in`/`requirements-audit.lock`, damit seine transitiven
+Werkzeuge die Produktions-/Lint-Umgebung nicht verändern.
+
+Die Gates der CI (R-012):
+
+- **Ruff** mit den Regeln aus `ruff.toml`: fehlerkritische pycodestyle-Regeln,
+  Pyflakes, Bugbear, Bandit-Sicherheitsregeln (`S`), Django-Regeln (`DJ`),
+  pyupgrade und einige kleinere Gruppen. pre-commit nutzt dieselbe Version und
+  dieselbe Datei. Eine Ausnahme mit `# noqa: <Regel>` braucht eine Begründung in
+  derselben Zeile. Formatierung (`ruff format`) und weitere Regelgruppen sind
+  eigene Folge-Schritte.
+- **mypy** mit `mypy.ini` (django-stubs, noch nicht strikt). Neue Module müssen
+  fehlerfrei sein; die Liste am Ende von `mypy.ini` ist der Altbestand und wird
+  nur kürzer.
+- **Testabdeckung** mit coverage: Die Suite läuft unter `coverage run`; der
+  Mindestwert steht in `.coveragerc` und wird nur angehoben. Der HTML-Bericht
+  liegt als Artefakt `coverage-html` am CI-Lauf.
+- **CodeQL** (`.github/workflows/codeql.yml`) für Python, die App-Skripte und
+  die Workflows; Funde unter Security → Code scanning.
+- **Import-Verträge** (`.importlinter`, import-linter): Modulgrenzen nach ADR-0001; bestehende
+  Verletzungen stehen als Altbestand in `ignore_imports` und werden nur weniger
+  (`core/test_import_contracts.py`). Zuordnung der Module: `docs/MODULKARTE.md`.
+- **pip-audit** für den reproduzierbaren Dependency-Vulnerability-Scan.
 
 ```bash
-uv pip compile --generate-hashes --python-version 3.13 \
-  requirements-ci.in --output-file requirements-ci.lock
-uv pip compile --generate-hashes --python-version 3.13 \
+uv pip compile --generate-hashes --python-version 3.15 \
+  requirements-ci.in -c requirements.lock --output-file requirements-ci.lock
+uv pip compile --generate-hashes --python-version 3.15 \
   requirements-audit.in --output-file requirements-audit.lock
 pip install --require-hashes -r requirements.lock -r requirements-ci.lock
 pip install --require-hashes -r requirements-audit.lock  # in isolierter Audit-venv
 pip-audit --strict --requirement requirements.lock
-ruff check config core --select E4,E7,E9,F63,F7,F82 --output-format=concise
+ruff check config core --output-format=concise
+DJANGO_SECRET_KEY=test-only mypy config core
+DJANGO_SECRET_KEY=test-only coverage run manage.py test --settings=config.test_settings
+coverage report
 ```
 
 Die CI verweigert die Installation, wenn ein Paket oder Hash in der Lock-Datei

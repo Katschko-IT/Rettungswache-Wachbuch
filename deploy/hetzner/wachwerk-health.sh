@@ -15,7 +15,7 @@
 #   - höchstens ERRORS_MAX_15MIN Serverfehler (5xx) in 15 Minuten
 #   - das neueste Backup ist jünger als BACKUP_MAX_AGE_HOURS, ebenso die neueste
 #     verschlüsselte Offsite-Kopie (offsite-storagebox.sh)
-#   - das letzte automatische Update (wachbuch auto-update) ist gelungen
+#   - das letzte automatische Update (staffeta auto-update) ist gelungen
 #   - die wöchentliche Wiederherstellungsprobe ist gelungen
 #   - die Systemplatte ist zu weniger als DISK_MAX_PERCENT belegt
 # Einen "unhealthy" Container (außer db) startet die Prüfung selbst neu,
@@ -214,7 +214,7 @@ check_update_lock() {
     lock="$WACHWERK_DIR/logs/auto-update.lock"
     [ -d "$lock" ] || return 0
     if [ -n "$(find "$lock" -maxdepth 0 -mmin +"$AUTO_UPDATE_MAX_MINUTES" 2>/dev/null)" ]; then
-        bad update:lock_stale "Sperre des automatischen Updates besteht seit über $AUTO_UPDATE_MAX_MINUTES Minuten – Update hängt oder wurde unterbrochen (wachbuch auto-update status)"
+        bad update:lock_stale "Sperre des automatischen Updates besteht seit über $AUTO_UPDATE_MAX_MINUTES Minuten – Update hängt oder wurde unterbrochen (staffeta auto-update status)"
     else
         UPDATE_RUNNING=1
         echo "Hinweis: automatisches Update läuft – Erreichbarkeit, Zertifikat und Container werden diesmal nicht geprüft."
@@ -275,7 +275,7 @@ check_reachability() {
         if curl_health --resolve "$HOST:$HTTPS_PORT:127.0.0.1" "$url"; then
             ok "$url"
         else
-            bad web:unreachable "$url antwortet nicht mit 200 (wachbuch logs caddy / web)"
+            bad web:unreachable "$url antwortet nicht mit 200 (staffeta logs caddy / web)"
         fi
     else
         bad config:hostname "WACHBUCH_HOSTNAME fehlt in $WACHWERK_DIR/.env (oder HEALTH_URL in $CONF_DIR/health.env setzen)"
@@ -300,7 +300,7 @@ check_certificate() {
     end_s=$(date -d "$end" +%s 2>/dev/null || echo 0)
     days=$(( (end_s - $(date +%s)) / 86400 ))
     if [ "$days" -lt "$CERT_MIN_DAYS" ]; then
-        bad "certificate:expiring:$days" "TLS-Zertifikat läuft in $days Tagen ab (Caddy erneuert sonst ab 30 Tagen; wachbuch logs caddy)"
+        bad "certificate:expiring:$days" "TLS-Zertifikat läuft in $days Tagen ab (Caddy erneuert sonst ab 30 Tagen; staffeta logs caddy)"
     else
         ok "Zertifikat gilt noch $days Tage"
     fi
@@ -309,7 +309,7 @@ check_certificate() {
 # Unhealthy-Container neu starten, höchstens dreimal je Stunde und Dienst.
 heal() {  # $1 Dienst, $2 Container-ID
     if [ "$AUTO_RESTART" != true ] || [ "$1" = db ]; then
-        bad "service:unhealthy:$1" "Dienst $1 ist unhealthy (wachbuch logs $1)"
+        bad "service:unhealthy:$1" "Dienst $1 ist unhealthy (staffeta logs $1)"
         return
     fi
     restarts="$STATE_DIR/restarts"
@@ -317,12 +317,12 @@ heal() {  # $1 Dienst, $2 Container-ID
     count=$(awk -v s="$1" -v now="$now" '$2 == s && now - $1 < 3600 { n++ } END { print n + 0 }' \
         "$restarts" 2>/dev/null || echo 0)
     if [ "$count" -ge 3 ]; then
-        bad "service:restart_limit:$1" "Dienst $1 bleibt unhealthy, schon $count Neustarts in der letzten Stunde (wachbuch logs $1)"
+        bad "service:restart_limit:$1" "Dienst $1 bleibt unhealthy, schon $count Neustarts in der letzten Stunde (staffeta logs $1)"
     elif timeout 120 docker restart -t 30 "$2" >/dev/null 2>&1; then
         printf '%s %s\n' "$now" "$1" >>"$restarts" 2>/dev/null || true
         note "service:restarted:$1" "Dienst $1 war unhealthy und wurde neu gestartet ($((count + 1)). Neustart in einer Stunde)"
     else
-        bad "service:restart_failed:$1" "Dienst $1 ist unhealthy, Neustart fehlgeschlagen (wachbuch logs $1)"
+        bad "service:restart_failed:$1" "Dienst $1 ist unhealthy, Neustart fehlgeschlagen (staffeta logs $1)"
     fi
 }
 
@@ -356,7 +356,7 @@ check_containers() {
     ids=$(t docker ps -a -q --no-trunc --filter "label=com.docker.compose.project=$PROJECT" \
         --filter "label=com.docker.compose.oneoff=False" 2>/dev/null)
     if [ -z "$ids" ]; then
-        bad containers:missing "keine Container des Projekts $PROJECT gefunden (wachbuch start)"
+        bad containers:missing "keine Container des Projekts $PROJECT gefunden (staffeta start)"
         return
     fi
     # Je Container eine Zeile: Dienst Neustartregel Zustand Gesundheit ID
@@ -383,14 +383,14 @@ check_containers() {
         case "$state" in
             running) ok "Dienst $service läuft" ;;
             unhealthy|restarting) ;;  # unten gemeldet
-            '') bad "service:missing:$service" "Dienst $service fehlt (wachbuch start)" ;;
-            *) bad "service:stopped:$service" "Dienst $service: $state (wachbuch logs $service)" ;;
+            '') bad "service:missing:$service" "Dienst $service fehlt (staffeta start)" ;;
+            *) bad "service:stopped:$service" "Dienst $service: $state (staffeta logs $service)" ;;
         esac
     done
     # Alle Dauerdienste, auch solche, die hier nicht aufgezählt sind.
     restarting=$(printf '%s\n' "$CONTAINERS" | awk '$3 == "restarting" { print $1 }' | sort -u | tr '\n' ' ')
     [ -z "$restarting" ] || bad "$(codes_for service:restarting "$restarting")" \
-        "startet ständig neu: ${restarting% } (wachbuch logs <dienst>)"
+        "startet ständig neu: ${restarting% } (staffeta logs <dienst>)"
     if [ -f "$STATE_DIR/restarts" ]; then
         now=$(date +%s)
         awk -v now="$now" 'now - $1 < 3600' "$STATE_DIR/restarts" >"$STATE_DIR/restarts.tmp" 2>/dev/null \
@@ -415,7 +415,7 @@ check_server_errors() {
         2>/dev/null | tr -dc '0-9')
     [ -n "$errors" ] || return 0
     if [ "$errors" -ge "$ERRORS_MAX_15MIN" ]; then
-        bad "errors:server:$errors" "$errors Serverfehler (5xx) in den letzten 15 Minuten (wachbuch logs web)"
+        bad "errors:server:$errors" "$errors Serverfehler (5xx) in den letzten 15 Minuten (staffeta logs web)"
     else
         ok "$errors Serverfehler (5xx) in den letzten 15 Minuten"
     fi
@@ -431,14 +431,14 @@ check_backup() {
     newest=$(find "$mount" -maxdepth 1 -type f -name 'rwsth-*.dump' -printf '%T@ %f\n' 2>/dev/null \
         | sort -n | tail -n 1)
     if [ -z "$newest" ]; then
-        bad backup:missing "noch kein Backup vorhanden (wachbuch backup)"
+        bad backup:missing "noch kein Backup vorhanden (staffeta backup)"
         return
     fi
     BACKUP_EPOCH=${newest%%.*}
     age_h=$(( ($(date +%s) - BACKUP_EPOCH) / 3600 ))
     BACKUP_AGE_H=$age_h
     if [ "$age_h" -ge "$BACKUP_MAX_AGE_HOURS" ]; then
-        bad "backup:stale:$age_h" "neuestes Backup ist $age_h Stunden alt (wachbuch logs backup)"
+        bad "backup:stale:$age_h" "neuestes Backup ist $age_h Stunden alt (staffeta logs backup)"
     else
         ok "neuestes Backup: ${newest#* } ($age_h h alt)"
     fi
@@ -493,20 +493,20 @@ check_offsite() {
 
     offsite_dir="${offsite_dir:-/var/lib/wachwerk-offsite}"
     if [ ! -d "$offsite_dir" ]; then
-        bad offsite:copy_missing "keine verschlüsselte Kopie in $offsite_dir (wachbuch logs backup)"
+        bad offsite:copy_missing "keine verschlüsselte Kopie in $offsite_dir (staffeta logs backup)"
         return
     fi
     newest=$(find "$offsite_dir" -maxdepth 2 -type f -name 'rwsth-*.dump.gpg' -printf '%T@ %f\n' 2>/dev/null \
         | sort -n | tail -n 1)
     if [ -z "$newest" ]; then
-        bad offsite:copy_missing "keine verschlüsselte Kopie in $offsite_dir (wachbuch logs backup)"
+        bad offsite:copy_missing "keine verschlüsselte Kopie in $offsite_dir (staffeta logs backup)"
         return
     fi
     OFFSITE_EPOCH=${newest%%.*}
     age_h=$(( ($(date +%s) - OFFSITE_EPOCH) / 3600 ))
     OFFSITE_AGE_H=$age_h
     if [ "$age_h" -ge "$max_age" ]; then
-        bad "offsite:copy_stale:$age_h" "neueste verschlüsselte Kopie ist $age_h Stunden alt – Verschlüsselung gescheitert? (wachbuch logs backup)"
+        bad "offsite:copy_stale:$age_h" "neueste verschlüsselte Kopie ist $age_h Stunden alt – Verschlüsselung gescheitert? (staffeta logs backup)"
     else
         ok "neueste verschlüsselte Kopie: ${newest#* } ($age_h h alt)"
     fi
@@ -547,7 +547,7 @@ check_auto_update() {
         "$WACHWERK_DIR/logs/auto-update.log" 2>/dev/null | tail -n 1)
     if [ -z "$last" ]; then
         if [ -n "$(find "$WACHWERK_DIR/.env" -mmin +$((AUTO_UPDATE_MAX_AGE_HOURS * 60)) 2>/dev/null)" ]; then
-            bad update:never "automatisches Update lief noch nie (wachbuch auto-update status)"
+            bad update:never "automatisches Update lief noch nie (staffeta auto-update status)"
         else
             ok "automatisches Update: noch kein Lauf"
         fi
@@ -560,12 +560,12 @@ check_auto_update() {
             ok "automatisches Update ($stamp): $message" ;;
         *)
             [ "$UPDATE_RUNNING" -eq 1 ] \
-                || bad update:failed "automatisches Update ($stamp): $message (wachbuch auto-update status)" ;;
+                || bad update:failed "automatisches Update ($stamp): $message (staffeta auto-update status)" ;;
     esac
     run_s=$(date -d "$stamp" +%s 2>/dev/null || echo 0)
     age_h=$(( ($(date +%s) - run_s) / 3600 ))
     if [ "$UPDATE_RUNNING" -eq 0 ] && [ "$age_h" -ge "$AUTO_UPDATE_MAX_AGE_HOURS" ]; then
-        bad "update:stale:$age_h" "automatisches Update lief zuletzt vor $age_h Stunden (wachbuch auto-update status)"
+        bad "update:stale:$age_h" "automatisches Update lief zuletzt vor $age_h Stunden (staffeta auto-update status)"
     fi
 }
 

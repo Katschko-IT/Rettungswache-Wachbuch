@@ -24,6 +24,7 @@ CATALOG = {
     "fleet": (_("Fuhrpark"), "fleet_dashboard", "fleet_enabled", ("fleet", "fuhrpark")),
     "display": (_("Wachen-Display"), "display_home", "display_enabled", ("display",)),
     "orga": (_("Organisation"), "orga_dashboard", "orga_enabled", ("orga",)),
+    "safety": (_("Arbeitssicherheit"), "safety_dashboard", "safety_enabled", ("safety",)),
     "reports": (_("Auswertung"), "wachalltag_reports_web", None, ("wachalltag_reports",)),
     "coffee": (_("Kaffeekasse"), "coffee", "coffee_enabled", ("coffee",)),
     "birthdays": (_("Geburtstage"), "birthdays", "birthdays_enabled", ("birthday",)),
@@ -47,6 +48,7 @@ MORE_ITEMS = (
     ("fleet", _("Fuhrpark & Fahrzeuge")),
     ("display", _("Wachen-Display")),
     ("orga", _("Organisation & Desk")),
+    ("safety", _("Arbeitssicherheit")),
     ("defects", _("Mängel")),
     ("assets", _("Geräte & Status")),
     ("reports", _("Auswertung")),
@@ -147,13 +149,13 @@ FUNCTION_AREAS = (
     ("is_material_lead", ("warehouse",)),
     ("is_fleet_lead", ("fleet",)),
     ("is_hygiene_lead", ("fleet",)),
-    ("is_safety_lead", ("defects", "checklists")),
+    ("is_safety_lead", ("safety", "defects", "checklists")),
 )
 
 
 def function_areas(membership) -> list[str]:
     """Bereiche der eigenen Funktionen in fester Reihenfolge, ohne Doppelte."""
-    areas = []
+    areas: list[str] = []
     for flag, keys in FUNCTION_AREAS:
         if membership is not None and getattr(membership, flag, False):
             areas.extend(key for key in keys if key not in areas)

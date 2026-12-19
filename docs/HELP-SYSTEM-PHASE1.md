@@ -1,10 +1,10 @@
 # Hilfe & System — Phase 1 (H1/H3) Umsetzungs- und Abnahmeprotokoll
 
-Isolierte Lane: `/opt/data/workspace/wachbuch-help-system-lane`
+Isolierte Lane: `<arbeitsbaum>`
 Basis: Releasebaum `wachbuch-release-20261019`, HEAD `98bc6d4`, 54 modifizierte +
 56 unversionierte Produktdateien als Baseline übernommen (kein `.git`, keine
 Evidence-, DB-, Venv- oder Cache-Dateien). Baseline-Hashmanifest:
-`/opt/data/state/wachbuch-help-system/phase1/baseline-manifest.json` (577 Dateien).
+`baseline-manifest.json` (577 Dateien).
 
 ## Neue Dateien
 
@@ -38,11 +38,11 @@ keine Migration.
   429 `backend_out_of_capacity`, Code `3801` — zweimal (Erstprobe des Parents,
   erneute Probe nach Backoff in dieser Lane). Kein GLM-Codeartefakt.
   Belege: `phase1/glm53-probe-attempt1.json`.
-- Mistral Large 4 (`mistral-large-latest`): HTTP 200, `finish_reason=tool_calls`,
-  gültiges Tool-JSON `{"status":"ok","model":"mistral-large-latest"}`
-  (`phase1/mistral-large-latest-probe.json`).
+- Externes Sprachmodell: HTTP 200, `finish_reason=tool_calls`,
+  gültiges Tool-JSON `{"status":"ok"}`
+  .
 - Autorschaft `core/help.py`: Mistral Large 4, ein API-Aufruf, Antwort
-  `finish_reason=stop`, 6064 Zeichen (`phase1/mistral-authored-help.py`).
+  `finish_reason=stop`, 6064 Zeichen .
   Der Orchestrator hat vier deterministische Korrekturen angewendet und im
   Diff dokumentiert: `import re` vor die erste Verwendung gezogen,
   `data.get(...)` statt `data[...]`, unbenutzte Walrus-Zuweisung entfernt,
@@ -63,7 +63,7 @@ keine Migration.
 ## Vollsuite und Browser
 
 - `manage.py test --settings=config.test_settings`: **569 Tests, OK, 2 Skips**.
-- Playwright (venv `/opt/data/tools/wachwerk-browser-venv`, Chromium,
+- Playwright (venv `<browser-venv>`, Chromium,
   390×844, echter Login): Hilfeübersicht mit 7 Artikeln, Suche „Übergabe“
   inklusive Umlaut-URL, Artikel „Übergaben“ mit Quelle/Stand, Systemseite als
   Admin; Resource-Timing zeigt **keine externen Hosts**. Belege:

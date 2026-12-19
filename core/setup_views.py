@@ -12,13 +12,10 @@ import hashlib
 import io
 import time
 
-import qrcode
+from django import forms
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.http import Http404, HttpResponse
+from django.http import Http404
 from django.shortcuts import redirect, render
-from django.urls import reverse
-from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
@@ -69,7 +66,12 @@ def _client_key(request) -> str:
 
 def _allowed_timezone_names() -> set[str]:
     field = SetupWizardForm.base_fields["timezone_name"]
-    return {str(value) for value, _label in field.choices}
+    if not isinstance(field, forms.ChoiceField):
+        return set()
+    choices = field.choices
+    if not isinstance(choices, (list, tuple)):
+        return set()
+    return {str(value) for value, _label in choices}
 
 
 def _requested_timezone(request) -> str:
@@ -139,11 +141,30 @@ def _station_slug(name: str) -> str:
     return candidate
 
 
+def _wizard_steps(form) -> list[dict]:
+    """Schritte in der Reihenfolge der Vorlage; das Wachenterminal nur, wenn es eingeschaltet ist."""
+    steps = [
+        ("station", _("Wache")),
+        ("services", _("Wetter und Verkehr")),
+        ("admin", _("Admin-Konto")),
+    ]
+    if "terminal_code" in form.fields:
+        steps.append(("terminal", _("Wachenterminal")))
+    steps += [
+        ("operator", _("Betreiber und Datenschutz")),
+        ("security", _("Sicherheit")),
+        ("integrations", _("Anbindungen")),
+        ("summary", _("Zusammenfassung")),
+    ]
+    return [{"key": key, "title": title} for key, title in steps]
+
+
 def _render_wizard(request, form, *, weather_preview=None, weather_error="", status=200):
     return render(
         request,
         "core/setup_wizard.html",
-        {"form": form, "weather_preview": weather_preview, "weather_error": weather_error},
+        {"form": form, "weather_preview": weather_preview, "weather_error": weather_error,
+         "wizard_steps": _wizard_steps(form)},
         status=status,
     )
 
@@ -221,7 +242,7 @@ def setup_wizard(request):
                 request.session.pop(SETUP_SESSION_KEY, None)
                 return redirect("setup_wizard")
             except SetupDisabled:
-                raise Http404
+                raise Http404 from None
             _clear_setup_session(request)
             return _finish_setup(request, station, user, form.cleaned_data)
     else:
@@ -274,7 +295,17 @@ def _finish_setup(request, station, user, cleaned):
             terminal, raw_terminal = create_terminal_device(station, label="Wachenterminal", created_by=user)
             audit(user, station, "terminal.created", terminal, {"fields": ["label"], "via": "setup"})
             register = True
+    email_set = False
+    smtp = cleaned.get("smtp")
+    if smtp is not None:
+        config = smtp.save(commit=False)
+        config.updated_by = user
+        config.save()
+        audit(user, station, "integration.email_updated", config,
+              {"password_changed": bool(smtp.cleaned_data.get("email_password")), "via": "setup"})
+        email_set = True
     request.session[SETUP_DONE_KEY] = {
+        "email_set": email_set,
         "station": station.name,
         "admin": user.get_username(),
         "terminal_enabled": terminal_enabled(),
@@ -503,6 +534,8 @@ def team_invite_create(request):
             response["Cache-Control"] = "no-store, max-age=0"
             return response
         url = activation_url(request, raw)
+        import qrcode
+
         image = qrcode.make(url, box_size=6, border=2)
         buffer = io.BytesIO()
         image.save(buffer, format="PNG")

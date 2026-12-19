@@ -273,27 +273,27 @@ class TaskUrgencyTests(TestCase):
 
     def test_day_board_sorting_by_urgency(self):
         # 4 Aufgaben im selben Band anlegen
-        task_normal = StationTask.objects.create(
+        StationTask.objects.create(
             station=self.station,
             title="Z Routine",
             band=StationTask.Band.DAILY,
             sort_order=10,
         )
-        task_ok = StationTask.objects.create(
+        StationTask.objects.create(
             station=self.station,
             title="B In 10 Tagen",
             band=StationTask.Band.DAILY,
             due_date=self.today + timedelta(days=10),
             sort_order=20,
         )
-        task_crit = StationTask.objects.create(
+        StationTask.objects.create(
             station=self.station,
             title="A Heute fällig",
             band=StationTask.Band.DAILY,
             due_date=self.today,
             sort_order=30,
         )
-        task_over = StationTask.objects.create(
+        StationTask.objects.create(
             station=self.station,
             title="C Überfällig",
             band=StationTask.Band.DAILY,

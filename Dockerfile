@@ -18,6 +18,8 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 COPY manage.py .
 COPY config config
 COPY core core
+COPY wiki wiki
+COPY safety safety
 COPY locale locale
 COPY templates templates
 RUN SECRET_KEY=build-only-secret-key-not-used-at-runtime \
@@ -61,9 +63,14 @@ RUN rm -rf /opt/venv/bin/pip* /opt/venv/lib/python3.*/site-packages/pip \
 COPY --chown=app:app manage.py .
 COPY --chown=app:app config config
 COPY --chown=app:app core core
+COPY --chown=app:app wiki wiki
+COPY --chown=app:app safety safety
 COPY --chown=app:app locale locale
 COPY --chown=app:app scripts scripts
 COPY --chown=app:app templates templates
+# Release-Dateien zum Abgleich gegen das signierte App-Image in `staffeta update`.
+COPY --chown=app:app docker-compose.yml /app/release-files/docker-compose.yml
+COPY --chown=app:app deploy/caddy/Caddyfile /app/release-files/Caddyfile
 COPY --from=builder --chown=app:app /app/staticfiles /app/staticfiles
 RUN chmod 755 /app/scripts/*.sh
 

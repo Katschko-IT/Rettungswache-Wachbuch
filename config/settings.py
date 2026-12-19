@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from typing import Any
 
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
@@ -41,6 +42,8 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "core",
+    "wiki",
+    "safety",
 ]
 
 MIDDLEWARE = [
@@ -182,7 +185,7 @@ AXES_RESET_ON_SUCCESS = True
 AXES_CLIENT_IP_CALLABLE = "core.middleware.axes_client_ip"
 
 ROOT_URLCONF = "config.urls"
-TEMPLATES = [
+TEMPLATES: list[dict[str, Any]] = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "DIRS": [BASE_DIR / "templates"],
@@ -268,7 +271,8 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = int(
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "landing"
 LOGOUT_REDIRECT_URL = "landing"
-SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+TRUSTED_PROXY = env_bool("TRUSTED_PROXY", default=False)
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if TRUSTED_PROXY else None
 SESSION_COOKIE_HTTPONLY = True
 SECURE_COOKIES = env_bool("SECURE_COOKIES", default=not DEBUG)
 SESSION_COOKIE_SECURE = SECURE_COOKIES
@@ -349,7 +353,7 @@ if DEMO_SANDBOX:
     # Eine öffentliche Demo nimmt keine echten Konten an.
     REGISTRATION_ENABLED = False
 REGISTRATION_RATE_LIMIT = int(os.getenv("REGISTRATION_RATE_LIMIT", "5") or "5")
-TRUSTED_PROXY = env_bool("TRUSTED_PROXY", default=False)
+# TRUSTED_PROXY wird oben vor SECURE_PROXY_SSL_HEADER gelesen.
 RATELIMIT_KEY_SALT = os.getenv("RATELIMIT_KEY_SALT", "wachbuch")
 QR_LOGIN_ENABLED = env_bool("QR_LOGIN_ENABLED", default=False)
 QR_LOGIN_TTL_SECONDS = int(os.getenv("QR_LOGIN_TTL_SECONDS", "120") or "120")
@@ -388,7 +392,7 @@ PUSH_RELAY_TOKEN = os.getenv("PUSH_RELAY_TOKEN", "").strip()
 if PUSH_RELAY_URL and not PUSH_RELAY_URL.startswith("https://"):
     raise ImproperlyConfigured("PUSH_RELAY_URL muss eine https://-Adresse sein.")
 # Optional: E-Mail über SMTP (z. B. Erinnerungen der Kaffeekasse mit
-# Überweisungs-QR). Ohne EMAIL_HOST verschickt Wachwerk keine E-Mails.
+# Überweisungs-QR). Ohne EMAIL_HOST verschickt Staffeta keine E-Mails.
 EMAIL_HOST = os.getenv("EMAIL_HOST", "").strip()
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587") or 587)
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "").strip()
@@ -399,8 +403,11 @@ EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL") if os.getenv("EMAIL_USE_SSL", "").stri
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS") if os.getenv("EMAIL_USE_TLS", "").strip() else not EMAIL_USE_SSL
 EMAIL_TIMEOUT = 20
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "").strip() or EMAIL_HOST_USER or "wachwerk@localhost"
-if not EMAIL_HOST or DEMO_SANDBOX:
-    # Öffentliche Demo: Besucher dürfen über Wachwerk keine E-Mails auslösen.
+# Verbindungsdaten: .env oder Einstellungen → Anbindungen (core/integrations.py).
+# Ohne Einrichtung sendet das Backend nichts.
+EMAIL_BACKEND = "core.mail_backend.IntegrationEmailBackend"
+if DEMO_SANDBOX:
+    # Öffentliche Demo: Besucher dürfen über Staffeta keine E-Mails auslösen.
     EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"
 if EMAIL_USE_SSL and EMAIL_USE_TLS:
     raise ImproperlyConfigured("EMAIL_USE_SSL und EMAIL_USE_TLS schließen sich aus.")
@@ -410,6 +417,18 @@ HEALTH_ALERT_EMAIL = [
     address.strip() for address in os.getenv("HEALTH_ALERT_EMAIL", "").split(",")
     if "@" in address.strip()
 ][:5]
+# Schwellenwerte der Anmeldefehler-Prüfung (core/host_health.py, R-016).
+# 0 schaltet die jeweilige Schwelle ab. Konservative Standardwerte gegen
+# Fehlalarme bei Tippfehlern im Schichtbetrieb (Begründung: docs/BETRIEB-PI-LAN.md).
+HEALTH_AUTH_FAILURES_MAX_15MIN = int(
+    os.getenv("HEALTH_AUTH_FAILURES_MAX_15MIN", "").strip() or "50"
+)
+HEALTH_AUTH_LOCKOUTS_MAX_24H = int(
+    os.getenv("HEALTH_AUTH_LOCKOUTS_MAX_24H", "").strip() or "10"
+)
+HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN = int(
+    os.getenv("HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN", "").strip() or "10"
+)
 # Optional: Benachrichtigungen per Signal über einen signal-cli-rest-api-
 # Container im internen Netz (docs/SIGNAL.md). Leer = Signal aus.
 SIGNAL_API_URL = os.getenv("SIGNAL_API_URL", "").strip().rstrip("/")

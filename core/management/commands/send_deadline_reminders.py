@@ -12,7 +12,6 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from core.deadline_reminders import (
-    DEFAULT_THRESHOLDS,
     collect_deadline_items,
     send_deadline_reminders,
     send_weekly_digest,
@@ -51,12 +50,12 @@ class Command(BaseCommand):
             try:
                 station = Station.objects.get(pk=int(val)) if val.isdigit() else Station.objects.get(slug=val)
             except Station.DoesNotExist:
-                raise CommandError(f"Wache '{val}' nicht gefunden.")
+                raise CommandError(f"Wache '{val}' nicht gefunden.") from None
 
         try:
             thresholds = [int(t.strip()) for t in options["thresholds"].split(",") if t.strip()]
         except ValueError:
-            raise CommandError("Ungültiges Format für --thresholds. Beispiel: --thresholds=30,7,0")
+            raise CommandError("Ungültiges Format für --thresholds. Beispiel: --thresholds=30,7,0") from None
 
         today = timezone.localdate()
 

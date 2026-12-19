@@ -11,7 +11,7 @@ und ohne reale Betreiberdaten.
 Im Pilotbetrieb terminiert ein lokaler Reverse-Proxy (z. B. Nginx) HTTPS auf Port 443
 und leitet Anfragen über Loopback (HTTP auf Port 8000) an Gunicorn/Django weiter.
 
-- **Django-Konfiguration:** [`config/pilot_settings.py`](file:///opt/data/workspace/wachbuch-umlaute-pages-20261019/config/pilot_settings.py)
+- **Django-Konfiguration:** [`config/pilot_settings.py`](../config/pilot_settings.py)
   - `DEBUG = False`
   - `SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")`
   - `SESSION_COOKIE_SECURE = True`, `CSRF_COOKIE_SECURE = True`, `SESSION_COOKIE_SAMESITE = "Lax"`
@@ -19,7 +19,7 @@ und leitet Anfragen über Loopback (HTTP auf Port 8000) an Gunicorn/Django weite
   - `SECURE_SSL_REDIRECT = True` (direkte HTTP-Zugriffe auf den App-Port werden umgeleitet)
   - `X_FRAME_OPTIONS = "DENY"`
   - `ALLOWED_HOSTS` und `CSRF_TRUSTED_ORIGINS` werden strikt fail-closed aus der Umgebung geladen (kein `*`).
-- **Nginx-Template:** [`deploy/pilot/nginx-https.conf.template`](file:///opt/data/workspace/wachbuch-umlaute-pages-20261019/deploy/pilot/nginx-https.conf.template)
+- **Nginx-Template:** [`deploy/pilot/nginx-https.conf.template`](../deploy/pilot/nginx-https.conf.template)
 
 > [!WARNING]
 > **Proxy-Logging und Aktivierungs-Tokens:**
@@ -82,7 +82,7 @@ export CSRF_TRUSTED_ORIGINS="https://pilot.local,https://127.0.0.1"
 export SITE_URL="https://pilot.local"
 
 # Datenbank (z. B. lokale PostgreSQL oder SQLite-Pilot)
-export DATABASE_URL="sqlite:////opt/data/workspace/wachbuch-umlaute-pages-20261019/pilot.sqlite3"
+export DATABASE_URL="sqlite:///./pilot.sqlite3"
 ```
 
 > [!IMPORTANT]

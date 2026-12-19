@@ -9,9 +9,8 @@ Stand: 10. August 2026.
 | **Server** | https://github.com/Katschko-IT/Rettungswache-Wachbuch · `0.24.x` |
 | **Client** | https://github.com/Katschko-IT/Wachbuch-Client · `1.0.x` |
 | **API** | `/api/v1/` · OpenAPI `1.2.2` |
-| **Historischer Spiegel** | `clients/wachbuch-mobile/` – nicht als Quelle verwenden |
 
-**Wachbuch-Client ist die einzige Quelle der Wahrheit für Flutter/iOS/Android.** Der Server koppelt sich über den versionierten API-Vertrag an die App. Der historische Client-Ordner im Server-Repository darf keine neueren Client-Commits überschreiben; der frühere Publish-Workflow ist deshalb deaktiviert.
+**Wachbuch-Client ist die einzige Quelle der Wahrheit für Flutter/iOS/Android.** Der Server koppelt sich über den versionierten API-Vertrag an die App. Der frühere Client-Spiegel (`clients/wachbuch-mobile/`) wurde aus dem Server-Repository entfernt; der frühere Publish-Workflow ist deaktiviert.
 
 ## Versionspaarung
 

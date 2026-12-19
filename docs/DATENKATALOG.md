@@ -18,7 +18,7 @@ Die Fristen in diesem Katalog sind die technisch umgesetzten. Verbindliche Frist
 | [Sitzungen und Anmeldeschutz](#modul-anmeldeschutz) | immer aktiv | ja | 0 | Sitzung, Sperrzähler, Anmeldeprotokoll, Rate-Limit-Zähler |
 | [Wache, Betreiber und Datenschutzkontakt](#modul-wache) | immer aktiv | ja | 0 | Einstellung, Technische Tabelle |
 | [Audit, Fehler und Verwaltungsprotokoll](#modul-audit) | immer aktiv | ja | 1 | Audit, Fehlerereignis, Lücke, Technische Tabelle |
-| [Übergaben](#modul-uebergaben) | immer aktiv | ja | 2 | Nachweis, Anhang |
+| [Übergaben](#modul-uebergaben) | immer aktiv | ja | 4 | Nachweis, Anhang |
 | [Neuigkeiten mit Lesebestätigung](#modul-neuigkeiten) | immer aktiv | ja | 0 | Organisationsdaten, Anhang |
 | [Wachen-Wiki](#modul-wiki) | immer aktiv | ja | 1 | Organisationsdaten, Nachweis |
 | [Mängel](#modul-maengel) | immer aktiv | ja | 5 | Nachweis, Anhang |
@@ -38,6 +38,7 @@ Die Fristen in diesem Katalog sind die technisch umgesetzten. Verbindliche Frist
 | [Lager und Material](#modul-lager) | `Station.warehouse_enabled` | ja | 2 | Organisationsdaten, Nachweis |
 | [Fuhrpark](#modul-fuhrpark) | `Station.fleet_enabled` | ja | 2 | Organisationsdaten, Einstellung, Nachweis |
 | [Dienstanweisungen und Telefonbuch](#modul-orga) | `Station.orga_enabled` | ja | 2 | Organisationsdaten, Nachweis |
+| [Arbeitssicherheit](#modul-safety) | `Station.safety_enabled` | ja | 0 | Organisationsdaten, Nachweis |
 | [Papier-Rückfallebene](#modul-papier) | immer aktiv | keine eigenen Tabellen | 1 | – |
 | [Wachen-Display](#modul-display) | `Station.display_enabled` | ja | 0 | Zugangsschlüssel |
 | [Wachenterminal](#modul-terminal) | Einstellung TERMINAL_ENABLED | ja | 0 | Zugangsschlüssel, Einstellung, Kopplungscode |
@@ -589,6 +590,32 @@ Abschluss der Ersteinrichtung
 | `bootstrap_fingerprint` |  | Geheimnis/Prüfwert |  |
 | `created_at` |  | Zeitpunkt |  |
 
+### core.IntegrationConfig
+
+Anbindungen: SMTP-Zugang, Empfänger für Störungsmeldungen, Signal-Absendernummer
+
+- Lesen: Master-Admin
+- Schreiben: Master-Admin
+- Zugriffswege: Web
+- Nachweis: nein
+- Frist technisch: solange die Installation besteht; Änderung durch Master-Admin
+- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
+- Hinweis: Das SMTP-Passwort liegt verschlüsselt in der Datenbank und wird nie angezeigt; Änderungen stehen ohne Werte im Audit. Werte aus der Datei .env haben Vorrang.
+
+| Feld | Bezeichnung | Art | Hinweis |
+| --- | --- | --- | --- |
+| `singleton` |  | Wert |  |
+| `email_host` | SMTP-Server | Freitext |  |
+| `email_port` | SMTP-Port | Wert |  |
+| `email_security` | Verschlüsselung | Auswahl |  |
+| `email_user` | Benutzername | Freitext |  |
+| `email_password` |  | Geheimnis/Prüfwert |  |
+| `email_from` | Absenderadresse | Kontakt/Name |  |
+| `health_alert_email` | Weitere Empfänger für Störungsmeldungen | Freitext |  |
+| `signal_number` | Signal-Absendernummer | Wert |  |
+| `updated_at` |  | Zeitpunkt |  |
+| `updated_by` |  | Person (Konto) |  |
+
 ### core.SiteProfile
 
 Betreiberangaben für Impressum und Datenschutzinformation
@@ -660,6 +687,9 @@ Wache: Name, Adresse, Modulschalter, Zahlungsangaben der Kaffeekasse
 | `fleet_enabled` | Fuhrpark & Fahrzeuge aktiviert | Wert |  |
 | `display_enabled` | Wachen-Display aktiviert | Wert |  |
 | `orga_enabled` | Organisation & Desk aktiviert | Wert |  |
+| `safety_enabled` | Arbeitssicherheit aktiviert | Wert |  |
+| `safety_trainings_enabled` | Unterweisungen aktiviert | Wert |  |
+| `safety_names_agreed` | Namen offener Unterweisungen anzeigen | Wert |  |
 | `waste_calendar_enabled` | Muellkalender aktiviert | Wert |  |
 | `waste_calendar_url` | Muellkalender-ICS-URL | Link |  |
 | `more_order` | Reihenfolge der Bereiche unter Mehr | Freitext |  |
@@ -700,6 +730,7 @@ Nachvollziehbarkeit von Änderungen und Betrieb ohne fachliche Freitexte.
 | Ausgabe | URL-Name | Rollen | Personenbezug | Hinweis |
 | --- | --- | --- | --- | --- |
 | Audit-Protokoll mit Person, Zeit, Aktion und geänderten Feldern | `audit_log` | Auditor, Master-Admin | **ja** |  |
+| Prüfbericht für Begehungen als Druckansicht | `audit_report` | Auditor, Master-Admin | nein | MP-Buch, Bestandsverzeichnis, Desinfektionen, Fristen und Lesequoten je Dienstanweisung. Keine Personenlisten. Auditoren sehen Objekt-IDs ohne fachliche Freitexte, Stufe und Einwirkzeit nur für Master-Admins (Entscheidung D2). |
 | Fehlerereignisse ohne Personenbezug | `error_events` | Master-Admin | nein |  |
 | Supportbericht (Fehlercodes, Version, ohne Personen) | `support_export` | Master-Admin | nein | Felder siehe SUPPORT_EXPORT_FIELDS in core/diagnostics_export.py |
 
@@ -800,8 +831,10 @@ Informationen von Schicht zu Schicht mit Quittierung.
 
 | Ausgabe | URL-Name | Rollen | Personenbezug | Hinweis |
 | --- | --- | --- | --- | --- |
-| Lesebestätigungen und Änderungsverlauf einer Übergabe mit Namen und Zeit | `handover_detail` | Inhaltsrollen, Wachenterminal (Dienstkonto) | **ja** | für alle Inhaltsrollen und am Wachenterminal sichtbar |
+| Lesebestätigungen, Rückbestätigungen und Änderungsverlauf einer Übergabe mit Namen und Zeit | `handover_detail` | Inhaltsrollen, Wachenterminal (Dienstkonto) | **ja** | für alle Inhaltsrollen und am Wachenterminal sichtbar |
 | Lesebestätigungen mit Namen und Zeit (App) | `api_v1_handover_acks` | Inhaltsrollen | **ja** |  |
+| Autorin oder Autor sowie Rückbestätigungen mit Namen und Zeit (App) | `api_v1_handover_detail` | Inhaltsrollen | **ja** |  |
+| Autorin oder Autor sowie Rückbestätigungen mit Namen und Zeit (App, deutscher Alias) | `api_v1_uebergabe_detail` | Inhaltsrollen | **ja** |  |
 
 ### core.HandoverAck
 
@@ -849,7 +882,7 @@ Anhänge (Bild ohne Metadaten oder PDF)
 
 ### core.HandoverEntry
 
-Übergabe: Titel, Text, Kategorie, Priorität, Status, Autor
+Übergabe: Titel, Text, Kategorie, Priorität, Status, Autor, Markierung für Folgeschicht
 
 - Lesen: Inhaltsrollen, Wachenterminal (Dienstkonto), Wachen-Display
 - Schreiben: Inhaltsrollen, Wachenterminal (Dienstkonto)
@@ -871,11 +904,35 @@ Anhänge (Bild ohne Metadaten oder PDF)
 | `details` |  | Freitext |  |
 | `author` |  | Person (Konto) |  |
 | `version` |  | Wert |  |
+| `open_for_next_shift` | Offen für die Folgeschicht | Wert |  |
 | `is_paper_backfill` | Nachtrag vom Papierbogen | Wert |  |
 | `occurred_at` | Ereigniszeitpunkt (Papierbogen) | Zeitpunkt | Zeit laut Papierbogen, nur bei einem Nachtrag gesetzt (Datenbank-Bedingung) |
 | `created_at` |  | Zeitpunkt |  |
 | `updated_at` |  | Zeitpunkt |  |
 | `completed_at` |  | Zeitpunkt |  |
+
+### core.HandoverResponse
+
+Rückbestätigung der Folgeschicht: Art (verstanden/Rückfrage), optionaler Kurztext bei Rückfrage, Person und Zeit
+
+- Lesen: Inhaltsrollen, Wachenterminal (Dienstkonto)
+- Schreiben: Inhaltsrollen
+- Zugriffswege: Web, App (API), Wachenterminal
+- Nachweis: ja, append-only (Anwendung und Datenbankrechte)
+- Löschschutz: verknüpfte Einträge lassen sich nicht löschen, solange dieser Nachweis besteht (PROTECT)
+- Frist technisch: keine automatische Löschung; Web und App bieten kein Löschen an; Aufbewahrung laut Löschkonzept
+- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
+- Hinweis: Das Wachenterminal kann keine Rückbestätigung erfassen. Der Text einer Rückfrage erscheint nicht im Audit-Log.
+
+| Feld | Bezeichnung | Art | Hinweis |
+| --- | --- | --- | --- |
+| `id` |  | Wert |  |
+| `station` |  | Verweis |  |
+| `handover` |  | Verweis |  |
+| `user` |  | Person (Konto) |  |
+| `kind` |  | Auswahl |  |
+| `note` |  | Freitext |  |
+| `created_at` |  | Zeitpunkt |  |
 
 ### core.HandoverRevision
 
@@ -992,7 +1049,7 @@ Wissen der Wache mit Versionsverlauf.
 | --- | --- | --- | --- | --- |
 | Versionsverlauf eines Artikels mit Vorname der bearbeitenden Person | `wiki_detail` | Inhaltsrollen | **ja** |  |
 
-### core.WikiArticle
+### wiki.WikiArticle
 
 Artikel: Titel, Text, Autor
 
@@ -1016,7 +1073,7 @@ Artikel: Titel, Text, Autor
 | `created_at` | Erstellt am | Zeitpunkt |  |
 | `updated_at` | Aktualisiert am | Zeitpunkt |  |
 
-### core.WikiRevision
+### wiki.WikiRevision
 
 Versionen mit bearbeitender Person
 
@@ -2785,6 +2842,110 @@ Telefonbuch: Einrichtung, Ansprechperson, Nummern
 | `notes` | Zuständigkeit / Erreichbarkeit | Freitext |  |
 | `is_speed_dial` | In Schnellwahlleiste anzeigen | Wert |  |
 | `order_rank` | Sortierung | Wert |  |
+
+<a id="modul-safety"></a>
+
+## Arbeitssicherheit
+
+Formularvorlagen und Unterweisungen mit Terminen, Nachweisen und Fristen.
+
+- Schalter: `Station.safety_enabled`
+- Bereiche: `/arbeitssicherheit/`
+
+### safety.SafetyForm
+
+Formularvorlage: Titel, Rechtsgrundlage, Wiederholung, Status
+
+- Lesen: Inhaltsrollen
+- Schreiben: Schichtleitung, Master-Admin
+- Zugriffswege: Web
+- Nachweis: nein
+- Frist technisch: keine automatische Löschung; bleibt, bis die Wache den Eintrag nicht mehr braucht
+- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
+- Hinweis: Stammdaten; der Wortlaut steht versioniert in safety.SafetyFormRevision. Nicht löschen, sondern außer Kraft setzen.
+
+| Feld | Bezeichnung | Art | Hinweis |
+| --- | --- | --- | --- |
+| `id` |  | Wert |  |
+| `station` |  | Verweis |  |
+| `kind` |  | Auswahl |  |
+| `title` | Titel | Freitext |  |
+| `legal_basis` | Rechtsgrundlage | Freitext |  |
+| `interval_months` | Wiederholung nach Monaten | Wert |  |
+| `requires_oral_part` | Mündlicher Teil erforderlich | Wert |  |
+| `status` |  | Auswahl |  |
+| `created_by` |  | Person (Konto) |  |
+| `created_at` |  | Zeitpunkt |  |
+
+### safety.SafetyFormRevision
+
+Version einer Formularvorlage mit Text und Feldliste
+
+- Lesen: Inhaltsrollen
+- Schreiben: Schichtleitung, Master-Admin
+- Zugriffswege: Web
+- Nachweis: ja, append-only (Anwendung und Datenbankrechte)
+- Löschschutz: verknüpfte Einträge lassen sich nicht löschen, solange dieser Nachweis besteht (PROTECT)
+- Frist technisch: keine automatische Löschung; Web und App bieten kein Löschen an; Aufbewahrung laut Löschkonzept
+- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
+
+| Feld | Bezeichnung | Art | Hinweis |
+| --- | --- | --- | --- |
+| `id` |  | Wert |  |
+| `form` |  | Verweis |  |
+| `version` |  | Wert |  |
+| `content` |  | Freitext |  |
+| `fields` |  | strukturierte Angaben |  |
+| `created_by` |  | Person (Konto) |  |
+| `created_at` |  | Zeitpunkt |  |
+
+### safety.SafetyRecord
+
+Nachweis: Person, Version, Antworten und Zeit der Bestätigung
+
+- Lesen: die Person selbst, Schichtleitung, Master-Admin
+- Schreiben: die Person selbst
+- Zugriffswege: Web
+- Nachweis: ja, append-only (Anwendung und Datenbankrechte)
+- Löschschutz: verknüpfte Einträge lassen sich nicht löschen, solange dieser Nachweis besteht (PROTECT)
+- Frist technisch: keine automatische Löschung; Web und App bieten kein Löschen an; Aufbewahrung laut Löschkonzept
+- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
+- Hinweis: Mitglieder sehen nur ihre eigenen Nachweise. Frist: 5 Jahre empfohlen, vom Betreiber festzulegen. Nicht am Wachenterminal und nicht für Auditoren.
+
+| Feld | Bezeichnung | Art | Hinweis |
+| --- | --- | --- | --- |
+| `id` |  | Wert |  |
+| `station` |  | Verweis |  |
+| `form` |  | Verweis |  |
+| `revision` |  | Verweis |  |
+| `user` |  | Person (Konto) |  |
+| `session` |  | Verweis |  |
+| `answers` |  | strukturierte Angaben |  |
+| `confirmed_at` |  | Zeitpunkt |  |
+
+### safety.SafetySession
+
+Termin einer mündlichen Unterweisung: Datum und unterweisende Person
+
+- Lesen: Inhaltsrollen
+- Schreiben: Schichtleitung, Master-Admin
+- Zugriffswege: Web
+- Nachweis: ja, append-only (Anwendung und Datenbankrechte)
+- Löschschutz: verknüpfte Einträge lassen sich nicht löschen, solange dieser Nachweis besteht (PROTECT)
+- Frist technisch: keine automatische Löschung; Web und App bieten kein Löschen an; Aufbewahrung laut Löschkonzept
+- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
+- Hinweis: Frist: 5 Jahre empfohlen, vom Betreiber festzulegen.
+
+| Feld | Bezeichnung | Art | Hinweis |
+| --- | --- | --- | --- |
+| `id` |  | Wert |  |
+| `station` |  | Verweis |  |
+| `form` |  | Verweis |  |
+| `revision` |  | Verweis |  |
+| `held_on` | Durchgeführt am | Zeitpunkt |  |
+| `instructor` |  | Person (Konto) |  |
+| `created_by` |  | Person (Konto) |  |
+| `created_at` |  | Zeitpunkt |  |
 
 <a id="modul-papier"></a>
 

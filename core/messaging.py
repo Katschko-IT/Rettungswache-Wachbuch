@@ -6,12 +6,13 @@ import re
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.db import connection
 
 from .access import CONTENT_ROLES
 from .models import UserCryptoIdentity
 
 
-B64_RE = re.compile(r"^[A-Za-z0-9_\-=]+$")
+B64_RE = re.compile(r"[A-Za-z0-9_\-=]+")
 MAX_CIPHER_CHARS = 8000
 MAX_WRAPS = 80
 
@@ -19,7 +20,16 @@ MAX_WRAPS = 80
 def b64url_ok(value, *, max_len=4096):
     if not isinstance(value, str) or not value or len(value) > max_len:
         return False
-    return bool(B64_RE.match(value))
+    return bool(B64_RE.fullmatch(value))
+
+
+def parse_user_ids(values):
+    """Check the database range before using user IDs in an IN lookup."""
+    _, max_id = connection.ops.integer_field_range(User._meta.pk.get_internal_type())
+    ids = {int(value) for value in values}
+    if any(not 0 < user_id <= max_id for user_id in ids):
+        raise ValueError("Invalid user ID")
+    return ids
 
 
 def station_content_users(station):
@@ -38,7 +48,6 @@ def key_fingerprint(public_jwk):
     first 128 bits of hex-encoded SHA-256, grouped into 4 blocks of 8 hex characters. Identical
     on server and client so colleagues can compare visually or via QR.
     """
-    import base64
     import hashlib
 
     if not isinstance(public_jwk, dict):
@@ -48,7 +57,7 @@ def key_fingerprint(public_jwk):
     y = public_jwk.get("y") or ""
     if not x or not y:
         return None
-    canonical = f"{crv}|{x}|{y}".encode("utf-8")
+    canonical = f"{crv}|{x}|{y}".encode()
     digest = hashlib.sha256(canonical).hexdigest()
     return " ".join(digest[i : i + 8] for i in range(0, 32, 8))
 

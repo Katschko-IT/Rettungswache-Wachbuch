@@ -19,7 +19,6 @@ from django.db import DatabaseError, connection, transaction
 from django.db.migrations.recorder import MigrationRecorder
 from django.test import TestCase
 from django.urls import reverse
-from django.utils import timezone
 
 from core import legacy_cleanup
 from core.fleet_models import DisinfectantMaster, DisinfectionProtocol, Vehicle

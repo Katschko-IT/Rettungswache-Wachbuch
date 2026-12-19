@@ -315,7 +315,7 @@ Korrekturen an den Feature-Vorschlägen. Belege habe ich im Code und in Primärq
 
 9. Checklisten mit Ergebnis je Punkt (0.28): Aufwand realistisch 6–8 PW, deshalb aufgeteilt.
    - 0.28: Ergebnis, Pflichtpunkt, Messwert, Mangel.
-   - 0.29: Fahrzeugübernahme auf denselben Lauf.
+   - 0.30: Fahrzeugübernahme auf denselben Lauf.
    - Feste Wiederholmuster statt RFC 5545.
    - Läufe mit Nachweischarakter sind am Terminal gesperrt (AGENTS.md § 4).
    - BetrSichV § 14 Abs. 7 nicht als Begründung für Tageschecks nennen.
@@ -324,17 +324,17 @@ Korrekturen an den Feature-Vorschlägen. Belege habe ich im Code und in Primärq
 
 11. Fristen-Erinnerungen (0.28): Sie hängen am Funktionsmodell, das deshalb vor 0.28 entschieden wird.
 
-12. MP-Buch vollständig (0.29): ergänzt um die Fristart IT-Sicherheitsüberprüfung (§ 13 Abs. 2 Nr. 4, § 17 Abs. 3) und einen strukturierten Gerätestandort mit Verlauf (§ 14 Abs. 2 Nr. 4).
+12. MP-Buch vollständig (0.30): ergänzt um die Fristart IT-Sicherheitsüberprüfung (§ 13 Abs. 2 Nr. 4, § 17 Abs. 3) und einen strukturierten Gerätestandort mit Verlauf (§ 14 Abs. 2 Nr. 4).
 
 13. Prüfbericht als PDF: Druckansicht mit SHA-256 über den Export statt einer PDF-Bibliothek. Aufwand 1 PW.
 
 14. Lesepflicht mit Frist (0.28): unverändert.
 
-15. Übergabe mit Struktur (0.29): I-PASS nur als Anregung zitieren, ohne die Zahl −23 %. Mängel aus der Übernahme gehen an die Ablösung (DGUV V70 § 36 Abs. 2).
+15. Übergabe mit Struktur (0.30): I-PASS nur als Anregung zitieren, ohne die Zahl −23 %. Mängel aus der Übernahme gehen an die Ablösung (DGUV V70 § 36 Abs. 2).
 
 16. Persönliche Bestätigung am Terminal → Handy: Der rechtliche Treiber entfällt, BetrSichV § 14 Abs. 7 gilt nur für Prüfungen durch befähigte Personen. Ersetzt durch „Nachweis-Läufe nur auf persönlichen Konten“. Die Weitergabe vom Terminal ans Handy per QR kommt höchstens später.
 
-17. Soll-Beladung (0.29): bleibt; hängt an der strukturierten Gerätezuordnung.
+17. Soll-Beladung (0.30): bleibt; hängt an der strukturierten Gerätezuordnung.
 
 18. Prüfpflichtige Arbeitsmittel (1.1): Protokoll als Referenznummer, PDF-Upload nur nach ADR.
 

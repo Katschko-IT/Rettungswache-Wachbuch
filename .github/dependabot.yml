@@ -39,11 +39,16 @@ updates:
     ignore:
       # Eine neue PostgreSQL-Hauptversion startet nicht auf einem bestehenden
       # Datenverzeichnis (ab 18 zusätzlich anderer Einhängepunkt). Sie braucht
-      # den Umzugsschritt aus `wachbuch update` und eigene Volumes, kein
+      # den Umzugsschritt aus `staffeta update` und eigene Volumes, kein
       # Image-Update (docs/OPERATIONS.md, „PostgreSQL-Hauptversion wechseln“).
       # Patch-Versionen kommen weiter.
       - dependency-name: "postgres"
         update-types: ["version-update:semver-major"]
+      # Python wechselt nur von Hand auf eine neue Version (Lock-Dateien, CI und
+      # Runtime-Image gemeinsam). Ohne diese Regel schlägt Dependabot auch
+      # Vorabversionen vor (z. B. 3.16.0a2). Patch-Versionen kommen weiter.
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   # axe-core-Prüfung der CI (tests/a11y, gesperrt über package-lock.json)
   - package-ecosystem: "npm"
@@ -53,3 +58,12 @@ updates:
     labels:
       - "dependencies"
       - "accessibility"
+
+  # SHA-gepinnte GitHub Actions aktuell halten
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+      - "ci"

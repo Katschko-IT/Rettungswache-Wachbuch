@@ -2,6 +2,7 @@ from django.urls import include, path
 
 from . import (
     account_views,
+    audit_report,
     checklists_views,
     coffee_views,
     community_views,
@@ -12,8 +13,8 @@ from . import (
     fleet_views,
     help_views,
     i18n_views,
+    integration_views,
     masterdata_import_views,
-    module_views,
     mpg_views,
     news_views,
     orga_views,
@@ -47,7 +48,7 @@ urlpatterns = [
     path("sprache/", i18n_views.set_language, name="set_language"),
     path("hilfe/", help_views.help_index, name="help_index"),
     path("hilfe/<slug:slug>/", help_views.help_article, name="help_article"),
-    path("wiki/", include("core.wiki_urls")),
+    path("wiki/", include("wiki.urls")),
     path("papier/", include("core.paper_urls")),
     path("system/", help_views.system_status, name="system_status"),
     path("system/fehler/", diagnostics_views.error_events, name="error_events"),
@@ -124,6 +125,7 @@ urlpatterns = [
     path("fuhrpark/v/<slug:slug>/ausser-betrieb/", retire_views.fleet_vehicle_retire, name="fleet_vehicle_retire"),
     path("fuhrpark/v/<slug:slug>/wieder-in-betrieb/", retire_views.fleet_vehicle_reactivate, name="fleet_vehicle_reactivate"),
     path("fuhrpark/v/<slug:slug>/qr.png", fleet_views.vehicle_qr, name="fleet_vehicle_qr"),
+    path("arbeitssicherheit/", include("safety.urls")),
     path("orga/", orga_views.orga_dashboard, name="orga_dashboard"),
     path("orga/sop/neu/", orga_views.sop_create, name="sop_create"),
     path("orga/sop/<slug:slug>/", orga_views.sop_detail, name="sop_detail"),
@@ -221,6 +223,7 @@ urlpatterns = [
     path("team/<int:pk>/zwei-faktor-zuruecksetzen/", views.membership_mfa_reset, name="membership_mfa_reset"),
     path("einstellungen/", views.station_settings, name="station_settings"),
     path("einstellungen/impressum/", views.legal_settings, name="legal_settings"),
+    path("einstellungen/anbindungen/", integration_views.integrations_page, name="integrations"),
     path("einstellungen/import/", masterdata_import_views.masterdata_import, name="masterdata_import"),
     path(
         "einstellungen/import/<slug:kind>/",
@@ -233,4 +236,5 @@ urlpatterns = [
         name="masterdata_import_template",
     ),
     path("audit/", views.audit_log, name="audit_log"),
+    path("audit/pruefbericht/", audit_report.audit_report, name="audit_report"),
 ]

@@ -6,7 +6,6 @@ import json
 import math
 
 from django.contrib import messages
-from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
@@ -14,12 +13,14 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from django.views.decorators.http import require_GET, require_http_methods
 
 from .access import CONTENT_ROLES, get_membership, membership_required, station_module_required
 from .avatars import initials_for
 from .messaging import (
+    b64url_ok,
     ordered_pair,
+    parse_user_ids,
     public_keys_for_users,
     serialize_message_for_client,
     station_content_users,
@@ -71,7 +72,13 @@ def crypto_setup(request):
         public_jwk = body.get("public_jwk")
         wrapped = body.get("wrapped_private_jwk")
         salt = body.get("kdf_salt")
-        if not isinstance(public_jwk, dict) or public_jwk.get("kty") != "EC" or public_jwk.get("crv") != "P-256":
+        if (
+            not isinstance(public_jwk, dict)
+            or public_jwk.get("kty") != "EC"
+            or public_jwk.get("crv") != "P-256"
+            or not b64url_ok(public_jwk.get("x"), max_len=128)
+            or not b64url_ok(public_jwk.get("y"), max_len=128)
+        ):
             return JsonResponse({"ok": False, "error": "Öffentlicher Schlüssel ungültig."}, status=400)
         if not isinstance(wrapped, str) or len(wrapped) < 32 or len(wrapped) > 8000:
             return JsonResponse({"ok": False, "error": "Privater Schlüsselumschlag ungültig."}, status=400)
@@ -178,10 +185,10 @@ def private_chat_home(request):
             "has_keys": keyed.get(user.id, False),
         })
     if request.method == "POST":
-        peer_id = request.POST.get("peer_id") or (_json_body(request) or {}).get("peer_id")
+        data = (_json_body(request) or {}) if request.content_type == "application/json" else request.POST
         try:
-            peer_id = int(peer_id)
-        except (TypeError, ValueError):
+            peer_id = int(data.get("peer_id"))
+        except (TypeError, ValueError, OverflowError):
             messages.error(request, "Bitte einen Kollegen wählen.")
             return redirect("private_chat_home")
         peer = get_object_or_404(
@@ -289,8 +296,8 @@ def secure_mail_inbox(request):
         if not isinstance(recipient_ids, list) or not recipient_ids:
             return JsonResponse({"ok": False, "error": "Bitte Empfänger wählen."}, status=400)
         try:
-            recipient_ids = sorted({int(item) for item in recipient_ids})
-        except (TypeError, ValueError):
+            recipient_ids = sorted(parse_user_ids(recipient_ids))
+        except (TypeError, ValueError, OverflowError):
             return JsonResponse({"ok": False, "error": "Empfänger ungültig."}, status=400)
         if request.user.id in recipient_ids:
             return JsonResponse({"ok": False, "error": "Eigenversand ist nicht vorgesehen."}, status=400)

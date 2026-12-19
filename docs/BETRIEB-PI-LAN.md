@@ -34,6 +34,16 @@ root):
   hängenden Dienst startet die Prüfung selbst neu (höchstens dreimal je Stunde,
   nie die Datenbank)
 - höchstens 5 Serverfehler in 15 Minuten
+- ungewöhnlich viele fehlgeschlagene Anmeldungen (Web und API; unabhängig von
+  `status.json` durch `notify-worker` bzw. Banner und Systemseite geprüft, ohne
+  Benutzernamen oder IP-Adressen in der Meldung):
+  - `HEALTH_AUTH_FAILURES_MAX_15MIN` (Standard `50`): fehlgeschlagene
+    Anmeldeversuche in 15 Minuten
+  - `HEALTH_AUTH_LOCKOUTS_MAX_24H` (Standard `10`): gesperrte
+    `(Benutzername, IP)`-Kombinationen in 24 Stunden
+  - `HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN` (Standard `10`): ausgeschöpfte
+    1-Minuten-Fenster der API-Anmeldung (`token` und `token_address`) in
+    15 Minuten
 - das neueste Backup ist jünger als 30 Stunden
 - die Kopie außer Haus ist aktuell (wenn eingerichtet)
 - die wöchentliche Wiederherstellungsprobe ist gelungen (sonntags automatisch)
@@ -79,6 +89,31 @@ Prüfung und bis zu 30 Sekunden bis zum notify-worker – in der Regel 6 bis
 12 Minuten, mit hängenden Aufrufen knapp 14. Die Abnahme misst das (Abschnitt 3).
 Während eines automatischen Updates ruhen Erreichbarkeit und Dienste.
 
+**Schwellenwerte für Anmeldefehler:** Die drei Einstellungen (Wert `0` schaltet
+die jeweilige Prüfung ab) stehen in `config/settings.py` und sind bewusst
+konservativ gewählt, damit Tippfehler im Schichtbetrieb (typische Wache mit
+10–60 Personen hinter gemeinsamer NAT-Adresse) keinen Fehlalarm auslösen:
+- `HEALTH_AUTH_FAILURES_MAX_15MIN=50`: entspricht etwa zehn vollen Sperren
+  (`AXES_FAILURE_LIMIT=5`) oder einer breiten Rate-Versuchswelle über viele
+  Konten in 15 Minuten (analog zum 15-Minuten-Fenster der Serverfehler).
+- `HEALTH_AUTH_LOCKOUTS_MAX_24H=10`: einzelne vergessene Passwörter sperren
+  höchstens wenige Kombinationen am Tag; zehn oder mehr gesperrte
+  Kombinationen in 24 Stunden deuten auf systematische Versuche oder einen
+  fehlerhaften Client hin.
+- `HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN=10`: `RateLimit` deckelt den Zähler
+  beim jeweiligen Limit (`10/min` für `token` je Adresse und Konto bzw.
+  Terminal-Kopplung, `30/min` für `token_address` je Adresse bzw. `/64`-Netz)
+  und legt für abgewiesene HTTP-429-Aufrufe keine eigenen Zeilen an. Gezählt
+  werden deshalb ausgeschöpfte 1-Minuten-Fenster. Ein einzelner
+  Anmeldespitzenwert im Wachen-WLAN erreicht höchstens ein Fenster; zehn oder
+  mehr in 15 Minuten sprechen für anhaltendes Sperrfeuer.
+
+Mit dem Standard `AXES_ENABLE_ACCESS_FAILURE_LOG=False` zählt die Prüfung
+`axes.AccessAttempt` (ein Zeitstempel je Kombination; wird nach erfolgreicher
+Anmeldung oder Ablauf der Sperrfrist beim nächsten Fehlversuch gelöscht). Ist
+`AXES_ENABLE_ACCESS_FAILURE_LOG=True` gesetzt, fließt zusätzlich
+`axes.AccessFailureLog` ohne Doppelzählung ein.
+
 **Grenzen:** Fallen Datenbank, `web` oder `proxy` aus oder das ganze Gerät,
 kann Wachwerk selbst nichts anzeigen: Banner und Posteingang brauchen `web`.
 Läuft die Datenbank noch, verschickt der notify-worker E-Mail und Signal (mit
@@ -109,7 +144,7 @@ genügt im Repository-Ordner `sudo docker compose …` ohne `-f`-Angaben.
 
 ### Thin Client oder PC (`install.sh --mode lan` oder `--mode local`)
 
-Die Installation muss Version 0.27 oder neuer haben (`wachbuch update`), sonst
+Die Installation muss Version 0.27 oder neuer haben (`staffeta update`), sonst
 richtet das Skript nur die Prüfung auf dem Gerät ein und meldet „Anzeige in
 Wachwerk erst ab Version 0.27“.
 
@@ -143,7 +178,7 @@ behält eine eingetragene `PING_URL`. Neue Fassung der Prüfung später:
 **E-Mail und Signal:** E-Mail kommt, wenn `EMAIL_HOST` (und die übrigen
 `EMAIL_*`-Werte) in `.env` stehen; eine feste Betriebsadresse zusätzlich mit
 `HEALTH_ALERT_EMAIL=betrieb@example.org`. Danach die Dienste neu starten
-(`wachbuch start` bzw. auf dem Pi `sudo docker compose up -d`). Signal: siehe
+(`staffeta start` bzw. auf dem Pi `sudo docker compose up -d`). Signal: siehe
 [`SIGNAL.md`](SIGNAL.md); die Master-Admins bestätigen ihre Nummer selbst.
 
 ### Befehle
@@ -203,7 +238,7 @@ sudo systemctl disable --now wachwerk-health.timer wachwerk-restore-test.timer
 ```
 
 Danach in `.env` `WACHWERK_HEALTH_DIR=` leeren und die Dienste neu starten
-(`wachbuch start` bzw. auf dem Pi `sudo docker compose up -d`). Sonst zeigt
+(`staffeta start` bzw. auf dem Pi `sudo docker compose up -d`). Sonst zeigt
 Wachwerk nach 20 Minuten dauerhaft „Überwachung meldet sich nicht“. Der Ordner
 `/var/lib/wachwerk-health` kann dann weg.
 

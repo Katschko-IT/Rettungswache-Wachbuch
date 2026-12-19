@@ -129,16 +129,18 @@ def help_article(request: HttpRequest, slug: str) -> HttpResponse:
 @never_cache
 @membership_required({Membership.Role.ADMIN})
 def system_status(request: HttpRequest) -> HttpResponse:
-    from .host_health import host_health_visible, read_host_health
+    from .host_health import host_health_visible, read_auth_health, read_host_health
 
     from .deadline_reminders import schedule_status
 
     # Server-Zustand (Host-Überwachung, Zeitplan des notify-workers) nur für
     # echte Wachen; nie in der öffentlichen Demo oder einer Demo-Wache.
-    server_visible = host_health_visible(request.membership)
+    server_visible = host_health_visible(request.membership)  # type: ignore[attr-defined]  # @membership_required setzt request.membership
     host_health = read_host_health() if server_visible else None
+    auth_health_problems = read_auth_health() if server_visible else ()
     return render(request, "core/system_status.html", {
         "host_health": host_health,
+        "auth_health_problems": auth_health_problems,
         "reminder_schedule": schedule_status() if server_visible else None,
         "host_health_stale": bool(host_health and host_health.is_stale()),
         "app_version": settings.APP_VERSION,

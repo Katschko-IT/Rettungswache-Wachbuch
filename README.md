@@ -58,23 +58,27 @@ Am Ende zeigt der Installer die Adresse und den **Einrichtungscode**. Unter
 Die erzeugte `.env` enthält alle Schlüssel: **offline sichern** (z. B. USB-Stick im
 Tresor) – ohne sie sind Datenbank und Backups nicht mehr nutzbar.
 
-Im Installationsordner liegt die kleine Verwaltung `wachbuch`:
+Im Installationsordner liegt die kleine Verwaltung `staffeta` (der frühere Befehl `wachbuch` funktioniert weiter):
 
 ```bash
-/opt/wachbuch/wachbuch status          # Dienste und Gesundheit
-/opt/wachbuch/wachbuch update          # Backup, neue Version laden, neu starten
-/opt/wachbuch/wachbuch auto-update an  # nachts Sicherheitsupdates einspielen
-/opt/wachbuch/wachbuch backup          # sofortiges Backup nach /opt/wachbuch/backups
-/opt/wachbuch/wachbuch restore DATEI   # Wiederherstellung (mit Rückfrage)
-/opt/wachbuch/wachbuch setup-code      # Einrichtungscode erneut anzeigen
-/opt/wachbuch/wachbuch uninstall       # Container entfernen (Daten nur mit --purge)
+/opt/wachbuch/staffeta status          # Dienste und Gesundheit
+/opt/wachbuch/staffeta update          # Images laden und prüfen, Backup, Neustart
+/opt/wachbuch/staffeta auto-update an  # nachts Sicherheitsupdates einspielen
+/opt/wachbuch/staffeta backup          # sofortiges Backup nach /opt/wachbuch/backups
+/opt/wachbuch/staffeta restore DATEI   # Wiederherstellung (mit Rückfrage)
+/opt/wachbuch/staffeta setup-code      # Einrichtungscode erneut anzeigen
+/opt/wachbuch/staffeta uninstall       # Container entfernen (Daten nur mit --purge)
 ```
 
 **Updates im Alltag:** Die Images der neuesten Version und ihrer Vorgängerin
 (jeweils der neueste Patch, z. B. 0.26.1 und 0.25.3) werden jede Woche neu
 gebaut und enthalten so die Sicherheitsupdates von Debian/Alpine. Mit
-`wachbuch auto-update an` holt die Installation sie nachts selbst (der Installer
-fragt danach). Vorher entsteht ein Backup; startet die neue Fassung nicht,
+`staffeta auto-update an` holt die Installation sie nachts selbst (der Installer
+fragt danach). `update` und `auto-update` prüfen vor dem Anhalten die Signaturen
+der geladenen App-, Backup- und db-Images. Scheitert die Prüfung, laufen die
+bisherigen Container weiter. Hinweise zu eigenen Builds und Spiegeln stehen
+unter [Images prüfen](docs/OPERATIONS.md#images-prüfen-signatur-herkunft-sbom).
+Vor dem Neustart entsteht ein Backup. Startet die neue Fassung nicht,
 läuft automatisch wieder die vorherige. `auto-update an alle` übernimmt
 zusätzlich neue Versionen derselben Hauptversion – das empfiehlt sich für
 Server im Internet: Ältere Versionen erhalten keine Neubauten mehr, und
@@ -144,7 +148,7 @@ Ein Docker-Compose-Projekt startet alles:
 | Dienst | Aufgabe |
 | --- | --- |
 | `db` | PostgreSQL 18 mit getrennten App-/Feed-Rollen |
-| `redis` | Cache und Rate-Limit-Zähler |
+| `redis` | Cache und Sitzungscache (Rate-Limit-Zähler liegen transaktional in PostgreSQL) |
 | `migrate` | einmalige Schema- und Bootstrap-Migration |
 | `web` | Gunicorn/Django hinter Loopback-Port |
 | `feed-worker` | periodischer Abruf freigegebener HTTPS-Quellen |
@@ -328,7 +332,7 @@ Löschfristen oder organisatorische Freigabe. Details stehen in
 
 ## Projektstand
 
-Version **0.26.1** ist ein Pilotstand für Entwicklung, Erprobung und
+Der aktuelle Stand (siehe [Releases](https://github.com/Katschko-IT/Rettungswache-Wachbuch/releases) und [CHANGELOG](CHANGELOG.md)) ist ein Pilotstand für Entwicklung, Erprobung und
 Präsentation, **keine Produktionsfreigabe**. Alle Seiten werden automatisiert und
 per Browserlauf über alle Rollen geprüft (siehe
 [`docs/REVIEW-2026-10-24.md`](docs/REVIEW-2026-10-24.md)); das ersetzt keine reale
@@ -354,7 +358,7 @@ und Mitbestimmung sowie eine unabhängige Sicherheitsprüfung. Übersicht:
 - [Krypto nach BSI TR-02102](docs/CRYPTO-BSI.md)
 - [QR-Login-Sicherheitsvertrag](docs/QR-LOGIN-SECURITY-CONTRACT.md)
 - [AGPL-Client iOS/Android](docs/CLIENT.md) → [Wachbuch-Client](https://github.com/Katschko-IT/Wachbuch-Client)
-- [Android-APK installieren](clients/wachbuch-mobile/docs/INSTALL-ANDROID.md) (`./clients/wachbuch-mobile/scripts/build-apk.sh`)
+- [Android-APK installieren](https://github.com/Katschko-IT/Wachbuch-Client/blob/main/docs/INSTALL-ANDROID.md) (im Client-Repository: `./scripts/build-apk.sh`)
 - [Datenschutz und Sicherheit](docs/SECURITY-PRIVACY.md)
 - [Designregeln](docs/DESIGN-SYSTEM.md)
 

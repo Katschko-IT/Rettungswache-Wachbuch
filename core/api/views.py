@@ -10,6 +10,7 @@ import hashlib
 import hmac
 import json
 import secrets
+from collections.abc import Callable
 from datetime import timedelta
 from functools import wraps
 
@@ -59,23 +60,26 @@ from ..services import audit, change_handover_status, create_handover, create_pi
 from ..version import APP_VERSION
 
 API_VERSION = "v1"
-TOKEN_PREFIX = "wb_"
+TOKEN_PREFIX = "wb_"  # noqa: S105 – Präfix zum Erkennen von API-Tokens, kein Geheimnis
 
 
 # Rate Limiting Configuration for API Endpoints
 API_RATE_LIMITS = {
     "token": {"limit": 10, "window_seconds": 60},  # 10 requests per minute
+    # Token-Ausgabe je Adresse, unabhängig vom Benutzernamen (siehe obtain_token).
+    "token_address": {"limit": 30, "window_seconds": 60},
     "handovers_list": {"limit": 100, "window_seconds": 60},  # 100 requests per minute
     "handovers_create": {"limit": 30, "window_seconds": 60},  # 30 requests per minute
     "overview": {"limit": 60, "window_seconds": 60},  # 60 requests per minute
     "me": {"limit": 60, "window_seconds": 60},  # 60 requests per minute
+    "attachments": {"limit": 20, "window_seconds": 60},  # 20 uploads per minute
     "default": {"limit": 120, "window_seconds": 60},  # 120 requests per minute
 }
 
 
-def api_rate_limit(bucket: str, get_key: callable = None):
+def api_rate_limit(bucket: str, get_key: Callable | None = None):
     """Decorator to apply rate limiting to API endpoints.
-    
+
     Args:
         bucket: The rate limit bucket name
         get_key: Function to extract rate limit key from request (default: IP address)
@@ -87,7 +91,7 @@ def api_rate_limit(bucket: str, get_key: callable = None):
             config = API_RATE_LIMITS.get(bucket, API_RATE_LIMITS["default"])
             limit = config["limit"]
             window_seconds = config["window_seconds"]
-            
+
             # Angemeldete Anfragen pro Person zählen: Hinter NAT teilen sich
             # alle Handys einer Wache eine IP.
             if get_key:
@@ -106,8 +110,9 @@ def api_rate_limit(bucket: str, get_key: callable = None):
                 )
                 response["Retry-After"] = str(window_seconds)
                 return response
-            
+
             return view_func(request, *args, **kwargs)
+        wrapped_view._api_rate_limited = True
         return wrapped_view
     return decorator
 DEFAULT_TOKEN_TTL_DAYS = 90
@@ -275,6 +280,22 @@ def api_token_required(view):
                 status=403,
                 code="mfa_setup_required",
             )
+        if not getattr(view, "_api_rate_limited", False):
+            default_limit = API_RATE_LIMITS["default"]
+            if not consume(
+                "default",
+                f"user:{token.user.pk}",
+                limit=default_limit["limit"],
+                window_seconds=default_limit["window_seconds"],
+            ):
+                response = _json_error(
+                    request,
+                    "Zu viele Anfragen. Bitte später erneut versuchen.",
+                    status=429,
+                    code=ERROR_CODE_RATE_LIMIT,
+                )
+                response["Retry-After"] = str(default_limit["window_seconds"])
+                return response
         # „Zuletzt genutzt“ minutengenau: Ein Schreibzugriff pro Lese-Anfrage
         # erzeugt bei vielen Handys einer Wache nur Sperren ohne Mehrwert.
         now = timezone.now()
@@ -295,6 +316,7 @@ def _scope_allowed(token: ApiToken, scope: str) -> bool:
 
 @csrf_exempt
 @require_GET
+@api_rate_limit("default")
 def api_root(request):
     return JsonResponse({
         "ok": True,
@@ -331,6 +353,7 @@ def api_root(request):
 
 @csrf_exempt
 @require_GET
+@api_rate_limit("default")
 def openapi_spec(request):
     from pathlib import Path
 
@@ -358,9 +381,9 @@ def pairing_exchange(request):
     user = membership.user
     if _is_demo_account(user):
         return _json_error(request, DEMO_NO_APP_ACCESS, status=403)
-    from ..mfa import mfa_required, user_has_confirmed_mfa
+    from ..mfa import mfa_enabled, mfa_required, user_has_confirmed_mfa
 
-    if mfa_required() and not user_has_confirmed_mfa(user):
+    if mfa_enabled() and mfa_required(membership.station) and not user_has_confirmed_mfa(user):
         return _json_error(request,
             "MFA ist verpflichtend. Bitte zuerst die Zwei-Faktor-Anmeldung unter /konto/mfa/ einrichten.",
             status=403,
@@ -405,6 +428,9 @@ def token_endpoint(request):
 
 @csrf_exempt
 @require_POST
+# Zuerst je Adresse: Mit wechselnden Benutzernamen bekäme sonst jede Anfrage
+# einen frischen Zähler (und eine eigene Zeile in RateLimit).
+@api_rate_limit("token_address", get_key=rate_limit_ip)
 @api_rate_limit("token", get_key=_token_rate_limit_key)
 def obtain_token(request):
     """Paperless-style token exchange: username + password → API token."""
@@ -429,15 +455,15 @@ def obtain_token(request):
     if _is_demo_account(user):
         # Z. B. ein in der Demo angelegtes Teammitglied mit Passwort.
         return _json_error(request, DEMO_NO_APP_ACCESS, status=403)
-    from ..mfa import mfa_required, user_has_confirmed_mfa
+    from ..mfa import mfa_enabled, mfa_required, user_has_confirmed_mfa
 
     if user_has_confirmed_mfa(user):
-        return _json_error(request, 
+        return _json_error(request,
             "Für dieses Konto ist MFA aktiv. Bitte ein App-Token unter /konto/api/ erzeugen.",
             status=403,
             code="mfa_required",
         )
-    if mfa_required():
+    if mfa_enabled() and mfa_required(membership.station):
         return _json_error(request,
             "MFA ist verpflichtend. Bitte zuerst die Zwei-Faktor-Anmeldung unter /konto/mfa/ einrichten.",
             status=403,
@@ -473,6 +499,7 @@ def obtain_token(request):
     })
 
 
+@api_rate_limit("default")
 def revoke_current_token(request):
     """Deactivate only the presented app token. Logout remains possible offline.
 
@@ -554,7 +581,48 @@ def _person(user):
     }
 
 
-def _handover_json(item, *, detail=False):
+def _handover_response_json(response):
+    return {
+        "id": response.pk,
+        "handover_id": response.handover_id,
+        "kind": response.kind,
+        "kind_label": str(response.get_kind_display()),
+        "note": response.note,
+        "by": response.user.username,
+        "display_name": response.user.get_full_name() or response.user.username,
+        "at": response.created_at.isoformat(),
+    }
+
+
+def _previous_shift_open_json(previous_open):
+    return {
+        "handovers": [
+            {
+                "id": item.pk,
+                "title": item.title,
+                "category": item.category,
+                "priority": item.priority,
+                "status": item.status,
+                "updated_at": item.updated_at.isoformat(),
+            }
+            for item in previous_open["handovers"]
+        ],
+        "vehicle_defects": [
+            {
+                "id": defect.pk,
+                "title": defect.title,
+                "priority": defect.priority,
+                "status": defect.status,
+                "vehicle_id": defect.vehicle_id,
+                "vehicle_call_sign": defect.vehicle.call_sign if defect.vehicle_id and defect.vehicle else "",
+                "created_at": defect.created_at.isoformat(),
+            }
+            for defect in previous_open["vehicle_defects"]
+        ],
+    }
+
+
+def _handover_json(item, *, detail=False, responses=None, previous_open=None):
     from ..paper_backfill import iso_utc
 
     data = {
@@ -563,6 +631,7 @@ def _handover_json(item, *, detail=False):
         "category": item.category,
         "priority": item.priority,
         "status": item.status,
+        "open_for_next_shift": item.open_for_next_shift,
         "updated_at": item.updated_at.isoformat(),
     }
     # Nachtrag vom Papierbogen: Ereigniszeit laut Bogen, sonst null (0.28).
@@ -573,6 +642,10 @@ def _handover_json(item, *, detail=False):
         data["created_at"] = item.created_at.isoformat()
         data["author"] = _person(item.author) if item.author_id else None
         data["version"] = item.version
+        if responses is not None:
+            data["responses"] = [_handover_response_json(response) for response in responses]
+        if previous_open is not None:
+            data["open_from_previous_shift"] = _previous_shift_open_json(previous_open)
     return data
 
 
@@ -587,8 +660,11 @@ def handovers_list(request):
         return _json_error(request, "Scope read:handovers fehlt.", status=403)
     if request.membership.role not in CONTENT_ROLES:
         return _json_error(request, "Rolle hat keinen Zugriff auf Übergaben.", status=403)
+    from ..shift_band import previous_shift_open_items
+
+    station = request.membership.station
     qs = (
-        HandoverEntry.objects.filter(station=request.membership.station)
+        HandoverEntry.objects.filter(station=station)
         .exclude(status=HandoverEntry.Status.DONE)
         .order_by("-updated_at", "-pk")
     )
@@ -601,6 +677,7 @@ def handovers_list(request):
         "api_version": API_VERSION,
         "count": total,
         "results": results,
+        "open_from_previous_shift": _previous_shift_open_json(previous_shift_open_items(station)),
         "next": _page_path(request, offset + limit, limit) if offset + limit < total else None,
         "previous": _page_path(request, max(0, offset - limit), limit) if offset > 0 else None,
     })
@@ -739,10 +816,21 @@ def handover_detail(request, pk):
         return _json_error(request, "Scope read:handovers fehlt.", status=403)
     if request.membership.role not in CONTENT_ROLES:
         return _json_error(request, "Rolle hat keinen Zugriff auf Übergaben.", status=403)
-    handover, err = _api_get_or_404(request, HandoverEntry, pk=pk, station=request.membership.station)
+    from ..shift_band import previous_shift_open_items
+    from ..wachalltag_models import HandoverResponse
+
+    station = request.membership.station
+    handover, err = _api_get_or_404(request, HandoverEntry, pk=pk, station=station)
     if err:
         return err
-    return JsonResponse({"ok": True, **_handover_json(handover, detail=True)})
+    responses = list(
+        HandoverResponse.objects.filter(handover=handover, station=station).select_related("user")
+    )
+    previous_open = previous_shift_open_items(station, exclude_handover_id=handover.pk)
+    return JsonResponse({
+        "ok": True,
+        **_handover_json(handover, detail=True, responses=responses, previous_open=previous_open),
+    })
 
 
 @csrf_exempt
@@ -1268,14 +1356,14 @@ def pinboard_api(request):
 @api_rate_limit("default")
 def check_update(request):
     """Check if a new version is available for the client.
-    
+
     This endpoint allows clients to check if there's a newer version available.
     It returns version information, changelog, and download URL if applicable.
-    
+
     Query Parameters:
     - current_version: The current version of the client
     - platform: The platform (web, android, ios)
-    
+
     Returns:
     - has_update: Whether a newer version is available
     - latest_version: The latest version available
@@ -1311,14 +1399,16 @@ def check_update(request):
         # client that is already newer than the published build to "update",
         # i.e. downgrade (release-109 regression).
         has_update = _compare_versions(current_version, latest_version_obj.version) < 0
-        
+
         # Check if this is a forced update
         force_update = latest_version_obj.is_forced
-        
+
         # Check if current version is below minimum required
-        if latest_version_obj.min_required_version:
-            if _compare_versions(current_version, latest_version_obj.min_required_version) < 0:
-                force_update = True
+        if (
+            latest_version_obj.min_required_version
+            and _compare_versions(current_version, latest_version_obj.min_required_version) < 0
+        ):
+            force_update = True
 
         return JsonResponse({
             "ok": True,
@@ -1344,34 +1434,39 @@ def check_update(request):
 
 
 def _compare_versions(v1: str, v2: str) -> int:
-    """Compare two version strings.
-    
+    """Compare two version strings (handles SemVer build metadata and prereleases).
+
     Returns:
     - 1 if v1 > v2
     - 0 if v1 == v2
     - -1 if v1 < v2
     """
-    def parse_version(v: str) -> tuple:
-        # Split version string and convert to integers
+    def split_version(v: str) -> tuple[tuple[int, ...], str]:
+        without_build = (v or "").strip().split("+", 1)[0]
+        core, _sep, pre = without_build.partition("-")
         parts = []
-        for part in v.split('.'):
+        for part in core.split("."):
             try:
                 parts.append(int(part))
             except ValueError:
                 parts.append(0)
-        return tuple(parts)
-    
-    v1_parts = parse_version(v1)
-    v2_parts = parse_version(v2)
-    
+        return tuple(parts), pre
+
+    v1_parts, v1_pre = split_version(v1)
+    v2_parts, v2_pre = split_version(v2)
+
     # Pad with zeros to make equal length
     max_len = max(len(v1_parts), len(v2_parts))
     v1_parts = v1_parts + (0,) * (max_len - len(v1_parts))
     v2_parts = v2_parts + (0,) * (max_len - len(v2_parts))
-    
-    if v1_parts > v2_parts:
-        return 1
-    elif v1_parts < v2_parts:
-        return -1
-    else:
+
+    if v1_parts != v2_parts:
+        return 1 if v1_parts > v2_parts else -1
+    # Same numeric core: a prerelease sorts below the final release.
+    if v1_pre == v2_pre:
         return 0
+    if not v1_pre:
+        return 1
+    if not v2_pre:
+        return -1
+    return 1 if v1_pre > v2_pre else -1

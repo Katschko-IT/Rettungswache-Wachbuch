@@ -7,7 +7,7 @@ revisionssicherem Desinfektionsprotokoll und automatischem Einwirkzeit-Sperrtime
 from __future__ import annotations
 
 import re
-from datetime import date, timedelta
+from datetime import timedelta
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -170,9 +170,10 @@ class Vehicle(models.Model):
 
     @property
     def disinfection_remaining_seconds(self) -> int:
-        if not self.is_disinfection_locked:
+        locked_until = self.disinfection_locked_until
+        if not self.is_disinfection_locked or locked_until is None:
             return 0
-        diff = (self.disinfection_locked_until - timezone.now()).total_seconds()
+        diff = (locked_until - timezone.now()).total_seconds()
         return max(0, int(diff))
 
     @property
@@ -376,7 +377,9 @@ class DisinfectionLevel(models.Model):
     def applied_minutes(self) -> int:
         if self.exposure_minutes:
             return self.exposure_minutes
-        return self.disinfectant.default_exposure_minutes if self.disinfectant_id else 0
+        if not self.disinfectant_id or self.disinfectant is None:
+            return 0
+        return self.disinfectant.default_exposure_minutes
 
     def clean(self):
         super().clean()

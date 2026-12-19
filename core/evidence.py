@@ -46,6 +46,7 @@ EVIDENCE_MODELS = (
     "core.HandoverEntry",
     "core.HandoverRevision",
     "core.HandoverAck",
+    "core.HandoverResponse",
     "core.HandoverAttachment",
     "core.NewsAttachment",
     "core.PinboardAttachment",
@@ -58,7 +59,7 @@ EVIDENCE_MODELS = (
     "core.AssetEvent",
     "core.InventoryEvent",
     "core.StockMovement",
-    "core.WikiRevision",
+    "wiki.WikiRevision",
     "core.VehicleHandover",
     "core.DisinfectionProtocol",
     "core.MaintenanceLog",
@@ -66,6 +67,9 @@ EVIDENCE_MODELS = (
     "core.DeviceTrainingRecord",
     "core.SOPRevision",
     "core.SOPReceipt",
+    "safety.SafetyFormRevision",
+    "safety.SafetySession",
+    "safety.SafetyRecord",
 )
 
 # Nachweisähnliche Namen ohne Nachweischarakter, jeweils mit Grund.

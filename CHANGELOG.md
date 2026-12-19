@@ -2,15 +2,124 @@
 
 ## [Unveröffentlicht]
 
+- **Übergabe mit offenen Punkten für die Folgeschicht (Roadmap 0.30):** Übergaben lassen sich als
+  „Offen für die Folgeschicht“ markieren und erscheinen zusammen mit offenen Mängeln der letzten
+  24 Stunden an Fahrzeugen mit Fahrzeugübernahme oben unter „Von der Vorschicht offen“ (Mängel
+  direkt verlinkt). Die Folgeschicht kann eine Übergabe per append-only `HandoverResponse` als
+  „Verstanden“ oder als „Rückfrage“ mit Kurztext bestätigen; der Rückfragetext erscheint nicht im
+  Audit-Log und das Wachenterminal kann keine Rückbestätigung erfassen. Die Token-API liefert
+  `open_for_next_shift`, `open_from_previous_shift` und im Detail `responses` lesend mit.
+  Migration: `0086_handover_open_items_responses` (additiv).
+- **Behoben (Lager, Schnellaufrüstung):** Fehlt am Zentrallager oder Kühlschrank genug Bestand
+  oder gibt es kein Zentrallager, lehnt die Express-Umlagerung die Buchung ab, statt den
+  Zielbestand ohne Abbuchung zu erhöhen.
+- **Behoben (Lager, Umlagerung):** Zurückgerufene Chargen lassen sich auch über die normale
+  Umlagerung nicht mehr umbuchen.
+- **Behoben (Lager, Verbrauch):** Zurückgerufene Chargen lassen sich nicht mehr als regulärer
+  Verbrauch buchen; das Ausscheiden aus dem Bestand bleibt möglich.
+- **Behoben (Lager, Mengeneingabe):** Ungültige Mengen (keine Zahl, 0, negativ oder leer) beim
+  Verbrauch und bei der Express-Umlagerung werden mit einer Fehlermeldung abgelehnt, statt einen
+  Serverfehler auszulösen oder stillschweigend 1 zu buchen.
+- **Überwachung ungewöhnlicher Anmeldefehler (R-016):** Die Überwachung meldet jetzt zusätzlich
+  ungewöhnlich viele fehlgeschlagene Anmeldungen in Web und API über denselben Weg wie andere
+  Störungen (Banner, Systemseite, Posteingang der Master-Admins, E-Mail und App-Push), ohne
+  Benutzernamen oder IP-Adressen. Gezählt werden `django-axes`-Fehlversuche und gesperrte
+  Kombinationen sowie ausgeschöpfte 1-Minuten-Fenster der API-Token-Ratenbegrenzung; die
+  Schwellenwerte (`HEALTH_AUTH_FAILURES_MAX_15MIN=50`, `HEALTH_AUTH_LOCKOUTS_MAX_24H=10`,
+  `HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN=10`) sind über die Umgebung anpassbar und in
+  `docs/BETRIEB-PI-LAN.md` begründet. Keine Migration, keine Änderung an der Anmeldung selbst.
+- **Prüfbericht für Begehungen (0.30)** – Unter „Audit“ können Master-Admins und
+  Auditoren MP-Buch, Bestandsverzeichnis, Desinfektionsnachweise, offene Fristen
+  und Lesequoten je Dienstanweisung im Browser drucken. Der Bericht enthält
+  Zeitraum, Stand, Seitenzahlen und eine SHA-256-Prüfsumme. Die Lesequoten
+  bleiben ohne Namen. Auditoren sehen keine fachlichen Freitexte.
+
+- **Strengere statische Prüfungen (R-012):** Ruff prüft zusätzlich auf wahrscheinliche Fehler,
+  Sicherheitsregeln (Bandit) und Django-Regeln, mit einer gemeinsamen `ruff.toml` für CI und
+  pre-commit. Neu in der CI: mypy mit django-stubs, Testabdeckung mit Mindestwert und CodeQL. Dabei
+  bereinigt: Das Admin-Formular der Desinfektionsmittel nennt seine Felder ausdrücklich, und
+  Fehler beim Entschlüsseln gespeicherter Geheimnisse werden nur noch für falsche Schlüssel
+  übersprungen.
+- **Signierte Images mit SBOM und Herkunftsnachweis (R-012):** App-, Backup- und db-Image werden bei
+  jeder Veröffentlichung und beim wöchentlichen Neubau schlüssellos mit cosign signiert, bekommen eine
+  GitHub-Attestation zur Build-Herkunft sowie SBOM und SLSA-Provenance im Image-Index. Prüfbefehle:
+  `docs/OPERATIONS.md`, „Images prüfen“.
+- **SBOM-Scanner per Digest festgelegt (R-012):** `publish-image.yml` und `refresh-images.yml`
+  nennen `docker/buildkit-syft-scanner:stable-1` mit festem SHA-256-Digest statt `sbom: true`.
+
+## [0.28.2] - 2026-12-18
+
+Diese Version bringt Sicherheitskorrekturen (zweiter Faktor, CSV-Exporte, Token-Ausgabe je Adresse,
+Django 6.1.4), die Seite „Anbindungen“, den geführten Einrichtungsassistenten, weniger Arbeitsspeicher
+je Prozess und das neue Modul „Arbeitssicherheit“ (Schritt 1, nach dem Update ausgeschaltet).
+
+Das Update führt zwei Migrationen aus (`0082_integration_config`, `0083_safety_module`). Vor dem
+Einschalten der Arbeitssicherheit ist der Personalrat zu beteiligen; siehe `docs/ARBEITSSICHERHEIT.md`.
+
+- **Geführter Einrichtungsassistent:** Die Ersteinrichtung unter `/setup/` führt jetzt Schritt für
+  Schritt durch Wache, Wetter und Verkehr, Admin-Konto, Wachenterminal (falls eingeschaltet),
+  Betreiber und Datenschutz, Sicherheit und Anbindungen, mit Fortschrittsanzeige, Zurück/Weiter
+  und einer Zusammenfassung vor dem Abschluss. Passwörter und der Wachen-Code erscheinen dort nur
+  als „festgelegt“. Neu ist der freiwillige Schritt „Anbindungen“: Der E-Mail-Versand lässt sich
+  gleich mit einrichten. Geprüft und gespeichert wird weiter nur auf dem Server; ohne JavaScript
+  bleibt der Assistent eine einzige Seite mit Inhaltsverzeichnis.
+
+- **Einstellungen → Anbindungen:** Admins richten den E-Mail-Versand (SMTP-Server, Port,
+  Verschlüsselung, Benutzer, Passwort, Absender) jetzt in der Oberfläche ein und prüfen ihn mit
+  einer Test-E-Mail an die eigene Adresse. Auch die weiteren Empfänger für Störungsmeldungen und
+  die Signal-Absendernummer lassen sich dort eintragen. Das Passwort liegt verschlüsselt in der
+  Datenbank, wird nie wieder angezeigt, und jede Änderung steht ohne Werte im Audit-Log. Werte in
+  der Datei `.env` haben weiter Vorrang; die Karte ist dann gesperrt. Die Seite zeigt außerdem,
+  welche Dienste der Wache und welche Anbindungen auf dem Server eingerichtet sind.
+  **Beim Update zu beachten:** Der Dienst `notify-worker` erhält `CRYPTO_MASTER_KEY`, damit er das
+  gespeicherte Passwort lesen kann. Push-Relay und die Adresse des Signal-Dienstes bleiben in der
+  `.env`.
+
+- **Weniger Arbeitsspeicher je Prozess:** Die Bibliotheken für Passkeys, QR-Codes und Einmalcodes
+  werden erst geladen, wenn eine Seite sie braucht, statt beim Start jedes Web-Workers und jedes
+  Hintergrunddienstes (lokal gemessen: rund 8 MB weniger je Web-Prozess). Neu ist der Schalter
+  `GUNICORN_PRELOAD`: Mit `true` lädt Gunicorn die Anwendung einmal, und die Worker teilen sich den
+  Speicher. Er ist im Pi-Profil eingeschaltet und sonst aus; die Ersparnis ist auf dem Zielgerät
+  noch nicht gemessen.
+- **Sicherheit, zweiter Faktor:** Ein bestätigter TOTP-Faktor lässt sich nicht mehr durch erneutes
+  Absenden der Einrichtung überschreiben. Zweite Faktoren abschalten, einen Passkey hinzufügen oder
+  entfernen und TOTP neben einem Passkey einrichten verlangt eine Anmeldung, die höchstens
+  15 Minuten alt ist; sonst folgt die Abmeldung mit der Bitte, sich erneut anzumelden. Einrichten,
+  Abschalten und Entfernen stehen im Audit-Log (`mfa.totp_confirmed`, `mfa.disabled`,
+  `webauthn.deleted`).
+- **Sicherheit, Anmeldung mit Code:** Die Code-Prüfung beim Login zählt je Konto über alle Sitzungen
+  (höchstens 10 Versuche in 15 Minuten), und jeder Code gilt nur einmal – wie bisher schon beim
+  QR-Login.
+- **Sicherheit, CSV-Exporte:** Fuhrpark, Bestandsverzeichnis, FEFO-Liste, Bestellvorschlag und
+  Lesebestätigungen stellen Text, der wie eine Formel beginnt, ein Apostroph voran
+  (`core/csv_safety.py`, `safe_csv_writer`). **Behoben:** Diese Exporte schrieben das BOM vor jede
+  Zeile statt einmal an den Dateianfang.
+- **Sicherheit, Push:** Dringende Übergaben gehen per Web-Push nur noch an aktive Mitglieder der
+  Wache; ein Abo eines ausgeschiedenen oder gesperrten Kontos wird nicht mehr bedient.
+- **Sicherheit, Profilbild:** Bilder mit mehr als 25 Millionen Bildpunkten und beschädigte Dateien
+  werden mit einer Meldung im Formular abgelehnt, statt den Arbeitsspeicher zu füllen.
+- **Dependabot:** Python wechselt nur noch von Hand auf eine neue Minor- oder Hauptversion; damit
+  entfallen Vorschläge für Vorabversionen (z. B. 3.16.0a2).
+- **Befehl `staffeta`:** Die Verwaltung im Installationsordner heißt jetzt `staffeta`
+  (`./staffeta status`, `update`, `backup` …). Der bisherige Befehl `wachbuch` funktioniert
+  unverändert weiter; Zeitpläne für das Auto-Update und eigene Skripte müssen nicht angepasst
+  werden. Bestehende Installationen bekommen den neuen Namen nach dem Update beim ersten Aufruf
+  (ein Link `staffeta` neben der Datei `wachbuch`), neue Installationen sofort. Anleitungen,
+  Hilfetexte und Hinweise der Überwachung nennen den neuen Namen. Unverändert bleiben der Ordner
+  (`/opt/wachbuch`), die Variablen in `.env` (`WACHBUCH_…`) und die Namen der Images.
 - **Betrieb, Wechsel der PostgreSQL-Hauptversion vorbereitet:** Die Datenbank bleibt bei
-  PostgreSQL 17. `wachbuch update` erkennt künftig, wenn eine Version eine neue Hauptversion bringt:
+  PostgreSQL 17. `staffeta update` erkennt künftig, wenn eine Version eine neue Hauptversion bringt:
   Es sichert mit der bisherigen Version, legt die neue Datenbank in einem eigenen Volume an, spielt
   das Backup in einer Transaktion ein und prüft den Migrationsstand, bevor die Anwendung startet. Das
   bisherige Volume bleibt unberührt und ist der Rückweg; das nächtliche Auto-Update überlässt einen
-  solchen Wechsel einem bewussten `wachbuch update`. Das db-Image legt nie eine leere Datenbank neben
+  solchen Wechsel einem bewussten `staffeta update`. Das db-Image legt nie eine leere Datenbank neben
   vorhandenen Daten an (`scripts/db-entrypoint.sh`). Mit echten Containern von 17.12 auf 18.7
   durchgespielt; Ergebnisse, Grenzen und die Voraussetzungen für das Umschalten:
   `docs/OPERATIONS.md`, Abschnitt „PostgreSQL-Hauptversion wechseln“.
+- **Codepflege:** Die CI prüft jetzt alle Pyflakes-Regeln von Ruff (`F`), nicht mehr nur Syntax
+  und undefinierte Namen. Dafür sind 123 ungenutzte Importe und 11 ungenutzte Variablen entfernt
+  sowie ein doppelt gesetzter Schlüssel in der Fuhrpark-Übersicht bereinigt. Kein geändertes
+  Verhalten. Migrationen bleiben unverändert (`ruff.toml`).
 - **Hinweise:** ein Baustein (`.notice`; `.message`, `.alert`, `.callout` sind Aliase) mit den Stufen
   info, success, warning und danger; Komponentenkatalog in `docs/DESIGN-SYSTEM.md`. Aussehen nach dem
   Staffeta-Markencode: ganzer Rand in der Farbe des Tons, kein Seitenstreifen.
@@ -18,9 +127,29 @@
   (Abschlüsse sind unveränderlich).
 - **Behoben:** Nach einem abgelehnten Abschluss (zum Beispiel Pflichtpunkt offen) bleiben die
   eingegebenen Antworten erhalten; ein gespeicherter Zwischenstand füllt das Formular wieder ein.
+- **Arbeitssicherheit (Schritt 1):** Modul je Wache einschaltbar, nach der Installation aus. Unterpunkt
+  „Unterweisungen“ mit Formularvorlagen, Versionen, Terminen für mündliche Unterweisungen, Nachweisen und
+  Fristen. Zu jedem Termin gibt es eine Teilnehmerliste zum Unterschreiben als Druckansicht. Acht
+  mitgelieferte Vorlagen lassen sich als Entwurf übernehmen; die Wache passt sie an und setzt
+  sie in Kraft. Kein Verbandbuch, keine Unfallanzeige und keine Gesundheitsdaten. Doku:
+  `docs/ARBEITSSICHERHEIT.md`.
+- **Sicherheit, App-Anmeldung:** `POST /api/v1/token/` (und `/anmeldung/`) zählt Anfragen jetzt
+  zusätzlich je Adresse, höchstens 30 je Minute, gleich mit welchem Benutzernamen. Bisher zählte
+  der Endpunkt nur je Adresse und Benutzername: Mit wechselnden Namen lief eine Adresse unbegrenzt
+  durch, und jede Anfrage legte eine Zeile in der Tabelle der Zähler an. Abgelehnte Anfragen
+  (`429` mit `Retry-After`) schreiben keine weitere Zeile. Die Sperre je Konto (django-axes) und
+  die Grenze je Adresse und Benutzername bleiben unverändert.
+- **Tests:** Der Test zum Text der Störungsmeldung hing von der Uhrzeit ab und schlug zwischen
+  0:00 und 0:10 Uhr fehl (Beginn der Störung am Vortag, die Meldung nennt dann das Datum). Er
+  prüft jetzt mit fester Uhrzeit; der Fall „Vortag“ hat einen eigenen Test.
 - **Python 3.15:** Das Runtime-Image baut auf `python:3.15.1-slim-trixie` (vorher 3.14.9). CI,
   Projektseite, Sicherheitsscan und Abhängigkeits-Update laufen ebenfalls mit Python 3.15; die
   Lock-Dateien sind damit neu erzeugt (keine Versionsänderung). Django unterstützt Python 3.15 ab 6.1.3.
+- **Sicherheit, Django 6.1.4:** Update von 6.1.3 auf das Sicherheitsrelease vom 2. Dezember 2026
+  (sieben CVEs, zwei davon von Django als hoch eingestuft, darunter eine mögliche SQL-Injection in
+  `range`- und `in`-Abfragen). `requirements.txt` und `requirements.lock` sind gemeinsam angehoben;
+  in der Lock-Datei ändern sich nur die Zeilen für Django. `pip-audit --strict` meldet danach keine
+  bekannte Lücke mehr. Kein geändertes Verhalten, keine Migration.
 
 ## [0.28.1] - 2026-12-02
 

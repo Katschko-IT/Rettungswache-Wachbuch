@@ -1,5 +1,4 @@
 from django.contrib import admin
-from django.contrib.auth import views as auth_views
 from django.templatetags.static import static
 from django.urls import include, path
 from django.utils.functional import lazy
@@ -8,18 +7,13 @@ from django.views.generic import RedirectView
 from core import account_views, community_views, qr_login_views, secure_views
 from core.auth_views import PasswordLoginView
 from core.views import (
-    bad_request,
     healthz,
     mfa_disable,
     mfa_setup,
     mfa_verify,
     offline,
-    page_not_found,
-    permission_denied,
     legal_notice,
     privacy_notice,
-    rate_limited,
-    server_error,
     service_worker,
     web_manifest,
 )
@@ -42,7 +36,7 @@ def admin_login(request, extra_context=None):
     return redirect_to_login(reverse("admin:index"), reverse("login"))
 
 
-admin.site.login = admin_login
+admin.site.login = admin_login  # type: ignore[method-assign]  # Django-Admin-Login auf Standard-Anmeldung mit 2FA umleiten
 
 handler400 = "core.views.bad_request"
 handler403 = "core.views.permission_denied"

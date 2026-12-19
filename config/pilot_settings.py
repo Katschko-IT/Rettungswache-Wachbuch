@@ -45,4 +45,4 @@ SECURE_HSTS_PRELOAD = False
 # HTTP-Zugriffe auf den App-Port werden umgeleitet statt ungesichert bedient.
 SECURE_SSL_REDIRECT = True
 X_FRAME_OPTIONS = "DENY"
-SILENCED_SYSTEM_CHECKS = list(SILENCED_SYSTEM_CHECKS) + ["security.W004"]
+SILENCED_SYSTEM_CHECKS = list(SILENCED_SYSTEM_CHECKS) + ["security.W004"]  # noqa: F405

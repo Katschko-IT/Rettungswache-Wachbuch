@@ -237,9 +237,8 @@ class HelpModuleValidationTests(TestCase):
     def _write(self, data: dict) -> str:
         import tempfile
 
-        handle = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8")
-        json.dump(data, handle)
-        handle.close()
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as handle:
+            json.dump(data, handle)
         self.addCleanup(os.unlink, handle.name)
         return handle.name
 

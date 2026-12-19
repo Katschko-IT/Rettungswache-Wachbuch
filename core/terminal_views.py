@@ -5,7 +5,6 @@ import io
 from datetime import timedelta
 from urllib.parse import urlencode, urlparse
 
-import qrcode
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
@@ -87,6 +86,8 @@ def connect_link(request, *, pair: str = "") -> str:
 
 
 def _qr_png(payload: str) -> HttpResponse:
+    import qrcode
+
     image = qrcode.make(payload, box_size=8, border=2)
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
@@ -181,11 +182,11 @@ def terminal_admin(request):
             )
             if is_service_user(member.user):
                 raise Http404
-            from .mfa import mfa_required, user_has_confirmed_mfa
+            from .mfa import mfa_enabled, mfa_required, user_has_confirmed_mfa
 
             # Fremdkopplung darf keinen zweiten Faktor umgehen: Wer MFA nutzt
             # oder nutzen muss, koppelt sein Handy aus der eigenen Sitzung.
-            if member.user_id != request.user.pk and (mfa_required() or user_has_confirmed_mfa(member.user)):
+            if member.user_id != request.user.pk and ((mfa_enabled() and mfa_required()) or user_has_confirmed_mfa(member.user)):
                 messages.error(
                     request,
                     "Diese Person nutzt die Zwei-Faktor-Anmeldung und koppelt ihr Handy "

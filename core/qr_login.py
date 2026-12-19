@@ -11,15 +11,13 @@ import uuid
 from datetime import timedelta
 from urllib.parse import urlparse
 
-import pyotp
-import qrcode
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from .auth_session import get_auth_method, get_auth_time
-from .mfa import mfa_enabled, mfa_required, totp_plaintext, user_has_confirmed_mfa
+from .mfa import totp_plaintext, user_has_confirmed_mfa
 from .models import Membership, QrLoginRequest, QrTotpUse, Station, TotpDevice
 from .rate_limit import consume
 from .services import audit
@@ -89,9 +87,7 @@ def is_qr_login_enabled(request=None) -> bool:
     """Return True if QR login is enabled and a secure canonical origin is available."""
     if not getattr(settings, "QR_LOGIN_ENABLED", False):
         return False
-    if request is not None and get_canonical_origin(request) is None:
-        return False
-    return True
+    return request is None or get_canonical_origin(request) is not None
 
 
 def check_qr_rate_limit(bucket: str, raw_key: str) -> bool:
@@ -117,7 +113,7 @@ def generate_manual_code() -> str:
 
 def hash_manual_code(code: str) -> str:
     clean = (code or "").strip().upper()
-    return hashlib.sha256(f"manual:{clean}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"manual:{clean}".encode()).hexdigest()
 
 
 def generate_browser_nonce() -> str:
@@ -129,13 +125,13 @@ def hash_nonce(nonce: str) -> str:
 
 
 def compute_browser_session_hash(session_key: str, nonce: str) -> str:
-    payload = f"{session_key}|{nonce}".encode("utf-8")
+    payload = f"{session_key}|{nonce}".encode()
     return hashlib.sha256(payload).hexdigest()
 
 
 def compute_check_word(login_id: uuid.UUID | str, secret_hash: str) -> str:
     """Generate deterministic human-readable check word pair from HMAC."""
-    msg = f"{login_id}:{secret_hash}".encode("utf-8")
+    msg = f"{login_id}:{secret_hash}".encode()
     digest = hmac.new(settings.SECRET_KEY.encode("utf-8"), msg, hashlib.sha256).digest()
     w1 = CHECK_WORDS[digest[0] % len(CHECK_WORDS)]
     w2 = CHECK_WORDS[digest[1] % len(CHECK_WORDS)]
@@ -144,6 +140,8 @@ def compute_check_word(login_id: uuid.UUID | str, secret_hash: str) -> str:
 
 def make_qr_data_uri(content: str) -> str:
     """Generate a PNG data URI for the given content using qrcode locally."""
+    import qrcode
+
     img = qrcode.make(content)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
@@ -157,6 +155,8 @@ def verify_totp_with_time_step(device: TotpDevice, token: str, valid_window: int
     # isascii(): hmac.compare_digest lehnt Nicht-ASCII-Text mit TypeError ab.
     if not (token.isascii() and token.isdigit()):
         return False, None
+    import pyotp
+
     totp = pyotp.TOTP(totp_plaintext(device))
     base_step = totp.timecode(timezone.now())
     for i in range(-valid_window, valid_window + 1):
@@ -203,9 +203,12 @@ def get_approval_freshness(
             device = TotpDevice.objects.filter(user=user, is_confirmed=True).first()
             if device:
                 ok, time_step = verify_totp_with_time_step(device, totp_token)
-                if ok and time_step is not None:
-                    if not QrTotpUse.objects.filter(user=user, time_step=time_step).exists():
-                        return True, time_step, "totp"
+                if (
+                    ok
+                    and time_step is not None
+                    and not QrTotpUse.objects.filter(user=user, time_step=time_step).exists()
+                ):
+                    return True, time_step, "totp"
 
         # Option 3: Fresh Passkey reauth on the confirm page <= 300 s
         reauth_user_id = request.session.get("qr_passkey_reauth_user_id")

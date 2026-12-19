@@ -4,9 +4,7 @@ Covers the entire verification matrix from docs/QR-LOGIN-SECURITY-CONTRACT.md Se
 
 from __future__ import annotations
 
-import hashlib
 import json
-import uuid
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -14,11 +12,9 @@ import pyotp
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management import call_command
-from django.db import IntegrityError, transaction
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
-from webauthn.helpers import bytes_to_base64url
 
 from core.crypto_at_rest import encrypt_secret
 from core.models import (
@@ -32,18 +28,8 @@ from core.models import (
 )
 from core.qr_login import (
     approve_qr_request,
-    check_approval_freshness,
-    consume_totp_step,
     create_qr_login_request,
     exchange_qr_request,
-    get_canonical_origin,
-    hash_manual_code,
-    hash_secret,
-    is_qr_login_enabled,
-    revoke_open_requests_for_user,
-    verify_possession,
-    verify_secret,
-    verify_totp_with_time_step,
 )
 
 

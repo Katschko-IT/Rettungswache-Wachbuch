@@ -114,7 +114,7 @@ class CoffeeDoubleSubmitTests(CoffeeBase):
 
 class CoffeeExportTimezoneTests(CoffeeBase):
     def test_export_uses_station_local_time(self):
-        utc = dt.datetime(2026, 1, 31, 23, 30, tzinfo=dt.timezone.utc)  # Berlin: 1. Februar, 00:30
+        utc = dt.datetime(2026, 1, 31, 23, 30, tzinfo=dt.UTC)  # Berlin: 1. Februar, 00:30
         entry = CoffeeEntry.objects.create(station=self.station, member=self.member, amount_cents=100,
                                            reason="Einzahlung", created_by=self.member)
         movement = CoffeeCashMovement.objects.create(station=self.station, kind=CoffeeCashMovement.Kind.PURCHASE,
@@ -253,8 +253,9 @@ class InstallGuideCommandTests(TestCase):
     def test_daily_commands_use_the_installed_path(self):
         page = self.client.get(reverse("install_guide")).content.decode()
         for command in ("status", "update", "backup", "restore DATEI", "setup-code"):
-            self.assertIn(f"<code>sudo /opt/wachbuch/wachbuch {command}</code>", page)
-        self.assertNotIn("<code>wachbuch ", page)
+            self.assertIn(f"<code>sudo /opt/wachbuch/staffeta {command}</code>", page)
+        self.assertNotIn("<code>staffeta ", page)
+        self.assertNotIn("/wachbuch/wachbuch ", page)
 
 
 class DeployCheckMessageTests(TestCase):

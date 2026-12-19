@@ -123,3 +123,14 @@ class CheckUpdateTests(PilotTestCase):
         )
         response = self.client.get(self._url(current="0.1.0"))
         self.assertEqual(response.json()["download_url"], "https://example.org/app.apk")
+
+    def test_build_metadata_and_prerelease_versions_compare_correctly(self):
+        from core.api.views import _compare_versions
+
+        self.assertEqual(_compare_versions("1.0.0+12", "1.0.0"), 0)
+        self.assertEqual(_compare_versions("1.0.0+12", "1.0.0+99"), 0)
+        self.assertLess(_compare_versions("1.2.3-beta.1", "1.2.3"), 0)
+        self.assertGreater(_compare_versions("1.2.3", "1.2.3-beta.1"), 0)
+        self.assertLess(_compare_versions("1.2.3-alpha", "1.2.3-beta"), 0)
+        self.assertLess(_compare_versions("", "0.1.0"), 0)
+        self.assertEqual(_compare_versions("", ""), 0)

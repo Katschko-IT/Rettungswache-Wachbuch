@@ -1,5 +1,6 @@
 import calendar
 from datetime import date, timedelta
+from typing import TypedDict
 from urllib.parse import urlparse
 import uuid
 
@@ -73,6 +74,9 @@ class Station(models.Model):
     fleet_enabled = models.BooleanField(default=True, verbose_name="Fuhrpark & Fahrzeuge aktiviert")
     display_enabled = models.BooleanField(default=True, verbose_name="Wachen-Display aktiviert")
     orga_enabled = models.BooleanField(default=True, verbose_name="Organisation & Desk aktiviert")
+    safety_enabled = models.BooleanField(default=False, verbose_name="Arbeitssicherheit aktiviert")
+    safety_trainings_enabled = models.BooleanField(default=True, verbose_name="Unterweisungen aktiviert")
+    safety_names_agreed = models.BooleanField(default=False, verbose_name="Namen offener Unterweisungen anzeigen")
     waste_calendar_enabled = models.BooleanField(default=False, verbose_name="Muellkalender aktiviert")
     waste_calendar_url = models.URLField(blank=True, default="", max_length=600, verbose_name="Muellkalender-ICS-URL")
     more_order = models.CharField(
@@ -306,6 +310,10 @@ class HandoverEntry(PaperBackfillRecord, models.Model):
     details = models.TextField(max_length=3000)
     author = models.ForeignKey(User, on_delete=models.PROTECT, related_name="authored_handovers")
     version = models.PositiveIntegerField(default=1)
+    open_for_next_shift = models.BooleanField(
+        gettext_lazy("Offen für die Folgeschicht"),
+        default=False,
+    )
     is_paper_backfill = models.BooleanField("Nachtrag vom Papierbogen", default=False)
     occurred_at = models.DateTimeField("Ereigniszeitpunkt (Papierbogen)", null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -1601,6 +1609,14 @@ class PinboardNote(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class _ChangelogEntry(TypedDict):
+    version: str
+    date: str
+    changes: list[str]
+
+
 class AppVersion(models.Model):
     """Stores version information for different platforms with changelogs."""
 
@@ -1660,15 +1676,15 @@ class AppVersion(models.Model):
         return f"{self.get_platform_display()} {self.version}"
 
     @property
-    def parsed_changelog(self) -> list[dict]:
+    def parsed_changelog(self) -> list[_ChangelogEntry]:
         """Parse the changelog text into structured data."""
         import re
         if not self.changelog:
             return []
 
         lines = self.changelog.strip().split('\n')
-        result = []
-        current_entry = None
+        result: list[_ChangelogEntry] = []
+        current_entry: _ChangelogEntry | None = None
 
         for line in lines:
             line = line.strip()
@@ -1685,7 +1701,7 @@ class AppVersion(models.Model):
                     "date": version_match.group(2),
                     "changes": [],
                 }
-            elif line.startswith('- ') or line.startswith('• ') or line.startswith('* '):
+            elif line.startswith(('- ', '• ', '* ')):
                 # This is a change item
                 if current_entry is not None:
                     change_text = line[2:].strip() if line.startswith('- ') else line[1:].strip()
@@ -1855,10 +1871,6 @@ class QrTotpUse(models.Model):
         return f"QrTotpUse {self.user_id}:{self.time_step}"
 
 
-# Die Wiki-Modelle liegen in einem eigenen Modul. Der Import an dieser Stelle
-# registriert sie fuer Django, ohne die bestehende Modelldatei zu vergroessern.
-from .wiki_models import WikiArticle, WikiRevision  # noqa: E402,F401
-
 # Bereinigte technische Fehlerereignisse (H4) liegen in einem eigenen Modul.
 from .diagnostics_models import ErrorEvent  # noqa: E402,F401
 
@@ -1870,6 +1882,7 @@ from .terminal_models import StationTerminal, StationTerminalCode, TerminalPairi
 
 # Betreiberangaben (Impressum, Datenschutz-Information, 2FA-Pflicht)
 from .site_profile import SiteProfile  # noqa: E402,F401
+from .integration_models import IntegrationConfig  # noqa: E402,F401
 
 # Kaffeekasse: Monatsbeitrag, Teilnehmende und Kassenbewegungen
 from .coffee_models import CoffeeCashMovement, CoffeeFund, CoffeeParticipant  # noqa: E402,F401

@@ -1,6 +1,6 @@
 """Wechsel der PostgreSQL-Hauptversion: eigenes Volume je Version, Sicherheitsnetz im db-Image.
 
-Den Ablauf in `wachbuch update` prüft core/test_docker_install.py
+Den Ablauf in `staffeta update` prüft core/test_docker_install.py
 (AutoUpdateCliTests, Abschnitt „Wechsel der PostgreSQL-Hauptversion“).
 """
 import os
@@ -67,7 +67,7 @@ class DbEntrypointGuardTests(SimpleTestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("gestartet", result.stdout)
         self.assertIn("PostgreSQL 17", result.stderr)
-        self.assertIn("wachbuch update", result.stderr)
+        self.assertIn("staffeta update", result.stderr)
 
     def test_old_data_of_a_later_layout_is_found_too(self):
         # Ab PostgreSQL 18 liegt das Datenverzeichnis im Volume unter <Version>/docker.

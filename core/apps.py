@@ -1,5 +1,7 @@
 from django.apps import AppConfig
 
+from core.app_labels import OWN_APP_LABELS, own_models  # noqa: F401  (bisheriger Importweg)
+
 
 class CoreConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"

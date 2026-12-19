@@ -1,0 +1,16 @@
+{% load i18n %}
+<div class="field">
+  {% if field.widget_type == "radioselect" %}
+  <fieldset>
+    <legend>{{ field.label }}{% if field.field.required %} *{% endif %}</legend>
+    {{ field }}
+  </fieldset>
+  {% elif field.widget_type == "checkbox" %}
+  <label class="checkbox-field" for="{{ field.id_for_label }}">{{ field }} {{ field.label }}{% if field.field.required %} *{% endif %}</label>
+  {% else %}
+  <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}:</label>
+  {{ field }}
+  {% endif %}
+  {% if field.help_text %}<small class="helptext">{{ field.help_text }}</small>{% endif %}
+  {% if field.errors %}<div class="form-error">{{ field.errors }}</div>{% endif %}
+</div>

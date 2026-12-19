@@ -9,19 +9,16 @@ Covers:
 from __future__ import annotations
 
 import base64
-import ipaddress
 import json
 from io import BytesIO
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 import urllib.error
 import urllib.request
 
-from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
-from django.test import Client, TestCase, TransactionTestCase, override_settings
-from django.urls import reverse
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 from PIL import Image
 
@@ -30,7 +27,6 @@ from core.management.commands.push_worker import (
     RejectRedirectHandler,
     _claim_batch,
     _deliver_relay,
-    _resolve_public_ips,
     process_once,
 )
 from core.models import ApiToken, Membership, PushOutbox, Station, TotpDevice
@@ -69,7 +65,7 @@ class PushWorkerSecurityTests(TransactionTestCase):
     @override_settings(**WEB_PUSH_SETTINGS)
     def test_process_once_does_not_hold_atomic_block_during_delivery(self):
         """Worker must not hold DB transaction locks while making network requests."""
-        outbox = PushOutbox.objects.create(
+        PushOutbox.objects.create(
             station=self.station,
             user=self.user,
             device=self.device,
@@ -124,6 +120,16 @@ class PushWorkerSecurityTests(TransactionTestCase):
             with self.assertRaises(urllib.error.HTTPError) as ctx:
                 handler.redirect_request(req, None, code, "Redirect", {}, "https://internal.local")
             self.assertEqual(ctx.exception.code, code)
+
+    def test_reject_redirect_handler_blocks_opener_http_error_30x(self):
+        """OpenerDirector calls http_error_30x(req, fp, code, msg, headers) without newurl."""
+        opener = urllib.request.build_opener(RejectRedirectHandler)
+        req = urllib.request.Request("https://example.com/api", method="POST")
+        for code in (301, 302, 303, 307, 308):
+            with self.subTest(code=code):
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    opener.error("http", req, BytesIO(b""), code, "Redirect", {"Location": "http://127.0.0.1/"})
+                self.assertEqual(ctx.exception.code, code)
 
     @override_settings(
         PUSH_RELAY_URL="https://relay.example.com/v1/push",

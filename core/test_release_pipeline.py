@@ -203,6 +203,64 @@ class PublishWorkflowContractTests(unittest.TestCase):
         self.assertIn("skip-files: ${{ matrix.trivy-skip-files }}", publish)
 
 
+
+class ImageSigningContractTests(unittest.TestCase):
+    """R-012: Jedes veröffentlichte Image wird nach dem Push signiert und attestiert."""
+
+    ACTION = ROOT / ".github" / "actions" / "sign-image" / "action.yml"
+
+    def test_publish_and_refresh_sign_the_pushed_digest(self):
+        for workflow, job in (("publish-image.yml", "publish"), ("refresh-images.yml", "refresh")):
+            block = jobs(workflow)[job]
+            with self.subTest(workflow=workflow):
+                for permission in ("id-token: write", "attestations: write", "packages: write"):
+                    self.assertIn(permission, block)
+                self.assertRegex(block, r"(?m)^\s*sbom: generator=\S+@sha256:[0-9a-f]{64}$")
+                self.assertIn("provenance: mode=max", block)
+                self.assertIn("id: push", block)
+                self.assertIn("digest: ${{ steps.push.outputs.digest }}", block)
+                self.assertLess(block.index("push: true"), block.index("Sign and attest"))
+
+    def test_only_the_publishing_jobs_may_mint_oidc_tokens(self):
+        for workflow in ("publish-image.yml", "refresh-images.yml"):
+            for name, block in jobs(workflow).items():
+                if name not in ("publish", "refresh"):
+                    self.assertNotIn("id-token: write", block, f"{workflow}: {name}")
+
+    def test_action_signs_attests_and_verifies(self):
+        action = self.ACTION.read_text(encoding="utf-8")
+        self.assertIn('cosign sign --yes "${IMAGE}@${DIGEST}"', action)
+        self.assertIn("push-to-registry: true", action)
+        verify = action.index("cosign verify")
+        self.assertLess(action.index("cosign sign"), verify)
+        self.assertIn("--certificate-identity \"$IDENTITY\"", action)
+        self.assertIn("--certificate-oidc-issuer https://token.actions.githubusercontent.com", action)
+        # Nur ein Digest, nie ein veränderliches Tag, wird signiert.
+        self.assertIn('case "$DIGEST" in sha256:*)', action)
+
+    def test_third_party_actions_are_pinned_by_commit(self):
+        uses = [line.strip() for line in self.ACTION.read_text(encoding="utf-8").splitlines() if "uses:" in line]
+        self.assertTrue(uses)
+        for line in uses:
+            self.assertRegex(line, r"uses: [\w./-]+@[0-9a-f]{40} # v\d")
+
+    def test_sbom_scanner_is_pinned_by_digest(self):
+        checked = 0
+        for path in sorted(WORKFLOWS.glob("*.yml")):
+            for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+                stripped = line.strip()
+                if stripped.startswith("#"):
+                    continue
+                if "sbom:" in stripped:
+                    checked += 1
+                    self.assertRegex(
+                        stripped,
+                        r"^sbom:\s*generator=\S+@sha256:[0-9a-f]{64}$",
+                        f"{path.name}:{lineno}",
+                    )
+        self.assertGreater(checked, 0)
+
+
 class RefreshWorkflowContractTests(unittest.TestCase):
     def setUp(self):
         self.jobs = jobs("refresh-images.yml")

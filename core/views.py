@@ -11,7 +11,7 @@ from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import IntegrityError, connection, transaction
-from django.db.models import Case, IntegerField, Prefetch, Value, When
+from django.db.models import Case, IntegerField, OuterRef, Prefetch, Subquery, Value, When
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -24,6 +24,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .access import CONTENT_ROLES, get_membership, membership_required, pending_registrations_for_station, station_module_required, users_awaiting_station_access
+from .account_views import _ics_escape
 from .errors import (
     ERROR_CODE_FORBIDDEN,
     ERROR_CODE_NOT_FOUND,
@@ -43,12 +44,12 @@ from .forms import (
     CalendarEventForm,
     HandoverEditForm,
     HandoverForm,
+    HandoverResponseForm,
     HandoverStatusForm,
     MembershipAssignmentForm,
     MembershipEditForm,
     MasterAdminCreateUserForm,
     PinboardNoteForm,
-    ShiftHandoverForm,
     StationSettingsForm,
     StationTaskForm,
     TotpConfirmForm,
@@ -57,8 +58,6 @@ from .models import (
     AuditEvent,
     BirthdayPreference,
     CalendarEvent,
-    Checklist,
-    ChecklistCompletion,
     FeedItem,
     FeedSource,
     HandoverAttachment,
@@ -66,7 +65,6 @@ from .models import (
     Membership,
     PinboardAttachment,
     PinboardNote,
-    ShiftHandover,
     Station,
     StationTask,
     TotpDevice,
@@ -77,7 +75,7 @@ from .api.wachalltag import (
     MAX_ATTACHMENTS_PER_HANDOVER,
 )
 from .attachments import read_upload, read_uploads
-from .wachalltag_models import ChecklistSchedule, Defect, HandoverAck, InventoryItem, StationAsset
+from .wachalltag_models import ChecklistSchedule, Defect, HandoverAck, HandoverResponse, InventoryItem, StationAsset
 from .waste_sync import store_station_waste
 from .checklists_views import checklist_complete, checklists  # noqa: F401 (urls nutzen views.*)
 from .mfa import (
@@ -87,8 +85,6 @@ from .mfa import (
     mfa_required,
     provisioning_uri,
     totp_plaintext,
-    user_has_confirmed_mfa,
-    verify_totp,
 )
 from .services import (
     acknowledge_handover,
@@ -98,6 +94,7 @@ from .services import (
     clear_birthday_on_exit,
     create_handover,
     create_pinboard_note,
+    respond_to_handover,
     set_pinboard_pin,
     structure_changes,
     update_handover_content,
@@ -140,7 +137,7 @@ def healthz(request: HttpRequest) -> JsonResponse:
     healthy = all(value == "ok" for value in checks.values())
     if not healthy:
         # Der Healthcheck fragt alle 15 Sekunden: kein Fehlerereignis je Abfrage.
-        request._error_event_recorded = True
+        request._error_event_recorded = True  # type: ignore[attr-defined]  # dynamisches Flag für core/diagnostics.py
     return JsonResponse(
         {"status": "ok" if healthy else "error", "version": settings.APP_VERSION, "checks": checks},
         status=200 if healthy else 503,
@@ -390,17 +387,6 @@ def demo_login(request):
     user.backend = "django.contrib.auth.backends.ModelBackend"
     login(request, user)
     return redirect("dashboard")
-
-
-def _ics_escape(value):
-    return (
-        str(value)
-        .replace("\\", "\\\\")
-        .replace(";", "\\;")
-        .replace(",", "\\,")
-        .replace("\r\n", "\\n")
-        .replace("\n", "\\n")
-    )
 
 
 def _ics_datetime(value):
@@ -729,20 +715,38 @@ def upcoming_birthdays(station):
 
 @membership_required(CONTENT_ROLES)
 def handover_list(request):
+    from .shift_band import previous_shift_open_items
+
+    station = request.membership.station
+    latest_response = Subquery(
+        HandoverResponse.objects.filter(handover=OuterRef("pk"), station=station)
+        .order_by("-created_at", "-id")
+        .values("kind")[:1]
+    )
     scope = request.GET.get("ansicht", "aktiv")
     if scope == "archiv":
-        handovers = HandoverEntry.objects.filter(
-            station=request.membership.station,
-            status=HandoverEntry.Status.DONE,
-        ).select_related("author").order_by("-completed_at", "-updated_at")
+        handovers = (
+            HandoverEntry.objects.filter(
+                station=station,
+                status=HandoverEntry.Status.DONE,
+            )
+            .select_related("author")
+            .annotate(latest_response_kind=latest_response)
+            .order_by("-completed_at", "-updated_at")
+        )
+        previous_open = None
     else:
         scope = "dringend" if scope == "dringend" else "aktiv"
-        handovers = prioritized_handovers(request.membership.station)
+        handovers = prioritized_handovers(station).annotate(latest_response_kind=latest_response)
         if scope == "dringend":
             handovers = handovers.filter(priority=HandoverEntry.Priority.URGENT)
+            previous_open = None
+        else:
+            previous_open = previous_shift_open_items(station)
     return render(request, "core/handover_list.html", {
         "page_obj": page_for(request, handovers),
         "scope": scope,
+        "previous_open": previous_open,
     })
 
 
@@ -780,17 +784,20 @@ def handover_create(request):
 @membership_required(CONTENT_ROLES)
 @require_http_methods(["GET", "POST"])
 def handover_detail(request, pk):
+    from .shift_band import previous_shift_open_items
+    from .terminal import is_service_user
+
+    station = request.membership.station
     handover = get_object_or_404(
         HandoverEntry.objects.select_related("author").prefetch_related("revisions__changed_by"),
         pk=pk,
-        station=request.membership.station,
+        station=station,
     )
-    from .terminal import is_service_user
-
-    # Lesebestätigungen sind persönlich: nicht für das Wachenterminal (AGENTS.md §4).
+    # Lesebestätigungen und Rückbestätigungen sind persönlich: nicht für das Wachenterminal (AGENTS.md §4).
     can_ack = not is_service_user(request.user)
-    # Die eigene Übergabe quittieren die anderen – eine Selbstquittung sagt nichts.
+    # Die eigene Übergabe quittieren und bestätigen die anderen – eine Selbstquittung sagt nichts.
     is_author = handover.author_id == request.user.pk
+    response_form = HandoverResponseForm(auto_id="response_%s")
     if request.method == "POST" and request.POST.get("action") == "acknowledge":
         if not can_ack:
             raise PermissionDenied
@@ -800,6 +807,25 @@ def handover_detail(request, pk):
         _ack, created = acknowledge_handover(handover, request.user)
         messages.success(request, _("Als gelesen quittiert.") if created else _("Bereits quittiert."))
         return redirect("handover_detail", pk=pk)
+    if request.method == "POST" and request.POST.get("action") == "respond":
+        if not can_ack:
+            raise PermissionDenied
+        if is_author:
+            messages.info(request, _("Deine eigene Übergabe bestätigt die Folgeschicht."))
+            return redirect("handover_detail", pk=pk)
+        response_form = HandoverResponseForm(request.POST, auto_id="response_%s")
+        if response_form.is_valid():
+            response = respond_to_handover(
+                handover,
+                kind=response_form.cleaned_data["kind"],
+                note=response_form.cleaned_data["note"],
+                user=request.user,
+            )
+            if response.kind == HandoverResponse.Kind.QUESTION:
+                messages.success(request, _("Rückfrage gespeichert."))
+            else:
+                messages.success(request, _("Als verstanden bestätigt."))
+            return redirect("handover_detail", pk=pk)
     if request.method == "POST" and request.POST.get("action") == "upload":
         if handover.attachments.count() >= MAX_ATTACHMENTS_PER_HANDOVER:
             messages.error(request, _("Mehr Anhänge sind nicht möglich."))
@@ -812,14 +838,14 @@ def handover_detail(request, pk):
                 with transaction.atomic():
                     attachment = HandoverAttachment.objects.create(
                         handover=handover,
-                        station=request.membership.station,
+                        station=station,
                         filename=upload.name,
                         content_type=upload.content_type,
                         data=upload.data,
                         size=upload.size,
                         uploaded_by=request.user,
                     )
-                    audit(request.user, request.membership.station, "handover.attachment_added", handover, {
+                    audit(request.user, station, "handover.attachment_added", handover, {
                         "attachment_id": attachment.pk,
                         "size": upload.size,
                     })
@@ -830,9 +856,16 @@ def handover_detail(request, pk):
         Membership.Role.ADMIN,
     }
     acks = list(HandoverAck.objects.filter(handover=handover).select_related("user"))
+    responses = list(
+        HandoverResponse.objects.filter(handover=handover, station=station).select_related("user")
+    )
     return render(request, "core/handover_detail.html", {
         "handover": handover,
+        "previous_open": previous_shift_open_items(station, exclude_handover_id=handover.pk),
         "acks": acks,
+        "responses": responses,
+        "response_form": response_form,
+        "can_respond": can_ack and not is_author,
         "has_acked": any(ack.user_id == request.user.pk for ack in acks),
         "user_acknowledged": any(ack.user_id == request.user.pk for ack in acks),
         "is_author": is_author,
@@ -1324,7 +1357,7 @@ def membership_mfa_reset(request, pk):
 @require_http_methods(["GET", "POST"])
 def presentation_settings(request):
     """Bereiche in die Leiste holen bzw. unter 'Mehr' belassen und sortieren."""
-    from .navigation import CATALOG, MORE_ITEMS, PINNED, nav_config, parse_order_more
+    from .navigation import CATALOG, PINNED, nav_config, parse_order_more
 
     station = request.membership.station
     if request.method == "POST":
@@ -1471,7 +1504,15 @@ def mfa_verify(request):
     if has_totp and request.method == "POST" and form.is_valid():
         device = TotpDevice.objects.filter(user=user, is_confirmed=True).first()
         failures = int(request.session.get("mfa_failures", 0))
-        if device and verify_totp(device, form.cleaned_data["token"]):
+        from .mfa import login_totp_attempt_allowed, verify_login_totp
+
+        if not login_totp_attempt_allowed(user):
+            request.session.pop("mfa_pending_user_id", None)
+            request.session.pop("mfa_next", None)
+            request.session.pop("mfa_failures", None)
+            messages.error(request, _("Zu viele Fehlversuche. Bitte in einigen Minuten erneut anmelden."))
+            return redirect("login")
+        if device and verify_login_totp(device, form.cleaned_data["token"]):
             from django.contrib.auth import login
 
             login(request, user, backend="django.contrib.auth.backends.ModelBackend")
@@ -1501,7 +1542,7 @@ def mfa_setup(request):
         raise Http404
     if not request.user.is_authenticated:
         return redirect(f"{reverse('login')}?{urlencode({'next': reverse('mfa_setup')})}")
-    from .webauthn_auth import user_has_passkey, webauthn_enabled
+    from .webauthn_auth import webauthn_enabled
 
     existing = TotpDevice.objects.filter(user=request.user, is_confirmed=True).first()
     passkeys = list(WebAuthnCredential.objects.filter(user=request.user)) if webauthn_enabled() else []
@@ -1511,10 +1552,20 @@ def mfa_setup(request):
             "passkeys": passkeys,
             "webauthn_enabled": webauthn_enabled(),
         })
+    if existing:
+        # Ein bestätigter Faktor wird nie überschrieben; ersetzen heißt erst abschalten.
+        return redirect("mfa_setup")
+    if passkeys:
+        from .auth_session import stale_auth_redirect
+
+        stale = stale_auth_redirect(request, reverse("mfa_setup"))
+        if stale:
+            return stale
     device = pending_device(request.user)
     form = TotpConfirmForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         if confirm_device(device, form.cleaned_data["token"]):
+            _audit_mfa(request, "mfa.totp_confirmed")
             messages.success(request, _("Zwei-Faktor-Authentifizierung ist aktiv."))
             return redirect("mfa_setup")
         form.add_error("token", _("Code ungültig. Bitte erneut scannen und prüfen."))
@@ -1529,12 +1580,17 @@ def mfa_setup(request):
         "qr_data_uri": _qr_data_uri(uri),
         "webauthn_enabled": webauthn_enabled(),
         "passkeys": passkeys,
-        "mfa_required": mfa_required(),
+        "mfa_required": mfa_enabled() and mfa_required(),
     })
     # Enthält das TOTP-Geheimnis: nie zwischenspeichern.
     response["Cache-Control"] = "no-store, max-age=0"
     response["Referrer-Policy"] = "same-origin"  # no-referrer liesse Chrome Origin: null senden (CSRF)
     return response
+
+
+def _audit_mfa(request, action):
+    membership = get_membership(request.user)
+    audit(request.user, membership.station if membership else None, action, request.user)
 
 
 def _qr_data_uri(payload: str) -> str:
@@ -1553,12 +1609,17 @@ def _qr_data_uri(payload: str) -> str:
 def mfa_disable(request):
     if not mfa_enabled() or not request.user.is_authenticated:
         return redirect("login")
-    if mfa_required():
+    if mfa_enabled() and mfa_required():
         messages.error(request, _("MFA ist für diese Installation vorgeschrieben."))
         return redirect("mfa_setup")
+    from .auth_session import stale_auth_redirect
     from .mfa import disable_all_mfa
 
+    stale = stale_auth_redirect(request, reverse("mfa_setup"))
+    if stale:
+        return stale
     disable_all_mfa(request.user)
+    _audit_mfa(request, "mfa.disabled")
     messages.success(request, _("Zwei-Faktor-Authentifizierung wurde deaktiviert."))
     return redirect("more")
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 from django import forms
 from django.utils.text import slugify
 
-from .warehouse_models import ItemBatch, MedicalItem, StockItem, StockMovement, StorageLocation
+from .warehouse_models import ItemBatch, MedicalItem, StorageLocation
 
 
 class MedicalItemForm(forms.ModelForm):

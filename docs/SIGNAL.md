@@ -1,5 +1,7 @@
 # Signal-Benachrichtigungen
 
+> **Abgekündigt (Entscheidung vom 18.12.2026):** Signal wird mit 0.29 entfernt. Benachrichtigungen kommen dann über Posteingang, Web-Push und die eigene App (iOS/Android) über das Push-Relay. Plan und Abschaltschritte: [`ROADMAP.md`](ROADMAP.md), Version 0.29, Teil A. Neue Installationen sollten Signal nicht mehr einrichten.
+
 Wachwerk kann Erinnerungen und Hinweise per Signal verschicken:
 
 - **In die Wachengruppe**, ohne Namen und ohne Beträge einzelner Personen:
@@ -45,7 +47,7 @@ Signal hat keine offizielle Bot-Schnittstelle. Wachwerk nutzt deshalb
    SITE_URL=https://wache.example   # damit Nachrichten einen Link enthalten
    ```
 
-3. `docker compose up -d` (bzw. `wachbuch update`).
+3. `docker compose up -d` (bzw. `staffeta update`).
 4. In Wachwerk als Admin: **Einstellungen → Signal**.
    - Den angezeigten QR-Code scannen: Signal auf dem Wachen-Handy → Einstellungen → Verknüpfte Geräte → „+“.
    - Seite neu laden.

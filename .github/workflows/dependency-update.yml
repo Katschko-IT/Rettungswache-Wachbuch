@@ -39,18 +39,15 @@ jobs:
 
       - name: Update dependencies
         run: |
-          # Aktualisiere requirements.txt mit neuen Versionen
+          # Lock-Dateien konsistent mit Hashes neu erzeugen (ohne direkten Push auf main).
           pip-compile --upgrade --allow-unsafe --generate-hashes --output-file requirements.lock requirements.txt
-          
-          # Prüfe ob sich etwas geändert hat
-          git diff --quiet requirements.lock || {
-            echo "::set-output name=has_changes::true"
-            git config user.name "Dependency Bot"
-            git config user.email "bot@rettungswache-wachbuch.de"
-            git add requirements.lock
-            git commit -m "chore: update Python dependencies"
-            git push
-          }
+          # CI-Werkzeuge an dieselben Versionen binden (django-stubs bringt Django mit)
+          pip-compile --upgrade --allow-unsafe --generate-hashes --constraint=requirements.lock --output-file requirements-ci.lock requirements-ci.in
+          pip-compile --upgrade --allow-unsafe --generate-hashes --output-file requirements-audit.lock requirements-audit.in
+
+          if ! git diff --quiet requirements.lock requirements-ci.lock requirements-audit.lock; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          fi
         id: update
 
       - name: Create Pull Request
@@ -62,10 +59,10 @@ jobs:
           title: "chore: update Python dependencies"
           body: |
             Automatische Aktualisierung der Python-Abhängigkeiten.
-            
+
             **Änderungen:**
-            - `requirements.lock` mit neuen Versionen und Hashes
-            
+            - `requirements.lock`, `requirements-ci.lock` und `requirements-audit.lock` mit neuen Versionen und Hashes
+
             **Manuelle Prüfung erforderlich:**
             - [ ] Testsuite läuft erfolgreich
             - [ ] Keine Breaking Changes in den Updates

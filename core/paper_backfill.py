@@ -26,15 +26,25 @@ im Checklisten-Dienst nach denselben Regeln:
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime, timedelta
-from datetime import timezone as dt_timezone
+from datetime import UTC
+from typing import TYPE_CHECKING
 
 from django import forms
 from django.db.models import F
 from django.db.models.functions import Coalesce
 from django.utils import timezone
+from django.utils.datastructures import MultiValueDict
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
+
+if TYPE_CHECKING:
+    from django.core.files.uploadedfile import UploadedFile
+
+    _FormMixinBase = forms.BaseForm
+else:
+    _FormMixinBase = object
 
 BACKFILL_MAX_DAYS = 365
 BACKFILL_FIELDS = ("is_paper_backfill", "occurred_at")
@@ -102,14 +112,18 @@ def truncate_to_minute(value: datetime | None) -> datetime | None:
     return value.replace(second=0, microsecond=0)
 
 
-def backfill_requested(data, files=None, name: str = "is_paper_backfill") -> bool:
+def backfill_requested(
+    data: Mapping[str, object] | None,
+    files: MultiValueDict[str, UploadedFile] | None = None,
+    name: str = "is_paper_backfill",
+) -> bool:
     """Ob die Rohdaten (Formular oder JSON) einen Nachtrag verlangen."""
     if not data:
         return False
-    return bool(forms.CheckboxInput().value_from_datadict(data, files or {}, name))
+    return bool(forms.CheckboxInput().value_from_datadict(data, files or MultiValueDict(), name))
 
 
-class PaperBackfillFormMixin:
+class PaperBackfillFormMixin(_FormMixinBase):
     """Häkchen „Nachtrag vom Papierbogen“ und Ereigniszeit für ein Nachweisformular.
 
     Das Formular nimmt ``is_paper_backfill`` und ``occurred_at`` in
@@ -117,8 +131,8 @@ class PaperBackfillFormMixin:
     ``clean`` ``clean_paper_backfill`` auf.
     """
 
-    backfill_allowed = True
-    backfill_reference = None
+    backfill_allowed: bool = True
+    backfill_reference: datetime | None = None
 
     def setup_paper_backfill(self, *, allow: bool = True, reference: datetime | None = None) -> None:
         self.backfill_allowed = allow
@@ -171,6 +185,9 @@ class PaperBackfillRecord:
 
     # Name des Zeitfelds, das die Erfassung stempelt.
     BACKFILL_ENTRY_FIELD = "created_at"
+    if TYPE_CHECKING:
+        is_paper_backfill: bool
+        occurred_at: datetime | None
 
     @property
     def recorded_at(self):
@@ -218,7 +235,7 @@ def iso_utc(value) -> str | None:
     """ISO 8601 in UTC: gleiche Schreibweise, ob der Wert aus dem Formular oder der Datenbank kommt."""
     if value is None:
         return None
-    return value.astimezone(dt_timezone.utc).isoformat()
+    return value.astimezone(UTC).isoformat()
 
 
 def backfill_audit_metadata(record) -> dict:

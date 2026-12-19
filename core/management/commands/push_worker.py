@@ -19,6 +19,7 @@ Design:
 
 from __future__ import annotations
 
+from datetime import timedelta
 import ipaddress
 import json
 import logging
@@ -56,11 +57,15 @@ class RejectRedirectHandler(urllib.request.HTTPRedirectHandler):
             req.full_url, code, f"HTTP redirect {code} denied", headers, fp
         )
 
-    http_error_301 = redirect_request
-    http_error_302 = redirect_request
-    http_error_303 = redirect_request
-    http_error_307 = redirect_request
-    http_error_308 = redirect_request
+    def http_error_302(self, req, fp, code, msg, headers):
+        raise urllib.error.HTTPError(
+            req.full_url, code, f"HTTP redirect {code} denied", headers, fp
+        )
+
+    http_error_301 = http_error_302
+    http_error_303 = http_error_302
+    http_error_307 = http_error_302
+    http_error_308 = http_error_302
 
 
 def _resolve_public_ips(host: str, allow_loopback: bool = False) -> list[str]:
@@ -73,7 +78,7 @@ def _resolve_public_ips(host: str, allow_loopback: bool = False) -> list[str]:
         resolved = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
     except Exception as exc:
         raise ValueError(f"Host '{host}' konnte nicht aufgeloest werden: {exc}") from exc
-    addresses = list(dict.fromkeys(item[4][0] for item in resolved))
+    addresses = list(dict.fromkeys(item[4][0] for item in resolved if isinstance(item[4][0], str)))
     if not addresses:
         raise ValueError(f"Host '{host}' lieferte keine IP-Adressen.")
     for addr in addresses:
@@ -107,7 +112,7 @@ def _claim_batch(now, batch_size: int, lease_seconds: int = 300) -> list[PushOut
         else:
             rows = list(qs.select_for_update()[:batch_size])
         if rows:
-            lease_until = now + timezone.timedelta(seconds=lease_seconds)
+            lease_until = now + timedelta(seconds=lease_seconds)
             for row in rows:
                 row.next_attempt_at = lease_until
                 row.save(update_fields=["next_attempt_at"])
@@ -133,7 +138,7 @@ def _schedule_retry(outbox: PushOutbox, error_message: str) -> None:
             outbox.next_attempt_at = timezone.now()
         else:
             outbox.status = PushOutbox.Status.PENDING
-            outbox.next_attempt_at = timezone.now() + timezone.timedelta(seconds=delay)
+            outbox.next_attempt_at = timezone.now() + timedelta(seconds=delay)
         outbox.save(update_fields=[
             "attempts", "last_attempt_at", "error_message", "status", "next_attempt_at",
         ])
@@ -227,7 +232,7 @@ def _deliver_relay(outbox: PushOutbox) -> None:
         "body": str(payload.get("body", ""))[:300],
         "url": str(payload.get("url", ""))[:200],
     }).encode("utf-8")
-    request = urllib.request.Request(
+    request = urllib.request.Request(  # noqa: S310 – PUSH_RELAY_URL ist laut settings.py nur https://
         relay_url,
         data=body,
         method="POST",
