@@ -182,11 +182,11 @@ def terminal_admin(request):
             )
             if is_service_user(member.user):
                 raise Http404
-            from .mfa import mfa_required, user_has_confirmed_mfa
+            from .mfa import mfa_enabled, mfa_required, user_has_confirmed_mfa
 
             # Fremdkopplung darf keinen zweiten Faktor umgehen: Wer MFA nutzt
             # oder nutzen muss, koppelt sein Handy aus der eigenen Sitzung.
-            if member.user_id != request.user.pk and (mfa_required() or user_has_confirmed_mfa(member.user)):
+            if member.user_id != request.user.pk and ((mfa_enabled() and mfa_required()) or user_has_confirmed_mfa(member.user)):
                 messages.error(
                     request,
                     "Diese Person nutzt die Zwei-Faktor-Anmeldung und koppelt ihr Handy "

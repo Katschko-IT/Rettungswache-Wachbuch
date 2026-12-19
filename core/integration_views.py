@@ -95,6 +95,9 @@ def _save_simple(request, config, form_class, field, action, message):
     return None
 
 
+# Hinweis (ADR-0002): IntegrationConfig (pk=1) gilt serverweit für die gesamte
+# Installation. Vor einem Mehrwachen-Betrieb auf einem Server muss diese Seite
+# auf System-Admins beschränkt oder je Wache getrennt werden.
 @membership_required({Membership.Role.ADMIN})
 @require_http_methods(["GET", "POST"])
 def integrations_page(request):

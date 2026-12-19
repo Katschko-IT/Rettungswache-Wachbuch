@@ -895,6 +895,7 @@ def handover_ack(request, pk):
 @csrf_exempt
 @require_http_methods(["GET", "POST"])
 @base.api_token_required
+@base.api_rate_limit("attachments")
 def defect_attachments(request, pk):
     station = request.membership.station
     defect = Defect.objects.filter(pk=pk, station=station).first()
@@ -917,6 +918,9 @@ def defect_attachments(request, pk):
     encoded = body.get("data_base64")
     if not isinstance(encoded, str) or not encoded:
         return base._json_error(request, "Bilddaten fehlen.", status=422)
+    max_b64_len = ((MAX_ATTACHMENT_BYTES + 2) // 3) * 4 + 64
+    if len(encoded) > max_b64_len:
+        return base._json_error(request, "Bild darf maximal 5 MiB gross sein.", status=413)
     try:
         raw = base64.b64decode(encoded, validate=True)
     except (binascii.Error, ValueError):
