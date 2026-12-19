@@ -40,7 +40,7 @@ jobs:
       - name: Install locked dependencies with hash verification
         run: pip install --require-hashes -r requirements.lock -r requirements-ci.lock
       - name: Compile Python sources
-        run: python -m compileall -q config core wiki
+        run: python -m compileall -q config core wiki safety
       - name: Run dependency vulnerability audit
         run: |
           python -m venv "$RUNNER_TEMP/pip-audit-venv"
@@ -48,12 +48,12 @@ jobs:
           "$RUNNER_TEMP/pip-audit-venv/bin/pip-audit" --strict --format=columns \
             --requirement requirements.lock
       - name: Run Ruff lint (rules in ruff.toml)
-        run: ruff check config core wiki scripts .github/scripts manage.py --output-format=concise
+        run: ruff check config core wiki safety scripts .github/scripts manage.py --output-format=concise
       - name: Type check (mypy.ini, legacy modules listed there)
         env:
           DJANGO_SECRET_KEY: ci-only-secret
           DJANGO_DEBUG: "false"
-        run: mypy config core wiki
+        run: mypy config core wiki safety
       - name: Import contracts (.importlinter)
         run: lint-imports
       - name: Check JavaScript syntax

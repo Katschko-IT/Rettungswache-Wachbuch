@@ -70,10 +70,11 @@ from core.models import (
 from core.mpg_models import DeviceRoutineCheck, MedicalDevice
 from core.notification_models import UserNotification
 from core.orga_models import SOPDocument, SOPRevision, StationContact
-from core.safety_models import SafetyForm, SafetySession, publish_revision
 from core.setup_wizard import create_employee_invite
 from core.wachalltag_models import Defect, DefectAttachment, InventoryItem, StationAsset
 from core.warehouse_models import ItemBatch, MedicalItem, StockItem, StorageLocation
+from safety.models import SafetyForm, SafetySession
+from safety.services import publish_revision
 from wiki.services import create_article
 
 B_CANARY = "WACHE-BETA-GEHEIM-7391"
@@ -641,6 +642,7 @@ WEB_LIST_ROUTES: dict[str, dict] = {
     "team": {"status": 200},
     "team_invites": {"status": 200},
     "audit_log": {"status": 200},
+    "audit_report": {"status": 200},
     "display_tokens": {"status": 200},
     "paper_hub": {"status": 200},
     "paper_deadlines": {"status": 200},

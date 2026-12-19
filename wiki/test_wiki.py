@@ -57,6 +57,7 @@ class WikiBase(TestCase):
         self.station_b = Station.objects.create(name="Wache Beta", slug="wache-beta")
         self.admin = self._user("admin_a", self.station_a, Membership.Role.ADMIN)
         self.member = self._user("member_a", self.station_a, Membership.Role.MEMBER)
+        self.cashier = self._user("cashier_a", self.station_a, Membership.Role.CASHIER)
         self.lead = self._user("lead_a", self.station_a, Membership.Role.SHIFT_LEAD)
         self.auditor = self._user("auditor_a", self.station_a, Membership.Role.AUDITOR)
         self.foreign_admin = self._user("admin_b", self.station_b, Membership.Role.ADMIN)
@@ -90,7 +91,7 @@ class WikiAccessTests(WikiBase):
 
     def test_members_and_shift_leads_can_read_own_station(self):
         article = self._article()
-        for user in (self.member, self.lead, self.admin):
+        for user in (self.member, self.cashier, self.lead, self.admin):
             with self.subTest(user=user.username):
                 response = self._client(user).get(reverse("wiki_detail", args=[article.pk]))
                 self.assertEqual(response.status_code, 200)
@@ -116,17 +117,32 @@ class WikiAccessTests(WikiBase):
 
     def test_only_admin_can_create_edit_archive(self):
         article = self._article()
-        for user in (self.member, self.lead):
+        archived = self._article(title="Archiviert")
+        set_archived(article=archived, user=self.admin, archived=True, expected_revision=1)
+        for user in (self.member, self.cashier, self.lead):
             with self.subTest(user=user.username):
-                self.assertEqual(self._client(user).get(reverse("wiki_create")).status_code, 403)
+                client = self._client(user)
+                self.assertEqual(client.get(reverse("wiki_create")).status_code, 403)
                 self.assertEqual(
-                    self._client(user).get(reverse("wiki_edit", args=[article.pk])).status_code,
+                    client.get(reverse("wiki_edit", args=[article.pk])).status_code,
                     403,
                 )
                 self.assertEqual(
-                    self._client(user).post(reverse("wiki_archive", args=[article.pk])).status_code,
+                    client.post(
+                        reverse("wiki_archive", args=[article.pk]), {"expected_revision": 1}
+                    ).status_code,
                     403,
                 )
+                self.assertEqual(
+                    client.post(
+                        reverse("wiki_restore", args=[archived.pk]), {"expected_revision": 1}
+                    ).status_code,
+                    403,
+                )
+        article.refresh_from_db()
+        archived.refresh_from_db()
+        self.assertFalse(article.is_archived)
+        self.assertTrue(archived.is_archived)
 
     def test_post_only_endpoints_reject_get(self):
         article = self._article()

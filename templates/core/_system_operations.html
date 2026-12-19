@@ -4,6 +4,16 @@
   {% if not host_health.available %}
     <p>{% translate "Die Überwachung des Servers ist nicht eingerichtet oder hat noch nichts gemeldet." %}</p>
     <p class="muted">{% translate "Einrichten: im Wachen-Netz und auf dem Raspberry Pi mit deploy/lan/setup-monitoring.sh, auf einem Server im Internet mit deploy/hetzner/harden-host.sh und WACHWERK_HEALTH_DIR. Anleitung: docs/BETRIEB-PI-LAN.md." %}</p>
+    {% if auth_health_problems %}
+      <dl class="system-facts">
+        <dt>{% translate "Anmeldefehler" %}</dt>
+        <dd>
+          <ul class="health-problems">
+            {% for problem in auth_health_problems %}<li>{{ problem.text }}</li>{% endfor %}
+          </ul>
+        </dd>
+      </dl>
+    {% endif %}
   {% else %}
     <dl class="system-facts">
       <dt>{% translate "Letzte Prüfung" %}</dt>
@@ -31,6 +41,17 @@
           <ul class="health-problems">
             {% for note in host_health.notes %}<li>{{ note.text }}</li>{% endfor %}
           </ul>
+        {% endif %}
+      </dd>
+
+      <dt>{% translate "Anmeldefehler" %}</dt>
+      <dd>
+        {% if auth_health_problems %}
+          <ul class="health-problems">
+            {% for problem in auth_health_problems %}<li>{{ problem.text }}</li>{% endfor %}
+          </ul>
+        {% else %}
+          {% translate "unauffällig" %}
         {% endif %}
       </dd>
 
