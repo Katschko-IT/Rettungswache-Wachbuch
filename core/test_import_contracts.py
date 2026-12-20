@@ -72,6 +72,7 @@ class ImportContractsGateTests(unittest.TestCase):
         self.assertEqual(roots[0], "core")
         self.assertIn("wiki", roots)
         self.assertIn("safety", roots)
+        self.assertIn("coffee", roots)
 
     def test_all_three_contracts_exist_with_expected_types(self):
         for contract_id, expected_type in EXPECTED_CONTRACTS.items():
@@ -113,7 +114,7 @@ class ImportContractsGateTests(unittest.TestCase):
 
     def test_ci_runs_import_contracts_after_mypy(self):
         workflow = CI.read_text(encoding="utf-8")
-        mypy_pos = workflow.index("run: mypy config core wiki safety")
+        mypy_pos = workflow.index("run: mypy config core wiki safety coffee")
         step_pos = workflow.index("- name: Import contracts (.importlinter)")
         run_pos = workflow.index("run: lint-imports")
         self.assertLess(mypy_pos, step_pos)

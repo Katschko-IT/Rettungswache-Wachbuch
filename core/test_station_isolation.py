@@ -30,8 +30,8 @@ from django.urls import URLPattern, URLResolver, get_resolver, reverse
 from django.utils import timezone
 from PIL import Image, PngImagePlugin
 
+from coffee.models import CoffeeCashMovement, CoffeeEntry, CoffeeFund, CoffeeParticipant
 from core.api.views import DEFAULT_MOBILE_SCOPES, generate_api_token
-from core.coffee_models import CoffeeCashMovement, CoffeeFund, CoffeeParticipant
 from core.diagnostics_models import ErrorEvent
 from core.disinfection_plan import ensure_default_levels
 from core.display_models import DisplayToken
@@ -47,7 +47,6 @@ from core.models import (
     Checklist,
     ChecklistCompletion,
     ChecklistItem,
-    CoffeeEntry,
     HandoverAttachment,
     HandoverEntry,
     InstallationSetup,

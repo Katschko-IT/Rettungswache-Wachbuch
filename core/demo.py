@@ -14,11 +14,11 @@ from django.db import connection, models, transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from coffee import services as coffee
+from coffee.models import CoffeeCashMovement, CoffeeEntry, CoffeeFund, CoffeeParticipant
 from wiki.models import WikiArticle, WikiRevision
 from wiki.services import create_article
 
-from . import coffee
-from .coffee_models import CoffeeCashMovement, CoffeeFund, CoffeeParticipant
 from .demo_modules import reset_module_demo, seed_module_demo
 from .holidays import holidays_between
 from .models import (
@@ -27,7 +27,6 @@ from .models import (
     Checklist,
     ChecklistCompletion,
     ChecklistItem,
-    CoffeeEntry,
     HandoverAttachment,
     HandoverEntry,
     HandoverRevision,

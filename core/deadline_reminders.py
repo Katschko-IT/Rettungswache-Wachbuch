@@ -945,7 +945,7 @@ def send_weekly_digest(station: Station | None = None, today: date | None = None
 
 def reminder_email_enabled() -> bool:
     """E-Mail nur mit eingerichtetem SMTP-Server und nie in der öffentlichen Demo."""
-    from .coffee import email_enabled
+    from .integrations import email_enabled
 
     return email_enabled() and not getattr(settings, "DEMO_MODE", False)
 

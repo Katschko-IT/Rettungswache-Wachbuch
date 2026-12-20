@@ -7,7 +7,7 @@ msgstr "Project-Id-Version: Wachbuch\nReport-Msgid-Bugs-To: \nPOT-Creation-Date:
 msgid "%(active)s/%(total)s Bausteine aktiv"
 msgstr "%(active)s/%(total)s modules active"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "%(amount)s bar von %(person)s eingetragen."
 msgstr "%(amount)s in cash from %(person)s recorded."
 
@@ -84,11 +84,11 @@ msgstr "€%(fee)s received in cash from %(person)s"
 msgid "%(hours)s h alt"
 msgstr "%(hours)s h old"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "%(month)s ist befreit."
 msgstr "%(month)s is waived."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "%(n)s Monat(e)"
 msgstr "%(n)s month(s)"
 
@@ -142,19 +142,19 @@ msgstr "%(param)s failed sign-in attempts in the last 15 minutes."
 msgid "%(param)s gesperrte Anmeldekombinationen in den letzten 24 Stunden."
 msgstr "%(param)s locked-out sign-in combinations in the last 24 hours."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "%(person)s hat heute schon eine Erinnerung bekommen."
 msgstr "%(person)s has already received a reminder today."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "%(person)s zahlt ab nächstem Monat keinen Beitrag mehr."
 msgstr "%(person)s no longer pays a fee from next month."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "%(person)s zahlt jetzt den Monatsbeitrag."
 msgstr "%(person)s now pays the monthly fee."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "%(person)s zahlt wieder den Monatsbeitrag."
 msgstr "%(person)s pays the monthly fee again."
 
@@ -186,7 +186,7 @@ msgstr "%(vehicle)s is back in service and stays “Out of service” until the 
 msgid "%(vehicle)s steht jetzt auf „%(status)s“."
 msgstr "%(vehicle)s is now set to “%(status)s”."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "%(what)s über %(amount)s wird durch eine Gegenbuchung ausgeglichen; das Original bleibt sichtbar."
 msgstr "%(what)s of %(amount)s is offset by a counter-entry; the original remains visible."
 
@@ -236,11 +236,11 @@ msgstr ", otherwise you can neither send nor read new messages."
 msgid "/anmelden/qr/"
 msgstr "/anmelden/qr/"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "0 = kein Monatsbeitrag, die Kasse führt dann nur Einzahlungen und Buchungen."
 msgstr "0 = no monthly fee; the fund then only keeps payments and entries."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "0 = kein Monatsbeitrag. Änderungen gelten ab dem nächsten neu gebuchten Monat."
 msgstr "0 = no monthly fee. Changes apply from the next newly booked month."
 
@@ -432,7 +432,7 @@ msgstr "ARM, 4 cores; SSD via M.2 HAT or USB 3"
 msgid "ARM, 4 Kerne; SSD über USB 3, aktiver Kühler"
 msgstr "ARM, 4 cores; SSD via USB 3, active cooler"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Ab diesem Tag des Monats erinnert Staffeta an einen offenen Beitrag. 0 = keine Erinnerung."
 msgstr "From this day of the month, Staffeta reminds people of an unpaid fee. 0 = no reminder."
 
@@ -835,7 +835,7 @@ msgstr "All handovers"
 msgid "Alle übrigen Punkte in Ordnung"
 msgstr "All remaining items OK"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Alles Offene"
 msgstr "Everything outstanding"
 
@@ -1313,10 +1313,10 @@ msgstr "Archived"
 msgid "Archivierte"
 msgstr "Archived"
 
+#: coffee/forms.py
+#: coffee/views.py
 #: core/audit_report.py
-#: core/coffee_views.py
 #: core/feedback_models.py
-#: core/forms.py
 #: safety/forms.py
 #: templates/core/coffee_cash.html
 msgid "Art"
@@ -1714,7 +1714,7 @@ msgstr "Also"
 msgid "BIC"
 msgstr "\\\"BIC\\\""
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "BIC (optional)"
 msgstr "BIC (optional)"
 
@@ -1747,15 +1747,15 @@ msgstr "Cash: simply put it in the cash box and then tick it off in Staffeta und
 msgid "Bareinzahlungen der Teilnehmenden zählen zum Bestand der Kasse, erscheinen hier aber ohne Namen nur in der Summe."
 msgstr "Cash payments by participants count towards the cash box but appear here only as a total, without names."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Bargeld aufs Konto bringen, Startbestand oder Spende eintragen."
 msgstr "Take cash to the bank, record an opening balance or a donation."
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Bargeld aufs Konto eingezahlt"
 msgstr "Cash paid into the bank account"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Bargeld aus der Kasse aufs Konto eingezahlt"
 msgstr "Cash from the box paid into the bank account"
 
@@ -1836,11 +1836,11 @@ msgstr "End"
 msgid "Befehle zur Verwaltung auf dem Server"
 msgstr "Commands for managing the server"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Befreit"
 msgstr "Waived"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Befreiung %(month)s: %(reason)s"
 msgstr "Waiver %(month)s: %(reason)s"
 
@@ -1913,7 +1913,7 @@ msgstr "For a rented server: name and seat, e.g. “Hetzner Online GmbH, Gunzenh
 msgid "Bei jeder Anmeldung fragt Staffeta zusätzlich nach einem sechsstelligen Code aus einer Authenticator-App auf deinem Handy."
 msgstr "At every sign-in Staffeta additionally asks for a six-digit code from an authenticator app on your phone."
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Bei offenem Beitrag an die E-Mail-Adresse im Konto – mit Überweisungs-QR (GiroCode), IBAN und Betrag."
 msgstr "When a fee is outstanding, to the email address in the account – with transfer QR code (GiroCode), IBAN and amount."
 
@@ -1945,7 +1945,7 @@ msgstr "Please leave the text empty for “Understood” – choose “Question�
 msgid "Bei „Verstanden“ wird kein Text gespeichert."
 msgstr "No text is stored for “Understood”."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Bei „aufs Konto eingezahlt“ immer die Kasse."
 msgstr "Always the cash box for “paid into the bank account”."
 
@@ -2001,15 +2001,15 @@ msgstr "Fee"
 msgid "Beitrag %(month)s"
 msgstr "Fee %(month)s"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Beitrag ab"
 msgstr "Fee from"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Beitrag ab Monat"
 msgstr "Fee from month"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Beitrag bis Monat"
 msgstr "Fee until month"
 
@@ -2075,7 +2075,7 @@ msgstr "Username for sign-in"
 msgid "Berechtigung"
 msgstr "Permission"
 
-#: core/coffee_views.py
+#: coffee/views.py
 #: templates/core/_paper_deadline_table.html
 msgid "Bereich"
 msgstr "Area"
@@ -2261,11 +2261,11 @@ msgstr "Confirmation code"
 msgid "Betrag"
 msgstr "Amount"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Betrag EUR"
 msgstr "Amount EUR"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Betrag in EUR"
 msgstr "Amount in EUR"
 
@@ -2342,7 +2342,7 @@ msgstr "Deliberately not"
 msgid "Bezahlt"
 msgstr "Paid"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Bezahlt aus"
 msgstr "Paid from"
 
@@ -2569,7 +2569,7 @@ msgstr "Please select a station."
 msgid "Bitte eine der angebotenen Zeitzonen wählen."
 msgstr "Please select one of the offered timezones."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Bitte eine gültige IBAN eingeben."
 msgstr "Please enter a valid IBAN."
 
@@ -2581,11 +2581,11 @@ msgstr "Please enter a valid German IBAN (DE + 20 digits)."
 msgid "Bitte eine vier- oder fünfstellige Postleitzahl angeben."
 msgstr "Please enter a four- or five-digit postal code."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Bitte einen Grund angeben."
 msgstr "Please give a reason."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Bitte einen Tag zwischen 1 und 28 wählen (0 = keine Erinnerung)."
 msgstr "Please choose a day between 1 and 28 (0 = no reminder)."
 
@@ -2778,7 +2778,7 @@ msgstr "Coffee fund entry"
 msgid "Buchung korrigieren"
 msgstr "Correct transaction"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Buchungsart"
 msgstr "Entry type"
 
@@ -3089,7 +3089,7 @@ msgstr "Thank you – everyone has read it. The item is archived."
 msgid "Danke! Deine Rückmeldung ist angekommen."
 msgstr "Thank you! Your feedback has arrived."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Danke! Deine Zahlung ist eingetragen."
 msgstr "Thank you! Your payment has been recorded."
 
@@ -3381,8 +3381,8 @@ msgstr "Privacy information for the team"
 msgid "Datenschutzkonforme Geburtstagsanzeige von Teammitgliedern (nur mit Einwilligung)."
 msgstr "Privacy-compliant birthday display for team members (only with consent)."
 
+#: coffee/views.py
 #: core/audit_report.py
-#: core/coffee_views.py
 #: templates/core/coffee.html
 #: templates/core/coffee_cash.html
 #: templates/core/coffee_ledger.html
@@ -4013,7 +4013,7 @@ msgstr "The choice is invalid."
 msgid "Die Auswertung zeigt Stationszustände und offene Arbeit. Sie ist nicht für individuelle Leistungsprofile, Patienten- oder Einsatzstatistik vorgesehen."
 msgstr "The evaluation shows station statuses and open work. It is not intended for individual performance profiles, patient statistics, or incident statistics."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Die BIC hat 8 oder 11 Zeichen."
 msgstr "The BIC has 8 or 11 characters."
 
@@ -4101,7 +4101,7 @@ msgstr "The database is currently busy. Please try again."
 msgid "Die Desinfektionsstufe konnte nicht bestätigt werden. Bitte die Angaben prüfen."
 msgstr "The disinfection level could not be confirmed. Please check the entries."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Die E-Mail konnte nicht gesendet werden. Bitte die E-Mail-Einstellungen prüfen."
 msgstr "The email could not be sent. Please check the email settings."
 
@@ -4394,15 +4394,15 @@ msgstr "These details appear publicly in the legal notice and privacy notice. Ha
 msgid "Diese Aufgabe gilt nicht für den gewählten Tag."
 msgstr "This task does not apply to the selected day."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Diese Bewegung kann nicht (mehr) korrigiert werden."
 msgstr "This movement cannot be corrected (any more)."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Diese Bewegung wurde bereits korrigiert."
 msgstr "This movement has already been corrected."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Diese Buchung wurde bereits korrigiert."
 msgstr "This entry has already been corrected."
 
@@ -4537,7 +4537,7 @@ msgstr "This station has not been set up yet."
 msgid "Diese Woche"
 msgstr "This week"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Diese Zahlung ist schon eingetragen."
 msgstr "This payment has already been recorded."
 
@@ -4619,7 +4619,7 @@ msgstr "This link and the QR code will be"
 msgid "Dieser Link wird nur einmalig angezeigt. Kopiere ihn auf den Browser des Monitors:"
 msgstr "This link is shown only once. Copy it to the monitor's browser:"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Dieser Monat ist bereits befreit."
 msgstr "This month is already waived."
 
@@ -4787,7 +4787,7 @@ msgstr "Urgency:"
 msgid "Drucken"
 msgstr "Print"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Du bekommst die Erinnerung wieder per E-Mail."
 msgstr "You will receive the reminder by email again."
 
@@ -4898,7 +4898,7 @@ msgstr "Email connection changed"
 msgid "E-Mail-Erinnerung abbestellen"
 msgstr "Unsubscribe from email reminder"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "E-Mail-Erinnerung abbestellt."
 msgstr "Email reminder unsubscribed."
 
@@ -5020,7 +5020,7 @@ msgstr "A station terminal is a touch screen at the station. When locked it show
 msgid "Ein Wiki-Artikel darf die zugeordnete Wache nicht wechseln."
 msgstr "A wiki article cannot change its assigned station."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Ein Zahlungsweg gehört nur zu einer Einzahlung."
 msgstr "A payment method only belongs to a payment."
 
@@ -5146,7 +5146,7 @@ msgstr "Instructed staff per § 11 MPBetreibV"
 msgid "Einheit"
 msgstr "Unit"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Einkauf"
 msgstr "Purchase"
 
@@ -5154,11 +5154,11 @@ msgstr "Purchase"
 msgid "Einkauf aus der Kaffeekasse"
 msgstr "Purchase from the coffee fund"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Einkauf eingetragen. Den Beleg bitte in die Kasse legen."
 msgstr "Purchase recorded. Please put the receipt in the cash box."
 
-#: core/coffee_views.py
+#: coffee/views.py
 #: templates/core/coffee.html
 #: templates/core/coffee_cash.html
 msgid "Einkauf eintragen"
@@ -5279,7 +5279,7 @@ msgstr "Reminder settings saved."
 msgid "Einstellungen der Erinnerungen geändert"
 msgstr "Reminder settings changed"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Einstellungen der Kaffeekasse gespeichert."
 msgstr "Coffee fund settings saved."
 
@@ -5303,7 +5303,7 @@ msgstr "Open settings"
 msgid "Eintrag"
 msgstr "Entry"
 
-#: core/coffee_views.py
+#: coffee/views.py
 #: templates/core/coffee_participants.html
 msgid "Eintragen"
 msgstr "Add"
@@ -5381,11 +5381,11 @@ msgstr "Contact time running until %(time)s"
 msgid "Einzahlen an die Gemeinschaftskasse"
 msgstr "Deposit to community fund"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Einzahlung (%(method)s)"
 msgstr "Payment (%(method)s)"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Einzahlung/Gutschrift"
 msgstr "Payment/credit"
 
@@ -5454,7 +5454,7 @@ msgstr "Not applicable (no AdBlue tank)"
 msgid "Enthält die Datei einen Fehler, wird nichts übernommen."
 msgstr "If the file contains an error, nothing is imported."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Entnahme/Belastung"
 msgstr "Withdrawal/charge"
 
@@ -5507,7 +5507,7 @@ msgstr "Recorded on"
 msgid "Erfasst im Wachbuch"
 msgstr "Entered in the log"
 
-#: core/coffee_views.py
+#: coffee/views.py
 #: templates/core/coffee_cash.html
 #: templates/core/coffee_ledger.html
 msgid "Erfasst von"
@@ -5545,7 +5545,7 @@ msgstr "Result for each row of the import file"
 msgid "Ergebnis:"
 msgstr "Result:"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Erinnerung ab Tag"
 msgstr "Reminder from day"
 
@@ -5553,11 +5553,11 @@ msgstr "Reminder from day"
 msgid "Erinnerung an %(count)d offene Person(en) versendet."
 msgstr "Reminder sent to %(count)d open person(s)."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Erinnerung an %(person)s gesendet."
 msgstr "Reminder sent to %(person)s."
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Erinnerung per E-Mail"
 msgstr "Reminder by email"
 
@@ -6528,7 +6528,7 @@ msgstr "Fill levels & telemetry"
 msgid "Füllstände werden bei der Fahrzeugübernahme erfasst"
 msgstr "Fill levels are recorded at the vehicle handover"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Für %(person)s ist keine E-Mail-Adresse hinterlegt oder der E-Mail-Versand ist nicht eingerichtet."
 msgstr "%(person)s has no email address or email is not set up."
 
@@ -6580,7 +6580,7 @@ msgstr "Visible to everyone: balance, purchases and cash counts – without deta
 msgid "Für das Touch-Terminal"
 msgstr "For the touch terminal"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Für dein Konto ist keine E-Mail-Adresse hinterlegt oder der E-Mail-Versand ist nicht eingerichtet."
 msgstr "Your account has no email address or email is not set up."
 
@@ -6802,12 +6802,12 @@ msgstr "Offsetting amount"
 msgid "Gegenbuchung"
 msgstr "Offsetting entry"
 
-#: core/coffee_views.py
+#: coffee/views.py
 #: templates/core/coffee_correction.html
 msgid "Gegenbuchung erfassen"
 msgstr "Record offsetting entry"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Gegenbuchung wurde erfasst."
 msgstr "Offsetting entry was recorded."
 
@@ -6821,7 +6821,7 @@ msgstr "Offsetting entry for #"
 msgid "Gelb · nur heute"
 msgstr "Yellow · today only"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Geld aus der Kasse oder vom Konto für Kaffee, Milch, Filter … Alle im Team sehen den Einkauf."
 msgstr "Money from the cash box or the account for coffee, milk, filters … Everyone on the team sees the purchase."
 
@@ -7067,7 +7067,7 @@ msgstr "Dashed: the station server and services that are only contacted on reque
 msgid "Gewünschte Wache"
 msgstr "Preferred station"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Gezähltes Bargeld in EUR"
 msgstr "Counted cash in EUR"
 
@@ -7139,8 +7139,8 @@ msgstr "Upper/lower case, spaces and hyphens do not matter."
 msgid "Große Digitaluhr, Wochentag, formatiertes Datum und Stationsname."
 msgstr "Large digital clock, weekday, formatted date and station name."
 
-#: core/coffee_views.py
-#: core/forms.py
+#: coffee/forms.py
+#: coffee/views.py
 #: templates/core/coffee.html
 #: templates/core/coffee_book.html
 #: templates/core/coffee_cash.html
@@ -7460,7 +7460,7 @@ msgstr "Note was archived."
 msgid "Hinweis wurde wiederhergestellt."
 msgstr "Note was restored."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Hinweis zum Bezahlen"
 msgstr "Payment note"
 
@@ -7572,6 +7572,7 @@ msgstr "At most 80 characters."
 msgid "Höchstens fünf Adressen."
 msgstr "Five addresses at most."
 
+#: coffee/forms.py
 #: core/forms.py
 #: templates/core/coffee.html
 #: templates/emails/coffee_reminder.html
@@ -8037,8 +8038,8 @@ msgstr "CW %(week)s"
 msgid "KW %(week)s · %(start)s bis %(end)s"
 msgstr "Week %(week)s · %(start)s to %(end)s"
 
+#: coffee/models.py
 #: core/audit_labels.py
-#: core/coffee_models.py
 #: core/navigation.py
 #: templates/core/coffee.html
 #: templates/core/coffee_book.html
@@ -8054,11 +8055,11 @@ msgstr "Week %(week)s · %(start)s to %(end)s"
 msgid "Kaffeekasse"
 msgstr "Coffee fund"
 
-#: core/coffee.py
+#: coffee/services.py
 msgid "Kaffeekasse %(station)s: %(amount)s offen"
 msgstr "Coffee fund %(station)s: %(amount)s outstanding"
 
-#: core/coffee.py
+#: coffee/services.py
 msgid "Kaffeekasse %(station)s: Zahlungsangaben"
 msgstr "Coffee fund %(station)s: payment details"
 
@@ -8079,7 +8080,7 @@ msgstr "Coffee fund without paper slips"
 msgid "Kaffeekasse · nur für den Kassenwart"
 msgstr "Coffee fund · treasurer only"
 
-#: core/coffee.py
+#: coffee/services.py
 msgid "Kaffeekasse: Beitrag offen"
 msgstr "Coffee fund: fee outstanding"
 
@@ -8087,11 +8088,11 @@ msgstr "Coffee fund: fee outstanding"
 msgid "Kaffeekasse: Beiträge und Zahlungen der Teilnehmenden."
 msgstr "Coffee fund: fees and payments of the participants."
 
-#: core/coffee.py
+#: coffee/services.py
 msgid "Kaffeekasse: Kassensturz"
 msgstr "Coffee fund: cash count"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Kaffeekassen"
 msgstr "Coffee funds"
 
@@ -8153,11 +8154,11 @@ msgstr "Camera image of the scanner"
 msgid "Kamerazugriff nicht verfügbar oder verweigert."
 msgstr "Camera access not available or denied."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Kasse"
 msgstr "Cash box"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Kasse (Bargeld)"
 msgstr "Cash box (cash)"
 
@@ -8175,11 +8176,11 @@ msgstr "Manage fund"
 msgid "Kassenbewegung"
 msgstr "Cash movement"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Kassenbewegung eingetragen."
 msgstr "Cash movement recorded."
 
-#: core/coffee_views.py
+#: coffee/views.py
 #: templates/core/coffee_cash.html
 msgid "Kassenbewegung eintragen"
 msgstr "Record cash movement"
@@ -8188,7 +8189,7 @@ msgstr "Record cash movement"
 msgid "Kassenbewegung gebucht"
 msgstr "Cash movement recorded"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Kassenbewegung korrigieren"
 msgstr "Correct cash movement"
 
@@ -8209,7 +8210,7 @@ msgstr "Cash movements, horizontally scrollable on small screens"
 msgid "Kassenbuch, horizontal scrollbar auf kleinen Bildschirmen"
 msgstr "Cash log, horizontally scrollable on small screens"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Kassenbuchung wurde erfasst."
 msgstr "Cash entry was recorded."
 
@@ -8222,35 +8223,35 @@ msgstr "Cash log entries"
 msgid "Kassenstand, Einzahlungen und Buchungen der Gemeinschaftskasse."
 msgstr "Balance, deposits and entries of the shared fund."
 
+#: coffee/models.py
+#: coffee/views.py
 #: core/audit_labels.py
-#: core/coffee_models.py
-#: core/coffee_views.py
 #: templates/core/coffee.html
 #: templates/core/coffee_cash.html
 msgid "Kassensturz"
 msgstr "Cash count"
 
-#: core/coffee.py
+#: coffee/services.py
 msgid "Kassensturz am %(date)s – Differenz %(diff)s."
 msgstr "Cash count on %(date)s – difference %(diff)s."
 
-#: core/coffee.py
+#: coffee/services.py
 msgid "Kassensturz am %(date)s – die Kasse stimmt."
 msgstr "Cash count on %(date)s – the cash box is correct."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Kassensturz gespeichert. Differenz: %(diff)s"
 msgstr "Cash count saved. Difference: %(diff)s"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Kassensturz gespeichert: Die Kasse stimmt."
 msgstr "Cash count saved: the cash box is correct."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Kassensturz speichern"
 msgstr "Save cash count"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Kassensturz-Ergebnis an Teilnehmende melden"
 msgstr "Notify participants of cash count result"
 
@@ -8714,8 +8715,8 @@ msgstr "Create and approve accounts and assign roles."
 msgid "Konten: Name, Benutzername, Rolle je Wache, optional ein kleines Profilbild."
 msgstr "Accounts: name, username, role per station, optionally a small profile picture."
 
+#: coffee/models.py
 #: core/audit_labels.py
-#: core/coffee_models.py
 #: templates/core/reminder_settings.html
 #: templates/registration/mfa_manage.html
 #: templates/registration/mfa_setup.html
@@ -8746,7 +8747,7 @@ msgstr "Create account and immediately assign to the station. The user changes p
 msgid "Konto-Links"
 msgstr "Account links"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Kontoinhaber für Überweisungen"
 msgstr "Account holder for transfers"
 
@@ -8782,7 +8783,7 @@ msgstr "Copied"
 msgid "Korrektur speichern"
 msgstr "Save correction"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Korrekturgrund"
 msgstr "Reason for correction"
 
@@ -8958,7 +8959,7 @@ msgstr "Ticker in the footer for current station notices and news."
 msgid "Laufende Version:"
 msgstr "Current version:"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Laut Buchungen sollten %(amount)s in der Kasse sein. Bitte zählen und den Betrag eintragen; eine Differenz wird als eigene Buchung festgehalten."
 msgstr "According to the entries there should be %(amount)s in the cash box. Please count and enter the amount; any difference is recorded as a separate entry."
 
@@ -9813,7 +9814,7 @@ msgstr "Install bundled templates"
 msgid "Mitgelieferte Vorlagen übernommen"
 msgstr "Bundled templates added"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Mitgezählt von (optional)"
 msgstr "Counted together with (optional)"
 
@@ -9933,7 +9934,7 @@ msgstr "Freely combine modules and screen zones following the MagicMirror princi
 msgid "Modulübersicht"
 msgstr "Module overview"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Monat"
 msgstr "Month"
 
@@ -9957,7 +9958,7 @@ msgstr "Months, 1 to 120. Empty: 24."
 msgid "Monate, 1 bis 120. Pflicht bei Anlage 2."
 msgstr "Months, 1 to 120. Required for Annex 2."
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Monatliche Erinnerung per E-Mail"
 msgstr "Monthly reminder by email"
 
@@ -9978,12 +9979,12 @@ msgstr "Monthly fee"
 msgid "Monatsbeitrag %(fee)s €: bar in die Kasse legen oder überweisen – und hier abhaken."
 msgstr "Monthly fee €%(fee)s: put cash in the box or transfer it – and tick it off here."
 
-#: core/coffee.py
+#: coffee/services.py
 #: core/demo.py
 msgid "Monatsbeitrag %(month)s"
 msgstr "Monthly fee %(month)s"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Monatsbeitrag bar erhalten"
 msgstr "Monthly fee received in cash"
 
@@ -9991,11 +9992,11 @@ msgstr "Monthly fee received in cash"
 msgid "Monatsbeitrag erlassen"
 msgstr "Monthly fee waived"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Monatsbeitrag in Cent"
 msgstr "Monthly fee in cents"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Monatsbeitrag in EUR"
 msgstr "Monthly fee in EUR"
 
@@ -10148,7 +10149,7 @@ msgstr "After registration, a station admin approves access. Do not enter patien
 msgid "Nach der Anmeldung zeigt Staffeta einen QR-Code. Mit einer Authenticator-App scannen (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS oder die Passwörter-App des iPhones) und den sechsstelligen Code eingeben."
 msgstr "After signing in Staffeta shows a QR code. Scan it with an authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS or the iPhone Passwords app) and enter the six-digit code."
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Nach einem Kassensturz eine kurze Meldung ohne Namen an aktive Teilnehmende der Kaffeekasse senden."
 msgstr "Send a short message without names to active coffee fund participants after a cash count."
 
@@ -10303,7 +10304,7 @@ msgstr "Station name and mode: “local” (this computer only), “lan” (on t
 msgid "Name des Servers, z. B. smtp.example.org – ohne https:// und ohne Port."
 msgstr "Server name, e.g. smtp.example.org – without https:// and without a port."
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Name für den Überweisungs-QR (GiroCode). Am besten ein eigenes Konto der Kasse."
 msgstr "Name for the transfer QR code (GiroCode). Ideally a separate account for the fund."
 
@@ -10797,7 +10798,7 @@ msgstr "Emergency speed dial & important contacts"
 msgid "Notiz"
 msgstr "Note"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Notiz (optional)"
 msgstr "Note (optional)"
 
@@ -10847,7 +10848,7 @@ msgstr "Only condition photos of the defect. Do not upload patients, personally 
 msgid "Nur auf diesem Rechner unter http://localhost:8090."
 msgstr "Only on this computer at http://localhost:8090."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Nur bei echten Einzahlungen; Bargeld zählt dann zum Bestand der Kasse."
 msgstr "Only for actual payments; cash then counts towards the cash box."
 
@@ -11033,7 +11034,7 @@ msgstr "Total outstanding"
 msgid "Offen sind"
 msgstr "Still open"
 
-#: core/coffee.py
+#: coffee/services.py
 msgid "Offen: %(amount)s (%(months)s Monat(e)). Bar in die Kasse oder per Überweisung, danach in Staffeta abhaken."
 msgstr "Outstanding: %(amount)s (%(months)s month(s)). Cash into the box or by transfer, then tick it off in Staffeta."
 
@@ -11432,6 +11433,7 @@ msgstr "PayPal"
 msgid "PayPal.me öffnen"
 msgstr "Open PayPal.me"
 
+#: coffee/forms.py
 #: core/forms.py
 msgid "PayPal.me-Link"
 msgstr "\\\"PayPal.me link\\\""
@@ -11440,10 +11442,10 @@ msgstr "\\\"PayPal.me link\\\""
 msgid "PayPal.me-Links müssen mit https:// beginnen."
 msgstr "PayPal.me links must start with https://."
 
+#: coffee/forms.py
+#: coffee/views.py
 #: core/audit_labels.py
 #: core/checklists_views.py
-#: core/coffee_views.py
-#: core/forms.py
 #: templates/core/coffee_book.html
 #: templates/core/coffee_correction.html
 #: templates/core/coffee_ledger.html
@@ -12648,8 +12650,8 @@ msgstr "Fixed automatically:"
 msgid "Selbst betreiben"
 msgstr "Run it yourself"
 
+#: coffee/views.py
 #: core/api/views.py
-#: core/coffee_views.py
 msgid "Selbst eingetragen: %(method)s"
 msgstr "Self-reported: %(method)s"
 
@@ -12686,7 +12688,7 @@ msgstr "semicolon (;)"
 msgid "Senden fehlgeschlagen."
 msgstr "Sending failed."
 
-#: core/coffee_views.py
+#: coffee/views.py
 #: core/integration_views.py
 msgid "Senden fehlgeschlagen: %(error)s"
 msgstr "Sending failed: %(error)s"
@@ -12877,15 +12879,15 @@ msgstr "Target stock"
 msgid "Sollbestand Wache:"
 msgstr "Station target stock:"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Sonstige Ausgabe"
 msgstr "Other expense"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Sonstige Ein- oder Auszahlung"
 msgstr "Other income or expense"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Sonstige Einnahme (z. B. Startbestand, Spende)"
 msgstr "Other income (e.g. opening balance, donation)"
 
@@ -13401,7 +13403,7 @@ msgstr "Team → Invitations: create an invitation link or QR code for each pers
 msgid "Team → Wachenterminal öffnen."
 msgstr "Open Team → Station terminal."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Teammitglied"
 msgstr "Team member"
 
@@ -13543,7 +13545,7 @@ msgstr "Create terminal link"
 msgid "Termine der Wache, Feiertage und Kalender-Abo für das Handy."
 msgstr "Station appointments, public holidays and a calendar subscription for your phone."
 
-#: core/coffee_views.py
+#: coffee/views.py
 #: core/integration_views.py
 msgid "Test-E-Mail an %(email)s gesendet."
 msgstr "Test email sent to %(email)s."
@@ -13615,7 +13617,7 @@ msgstr "Title and text are stored as plain text and displayed escaped."
 msgid "Token erzeugen"
 msgstr "Generate token"
 
-#: core/forms.py
+#: coffee/forms.py
 #: templates/core/coffee_cash.html
 msgid "Topf"
 msgstr "Pot"
@@ -14130,7 +14132,7 @@ msgstr "Release blocker"
 msgid "Veröffentlichungsblocker: Technische Information unvollständig bis Betreiberfreigabe"
 msgstr "Release blocker: technical information incomplete pending operator approval"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Vier-Augen-Prinzip: eine zweite Person zählt mit."
 msgstr "Four-eyes principle: a second person counts as well."
 
@@ -14662,7 +14664,7 @@ msgstr "What is not imported?"
 msgid "Was wurde behoben?"
 msgstr "What was fixed?"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Was wurde gekauft?"
 msgstr "What was bought?"
 
@@ -14800,6 +14802,7 @@ msgstr "Wero"
 msgid "Wero öffnen"
 msgstr "Open Wero"
 
+#: coffee/forms.py
 #: core/forms.py
 msgid "Wero-Link"
 msgstr "\\\"Wero link\\\""
@@ -14927,7 +14930,7 @@ msgstr "What next?"
 msgid "Wie gut gefällt dir Staffeta? (1 = gar nicht, 5 = sehr)"
 msgstr "How much do you like Staffeta? (1 = not at all, 5 = very much)"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Wie hast du bezahlt?"
 msgstr "How did you pay?"
 
@@ -15130,12 +15133,12 @@ msgstr "Coffee fund payment reminder sent by email"
 msgid "Zahlungshinweis"
 msgstr "\\\"Payment note\\\""
 
+#: coffee/forms.py
 #: core/audit_labels.py
-#: core/forms.py
 msgid "Zahlungsweg"
 msgstr "Payment method"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Zahlungsweg/Topf"
 msgstr "Payment method/pot"
 
@@ -15855,7 +15858,7 @@ msgstr "issued"
 msgid "ausgeschieden"
 msgstr "left"
 
-#: core/coffee_views.py
+#: coffee/views.py
 #: templates/core/coffee_ledger.html
 msgid "automatisch"
 msgstr "automatic"
@@ -16445,7 +16448,7 @@ msgstr "e.g., funk-a"
 msgid "z. B. rtw-1"
 msgstr "e.g., rtw-1"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "z. B. „für Januar bis März“"
 msgstr "e.g. “for January to March”"
 
@@ -16697,7 +16700,7 @@ msgstr "overdue checks"
 msgid "– Bitte auswählen –"
 msgstr "– Please select –"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "– keine Einzahlung –"
 msgstr "– no payment –"
 

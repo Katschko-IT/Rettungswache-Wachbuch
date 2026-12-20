@@ -50,7 +50,7 @@ class RuffGateTests(unittest.TestCase):
         self.assertEqual(
             lines,
             [
-                "        run: ruff check config core wiki safety scripts .github/scripts manage.py --output-format=concise"
+                "        run: ruff check config core wiki safety coffee scripts .github/scripts manage.py --output-format=concise"
             ],
         )
 
@@ -58,7 +58,7 @@ class RuffGateTests(unittest.TestCase):
         select = set(self.config["lint"]["select"])
         self.assertIn("I", select)
         self.assertIn(
-            "        run: ruff format --check config core wiki safety scripts .github/scripts manage.py",
+            "        run: ruff format --check config core wiki safety coffee scripts .github/scripts manage.py",
             CI.read_text(encoding="utf-8").splitlines(),
         )
         self.assertIn("id: ruff-format", (ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8"))
@@ -84,7 +84,7 @@ class MypyGateTests(unittest.TestCase):
         ]
 
     def test_ci_runs_mypy_with_django_stubs(self):
-        self.assertIn("run: mypy config core wiki safety", CI.read_text(encoding="utf-8"))
+        self.assertIn("run: mypy config core wiki safety coffee", CI.read_text(encoding="utf-8"))
         self.assertEqual(self.config["mypy"]["plugins"], "mypy_django_plugin.main")
         self.assertEqual(self.config["mypy.plugins.django-stubs"]["django_settings_module"], "config.test_settings")
         self.assertFalse(self.config["mypy"].getboolean("ignore_errors", fallback=False))

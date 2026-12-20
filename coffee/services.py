@@ -29,8 +29,9 @@ from django.urls import reverse
 from django.utils import formats, timezone, translation
 from django.utils.translation import gettext as _
 
-from .coffee_models import CoffeeCashMovement, CoffeeFund, CoffeeParticipant
-from .models import CoffeeEntry, Membership
+from core.models import Membership
+
+from .models import CoffeeCashMovement, CoffeeEntry, CoffeeFund, CoffeeParticipant
 
 logger = logging.getLogger(__name__)
 
@@ -102,6 +103,17 @@ def fund_for(station) -> CoffeeFund:
 
 def euro(cents: int) -> str:
     return formats.number_format(cents / 100, 2, use_l10n=True, force_grouping=True) + " €"
+
+
+def payment_methods(station) -> list:
+    methods = [CoffeeEntry.Method.CASH]
+    if station.iban:
+        methods.append(CoffeeEntry.Method.TRANSFER)
+    if station.paypal_me_url:
+        methods.append(CoffeeEntry.Method.PAYPAL)
+    if station.wero_link:
+        methods.append(CoffeeEntry.Method.WERO)
+    return methods
 
 
 # --- Monatsbeiträge --------------------------------------------------------
@@ -420,7 +432,7 @@ class HtmlWithImages(EmailMultiAlternatives):
 
 
 def email_enabled() -> bool:
-    from . import integrations
+    from core import integrations
 
     return integrations.email_enabled()
 
@@ -486,8 +498,8 @@ def remind_open_fees(now=None) -> int:
 
 
 def _remind_open_fees(now=None) -> int:
-    from .crew_notifications import _enqueue_channels
-    from .notification_models import UserNotification
+    from core.crew_notifications import _enqueue_channels
+    from core.notification_models import UserNotification
 
     created = 0
     funds = CoffeeFund.objects.select_related("station").filter(
@@ -548,8 +560,8 @@ def _remind_open_fees(now=None) -> int:
 
 def announce_count(movement) -> bool:
     """Kassensturz ohne Namen an aktive Teilnehmende (Posteingang, Web-Push, App-Relay)."""
-    from .deadline_reminders import create_notification, reminder_memberships
-    from .notification_models import UserNotification
+    from core.deadline_reminders import create_notification, reminder_memberships
+    from core.notification_models import UserNotification
 
     station = movement.station
     fund = fund_for(station)

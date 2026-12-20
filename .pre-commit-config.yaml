@@ -5,9 +5,9 @@ repos:
     rev: v0.17.7
     hooks:
       - id: ruff-check
-        files: ^((config|core|wiki|safety|scripts|\.github/scripts)/|manage\.py$)
+        files: ^((config|core|wiki|safety|coffee|scripts|\.github/scripts)/|manage\.py$)
       - id: ruff-format
-        files: ^((config|core|wiki|safety|scripts|\.github/scripts)/|manage\.py$)
+        files: ^((config|core|wiki|safety|coffee|scripts|\.github/scripts)/|manage\.py$)
 
   # YAML Formatierung
   - repo: https://github.com/pre-commit/pre-commit-hooks

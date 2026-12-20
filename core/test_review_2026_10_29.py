@@ -18,12 +18,11 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from core import coffee as logic
-from core.coffee_models import CoffeeCashMovement, CoffeeFund
+from coffee import services as logic
+from coffee.models import CoffeeCashMovement, CoffeeEntry, CoffeeFund
 from core.diagnostics_models import ErrorEvent
 from core.feedback_models import Feedback
 from core.models import (
-    CoffeeEntry,
     InstallationSetup,
     Membership,
     NewsAttachment,
@@ -99,7 +98,7 @@ class CoffeeDoubleSubmitTests(CoffeeBase):
         self.client.post(reverse("coffee_pay"), {"method": "cash", "amount_eur": "10.00"})
         self.assertEqual(self.payments().count(), 2)
         later = timezone.now() + logic.SELF_REPORT_REPEAT_WINDOW + dt.timedelta(seconds=1)
-        with mock.patch("core.coffee.timezone.now", return_value=later):
+        with mock.patch("coffee.services.timezone.now", return_value=later):
             self.client.post(reverse("coffee_pay"), {"method": "cash", "amount_eur": "5.00"})
         self.assertEqual(self.payments().count(), 3)
 

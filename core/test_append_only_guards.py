@@ -19,13 +19,12 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.utils import timezone
 
-from core.coffee_models import CoffeeCashMovement
+from coffee.models import CoffeeCashMovement, CoffeeEntry
 from core.fleet_models import DisinfectantMaster, DisinfectionLevel, DisinfectionProtocol, Vehicle, VehicleHandover
 from core.models import (
     AuditEvent,
     Checklist,
     ChecklistCompletion,
-    CoffeeEntry,
     HandoverAttachment,
     HandoverEntry,
     HandoverRevision,

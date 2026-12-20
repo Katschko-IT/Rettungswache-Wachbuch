@@ -1136,7 +1136,9 @@ class A11yCiJobTests(TestCase):
         ):
             self.assertIn(step, job)
         self.assertNotIn("manage.py runserver", job)
-        self.assertIn("ruff check config core wiki safety scripts .github/scripts manage.py --output-format", workflow)
+        self.assertIn(
+            "ruff check config core wiki safety coffee scripts .github/scripts manage.py --output-format", workflow
+        )
         runner = (ROOT / "tests/a11y/run-axe.js").read_text(encoding="utf-8")
         self.assertIn("{ width: 1920, height: 1080 }, { width: 1280, height: 720 }", runner)
         self.assertIn("const PHONE = { width: 390, height: 844 };", runner)

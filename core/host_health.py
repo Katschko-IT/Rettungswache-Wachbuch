@@ -712,7 +712,7 @@ def _send_emails(outbox: list) -> None:
     """E-Mails über eine Verbindung; Fehler werden protokolliert, nie weitergereicht."""
     from django.core.mail import EmailMessage, get_connection
 
-    from .coffee import email_enabled
+    from .integrations import email_enabled
 
     if not outbox or not email_enabled():
         return

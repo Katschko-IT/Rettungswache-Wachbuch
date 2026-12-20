@@ -1,10 +1,14 @@
-"""Kaffeekasse: Monatsbeitrag, Teilnehmende und die Kasse selbst.
+"""Kaffeekasse: persönliches Konto, Monatsbeitrag, Teilnehmende und Kasse.
 
 Vorbild ist die Kasse vieler Wachen: eine Metalldose für Bargeld und eine
 Mappe, in der pro Monat „bezahlt“ abgehakt wird. Die Mappe ist das persönliche
 Konto (``CoffeeEntry``), die Dose und ein optionales Konto sind die Töpfe
 (``CoffeeCashMovement`` plus Einzahlungen). Einsicht in fremde Stände hat nur
 der Kassenwart; alle sehen, wohin das Geld der Kasse geht.
+
+Die Tabellen heißen weiter ``core_coffeeentry``, ``core_coffeefund``,
+``core_coffeeparticipant`` und ``core_coffeecashmovement`` (Umzug ohne
+Tabellenänderung nach ADR-0001).
 """
 
 from __future__ import annotations
@@ -15,7 +19,98 @@ from django.db import models
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
-from .models import Station
+from core.models import Station
+
+
+class CoffeeEntry(models.Model):
+    """Persönliches Konto in der Kaffeekasse (nur anhängen, Korrektur per Gegenbuchung).
+
+    Monatsbeiträge sind Belastungen mit ``period``; Einzahlungen tilgen offene
+    Monate in zeitlicher Reihenfolge (``coffee.services``).
+    """
+
+    class Kind(models.TextChoices):
+        MANUAL = "manual", "Sonstige Buchung"
+        FEE = "fee", "Monatsbeitrag"
+        PAYMENT = "payment", "Einzahlung"
+        WAIVER = "waiver", "Befreiung"
+
+    class Method(models.TextChoices):
+        CASH = "cash", "Bar in die Kasse"
+        TRANSFER = "transfer", "Überweisung"
+        PAYPAL = "paypal", "PayPal"
+        WERO = "wero", "Wero"
+
+    station = models.ForeignKey(Station, on_delete=models.PROTECT, related_name="coffee_entries")
+    member = models.ForeignKey(User, on_delete=models.PROTECT, related_name="coffee_entries")
+    amount_cents = models.IntegerField()
+    reason = models.CharField(max_length=200)
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.MANUAL)
+    method = models.CharField(max_length=10, choices=Method.choices, blank=True, default="")
+    # Erster Tag des Monats bei Monatsbeitrag und Befreiung.
+    period = models.DateField(null=True, blank=True)
+    # Leer bei automatisch gebuchten Monatsbeiträgen.
+    created_by = models.ForeignKey(
+        User, on_delete=models.PROTECT, null=True, blank=True, related_name="recorded_coffee_entries"
+    )
+    correction_of = models.ForeignKey(
+        "self", on_delete=models.PROTECT, null=True, blank=True, related_name="corrections"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "core_coffeeentry"
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(condition=~Q(amount_cents=0), name="coffee_amount_nonzero"),
+            models.UniqueConstraint(
+                fields=["correction_of"],
+                condition=Q(correction_of__isnull=False),
+                name="unique_coffee_correction",
+            ),
+            models.UniqueConstraint(
+                fields=["station", "member", "kind", "period"],
+                condition=Q(kind__in=["fee", "waiver"], correction_of__isnull=True),
+                name="unique_coffee_month_entry",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["station", "member"], name="coffee_station_member_idx"),
+        ]
+
+    def clean(self):
+        if self.kind in (self.Kind.FEE, self.Kind.WAIVER) and not self.period:
+            raise ValidationError("Monatsbeitrag und Befreiung brauchen einen Monat.")
+        if self.method and self.kind != self.Kind.PAYMENT:
+            raise ValidationError("Ein Zahlungsweg gehört nur zu einer Einzahlung.")
+        if self.correction_of:
+            if self.correction_of.station_id != self.station_id:
+                raise ValidationError("Die Korrektur muss zur gleichen Wache gehören.")
+            if self.correction_of.member_id != self.member_id:
+                raise ValidationError("Die Korrektur muss dieselbe Person betreffen.")
+            if self.amount_cents != -self.correction_of.amount_cents:
+                raise ValidationError("Eine Korrektur muss den exakten Gegenbetrag buchen.")
+            if self.correction_of.correction_of_id:
+                raise ValidationError("Eine Korrekturbuchung kann nicht erneut korrigiert werden.")
+            if (self.kind, self.method, self.period) != (
+                self.correction_of.kind,
+                self.correction_of.method,
+                self.correction_of.period,
+            ):
+                raise ValidationError("Eine Korrektur übernimmt Art, Zahlungsweg und Monat der Buchung.")
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError("Kassenbuchungen dürfen nicht verändert werden.")
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Kassenbuchungen dürfen nicht gelöscht werden.")
+
+    @property
+    def amount_euros(self):
+        return self.amount_cents / 100
 
 
 class CoffeeFund(models.Model):
@@ -57,6 +152,7 @@ class CoffeeFund(models.Model):
     updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 
     class Meta:
+        db_table = "core_coffeefund"
         verbose_name = _("Kaffeekasse")
         verbose_name_plural = _("Kaffeekassen")
 
@@ -81,6 +177,7 @@ class CoffeeParticipant(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        db_table = "core_coffeeparticipant"
         constraints = [
             models.UniqueConstraint(fields=["station", "user"], name="unique_coffee_participant"),
         ]
@@ -126,6 +223,7 @@ class CoffeeCashMovement(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        db_table = "core_coffeecashmovement"
         ordering = ["-created_at"]
         constraints = [
             # Ein Kassensturz ohne Differenz wird trotzdem festgehalten.

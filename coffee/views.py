@@ -23,10 +23,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import coffee as logic
-from .access import CONTENT_ROLES, membership_required, station_module_required
-from .coffee_models import CoffeeCashMovement, CoffeeFund, CoffeeParticipant
-from .csv_safety import starts_like_formula
+from core.access import CONTENT_ROLES, membership_required, station_module_required
+from core.csv_safety import starts_like_formula
+from core.models import Membership
+from core.services import audit
+
+from . import services as logic
 from .forms import (
     CoffeeCorrectionForm,
     CoffeeCountForm,
@@ -38,8 +40,7 @@ from .forms import (
     CoffeePaymentWaysForm,
     CoffeePurchaseForm,
 )
-from .models import CoffeeEntry, Membership
-from .services import audit
+from .models import CoffeeCashMovement, CoffeeEntry, CoffeeFund, CoffeeParticipant
 
 logger = logging.getLogger(__name__)
 
@@ -58,20 +59,13 @@ def _page(request, queryset, per_page=25):
 
 
 def _qr_data_uri(payload: str) -> str:
-    from .views import _qr_data_uri as render_qr
+    from core.views import _qr_data_uri as render_qr
 
     return render_qr(payload)
 
 
 def _payment_methods(station) -> list:
-    methods = [CoffeeEntry.Method.CASH]
-    if station.iban:
-        methods.append(CoffeeEntry.Method.TRANSFER)
-    if station.paypal_me_url:
-        methods.append(CoffeeEntry.Method.PAYPAL)
-    if station.wero_link:
-        methods.append(CoffeeEntry.Method.WERO)
-    return methods
+    return logic.payment_methods(station)
 
 
 def _person(user) -> str:
