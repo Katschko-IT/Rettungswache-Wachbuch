@@ -309,6 +309,7 @@ def service_worker(request):
         _static_url("core/tokens.css"),
         _static_url("core/modules.css"),
         _static_url("core/ui.js"),
+        _static_url("core/boundary_guard.js"),
         _static_url("core/icons.svg"),
         _static_url("core/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2"),
         _static_url("core/fonts/atkinson-hyperlegible-next-latin-600-normal.woff2"),

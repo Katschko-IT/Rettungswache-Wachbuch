@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 18. Dezember 2026 · aktuelle Version 0.28.2 (Staffeta). Diese Datei ersetzt den Stand vom 3. August 2026. Sie führt `PRODUKT-FAHRPLAN.md`, `FUNKTIONSMATRIX-20261019.md`, `WAVE-3-READINESS.md` und `ROADMAP-OFFENE-BAUSTELLEN.md` zusammen; diese werden archiviert. Sicherheits- und Betriebsmaßnahmen stehen weiter in `REMEDIATION-ROADMAP-2026-08.md`; ihr Status ändert sich nur mit Beleg (AGENTS.md §§ 2, 5, 7). Der Wettbewerbsvergleich steht in [`KONKURRENZANALYSE.md`](KONKURRENZANALYSE.md); Funktionsvorschläge mit Bewertung: [`FUNKTIONSVORSCHLAEGE.md`](FUNKTIONSVORSCHLAEGE.md); UX-Plan: [`UX-PLAN.md`](UX-PLAN.md).
+Stand: 20. Dezember 2026 · aktuelle Version 0.28.2 (Staffeta). Diese Datei ersetzt den Stand vom 3. August 2026. Sie führt `PRODUKT-FAHRPLAN.md`, `FUNKTIONSMATRIX-20261019.md`, `WAVE-3-READINESS.md` und `ROADMAP-OFFENE-BAUSTELLEN.md` zusammen; diese werden archiviert. Sicherheits- und Betriebsmaßnahmen stehen weiter in `REMEDIATION-ROADMAP-2026-08.md`; ihr Status ändert sich nur mit Beleg (AGENTS.md §§ 2, 5, 7). Der Wettbewerbsvergleich steht in [`KONKURRENZANALYSE.md`](KONKURRENZANALYSE.md); Funktionsvorschläge mit Bewertung: [`FUNKTIONSVORSCHLAEGE.md`](FUNKTIONSVORSCHLAEGE.md); UX-Plan: [`UX-PLAN.md`](UX-PLAN.md).
 
 ## Vision
 
@@ -107,10 +107,10 @@ Wachwerk ist die quelloffene, selbst betriebene Wachenorganisation für Rettungs
 
 Reihenfolge: erst Relay und App-Push, dann Signal abschalten. Bis App-Push bei der Pilotwache belegt ist, bleibt Signal im Code; ausgeliefert wird 0.29 ohne Signal.
 
-- **Push-Relay in Betrieb** (Entscheidung Nr. 11, vorgezogen): kleiner zustandsloser Dienst nach dem Vertrag in [`PUSH-RELAY.md`](PUSH-RELAY.md); FCM HTTP v1 für Android und APNs (Token-Anmeldung) für iOS; Token je Wache, Rate-Limit je Token, keine Speicherung über die Zustellung hinaus, Protokolle ohne Titel und Text. Eigenes Repository, eigene CI, signiertes Image wie der Server. (2 PW)
-- **App-Push in der Flutter-App** (App-Takt): Empfang auf Android (FCM) und iOS (APNs), Gerät nach der Anmeldung als `MobilePushDevice` registrieren, beim Abmelden und bei 404/410 löschen; Tippen öffnet die mitgeschickte Adresse; Schalter „Benachrichtigungen“ in der App; Datenschutzhinweis und Data Safety aktualisieren. Android ohne Google-Dienste behält Posteingang und lokale Erinnerungen; UnifiedPush erst bei Bedarf. (2 PW)
-- [~] **Ersatz für die Signal-Fälle auf dem Server:** Über Posteingang, Web-Push und App-Relay erhalten Teilnehmende mit offenem Beitrag weiterhin nur ihre persönliche Monatserinnerung. Das Ergebnis des Kassensturzes geht bei eingeschalteter Gruppenmeldung an aktive Teilnehmende der Kaffeekasse, ohne Namen und Beträge Einzelner. Demo-Wachen erhalten die Kassensturz-Meldung nicht. Alarme von `wachwerk-health` gehen per E-Mail und App an die Admins. (1 PW)
-- **Signal entfernen:** Dienst `signal` (Profil, Netz `signal-api`, Image `bbernhard/signal-cli-rest-api`), `core/signal_messenger.py`, `signal_views.py`, Vorlagen, Einstellungen (`SIGNAL_API_URL`, `SIGNAL_NUMBER`), Diagnose, Einrichtungsassistent, Anbindungen, Hilfe, Demo, Datenkatalog und Datenflüsse. Migration löscht `SignalContact` und `SignalOutbox` (Telefonnummern) sowie die Felder `signal_group_reminder`, `signal_group_counts` und `signal_number`; VVT und DSFA ohne Signal. `staffeta update` entfernt den alten Container und fragt vor dem Löschen der `signal-cli`-Daten (Schlüssel des verknüpften Geräts); die Update-Hinweise sagen, dass das verknüpfte Gerät am Wachen-Handy zu entfernen ist (Signal → Einstellungen → Verknüpfte Geräte). Update-Probe von 0.28.2 mit eingerichtetem Signal in der CI. `docs/SIGNAL.md` wird zur Abschaltanleitung. (1,5 PW)
+- [~] **Push-Relay in Betrieb** (Entscheidung Nr. 11, vorgezogen): kleiner zustandsloser Dienst nach dem Vertrag in [`PUSH-RELAY.md`](PUSH-RELAY.md); FCM HTTP v1 für Android und APNs (Token-Anmeldung) für iOS; Token je Wache, Rate-Limit je Token, keine Speicherung über die Zustellung hinaus, Protokolle ohne Titel und Text. Eigenes Repository [`Katschko-IT/staffeta-push-relay`](https://github.com/Katschko-IT/staffeta-push-relay) (AGPL-3.0, CI, CodeQL, 94 % Tests, gehärtetes Container-Image, Branch-Schutz) steht bereit; **offen:** Live-Betrieb mit echten APNs-/FCM-Zugangsdaten. (2 PW)
+- [ ] **App-Push in der Flutter-App** (App-Takt): Empfang auf Android (FCM) und iOS (APNs), Gerät nach der Anmeldung als `MobilePushDevice` registrieren, beim Abmelden und bei 404/410 löschen; Tippen öffnet die mitgeschickte Adresse; Schalter „Benachrichtigungen“ in der App; Datenschutzhinweis und Data Safety aktualisieren. Android ohne Google-Dienste behält Posteingang und lokale Erinnerungen; UnifiedPush erst bei Bedarf. (2 PW)
+- [x] **Ersatz für die Signal-Fälle auf dem Server:** Über Posteingang, Web-Push und App-Relay erhalten Teilnehmende mit offenem Beitrag weiterhin nur ihre persönliche Monatserinnerung. Das Ergebnis des Kassensturzes geht bei eingeschalteter Gruppenmeldung an aktive Teilnehmende der Kaffeekasse, ohne Namen und Beträge Einzelner (`#216`). Demo-Wachen erhalten die Kassensturz-Meldung nicht. Alarme von `wachwerk-health` gehen per E-Mail und App an die Admins. (1 PW)
+- [ ] **Signal entfernen:** Dienst `signal` (Profil, Netz `signal-api`, Image `bbernhard/signal-cli-rest-api`), `core/signal_messenger.py`, `signal_views.py`, Vorlagen, Einstellungen (`SIGNAL_API_URL`, `SIGNAL_NUMBER`), Diagnose, Einrichtungsassistent, Anbindungen, Hilfe, Demo, Datenkatalog und Datenflüsse. Migration löscht `SignalContact` und `SignalOutbox` (Telefonnummern) sowie die Felder `signal_group_reminder`, `signal_group_counts` und `signal_number`; VVT und DSFA ohne Signal. `staffeta update` entfernt den alten Container und fragt vor dem Löschen der `signal-cli`-Daten (Schlüssel des verknüpften Geräts); die Update-Hinweise sagen, dass das verknüpfte Gerät am Wachen-Handy zu entfernen ist (Signal → Einstellungen → Verknüpfte Geräte). Update-Probe von 0.28.2 mit eingerichtetem Signal in der CI. `docs/SIGNAL.md` wird zur Abschaltanleitung. (1,5 PW)
 
 ### B – Django-App `core` aufteilen (Schritt 1, ca. 3 PW; Rest bis 1.0)
 
@@ -137,8 +137,9 @@ Heute liegt alles in einer App: rund 88 000 Zeilen in 286 Python-Dateien, 98 Mod
 | | `operations` | Diagnose, Host-Health, Datenkatalog, Datenflüsse, Stammdatenimport, Altdatenbereinigung, Hilfe, Rückmeldungen |
 | | `demo` | Demo-Daten und Sandbox; kein anderes Modul importiert `demo` |
 
-- [~] 0.29 B3 – [Wachen-Wiki](WIKI.md) als eigene Django-App. Abnahme nach den unten genannten Prüfungen.
-- [~] 0.29 B4 – [Arbeitssicherheit](ARBEITSSICHERHEIT.md) als eigene Django-App. Abnahme nach den unten genannten Prüfungen.
+- [x] 0.29 B3 – [Wachen-Wiki](WIKI.md) als eigene Django-App (`#223`, `#225`).
+- [x] 0.29 B4 – [Arbeitssicherheit](ARBEITSSICHERHEIT.md) als eigene Django-App (`#224`, `#225`).
+- [ ] 0.29 B5 – Kaffeekasse (`coffee`) als eigene Django-App (nach dem Entfernen der Signal-Felder).
 
 **Umzugsweg je Modul (ein Modul je PR):**
 
@@ -148,24 +149,24 @@ Heute liegt alles in einer App: rund 88 000 Zeilen in 286 Python-Dateien, 98 Mod
 - Pflicht je PR: `makemigrations --check`, volle Suite auf SQLite und PostgreSQL, Update-Probe vom letzten Release mit Musterdaten, Backup und Restore-Probe. Kein Umzug zusammen mit fachlichen Änderungen (AGENTS.md § 5).
 - Grenzen prüft die CI mit einem Import-Vertrag (import-linter, nur Entwicklungswerkzeug, ADR): erst der Ist-Stand als Ausnahmeliste, die nur kürzer wird.
 
-**In 0.29:** [`ADR-0001: Modulgrenzen für core`](adr/0001-modulgrenzen-fuer-core.md), neue [`ARCHITECTURE.md`](ARCHITECTURE.md) (Stand 0.28.2 + `main`: Dienste, Netze, Worker, Datenflüsse, Modulkarte, Betrieb), Import-Vertrag in der CI und der Umzug der Blattmodule `wiki`, `coffee` und `safety` (nach dem Entfernen der Signal-Felder). **Danach bis 1.0**, je Release einige Module: `warehouse`, `orga`, `defects`, `mpg`, `fleet`, `checklists`, `wachalltag`, `calendar`, `chat`, `terminal`, `notifications`, `accounts`, `operations`, `demo`. Abschluss vor dem Feature-Freeze zu 1.0; Gesamtaufwand ca. 7 PW. Danach optional die Migrationen von `core` zusammenfassen.
+**In 0.29:** [`ADR-0001: Modulgrenzen für core`](adr/0001-modulgrenzen-fuer-core.md) (`#211`, [x]), neue [`ARCHITECTURE.md`](ARCHITECTURE.md) (`#211`, [x]), Import-Vertrag in der CI (`import-linter`, [x]) und der Umzug der Blattmodule `wiki` (`#223`/`#225`, [x]), `safety` (`#224`/`#225`, [x]) und `coffee` ([ ], nach dem Entfernen der Signal-Felder). **Danach bis 1.0**, je Release einige Module: `warehouse`, `orga`, `defects`, `mpg`, `fleet`, `checklists`, `wachalltag`, `calendar`, `chat`, `terminal`, `notifications`, `accounts`, `operations`, `demo`. Abschluss vor dem Feature-Freeze zu 1.0; Gesamtaufwand ca. 7 PW. Danach optional die Migrationen von `core` zusammenfassen.
 
-### C – Lieferkette und Prüfungen abschließen (R-012, ca. 1,5 PW)
+### C – Lieferkette und Prüfungen abschließen (R-012, ca. 1,5 PW) – umgesetzt
 
-Seit Dezember 2026 umgesetzt: Ruff mit Sicherheits-, Bugbear- und Django-Regeln in CI und pre-commit, mypy mit Altbestandsliste, Testabdeckung mit Mindestwert, CodeQL, signierte Images mit SBOM und Build-Provenance.
+Seit Dezember 2026 umgesetzt: Ruff mit Sicherheits-, Bugbear- und Django-Regeln in CI und pre-commit, mypy ohne Altbestand, Testabdeckung mit Mindestwert 88 %, CodeQL, signierte Images mit SBOM und Build-Provenance.
 
-- `staffeta update` und `auto-update` prüfen die cosign-Signatur der neuen Images vor dem Umschalten und brechen ohne passende Signatur ab (eigener Spiegel: dieselbe Prüfung gegen die Original-Signatur). (1 PW)
-- Secret Scanning mit Push Protection einschalten; CodeQL-Funde ab „hoch“ sperren den Merge (Branch-Schutz).
-- `ruff format` und Importsortierung als eigener Formatierungs-PR ohne Logikänderung; danach `SIM`, `DTZ` und Ruff für `scripts/`.
-- mypy-Altbestand von 35 auf höchstens 20 Module; Mindestwert der Testabdeckung auf 88 %.
+- [x] `staffeta update` und `auto-update` prüfen die cosign-Signatur der neuen Images sowie Fremd-Image-Digests und Release-Dateien (`#235`). (1 PW)
+- [x] Secret Scanning mit Push Protection sowie GitHub-Ruleset `Protect main` (ID `30042237`, alle 8 Pflicht-Checks inkl. CodeQL) aktiv.
+- [x] `ruff format` und Importsortierung (`I`) als eigener Formatierungs-PR ohne Logikänderung (`#248`); `SIM`, `DTZ` und Ruff für `scripts/` aktiv.
+- [x] mypy-Altbestand auf `0` Module abgebaut; Mindestwert der Testabdeckung auf 88 % gesetzt.
 - [x] Scanner-Image der SBOM per Digest festlegen.
 
-### D – Zentraler Server für mehrere Wachen vorbereiten (ca. 1 PW, kein Bau)
+### D – Zentraler Server für mehrere Wachen vorbereiten (ca. 1 PW, kein Bau) – umgesetzt
 
 Heute läuft je Wache eine Installation. Das Datenmodell bindet schon jede fachliche Abfrage an `request.membership.station`; mehrere Wachen auf einem Server sind deshalb möglich, aber nicht belegt.
 
-- **Isolationstest über alle Routen:** zwei Wachen mit Musterdaten; für jede URL und jeden API-Endpunkt mit Wachenbezug wird geprüft, dass keine Daten der anderen Wache erscheinen oder sich ändern lassen. Neue Routen fallen ohne Eintrag durch.
-- **ADR „Ein Server, mehrere Wachen“:** [`ADR-0002`](adr/0002-ein-server-mehrere-wachen.md) (Status: Vorgeschlagen) – gemeinsame Datenbank mit Wachenbindung, je Wache eine Datenbank oder Mischform; Backup, Restore, Export und Löschung je Wache; Rollen über mehrere Wachen (Träger-Ansicht unter „Später“); Betreiber und Auftragsverarbeitung (AVV); Last (R-019). Entscheidung Nr. 14.
+- [x] **Isolationstest über alle Routen** (`#213`, `core/test_station_isolation.py`): zwei Wachen mit Musterdaten; für jede URL und jeden API-Endpunkt mit Wachenbezug wird geprüft, dass keine Daten der anderen Wache erscheinen oder sich ändern lassen. Neue Routen fallen ohne Eintrag durch.
+- [x] **ADR „Ein Server, mehrere Wachen“** (`#220`): [`ADR-0002`](adr/0002-ein-server-mehrere-wachen.md) (Status: Vorgeschlagen) – gemeinsame Datenbank mit Wachenbindung, je Wache eine Datenbank oder Mischform; Backup, Restore, Export und Löschung je Wache; Rollen über mehrere Wachen (Träger-Ansicht unter „Später“); Betreiber und Auftragsverarbeitung (AVV); Last (R-019). Entscheidung Nr. 14.
 - Das Push-Relay ist der erste zentral betriebene Dienst; seine Betriebserfahrung (Monitoring, Updates, Vorfälle) fließt in die ADR ein.
 
 **Messbare Ziele 0.29:**
@@ -182,11 +183,11 @@ Bisher als 0.29 geplant; verschoben, weil 0.29 Signal ablöst und die Modulgrenz
 **Ziel:** Das MP-Buch ist vollständig, Begehungen sind vorbereitet, Fahrzeuge sind sichtbar vollständig beladen.
 
 - MP-Buch nach § 13 MPBetreibV 2025 vollständig: Inbetriebnahme und Funktionsprüfung am Betriebsort, beauftragte Person, Funktionsstörungen und Bedienungsfehler, Vorkommnis nur als Metadaten, Sicherheitsmitteilung (FSCA) je Typ und Seriennummer mit Sperre bis zur Erledigung, Software-Update als Anlass zur Wiederholungseinweisung, Fristart IT-Sicherheitsüberprüfung, Herstelleranschrift; Gerätestandort und Fahrzeugzuordnung strukturiert mit Verlauf (§ 14 Abs. 2 Nr. 4). (2,5 PW)
-- [~] Prüfbericht als Druckansicht (MP-Buch, Bestandsverzeichnis, Desinfektionsnachweise, Fristen, Lesequote als Summe) mit Stand, Seitenzahlen und SHA-256-Prüfsumme über den Export; keine PDF-Bibliothek. (1 PW)
+- [x] Prüfbericht als Druckansicht (MP-Buch, Bestandsverzeichnis, Desinfektionsnachweise, Fristen, Lesequote als Summe) mit Stand, Seitenzahlen und SHA-256-Prüfsumme über den Export (`#228`); keine PDF-Bibliothek. (1 PW)
 - Fahrzeugübernahme auf den gemeinsamen Prüflauf, Fahrzeugseite aufgeteilt (Status und Fristen; eine Primäraktion „Übernahme starten“, die anderen Aktionen sekundär); die Tagesaufgabe „Fahrzeugcheck“ hakt sich selbst ab. Grundlage im Text: DGUV V70 § 36, MPBetreibV § 4 Abs. 6. (2 PW)
 - Soll-Beladung je Lagerort (Fahrzeug, Koffer, Fach), Schritt „Beladung prüfen“ in der Übernahme, der nur Abweichungen zeigt; Nachfüllliste nach FEFO. Nur Bestand, kein Verbrauch je Einsatz. (3 PW)
-- Übergabe mit offenen Punkten für die Folgeschicht („Von der Vorschicht offen“) und Rückbestätigung „verstanden / Rückfrage“; Mängel aus der Übernahme gehen an die Ablösung. (1,5 PW)
-- Hinweis zur Grenze in Freitexten: lokale Musterprüfung, warnt nur, speichert keine Treffer. (1 PW)
+- [x] Übergabe mit offenen Punkten für die Folgeschicht („Von der Vorschicht offen“) und Rückbestätigung „verstanden / Rückfrage“ (`#231`); Mängel aus der Übernahme gehen an die Ablösung. (1,5 PW)
+- [x] Hinweis zur Grenze in Freitexten: lokale Musterprüfung (`core/static/core/boundary_guard.js`), warnt nur, speichert keine Treffer. (1 PW)
 
 **Messbare Ziele 0.30:**
 - Fehlmengen sind nach der Übernahme für 100 % der Fahrzeuge sichtbar.

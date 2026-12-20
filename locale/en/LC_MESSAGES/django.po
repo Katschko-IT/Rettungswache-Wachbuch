@@ -7576,6 +7576,10 @@ msgstr "Payment note"
 msgid "Hinweis zum Kontakt"
 msgstr "Note"
 
+#: core/templatetags/js_i18n.py
+msgid "Hinweis: Bitte keine Patienten-, Einsatz-, Diagnose- oder Erregerangaben eintragen. Diese Prüfung läuft nur lokal im Browser und speichert nichts."
+msgstr "Note: Please do not enter patient, mission, diagnosis, or pathogen details. This check runs locally in your browser only and stores nothing."
+
 #: templates/core/checklists.html
 msgid "Hinweis: Prüfpunkte mit „nicht in Ordnung“ oder Messwerten außerhalb der Grenzwerte legen beim Abschluss automatisch einen Mangel mit Rückverweis an. Ist für den Prüfpunkt schon ein offener Mangel gemeldet, entsteht kein zweiter."
 msgstr "Note: items rated \"not OK\" or with values outside the limits automatically create a defect with a back reference on completion. If an open defect is already reported for the item, no second one is created."

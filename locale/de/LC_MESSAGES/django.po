@@ -7576,6 +7576,10 @@ msgstr "Hinweis zum Bezahlen"
 msgid "Hinweis zum Kontakt"
 msgstr "Hinweis zum Kontakt"
 
+#: core/templatetags/js_i18n.py
+msgid "Hinweis: Bitte keine Patienten-, Einsatz-, Diagnose- oder Erregerangaben eintragen. Diese Prüfung läuft nur lokal im Browser und speichert nichts."
+msgstr "Hinweis: Bitte keine Patienten-, Einsatz-, Diagnose- oder Erregerangaben eintragen. Diese Prüfung läuft nur lokal im Browser und speichert nichts."
+
 #: templates/core/checklists.html
 msgid "Hinweis: Prüfpunkte mit „nicht in Ordnung“ oder Messwerten außerhalb der Grenzwerte legen beim Abschluss automatisch einen Mangel mit Rückverweis an. Ist für den Prüfpunkt schon ein offener Mangel gemeldet, entsteht kein zweiter."
 msgstr "Hinweis: Prüfpunkte mit „nicht in Ordnung“ oder Messwerten außerhalb der Grenzwerte legen beim Abschluss automatisch einen Mangel mit Rückverweis an. Ist für den Prüfpunkt schon ein offener Mangel gemeldet, entsteht kein zweiter."

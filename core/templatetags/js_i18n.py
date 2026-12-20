@@ -2,7 +2,7 @@
 
 Die msgids stehen als literale ``gettext``-Aufrufe im Renderingpfad, damit
 ``gettext`` erst zur Rendertime in der aktivierten Sprache aufloest und der
-Katalog-Extraktor dieselben 50 msgids wie zuvor aus dem Template findet.
+Katalog-Extraktor dieselben 51 msgids wie zuvor aus dem Template findet.
 Das Template gibt das Ergebnis ueber ``json_script`` aus.
 """
 
@@ -14,7 +14,7 @@ register = template.Library()
 
 @register.simple_tag
 def js_i18n_data():
-    """Liefert die 50 JS-Texte in der aktuell aktiven Sprache."""
+    """Liefert die 51 JS-Texte in der aktuell aktiven Sprache."""
     return {
         "request_failed": gettext("Anfrage fehlgeschlagen."),
         "passkey_checking": gettext("Passkey wird geprüft …"),
@@ -66,4 +66,8 @@ def js_i18n_data():
         "passkey_check_cancelled": gettext("Passkey-Prüfung abgebrochen."),
         "unlock": gettext("Entsperren"),
         "passphrase_required": gettext("Bitte Passphrase eingeben."),
+        "boundary_warning": gettext(
+            "Hinweis: Bitte keine Patienten-, Einsatz-, Diagnose- oder Erregerangaben eintragen. "
+            "Diese Prüfung läuft nur lokal im Browser und speichert nichts."
+        ),
     }

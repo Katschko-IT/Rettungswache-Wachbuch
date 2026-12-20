@@ -1,6 +1,6 @@
 # Push-Relay für die iOS-/Android-App
 
-Stand: 0.24.0. Status: **Schnittstelle vorbereitet, Relay noch nicht in Betrieb.**
+Stand: 20. Dezember 2026. Status: **Schnittstelle und Relay-Repository bereit ([`Katschko-IT/staffeta-push-relay`](https://github.com/Katschko-IT/staffeta-push-relay)), Live-Betrieb mit APNs-/FCM-Zugangsdaten und App-Einbindung offen.**
 
 ## Warum ein Relay?
 
@@ -70,5 +70,5 @@ meldet die App das Token ab.
 
 1. Apple-Developer-Konto: APNs-Schlüssel (`.p8`), Push-Capability im iOS-Projekt.
 2. Firebase-Projekt für Android (FCM HTTP v1, Service-Account).
-3. Relay betreiben (z. B. kleiner Dienst beim App-Herausgeber) gemäß obigem Vertrag.
+3. Relay [`Katschko-IT/staffeta-push-relay`](https://github.com/Katschko-IT/staffeta-push-relay) (Code, CI, CodeQL, Tests und gehärtetes Container-Image veröffentlicht) mit echten APNs-/FCM-Zugangsdaten betreiben.
 4. App: Push-SDK einbinden, Token holen und registrieren.
