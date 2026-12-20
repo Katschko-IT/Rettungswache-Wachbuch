@@ -38,6 +38,7 @@ ignore = [
 "core/tests.py" = ["S", "B023", "DTZ", "SIM117", "SIM118", "SIM300"]
 "wiki/test_*.py" = ["S", "B023", "DTZ", "SIM117", "SIM118", "SIM300"]
 "safety/test_*.py" = ["S", "B023", "DTZ", "SIM117", "SIM118", "SIM300"]
+"coffee/test_*.py" = ["S", "B023", "DTZ", "SIM117", "SIM118", "SIM300"]
 # Testhelfer der Skripte (Docker-Attrappe startet Prozesse wie das echte Skript).
 "scripts/tests/**" = ["S", "T201"]
 # Löschbefehle der Demo: Die Platzhalterliste besteht nur aus "%s", die Werte
@@ -51,7 +52,7 @@ ignore = [
 ".github/scripts/**" = ["T201"]
 
 [lint.isort]
-known-first-party = ["config", "core", "wiki", "safety"]
+known-first-party = ["config", "core", "wiki", "safety", "coffee"]
 
 [format]
 # Migrationen bleiben, wie Django sie erzeugt hat.

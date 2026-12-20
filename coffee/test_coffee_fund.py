@@ -10,12 +10,13 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from core import coffee as logic
-from core.coffee_models import CoffeeCashMovement, CoffeeFund, CoffeeParticipant
 from core.demo_models import DemoSandbox
-from core.models import AuditEvent, CoffeeEntry, Membership, PushOutbox, PushSubscription, Station
+from core.models import AuditEvent, Membership, PushOutbox, PushSubscription, Station
 from core.notification_models import MobilePushDevice, UserNotification
 from core.terminal_models import StationTerminalCode
+
+from . import services as logic
+from .models import CoffeeCashMovement, CoffeeEntry, CoffeeFund, CoffeeParticipant
 
 MONTH = dt.date(2026, 10, 1)
 
@@ -399,7 +400,7 @@ class CoffeeEmailTests(CoffeeFixture):
 
     def test_without_smtp_nothing_is_offered(self):
         with self.settings(EMAIL_HOST=""):
-            from core.forms import CoffeeFundForm
+            from .forms import CoffeeFundForm
 
             self.assertNotIn("email_reminder", CoffeeFundForm(instance=self.fund).fields)
             logic.remind_open_fees()

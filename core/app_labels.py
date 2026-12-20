@@ -7,7 +7,7 @@ die Modell-Importe aus ``ready()`` mitzuziehen (Import-Vertrag ``layers``).
 
 from django.apps import apps
 
-OWN_APP_LABELS = ("core", "wiki", "safety")
+OWN_APP_LABELS = ("core", "wiki", "safety", "coffee")
 
 
 def own_models():

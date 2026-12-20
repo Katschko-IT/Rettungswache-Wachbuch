@@ -14,8 +14,9 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from coffee.models import CoffeeEntry
 from core.demo_models import DemoSandbox
-from core.models import AuditEvent, CoffeeEntry, HandoverEntry, HandoverRevision, Membership, Station
+from core.models import AuditEvent, HandoverEntry, HandoverRevision, Membership, Station
 
 DEMO = {"username": "Demo", "password": "Demo"}
 SANDBOX_ON = {"DEMO_MODE": True, "DEMO_SANDBOX": True, "MFA_REQUIRED": False}
@@ -667,7 +668,7 @@ class DemoSampleDataTests(TestCase):
             self.assertIsNotNone(device.last_routine_check)
 
     def test_member_has_the_current_month_open_for_the_tour(self):
-        from core import coffee
+        from coffee import services as coffee
 
         member = self.users["demo-mitglied"]
         status = coffee.member_status(self.station, member)

@@ -7,9 +7,9 @@ import json
 from django.contrib.auth.models import User
 from django.test import TestCase
 
-from core import coffee as logic
-from core.coffee_models import CoffeeFund, CoffeeParticipant
-from core.models import AuditEvent, CoffeeEntry, HandoverEntry, Membership, Station
+from coffee import services as logic
+from coffee.models import CoffeeEntry, CoffeeFund, CoffeeParticipant
+from core.models import AuditEvent, HandoverEntry, Membership, Station
 from core.test_review_2026_10_24 import _make_token
 
 

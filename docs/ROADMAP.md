@@ -139,7 +139,7 @@ Heute liegt alles in einer App: rund 88 000 Zeilen in 286 Python-Dateien, 98 Mod
 
 - [x] 0.29 B3 – [Wachen-Wiki](WIKI.md) als eigene Django-App (`#223`, `#225`).
 - [x] 0.29 B4 – [Arbeitssicherheit](ARBEITSSICHERHEIT.md) als eigene Django-App (`#224`, `#225`).
-- [ ] 0.29 B5 – Kaffeekasse (`coffee`) als eigene Django-App (nach dem Entfernen der Signal-Felder).
+- [x] 0.29 B5 – Kaffeekasse (`coffee`) als eigene Django-App (nach dem Entfernen der Signal-Felder).
 
 **Umzugsweg je Modul (ein Modul je PR):**
 
@@ -149,7 +149,7 @@ Heute liegt alles in einer App: rund 88 000 Zeilen in 286 Python-Dateien, 98 Mod
 - Pflicht je PR: `makemigrations --check`, volle Suite auf SQLite und PostgreSQL, Update-Probe vom letzten Release mit Musterdaten, Backup und Restore-Probe. Kein Umzug zusammen mit fachlichen Änderungen (AGENTS.md § 5).
 - Grenzen prüft die CI mit einem Import-Vertrag (import-linter, nur Entwicklungswerkzeug, ADR): erst der Ist-Stand als Ausnahmeliste, die nur kürzer wird.
 
-**In 0.29:** [`ADR-0001: Modulgrenzen für core`](adr/0001-modulgrenzen-fuer-core.md) (`#211`, [x]), neue [`ARCHITECTURE.md`](ARCHITECTURE.md) (`#211`, [x]), Import-Vertrag in der CI (`import-linter`, [x]) und der Umzug der Blattmodule `wiki` (`#223`/`#225`, [x]), `safety` (`#224`/`#225`, [x]) und `coffee` ([ ], nach dem Entfernen der Signal-Felder). **Danach bis 1.0**, je Release einige Module: `warehouse`, `orga`, `defects`, `mpg`, `fleet`, `checklists`, `wachalltag`, `calendar`, `chat`, `terminal`, `notifications`, `accounts`, `operations`, `demo`. Abschluss vor dem Feature-Freeze zu 1.0; Gesamtaufwand ca. 7 PW. Danach optional die Migrationen von `core` zusammenfassen.
+**In 0.29:** [`ADR-0001: Modulgrenzen für core`](adr/0001-modulgrenzen-fuer-core.md) (`#211`, [x]), neue [`ARCHITECTURE.md`](ARCHITECTURE.md) (`#211`, [x]), Import-Vertrag in der CI (`import-linter`, [x]) und der Umzug der Blattmodule `wiki` (`#223`/`#225`, [x]), `safety` (`#224`/`#225`, [x]) und `coffee` ([x]). **Danach bis 1.0**, je Release einige Module: `warehouse`, `orga`, `defects`, `mpg`, `fleet`, `checklists`, `wachalltag`, `calendar`, `chat`, `terminal`, `notifications`, `accounts`, `operations`, `demo`. Abschluss vor dem Feature-Freeze zu 1.0; Gesamtaufwand ca. 7 PW. Danach optional die Migrationen von `core` zusammenfassen.
 
 ### C – Lieferkette und Prüfungen abschließen (R-012, ca. 1,5 PW) – umgesetzt
 

@@ -42,8 +42,9 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from coffee.models import CoffeeEntry
 from core.display import display_payload
-from core.models import CoffeeEntry, Membership, Station
+from core.models import Membership, Station
 from core.wachalltag_models import InventoryEvent, InventoryItem
 from core.warehouse_models import ItemBatch, MedicalItem, StockItem, StorageLocation
 

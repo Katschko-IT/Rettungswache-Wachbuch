@@ -25,6 +25,39 @@ from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from coffee.forms import CoffeeEntryForm, CoffeePaymentForm
+from coffee.models import CoffeeEntry, CoffeeParticipant
+from coffee.services import (
+    NOT_CHARGED as COFFEE_NOT_CHARGED,
+)
+from coffee.services import (
+    ensure_fees as coffee_ensure_fees,
+)
+from coffee.services import (
+    fund_for as coffee_fund_for,
+)
+from coffee.services import (
+    member_status as coffee_member_status,
+)
+from coffee.services import (
+    month_start as coffee_month_start,
+)
+from coffee.services import (
+    normalize_iban as coffee_normalize_iban,
+)
+from coffee.services import (
+    payment_methods as coffee_payment_methods,
+)
+from coffee.services import (
+    recent_self_report as coffee_recent_self_report,
+)
+from coffee.services import (
+    station_today as coffee_station_today,
+)
+from coffee.services import (
+    transfer_text as coffee_transfer_text,
+)
+
 from ..access import CONTENT_ROLES, get_membership
 from ..errors import (
     ERROR_CODE_AUTH_REQUIRED,
@@ -40,14 +73,13 @@ from ..errors import (
     json_error,
     log_exception,
 )
-from ..forms import CalendarEventForm, CoffeeEntryForm, HandoverForm, HandoverStatusForm, PinboardNoteForm
+from ..forms import CalendarEventForm, HandoverForm, HandoverStatusForm, PinboardNoteForm
 from ..middleware import rate_limit_ip
 from ..models import (
     ApiToken,
     CalendarEvent,
     Checklist,
     ChecklistDraft,
-    CoffeeEntry,
     HandoverEntry,
     Membership,
     PinboardNote,
@@ -1047,14 +1079,10 @@ def coffee_api(request):
 
 def _coffee_own_payload(request, station):
     """Eigener Monatsstand und Zahlungswege – für jede Person, unabhängig von scope."""
-    from .. import coffee as coffee_logic
-    from ..coffee_models import CoffeeParticipant
-    from ..coffee_views import _payment_methods
-
-    fund = coffee_logic.fund_for(station)
-    coffee_logic.ensure_fees(station)
-    own = coffee_logic.member_status(station, request.user)
-    current = coffee_logic.month_start(coffee_logic.station_today(station))
+    fund = coffee_fund_for(station)
+    coffee_ensure_fees(station)
+    own = coffee_member_status(station, request.user)
+    current = coffee_month_start(coffee_station_today(station))
     participant = CoffeeParticipant.objects.filter(station=station, user=request.user).first()
     suggested = own.open_cents or fund.monthly_fee_cents
     return {
@@ -1066,17 +1094,17 @@ def _coffee_own_payload(request, station):
             "months": [
                 {"month": m.period.strftime("%Y-%m"), "status": m.status, "open_euros": m.remaining_cents / 100}
                 for m in own.recent(current, 12)
-                if m.status != coffee_logic.NOT_CHARGED
+                if m.status != COFFEE_NOT_CHARGED
             ],
         },
         # Für „Ich habe bezahlt“ und die Überweisung in der App.
         "payment": {
-            "methods": [str(method) for method in _payment_methods(station)],
+            "methods": [str(method) for method in coffee_payment_methods(station)],
             "suggested_euros": suggested / 100,
-            "iban": coffee_logic.normalize_iban(station.iban) if station.iban else "",
+            "iban": coffee_normalize_iban(station.iban) if station.iban else "",
             "bic": station.bic,
             "account_holder": (fund.account_holder or station.name) if station.iban else "",
-            "transfer_text": coffee_logic.transfer_text(station, request.user),
+            "transfer_text": coffee_transfer_text(station, request.user),
             "paypal_me_url": station.paypal_me_url,
             "wero_link": station.wero_link,
             "note": station.payment_note,
@@ -1089,9 +1117,6 @@ def _coffee_own_payload(request, station):
 @api_token_required
 def coffee_paid_api(request):
     """„Ich habe bezahlt“ aus der App – wie das Kreuz in der Mappe (nur eigene Zahlung)."""
-    from ..coffee_views import _payment_methods
-    from ..forms import CoffeePaymentForm
-
     station = request.membership.station
     if not station.coffee_enabled:
         return _json_error(request, "Modul ist nicht aktiviert.", status=404)
@@ -1104,7 +1129,7 @@ def coffee_paid_api(request):
         return _json_error(request, "JSON-Körper erwartet.")
     form = CoffeePaymentForm(
         {"method": body.get("method"), "amount_eur": body.get("amount_euros"), "note": body.get("note") or ""},
-        methods=_payment_methods(station),
+        methods=coffee_payment_methods(station),
     )
     if not form.is_valid():
         return _json_error(request, "Zahlung ist ungültig.", status=422, fields=form.errors)
@@ -1114,11 +1139,9 @@ def coffee_paid_api(request):
     if note:
         reason = f"{reason} – {note}"
     reason = reason[:200]
-    from ..coffee import recent_self_report
-
     with transaction.atomic():
         # Wiederholt die App die Anfrage (wackliges Netz), gilt die erste Buchung.
-        entry = recent_self_report(
+        entry = coffee_recent_self_report(
             station,
             request.user,
             amount_cents=form.amount_cents(),

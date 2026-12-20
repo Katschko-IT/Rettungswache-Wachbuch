@@ -14,6 +14,8 @@ from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from coffee.models import CoffeeEntry
+
 from .feed_sync import fetch_source, sync_closure_csv, sync_rss
 from .models import (
     AuditEvent,
@@ -21,7 +23,6 @@ from .models import (
     CalendarEvent,
     CalendarFeedToken,
     Checklist,
-    CoffeeEntry,
     FeedItem,
     FeedSource,
     HandoverEntry,
@@ -2768,8 +2769,10 @@ class DemoModeTests(TestCase):
     def test_load_demo_data_creates_accounts_and_sample_content(self):
         from django.core.management import call_command
 
+        from coffee.models import CoffeeEntry
+
         from .demo import DEMO_MARKER, load_demo_data
-        from .models import Checklist, CoffeeEntry
+        from .models import Checklist
 
         result = load_demo_data()
         self.assertFalse(result.skipped)

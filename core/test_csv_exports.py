@@ -19,7 +19,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 # Diese Dateien sichern ihre Zellen selbst (``_csv_cell``) bzw. schreiben nur die leere Importvorlage.
 OWN_ESCAPING = {
     "core/checklists_views.py",
-    "core/coffee_views.py",
+    "coffee/views.py",
     "core/masterdata_import.py",
     "core/csv_safety.py",
 }

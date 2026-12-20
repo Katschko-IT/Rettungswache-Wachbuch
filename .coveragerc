@@ -7,10 +7,12 @@ source =
     core
     wiki
     safety
+    coffee
 omit =
     core/migrations/*
     wiki/migrations/*
     safety/migrations/*
+    coffee/migrations/*
     core/tests.py
     */test_*.py
 

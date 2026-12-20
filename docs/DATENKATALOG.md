@@ -1454,7 +1454,7 @@ Gemeinschaftskasse mit Monatsbeiträgen und Kassenbuch (docs/KAFFEEKASSE.md).
 | Export aller Buchungen als CSV | `coffee_export` | Kassenwart | **ja** |  |
 | Buchungen aller Teilnehmenden mit vollem Namen (App) | `api_v1_kaffeekasse` | Kassenwart | **ja** | andere Inhaltsrollen erhalten nur ihre eigenen Buchungen |
 
-### core.CoffeeCashMovement
+### coffee.CoffeeCashMovement
 
 Kassenbewegung und Kassensturz mit Person
 
@@ -1482,7 +1482,7 @@ Kassenbewegung und Kassensturz mit Person
 | `correction_of` |  | Verweis |  |
 | `created_at` |  | Zeitpunkt |  |
 
-### core.CoffeeEntry
+### coffee.CoffeeEntry
 
 Buchung: Person, Betrag, Art, Monat, erfasst von
 
@@ -1509,7 +1509,7 @@ Buchung: Person, Betrag, Art, Monat, erfasst von
 | `correction_of` |  | Verweis |  |
 | `created_at` |  | Zeitpunkt |  |
 
-### core.CoffeeFund
+### coffee.CoffeeFund
 
 Einstellungen der Kasse (Beitrag, Kontoinhaber, Erinnerungen)
 
@@ -1531,7 +1531,7 @@ Einstellungen der Kasse (Beitrag, Kontoinhaber, Erinnerungen)
 | `updated_at` |  | Zeitpunkt |  |
 | `updated_by` |  | Person (Konto) |  |
 
-### core.CoffeeParticipant
+### coffee.CoffeeParticipant
 
 Teilnahme mit Zeitraum und E-Mail-Wunsch
 
@@ -1541,7 +1541,7 @@ Teilnahme mit Zeitraum und E-Mail-Wunsch
 - Nachweis: nein
 - Frist technisch: keine automatische Löschung; bleibt, bis die Wache den Eintrag nicht mehr braucht
 - Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
-- Hinweis: Austritt setzt nur das Ende der Teilnahme: ab dem Folgemonat kein Beitrag mehr. Die bisherigen Buchungen (core.CoffeeEntry, core.CoffeeCashMovement) bleiben als Kassennachweis erhalten (append-only).
+- Hinweis: Austritt setzt nur das Ende der Teilnahme: ab dem Folgemonat kein Beitrag mehr. Die bisherigen Buchungen (coffee.CoffeeEntry, coffee.CoffeeCashMovement) bleiben als Kassennachweis erhalten (append-only).
 
 | Feld | Bezeichnung | Art | Hinweis |
 | --- | --- | --- | --- |

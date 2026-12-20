@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "core",
     "wiki",
     "safety",
+    "coffee",
 ]
 
 MIDDLEWARE = [

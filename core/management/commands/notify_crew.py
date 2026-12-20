@@ -43,7 +43,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import close_old_connections
 from django.utils import timezone
 
-from core.coffee import remind_open_fees
+from coffee.services import remind_open_fees
 from core.crew_notifications import notify_ready_vehicles
 from core.deadline_reminders import run_scheduled_reminders, schedule_status
 from core.host_health import STALE_AFTER, notify_auth_health, notify_host_health

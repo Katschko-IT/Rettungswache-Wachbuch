@@ -7,7 +7,7 @@ msgstr "Project-Id-Version: Wachbuch\nReport-Msgid-Bugs-To: \nPOT-Creation-Date:
 msgid "%(active)s/%(total)s Bausteine aktiv"
 msgstr "%(active)s/%(total)s Bausteine aktiv"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "%(amount)s bar von %(person)s eingetragen."
 msgstr "%(amount)s bar von %(person)s eingetragen."
 
@@ -84,11 +84,11 @@ msgstr "%(fee)s € bar von %(person)s erhalten"
 msgid "%(hours)s h alt"
 msgstr "%(hours)s h alt"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "%(month)s ist befreit."
 msgstr "%(month)s ist befreit."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "%(n)s Monat(e)"
 msgstr "%(n)s Monat(e)"
 
@@ -142,19 +142,19 @@ msgstr "%(param)s fehlgeschlagene Anmeldeversuche in den letzten 15 Minuten."
 msgid "%(param)s gesperrte Anmeldekombinationen in den letzten 24 Stunden."
 msgstr "%(param)s gesperrte Anmeldekombinationen in den letzten 24 Stunden."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "%(person)s hat heute schon eine Erinnerung bekommen."
 msgstr "%(person)s hat heute schon eine Erinnerung bekommen."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "%(person)s zahlt ab nächstem Monat keinen Beitrag mehr."
 msgstr "%(person)s zahlt ab nächstem Monat keinen Beitrag mehr."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "%(person)s zahlt jetzt den Monatsbeitrag."
 msgstr "%(person)s zahlt jetzt den Monatsbeitrag."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "%(person)s zahlt wieder den Monatsbeitrag."
 msgstr "%(person)s zahlt wieder den Monatsbeitrag."
 
@@ -186,7 +186,7 @@ msgstr "%(vehicle)s ist wieder in Betrieb und steht auf „Außer Dienst“, bis
 msgid "%(vehicle)s steht jetzt auf „%(status)s“."
 msgstr "%(vehicle)s steht jetzt auf „%(status)s“."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "%(what)s über %(amount)s wird durch eine Gegenbuchung ausgeglichen; das Original bleibt sichtbar."
 msgstr "%(what)s über %(amount)s wird durch eine Gegenbuchung ausgeglichen; das Original bleibt sichtbar."
 
@@ -236,11 +236,11 @@ msgstr ", sonst kannst du neue Nachrichten weder senden noch lesen."
 msgid "/anmelden/qr/"
 msgstr "/anmelden/qr/"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "0 = kein Monatsbeitrag, die Kasse führt dann nur Einzahlungen und Buchungen."
 msgstr "0 = kein Monatsbeitrag, die Kasse führt dann nur Einzahlungen und Buchungen."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "0 = kein Monatsbeitrag. Änderungen gelten ab dem nächsten neu gebuchten Monat."
 msgstr "0 = kein Monatsbeitrag. Änderungen gelten ab dem nächsten neu gebuchten Monat."
 
@@ -432,7 +432,7 @@ msgstr "ARM, 4 Kerne; SSD über M.2-Aufsatz oder USB 3"
 msgid "ARM, 4 Kerne; SSD über USB 3, aktiver Kühler"
 msgstr "ARM, 4 Kerne; SSD über USB 3, aktiver Kühler"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Ab diesem Tag des Monats erinnert Staffeta an einen offenen Beitrag. 0 = keine Erinnerung."
 msgstr "Ab diesem Tag des Monats erinnert Staffeta an einen offenen Beitrag. 0 = keine Erinnerung."
 
@@ -835,7 +835,7 @@ msgstr "Alle Übergaben"
 msgid "Alle übrigen Punkte in Ordnung"
 msgstr "Alle übrigen Punkte in Ordnung"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Alles Offene"
 msgstr "Alles Offene"
 
@@ -1313,10 +1313,10 @@ msgstr "Archiviert"
 msgid "Archivierte"
 msgstr "Archivierte"
 
+#: coffee/forms.py
+#: coffee/views.py
 #: core/audit_report.py
-#: core/coffee_views.py
 #: core/feedback_models.py
-#: core/forms.py
 #: safety/forms.py
 #: templates/core/coffee_cash.html
 msgid "Art"
@@ -1714,7 +1714,7 @@ msgstr "Außerdem"
 msgid "BIC"
 msgstr "BIC"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "BIC (optional)"
 msgstr "BIC (optional)"
 
@@ -1747,15 +1747,15 @@ msgstr "Bar: einfach in die Kasse legen und danach in Staffeta unter Kaffeekasse
 msgid "Bareinzahlungen der Teilnehmenden zählen zum Bestand der Kasse, erscheinen hier aber ohne Namen nur in der Summe."
 msgstr "Bareinzahlungen der Teilnehmenden zählen zum Bestand der Kasse, erscheinen hier aber ohne Namen nur in der Summe."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Bargeld aufs Konto bringen, Startbestand oder Spende eintragen."
 msgstr "Bargeld aufs Konto bringen, Startbestand oder Spende eintragen."
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Bargeld aufs Konto eingezahlt"
 msgstr "Bargeld aufs Konto eingezahlt"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Bargeld aus der Kasse aufs Konto eingezahlt"
 msgstr "Bargeld aus der Kasse aufs Konto eingezahlt"
 
@@ -1836,11 +1836,11 @@ msgstr "Beenden"
 msgid "Befehle zur Verwaltung auf dem Server"
 msgstr "Befehle zur Verwaltung auf dem Server"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Befreit"
 msgstr "Befreit"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Befreiung %(month)s: %(reason)s"
 msgstr "Befreiung %(month)s: %(reason)s"
 
@@ -1913,7 +1913,7 @@ msgstr "Bei gemietetem Server: Name und Sitz, z. B. „Hetzner Online GmbH, Gunz
 msgid "Bei jeder Anmeldung fragt Staffeta zusätzlich nach einem sechsstelligen Code aus einer Authenticator-App auf deinem Handy."
 msgstr "Bei jeder Anmeldung fragt Staffeta zusätzlich nach einem sechsstelligen Code aus einer Authenticator-App auf deinem Handy."
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Bei offenem Beitrag an die E-Mail-Adresse im Konto – mit Überweisungs-QR (GiroCode), IBAN und Betrag."
 msgstr "Bei offenem Beitrag an die E-Mail-Adresse im Konto – mit Überweisungs-QR (GiroCode), IBAN und Betrag."
 
@@ -1945,7 +1945,7 @@ msgstr "Bei „Verstanden“ bitte keinen Text eintragen – für einen Hinweis 
 msgid "Bei „Verstanden“ wird kein Text gespeichert."
 msgstr "Bei „Verstanden“ wird kein Text gespeichert."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Bei „aufs Konto eingezahlt“ immer die Kasse."
 msgstr "Bei „aufs Konto eingezahlt“ immer die Kasse."
 
@@ -2001,15 +2001,15 @@ msgstr "Beitrag"
 msgid "Beitrag %(month)s"
 msgstr "Beitrag %(month)s"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Beitrag ab"
 msgstr "Beitrag ab"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Beitrag ab Monat"
 msgstr "Beitrag ab Monat"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Beitrag bis Monat"
 msgstr "Beitrag bis Monat"
 
@@ -2075,7 +2075,7 @@ msgstr "Benutzername für die Anmeldung"
 msgid "Berechtigung"
 msgstr "Berechtigung"
 
-#: core/coffee_views.py
+#: coffee/views.py
 #: templates/core/_paper_deadline_table.html
 msgid "Bereich"
 msgstr "Bereich"
@@ -2261,11 +2261,11 @@ msgstr "Bestätigungscode"
 msgid "Betrag"
 msgstr "Betrag"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Betrag EUR"
 msgstr "Betrag EUR"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Betrag in EUR"
 msgstr "Betrag in EUR"
 
@@ -2342,7 +2342,7 @@ msgstr "Bewusst nicht"
 msgid "Bezahlt"
 msgstr "Bezahlt"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Bezahlt aus"
 msgstr "Bezahlt aus"
 
@@ -2569,7 +2569,7 @@ msgstr "Bitte eine Wache auswählen."
 msgid "Bitte eine der angebotenen Zeitzonen wählen."
 msgstr "Bitte eine der angebotenen Zeitzonen wählen."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Bitte eine gültige IBAN eingeben."
 msgstr "Bitte eine gültige IBAN eingeben."
 
@@ -2581,11 +2581,11 @@ msgstr "Bitte eine gültige deutsche IBAN (DE + 20 Ziffern) angeben."
 msgid "Bitte eine vier- oder fünfstellige Postleitzahl angeben."
 msgstr "Bitte eine vier- oder fünfstellige Postleitzahl angeben."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Bitte einen Grund angeben."
 msgstr "Bitte einen Grund angeben."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Bitte einen Tag zwischen 1 und 28 wählen (0 = keine Erinnerung)."
 msgstr "Bitte einen Tag zwischen 1 und 28 wählen (0 = keine Erinnerung)."
 
@@ -2778,7 +2778,7 @@ msgstr "Buchung in der Kaffeekasse"
 msgid "Buchung korrigieren"
 msgstr "Buchung korrigieren"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Buchungsart"
 msgstr "Buchungsart"
 
@@ -3089,7 +3089,7 @@ msgstr "Danke – alle haben gelesen. Die Neuigkeit ist im Archiv."
 msgid "Danke! Deine Rückmeldung ist angekommen."
 msgstr "Danke! Deine Rückmeldung ist angekommen."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Danke! Deine Zahlung ist eingetragen."
 msgstr "Danke! Deine Zahlung ist eingetragen."
 
@@ -3381,8 +3381,8 @@ msgstr "Datenschutzinformation für das Team"
 msgid "Datenschutzkonforme Geburtstagsanzeige von Teammitgliedern (nur mit Einwilligung)."
 msgstr "Datenschutzkonforme Geburtstagsanzeige von Teammitgliedern (nur mit Einwilligung)."
 
+#: coffee/views.py
 #: core/audit_report.py
-#: core/coffee_views.py
 #: templates/core/coffee.html
 #: templates/core/coffee_cash.html
 #: templates/core/coffee_ledger.html
@@ -4013,7 +4013,7 @@ msgstr "Die Auswahl ist ungültig."
 msgid "Die Auswertung zeigt Stationszustände und offene Arbeit. Sie ist nicht für individuelle Leistungsprofile, Patienten- oder Einsatzstatistik vorgesehen."
 msgstr "Die Auswertung zeigt Stationszustände und offene Arbeit. Sie ist nicht für individuelle Leistungsprofile, Patienten- oder Einsatzstatistik vorgesehen."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Die BIC hat 8 oder 11 Zeichen."
 msgstr "Die BIC hat 8 oder 11 Zeichen."
 
@@ -4101,7 +4101,7 @@ msgstr "Die Datenbank ist derzeit ausgelastet. Bitte versuchen Sie es erneut."
 msgid "Die Desinfektionsstufe konnte nicht bestätigt werden. Bitte die Angaben prüfen."
 msgstr "Die Desinfektionsstufe konnte nicht bestätigt werden. Bitte die Angaben prüfen."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Die E-Mail konnte nicht gesendet werden. Bitte die E-Mail-Einstellungen prüfen."
 msgstr "Die E-Mail konnte nicht gesendet werden. Bitte die E-Mail-Einstellungen prüfen."
 
@@ -4394,15 +4394,15 @@ msgstr "Diese Angaben erscheinen öffentlich im Impressum und in der Datenschutz
 msgid "Diese Aufgabe gilt nicht für den gewählten Tag."
 msgstr "Diese Aufgabe gilt nicht für den gewählten Tag."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Diese Bewegung kann nicht (mehr) korrigiert werden."
 msgstr "Diese Bewegung kann nicht (mehr) korrigiert werden."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Diese Bewegung wurde bereits korrigiert."
 msgstr "Diese Bewegung wurde bereits korrigiert."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Diese Buchung wurde bereits korrigiert."
 msgstr "Diese Buchung wurde bereits korrigiert."
 
@@ -4537,7 +4537,7 @@ msgstr "Diese Wache ist noch nicht eingerichtet."
 msgid "Diese Woche"
 msgstr "Diese Woche"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Diese Zahlung ist schon eingetragen."
 msgstr "Diese Zahlung ist schon eingetragen."
 
@@ -4619,7 +4619,7 @@ msgstr "Dieser Link und der QR-Code werden"
 msgid "Dieser Link wird nur einmalig angezeigt. Kopiere ihn auf den Browser des Monitors:"
 msgstr "Dieser Link wird nur einmalig angezeigt. Kopiere ihn auf den Browser des Monitors:"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Dieser Monat ist bereits befreit."
 msgstr "Dieser Monat ist bereits befreit."
 
@@ -4787,7 +4787,7 @@ msgstr "Dringlichkeit:"
 msgid "Drucken"
 msgstr "Drucken"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Du bekommst die Erinnerung wieder per E-Mail."
 msgstr "Du bekommst die Erinnerung wieder per E-Mail."
 
@@ -4898,7 +4898,7 @@ msgstr "E-Mail-Anbindung geändert"
 msgid "E-Mail-Erinnerung abbestellen"
 msgstr "E-Mail-Erinnerung abbestellen"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "E-Mail-Erinnerung abbestellt."
 msgstr "E-Mail-Erinnerung abbestellt."
 
@@ -5020,7 +5020,7 @@ msgstr "Ein Wachenterminal ist ein Touch-Bildschirm auf der Wache. Gesperrt zeig
 msgid "Ein Wiki-Artikel darf die zugeordnete Wache nicht wechseln."
 msgstr "Ein Wiki-Artikel darf die zugeordnete Wache nicht wechseln."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Ein Zahlungsweg gehört nur zu einer Einzahlung."
 msgstr "Ein Zahlungsweg gehört nur zu einer Einzahlung."
 
@@ -5146,7 +5146,7 @@ msgstr "Eingewiesenes Personal gem. § 11 MPBetreibV"
 msgid "Einheit"
 msgstr "Einheit"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Einkauf"
 msgstr "Einkauf"
 
@@ -5154,11 +5154,11 @@ msgstr "Einkauf"
 msgid "Einkauf aus der Kaffeekasse"
 msgstr "Einkauf aus der Kaffeekasse"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Einkauf eingetragen. Den Beleg bitte in die Kasse legen."
 msgstr "Einkauf eingetragen. Den Beleg bitte in die Kasse legen."
 
-#: core/coffee_views.py
+#: coffee/views.py
 #: templates/core/coffee.html
 #: templates/core/coffee_cash.html
 msgid "Einkauf eintragen"
@@ -5279,7 +5279,7 @@ msgstr "Einstellungen der Erinnerungen gespeichert."
 msgid "Einstellungen der Erinnerungen geändert"
 msgstr "Einstellungen der Erinnerungen geändert"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Einstellungen der Kaffeekasse gespeichert."
 msgstr "Einstellungen der Kaffeekasse gespeichert."
 
@@ -5303,7 +5303,7 @@ msgstr "Einstellungen öffnen"
 msgid "Eintrag"
 msgstr "Eintrag"
 
-#: core/coffee_views.py
+#: coffee/views.py
 #: templates/core/coffee_participants.html
 msgid "Eintragen"
 msgstr "Eintragen"
@@ -5381,11 +5381,11 @@ msgstr "Einwirkzeit läuft bis %(time)s Uhr"
 msgid "Einzahlen an die Gemeinschaftskasse"
 msgstr "Einzahlen an die Gemeinschaftskasse"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Einzahlung (%(method)s)"
 msgstr "Einzahlung (%(method)s)"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Einzahlung/Gutschrift"
 msgstr "Einzahlung/Gutschrift"
 
@@ -5454,7 +5454,7 @@ msgstr "Entfällt (kein AdBlue-Tank)"
 msgid "Enthält die Datei einen Fehler, wird nichts übernommen."
 msgstr "Enthält die Datei einen Fehler, wird nichts übernommen."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Entnahme/Belastung"
 msgstr "Entnahme/Belastung"
 
@@ -5507,7 +5507,7 @@ msgstr "Erfasst am"
 msgid "Erfasst im Wachbuch"
 msgstr "Erfasst im Wachbuch"
 
-#: core/coffee_views.py
+#: coffee/views.py
 #: templates/core/coffee_cash.html
 #: templates/core/coffee_ledger.html
 msgid "Erfasst von"
@@ -5545,7 +5545,7 @@ msgstr "Ergebnis je Zeile der Importdatei"
 msgid "Ergebnis:"
 msgstr "Ergebnis:"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Erinnerung ab Tag"
 msgstr "Erinnerung ab Tag"
 
@@ -5553,11 +5553,11 @@ msgstr "Erinnerung ab Tag"
 msgid "Erinnerung an %(count)d offene Person(en) versendet."
 msgstr "Erinnerung an %(count)d offene Person(en) versendet."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Erinnerung an %(person)s gesendet."
 msgstr "Erinnerung an %(person)s gesendet."
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Erinnerung per E-Mail"
 msgstr "Erinnerung per E-Mail"
 
@@ -6528,7 +6528,7 @@ msgstr "Füllstände & Telemetrie"
 msgid "Füllstände werden bei der Fahrzeugübernahme erfasst"
 msgstr "Füllstände werden bei der Fahrzeugübernahme erfasst"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Für %(person)s ist keine E-Mail-Adresse hinterlegt oder der E-Mail-Versand ist nicht eingerichtet."
 msgstr "Für %(person)s ist keine E-Mail-Adresse hinterlegt oder der E-Mail-Versand ist nicht eingerichtet."
 
@@ -6580,7 +6580,7 @@ msgstr "Für alle sichtbar: Bestand, Einkäufe und Kassenstürze – ohne Angabe
 msgid "Für das Touch-Terminal"
 msgstr "Für das Touch-Terminal"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Für dein Konto ist keine E-Mail-Adresse hinterlegt oder der E-Mail-Versand ist nicht eingerichtet."
 msgstr "Für dein Konto ist keine E-Mail-Adresse hinterlegt oder der E-Mail-Versand ist nicht eingerichtet."
 
@@ -6802,12 +6802,12 @@ msgstr "Gegenbetrag"
 msgid "Gegenbuchung"
 msgstr "Gegenbuchung"
 
-#: core/coffee_views.py
+#: coffee/views.py
 #: templates/core/coffee_correction.html
 msgid "Gegenbuchung erfassen"
 msgstr "Gegenbuchung erfassen"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Gegenbuchung wurde erfasst."
 msgstr "Gegenbuchung wurde erfasst."
 
@@ -6821,7 +6821,7 @@ msgstr "Gegenbuchung zu #"
 msgid "Gelb · nur heute"
 msgstr "Gelb · nur heute"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Geld aus der Kasse oder vom Konto für Kaffee, Milch, Filter … Alle im Team sehen den Einkauf."
 msgstr "Geld aus der Kasse oder vom Konto für Kaffee, Milch, Filter … Alle im Team sehen den Einkauf."
 
@@ -7067,7 +7067,7 @@ msgstr "Gestrichelt: der Server der Wache und Dienste, die nur auf Wunsch angefr
 msgid "Gewünschte Wache"
 msgstr "Gewünschte Wache"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Gezähltes Bargeld in EUR"
 msgstr "Gezähltes Bargeld in EUR"
 
@@ -7139,8 +7139,8 @@ msgstr "Groß- und Kleinschreibung, Leerzeichen und Bindestriche spielen keine R
 msgid "Große Digitaluhr, Wochentag, formatiertes Datum und Stationsname."
 msgstr "Große Digitaluhr, Wochentag, formatiertes Datum und Stationsname."
 
-#: core/coffee_views.py
-#: core/forms.py
+#: coffee/forms.py
+#: coffee/views.py
 #: templates/core/coffee.html
 #: templates/core/coffee_book.html
 #: templates/core/coffee_cash.html
@@ -7460,7 +7460,7 @@ msgstr "Hinweis wurde archiviert."
 msgid "Hinweis wurde wiederhergestellt."
 msgstr "Hinweis wurde wiederhergestellt."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Hinweis zum Bezahlen"
 msgstr "Hinweis zum Bezahlen"
 
@@ -7572,6 +7572,7 @@ msgstr "Höchstens 80 Zeichen."
 msgid "Höchstens fünf Adressen."
 msgstr "Höchstens fünf Adressen."
 
+#: coffee/forms.py
 #: core/forms.py
 #: templates/core/coffee.html
 #: templates/emails/coffee_reminder.html
@@ -8037,8 +8038,8 @@ msgstr "KW %(week)s"
 msgid "KW %(week)s · %(start)s bis %(end)s"
 msgstr "KW %(week)s · %(start)s bis %(end)s"
 
+#: coffee/models.py
 #: core/audit_labels.py
-#: core/coffee_models.py
 #: core/navigation.py
 #: templates/core/coffee.html
 #: templates/core/coffee_book.html
@@ -8054,11 +8055,11 @@ msgstr "KW %(week)s · %(start)s bis %(end)s"
 msgid "Kaffeekasse"
 msgstr "Kaffeekasse"
 
-#: core/coffee.py
+#: coffee/services.py
 msgid "Kaffeekasse %(station)s: %(amount)s offen"
 msgstr "Kaffeekasse %(station)s: %(amount)s offen"
 
-#: core/coffee.py
+#: coffee/services.py
 msgid "Kaffeekasse %(station)s: Zahlungsangaben"
 msgstr "Kaffeekasse %(station)s: Zahlungsangaben"
 
@@ -8079,7 +8080,7 @@ msgstr "Kaffeekasse ohne Zettel"
 msgid "Kaffeekasse · nur für den Kassenwart"
 msgstr "Kaffeekasse · nur für den Kassenwart"
 
-#: core/coffee.py
+#: coffee/services.py
 msgid "Kaffeekasse: Beitrag offen"
 msgstr "Kaffeekasse: Beitrag offen"
 
@@ -8087,11 +8088,11 @@ msgstr "Kaffeekasse: Beitrag offen"
 msgid "Kaffeekasse: Beiträge und Zahlungen der Teilnehmenden."
 msgstr "Kaffeekasse: Beiträge und Zahlungen der Teilnehmenden."
 
-#: core/coffee.py
+#: coffee/services.py
 msgid "Kaffeekasse: Kassensturz"
 msgstr "Kaffeekasse: Kassensturz"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Kaffeekassen"
 msgstr "Kaffeekassen"
 
@@ -8153,11 +8154,11 @@ msgstr "Kamerabild des Scanners"
 msgid "Kamerazugriff nicht verfügbar oder verweigert."
 msgstr "Kamerazugriff nicht verfügbar oder verweigert."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Kasse"
 msgstr "Kasse"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Kasse (Bargeld)"
 msgstr "Kasse (Bargeld)"
 
@@ -8175,11 +8176,11 @@ msgstr "Kasse verwalten"
 msgid "Kassenbewegung"
 msgstr "Kassenbewegung"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Kassenbewegung eingetragen."
 msgstr "Kassenbewegung eingetragen."
 
-#: core/coffee_views.py
+#: coffee/views.py
 #: templates/core/coffee_cash.html
 msgid "Kassenbewegung eintragen"
 msgstr "Kassenbewegung eintragen"
@@ -8188,7 +8189,7 @@ msgstr "Kassenbewegung eintragen"
 msgid "Kassenbewegung gebucht"
 msgstr "Kassenbewegung gebucht"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Kassenbewegung korrigieren"
 msgstr "Kassenbewegung korrigieren"
 
@@ -8209,7 +8210,7 @@ msgstr "Kassenbewegungen, horizontal scrollbar auf kleinen Bildschirmen"
 msgid "Kassenbuch, horizontal scrollbar auf kleinen Bildschirmen"
 msgstr "Kassenbuch, horizontal scrollbar auf kleinen Bildschirmen"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Kassenbuchung wurde erfasst."
 msgstr "Kassenbuchung wurde erfasst."
 
@@ -8222,35 +8223,35 @@ msgstr "Kassenbuchungen"
 msgid "Kassenstand, Einzahlungen und Buchungen der Gemeinschaftskasse."
 msgstr "Kassenstand, Einzahlungen und Buchungen der Gemeinschaftskasse."
 
+#: coffee/models.py
+#: coffee/views.py
 #: core/audit_labels.py
-#: core/coffee_models.py
-#: core/coffee_views.py
 #: templates/core/coffee.html
 #: templates/core/coffee_cash.html
 msgid "Kassensturz"
 msgstr "Kassensturz"
 
-#: core/coffee.py
+#: coffee/services.py
 msgid "Kassensturz am %(date)s – Differenz %(diff)s."
 msgstr "Kassensturz am %(date)s – Differenz %(diff)s."
 
-#: core/coffee.py
+#: coffee/services.py
 msgid "Kassensturz am %(date)s – die Kasse stimmt."
 msgstr "Kassensturz am %(date)s – die Kasse stimmt."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Kassensturz gespeichert. Differenz: %(diff)s"
 msgstr "Kassensturz gespeichert. Differenz: %(diff)s"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Kassensturz gespeichert: Die Kasse stimmt."
 msgstr "Kassensturz gespeichert: Die Kasse stimmt."
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Kassensturz speichern"
 msgstr "Kassensturz speichern"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Kassensturz-Ergebnis an Teilnehmende melden"
 msgstr "Kassensturz-Ergebnis an Teilnehmende melden"
 
@@ -8714,8 +8715,8 @@ msgstr "Konten anlegen, freigeben und Rollen zuweisen."
 msgid "Konten: Name, Benutzername, Rolle je Wache, optional ein kleines Profilbild."
 msgstr "Konten: Name, Benutzername, Rolle je Wache, optional ein kleines Profilbild."
 
+#: coffee/models.py
 #: core/audit_labels.py
-#: core/coffee_models.py
 #: templates/core/reminder_settings.html
 #: templates/registration/mfa_manage.html
 #: templates/registration/mfa_setup.html
@@ -8746,7 +8747,7 @@ msgstr "Konto erstellen und sofort der Wache zuordnen. Der Nutzer ändert Passwo
 msgid "Konto-Links"
 msgstr "Konto-Links"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Kontoinhaber für Überweisungen"
 msgstr "Kontoinhaber für Überweisungen"
 
@@ -8782,7 +8783,7 @@ msgstr "Kopiert"
 msgid "Korrektur speichern"
 msgstr "Korrektur speichern"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Korrekturgrund"
 msgstr "Korrekturgrund"
 
@@ -8958,7 +8959,7 @@ msgstr "Laufband im Fußbereich für aktuelle Wachenaushänge und Neuigkeiten."
 msgid "Laufende Version:"
 msgstr "Laufende Version:"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Laut Buchungen sollten %(amount)s in der Kasse sein. Bitte zählen und den Betrag eintragen; eine Differenz wird als eigene Buchung festgehalten."
 msgstr "Laut Buchungen sollten %(amount)s in der Kasse sein. Bitte zählen und den Betrag eintragen; eine Differenz wird als eigene Buchung festgehalten."
 
@@ -9813,7 +9814,7 @@ msgstr "Mitgelieferte Vorlagen übernehmen"
 msgid "Mitgelieferte Vorlagen übernommen"
 msgstr "Mitgelieferte Vorlagen übernommen"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Mitgezählt von (optional)"
 msgstr "Mitgezählt von (optional)"
 
@@ -9933,7 +9934,7 @@ msgstr "Module und Bildschirmzonen nach MagicMirror-Prinzip frei zusammenstellen
 msgid "Modulübersicht"
 msgstr "Modulübersicht"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Monat"
 msgstr "Monat"
 
@@ -9957,7 +9958,7 @@ msgstr "Monate, 1 bis 120. Leer: 24."
 msgid "Monate, 1 bis 120. Pflicht bei Anlage 2."
 msgstr "Monate, 1 bis 120. Pflicht bei Anlage 2."
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Monatliche Erinnerung per E-Mail"
 msgstr "Monatliche Erinnerung per E-Mail"
 
@@ -9978,12 +9979,12 @@ msgstr "Monatsbeitrag"
 msgid "Monatsbeitrag %(fee)s €: bar in die Kasse legen oder überweisen – und hier abhaken."
 msgstr "Monatsbeitrag %(fee)s €: bar in die Kasse legen oder überweisen – und hier abhaken."
 
-#: core/coffee.py
+#: coffee/services.py
 #: core/demo.py
 msgid "Monatsbeitrag %(month)s"
 msgstr "Monatsbeitrag %(month)s"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Monatsbeitrag bar erhalten"
 msgstr "Monatsbeitrag bar erhalten"
 
@@ -9991,11 +9992,11 @@ msgstr "Monatsbeitrag bar erhalten"
 msgid "Monatsbeitrag erlassen"
 msgstr "Monatsbeitrag erlassen"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Monatsbeitrag in Cent"
 msgstr "Monatsbeitrag in Cent"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Monatsbeitrag in EUR"
 msgstr "Monatsbeitrag in EUR"
 
@@ -10148,7 +10149,7 @@ msgstr "Nach der Anmeldung gibt ein Wachen-Admin den Zugang frei. Keine Patiente
 msgid "Nach der Anmeldung zeigt Staffeta einen QR-Code. Mit einer Authenticator-App scannen (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS oder die Passwörter-App des iPhones) und den sechsstelligen Code eingeben."
 msgstr "Nach der Anmeldung zeigt Staffeta einen QR-Code. Mit einer Authenticator-App scannen (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS oder die Passwörter-App des iPhones) und den sechsstelligen Code eingeben."
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Nach einem Kassensturz eine kurze Meldung ohne Namen an aktive Teilnehmende der Kaffeekasse senden."
 msgstr "Nach einem Kassensturz eine kurze Meldung ohne Namen an aktive Teilnehmende der Kaffeekasse senden."
 
@@ -10303,7 +10304,7 @@ msgstr "Name der Wache und Betriebsart: „local“ (nur dieser Rechner), „lan
 msgid "Name des Servers, z. B. smtp.example.org – ohne https:// und ohne Port."
 msgstr "Name des Servers, z. B. smtp.example.org – ohne https:// und ohne Port."
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Name für den Überweisungs-QR (GiroCode). Am besten ein eigenes Konto der Kasse."
 msgstr "Name für den Überweisungs-QR (GiroCode). Am besten ein eigenes Konto der Kasse."
 
@@ -10797,7 +10798,7 @@ msgstr "Notfall-Schnellwahl & Wichtige Kontakte"
 msgid "Notiz"
 msgstr "Notiz"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Notiz (optional)"
 msgstr "Notiz (optional)"
 
@@ -10847,7 +10848,7 @@ msgstr "Nur Zustandsbilder des Mangels. Keine Patienten, Kennzeichen mit Persone
 msgid "Nur auf diesem Rechner unter http://localhost:8090."
 msgstr "Nur auf diesem Rechner unter http://localhost:8090."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Nur bei echten Einzahlungen; Bargeld zählt dann zum Bestand der Kasse."
 msgstr "Nur bei echten Einzahlungen; Bargeld zählt dann zum Bestand der Kasse."
 
@@ -11033,7 +11034,7 @@ msgstr "Offen insgesamt"
 msgid "Offen sind"
 msgstr "Offen sind"
 
-#: core/coffee.py
+#: coffee/services.py
 msgid "Offen: %(amount)s (%(months)s Monat(e)). Bar in die Kasse oder per Überweisung, danach in Staffeta abhaken."
 msgstr "Offen: %(amount)s (%(months)s Monat(e)). Bar in die Kasse oder per Überweisung, danach in Staffeta abhaken."
 
@@ -11432,6 +11433,7 @@ msgstr "PayPal"
 msgid "PayPal.me öffnen"
 msgstr "PayPal.me öffnen"
 
+#: coffee/forms.py
 #: core/forms.py
 msgid "PayPal.me-Link"
 msgstr "PayPal.me-Link"
@@ -11440,10 +11442,10 @@ msgstr "PayPal.me-Link"
 msgid "PayPal.me-Links müssen mit https:// beginnen."
 msgstr "PayPal.me-Links müssen mit https:// beginnen."
 
+#: coffee/forms.py
+#: coffee/views.py
 #: core/audit_labels.py
 #: core/checklists_views.py
-#: core/coffee_views.py
-#: core/forms.py
 #: templates/core/coffee_book.html
 #: templates/core/coffee_correction.html
 #: templates/core/coffee_ledger.html
@@ -12648,8 +12650,8 @@ msgstr "Selbst behoben:"
 msgid "Selbst betreiben"
 msgstr "Selbst betreiben"
 
+#: coffee/views.py
 #: core/api/views.py
-#: core/coffee_views.py
 msgid "Selbst eingetragen: %(method)s"
 msgstr "Selbst eingetragen: %(method)s"
 
@@ -12686,7 +12688,7 @@ msgstr "Semikolon (;)"
 msgid "Senden fehlgeschlagen."
 msgstr "Senden fehlgeschlagen."
 
-#: core/coffee_views.py
+#: coffee/views.py
 #: core/integration_views.py
 msgid "Senden fehlgeschlagen: %(error)s"
 msgstr "Senden fehlgeschlagen: %(error)s"
@@ -12877,15 +12879,15 @@ msgstr "Sollbestand"
 msgid "Sollbestand Wache:"
 msgstr "Sollbestand Wache:"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Sonstige Ausgabe"
 msgstr "Sonstige Ausgabe"
 
-#: core/coffee_models.py
+#: coffee/models.py
 msgid "Sonstige Ein- oder Auszahlung"
 msgstr "Sonstige Ein- oder Auszahlung"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Sonstige Einnahme (z. B. Startbestand, Spende)"
 msgstr "Sonstige Einnahme (z. B. Startbestand, Spende)"
 
@@ -13401,7 +13403,7 @@ msgstr "Team → Einladungen: Für jede Person einen Einladungslink oder QR-Code
 msgid "Team → Wachenterminal öffnen."
 msgstr "Team → Wachenterminal öffnen."
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Teammitglied"
 msgstr "Teammitglied"
 
@@ -13543,7 +13545,7 @@ msgstr "Terminal-Link erzeugen"
 msgid "Termine der Wache, Feiertage und Kalender-Abo für das Handy."
 msgstr "Termine der Wache, Feiertage und Kalender-Abo für das Handy."
 
-#: core/coffee_views.py
+#: coffee/views.py
 #: core/integration_views.py
 msgid "Test-E-Mail an %(email)s gesendet."
 msgstr "Test-E-Mail an %(email)s gesendet."
@@ -13615,7 +13617,7 @@ msgstr "Titel und Text werden als reiner Text gespeichert und escaped angezeigt.
 msgid "Token erzeugen"
 msgstr "Token erzeugen"
 
-#: core/forms.py
+#: coffee/forms.py
 #: templates/core/coffee_cash.html
 msgid "Topf"
 msgstr "Topf"
@@ -14130,7 +14132,7 @@ msgstr "Veröffentlichungsblocker"
 msgid "Veröffentlichungsblocker: Technische Information unvollständig bis Betreiberfreigabe"
 msgstr "Veröffentlichungsblocker: Technische Information unvollständig bis Betreiberfreigabe"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Vier-Augen-Prinzip: eine zweite Person zählt mit."
 msgstr "Vier-Augen-Prinzip: eine zweite Person zählt mit."
 
@@ -14662,7 +14664,7 @@ msgstr "Was wird nicht übernommen?"
 msgid "Was wurde behoben?"
 msgstr "Was wurde behoben?"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Was wurde gekauft?"
 msgstr "Was wurde gekauft?"
 
@@ -14800,6 +14802,7 @@ msgstr "Wero"
 msgid "Wero öffnen"
 msgstr "Wero öffnen"
 
+#: coffee/forms.py
 #: core/forms.py
 msgid "Wero-Link"
 msgstr "Wero-Link"
@@ -14927,7 +14930,7 @@ msgstr "Wie geht es weiter?"
 msgid "Wie gut gefällt dir Staffeta? (1 = gar nicht, 5 = sehr)"
 msgstr "Wie gut gefällt dir Staffeta? (1 = gar nicht, 5 = sehr)"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "Wie hast du bezahlt?"
 msgstr "Wie hast du bezahlt?"
 
@@ -15130,12 +15133,12 @@ msgstr "Zahlungserinnerung der Kaffeekasse per E-Mail gesendet"
 msgid "Zahlungshinweis"
 msgstr "Zahlungshinweis"
 
+#: coffee/forms.py
 #: core/audit_labels.py
-#: core/forms.py
 msgid "Zahlungsweg"
 msgstr "Zahlungsweg"
 
-#: core/coffee_views.py
+#: coffee/views.py
 msgid "Zahlungsweg/Topf"
 msgstr "Zahlungsweg/Topf"
 
@@ -15855,7 +15858,7 @@ msgstr "ausgegeben"
 msgid "ausgeschieden"
 msgstr "ausgeschieden"
 
-#: core/coffee_views.py
+#: coffee/views.py
 #: templates/core/coffee_ledger.html
 msgid "automatisch"
 msgstr "automatisch"
@@ -16445,7 +16448,7 @@ msgstr "z. B. funk-a"
 msgid "z. B. rtw-1"
 msgstr "z. B. rtw-1"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "z. B. „für Januar bis März“"
 msgstr "z. B. „für Januar bis März“"
 
@@ -16697,7 +16700,7 @@ msgstr "überfällige Checks"
 msgid "– Bitte auswählen –"
 msgstr "– Bitte auswählen –"
 
-#: core/forms.py
+#: coffee/forms.py
 msgid "– keine Einzahlung –"
 msgstr "– keine Einzahlung –"
 

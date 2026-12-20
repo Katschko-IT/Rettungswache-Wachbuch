@@ -711,7 +711,9 @@ TOUR_DEVICE_SLUG = "demo-defi-rtw1"
 
 def _tour_flags(sandbox: DemoSandbox) -> dict:
     """Welche Schritte erledigt sind – eine Abfrage für alle fünf."""
-    from .models import CoffeeEntry, HandoverEntry
+    from coffee.models import CoffeeEntry
+
+    from .models import HandoverEntry
     from .mpg_models import DeviceRoutineCheck
     from .wachalltag_models import Defect, HandoverAck
 

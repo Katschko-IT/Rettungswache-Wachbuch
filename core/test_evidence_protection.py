@@ -23,15 +23,14 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
+from coffee.models import CoffeeCashMovement, CoffeeEntry
 from core.apps import own_models
-from core.coffee_models import CoffeeCashMovement
 from core.evidence import EVIDENCE_MODELS, EVIDENCE_NAME_SUFFIXES, NOT_EVIDENCE
 from core.fleet_models import DisinfectantMaster, DisinfectionLevel, DisinfectionProtocol, Vehicle, VehicleHandover
 from core.models import (
     AuditEvent,
     Checklist,
     ChecklistCompletion,
-    CoffeeEntry,
     HandoverAttachment,
     HandoverEntry,
     HandoverRevision,
@@ -229,10 +228,10 @@ class EvidenceRows:
             "core.NewsAttachment": attachment(NewsAttachment, post=post),
             "core.PinboardAttachment": attachment(PinboardAttachment, note=note),
             "core.ChecklistCompletion": checklist_run,
-            "core.CoffeeEntry": CoffeeEntry.objects.create(
+            "coffee.CoffeeEntry": CoffeeEntry.objects.create(
                 station=s, member=u, amount_cents=-100, reason="Korrektur", created_by=o, correction_of=coffee
             ),
-            "core.CoffeeCashMovement": CoffeeCashMovement.objects.create(
+            "coffee.CoffeeCashMovement": CoffeeCashMovement.objects.create(
                 station=s,
                 kind=CoffeeCashMovement.Kind.PURCHASE,
                 amount_cents=300,

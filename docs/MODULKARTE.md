@@ -47,9 +47,13 @@ Abhängigkeiten sind nur nach unten zulässig (höhere Ebene darf niedrigere Ebe
 | `core.checklists_models` | `checklists` | 2 Fachmodule |
 | `core.checklists_service` | `checklists` | 2 Fachmodule |
 | `core.checklists_views` | `checklists` | 2 Fachmodule |
-| `core.coffee` | `coffee` | 2 Fachmodule |
-| `core.coffee_models` | `coffee` | 2 Fachmodule |
-| `core.coffee_views` | `coffee` | 2 Fachmodule |
+| `coffee.admin` | `coffee` | 2 Fachmodule |
+| `coffee.apps` | `coffee` | 2 Fachmodule |
+| `coffee.forms` | `coffee` | 2 Fachmodule |
+| `coffee.models` | `coffee` | 2 Fachmodule |
+| `coffee.services` | `coffee` | 2 Fachmodule |
+| `coffee.urls` | `coffee` | 2 Fachmodule |
+| `coffee.views` | `coffee` | 2 Fachmodule |
 | `core` | `core` | 0 Kern |
 | `core.access` | `core` | 0 Kern |
 | `core.app_labels` | `core` | 0 Kern |

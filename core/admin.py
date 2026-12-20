@@ -10,7 +10,6 @@ from .models import (
     Checklist,
     ChecklistCompletion,
     ChecklistItem,
-    CoffeeEntry,
     FeedItem,
     FeedSource,
     HandoverEntry,
@@ -201,12 +200,6 @@ class WasteCollectionAdmin(ReadOnlyAdmin):
 class BirthdayPreferenceAdmin(ReadOnlyAdmin):
     list_display = ("user", "station", "is_visible", "updated_at")
     list_filter = ("station", "is_visible")
-
-
-@admin.register(CoffeeEntry)
-class CoffeeEntryAdmin(ReadOnlyAdmin):
-    list_display = ("member", "amount_cents", "reason", "created_by", "created_at")
-    list_filter = ("station",)
 
 
 @admin.register(StationTask)

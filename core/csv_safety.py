@@ -2,7 +2,7 @@
 
 Tabellenprogramme führen Zellen, die mit ``=``, ``+``, ``-`` oder ``@`` (oder
 einem Tabulator/Zeilenumbruch) beginnen, als Formel aus. Exporte stellen solchen
-Werten ein Apostroph voran (``core/coffee_views.py``); der Stammdatenimport
+Werten ein Apostroph voran (``coffee/views.py``); der Stammdatenimport
 (``core/masterdata_import.py``) weist sie zurück, damit über den Import kein
 neuer Formelweg in die übrigen Exporte entsteht.
 """

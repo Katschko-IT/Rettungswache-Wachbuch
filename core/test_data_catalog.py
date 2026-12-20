@@ -31,11 +31,11 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import NoReverseMatch, get_resolver, reverse
 from django.utils import timezone
 
+from coffee.models import CoffeeEntry, CoffeeParticipant
 from core import data_catalog as dc
 from core import evidence
 from core.admin import ReadOnlyAdmin
 from core.api.views import DEFAULT_MOBILE_SCOPES, hash_api_token
-from core.coffee_models import CoffeeParticipant
 from core.fleet_models import Vehicle
 from core.models import (
     ApiToken,
@@ -44,7 +44,6 @@ from core.models import (
     Checklist,
     ChecklistCompletion,
     ChecklistDraft,
-    CoffeeEntry,
     HandoverEntry,
     Membership,
     PinboardNote,
@@ -806,7 +805,7 @@ class CatalogMatchesBehaviourTests(TestCase):
         self.assertTrue(CoffeeEntry.objects.filter(pk=entry.pk).exists())
         with self.assertRaises(ValidationError):
             entry.delete()
-        spec = dc.spec_for_label("core.CoffeeParticipant")[1]
+        spec = dc.spec_for_label("coffee.CoffeeParticipant")[1]
         self.assertNotEqual(spec.retention, "withdrawal")
         self.assertIn("Buchungen", spec.note)
         self.assertIn("bleiben", spec.note)
