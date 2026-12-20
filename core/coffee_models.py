@@ -6,6 +6,7 @@ Konto (``CoffeeEntry``), die Dose und ein optionales Konto sind die Töpfe
 (``CoffeeCashMovement`` plus Einzahlungen). Einsicht in fremde Stände hat nur
 der Kassenwart; alle sehen, wohin das Geld der Kasse geht.
 """
+
 from __future__ import annotations
 
 from django.contrib.auth.models import User
@@ -22,27 +23,37 @@ class CoffeeFund(models.Model):
 
     station = models.OneToOneField(Station, on_delete=models.CASCADE, primary_key=True, related_name="coffee_fund")
     monthly_fee_cents = models.PositiveIntegerField(
-        _("Monatsbeitrag in Cent"), default=0,
+        _("Monatsbeitrag in Cent"),
+        default=0,
         help_text=_("0 = kein Monatsbeitrag, die Kasse führt dann nur Einzahlungen und Buchungen."),
     )
     reminder_day = models.PositiveSmallIntegerField(
-        _("Erinnerung ab Tag"), default=10,
+        _("Erinnerung ab Tag"),
+        default=10,
         help_text=_("Ab diesem Tag des Monats erinnert Staffeta an einen offenen Beitrag. 0 = keine Erinnerung."),
     )
     account_holder = models.CharField(
-        _("Kontoinhaber für Überweisungen"), max_length=70, blank=True, default="",
+        _("Kontoinhaber für Überweisungen"),
+        max_length=70,
+        blank=True,
+        default="",
         help_text=_("Name für den Überweisungs-QR (GiroCode). Am besten ein eigenes Konto der Kasse."),
     )
     email_reminder = models.BooleanField(
-        _("Monatliche Erinnerung per E-Mail"), default=False,
-        help_text=_("Bei offenem Beitrag an die E-Mail-Adresse im Konto – mit Überweisungs-QR (GiroCode), IBAN und Betrag."),
+        _("Monatliche Erinnerung per E-Mail"),
+        default=False,
+        help_text=_(
+            "Bei offenem Beitrag an die E-Mail-Adresse im Konto – mit Überweisungs-QR (GiroCode), IBAN und Betrag."
+        ),
     )
     signal_group_reminder = models.BooleanField(
-        _("Monatliche Erinnerung in die Signal-Gruppe"), default=False,
+        _("Monatliche Erinnerung in die Signal-Gruppe"),
+        default=False,
         help_text=_("Ohne Namen: „Der Beitrag für November ist fällig – 5 von 12 haben schon bezahlt.“"),
     )
     signal_group_counts = models.BooleanField(
-        _("Kassensturz-Ergebnis in die Signal-Gruppe"), default=False,
+        _("Kassensturz-Ergebnis in die Signal-Gruppe"),
+        default=False,
         help_text=_("Datum und ob die Kasse stimmte – ohne Namen."),
     )
     updated_at = models.DateTimeField(auto_now=True)

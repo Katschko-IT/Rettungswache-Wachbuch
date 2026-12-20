@@ -4,6 +4,7 @@ Ein Katalog beschreibt alle Bereiche, die in der oberen Leiste stehen dürfen.
 Welche davon oben erscheinen und in welcher Reihenfolge, legt die Wache in den
 Einstellungen fest; die übrigen bleiben unter „Mehr“ erreichbar.
 """
+
 from __future__ import annotations
 
 from django.utils.translation import gettext_lazy as _
@@ -121,23 +122,27 @@ def nav_config(station) -> dict:
         if not _enabled(station, flag):
             continue
         position += 1
-        entries.append({
-            "key": key,
-            "label": label,
-            "url_name": url_name,
-            "active": active,
-            "order": position,
-        })
+        entries.append(
+            {
+                "key": key,
+                "label": label,
+                "url_name": url_name,
+                "active": active,
+                "order": position,
+            }
+        )
 
     options = []
     for key, (label, _url, flag, _active) in CATALOG.items():
-        options.append({
-            "key": key,
-            "label": label,
-            "available": _enabled(station, flag),
-            "pinned": key in PINNED,
-            "selected": key in primary,
-        })
+        options.append(
+            {
+                "key": key,
+                "label": label,
+                "available": _enabled(station, flag),
+                "pinned": key in PINNED,
+                "selected": key in primary,
+            }
+        )
     return {"entries": entries, "options": options, "sequence": primary}
 
 

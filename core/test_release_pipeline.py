@@ -5,14 +5,15 @@ der CI-Job gegen PostgreSQL mit Update-Probe vom letzten Release.
 Die Workflows selbst laufen nur auf GitHub; geprüft werden hier die Hilfe
 .github/scripts/release.py und die Verträge in den YAML-Dateien (als Text,
 ohne YAML-Bibliothek)."""
+
 import importlib.util
 import json
-from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
@@ -64,9 +65,7 @@ class RefreshTargetTests(unittest.TestCase):
     def test_count_and_major_boundary(self):
         releases = [rel("v1.0.0"), rel("v0.27.2"), rel("v0.26.5")]
         self.assertEqual(release.refresh_targets(releases, 1), [{"tag": "v1.0.0", "latest": True}])
-        self.assertEqual(
-            [t["tag"] for t in release.refresh_targets(releases, 3)], ["v1.0.0", "v0.27.2", "v0.26.5"]
-        )
+        self.assertEqual([t["tag"] for t in release.refresh_targets(releases, 3)], ["v1.0.0", "v0.27.2", "v0.26.5"])
 
     def test_no_release_means_nothing_to_do(self):
         self.assertEqual(release.refresh_targets([]), [])
@@ -203,7 +202,6 @@ class PublishWorkflowContractTests(unittest.TestCase):
         self.assertIn("skip-files: ${{ matrix.trivy-skip-files }}", publish)
 
 
-
 class ImageSigningContractTests(unittest.TestCase):
     """R-012: Jedes veröffentlichte Image wird nach dem Push signiert und attestiert."""
 
@@ -233,7 +231,7 @@ class ImageSigningContractTests(unittest.TestCase):
         self.assertIn("push-to-registry: true", action)
         verify = action.index("cosign verify")
         self.assertLess(action.index("cosign sign"), verify)
-        self.assertIn("--certificate-identity \"$IDENTITY\"", action)
+        self.assertIn('--certificate-identity "$IDENTITY"', action)
         self.assertIn("--certificate-oidc-issuer https://token.actions.githubusercontent.com", action)
         # Nur ein Digest, nie ein veränderliches Tag, wird signiert.
         self.assertIn('case "$DIGEST" in sha256:*)', action)
@@ -273,9 +271,7 @@ class RefreshWorkflowContractTests(unittest.TestCase):
         self.assertIn("ref: ${{ matrix.release.tag }}", refresh)
         self.assertIn("type=raw,value=latest,enable=${{ matrix.release.latest }}", refresh)
         self.assertIn("if: needs.resolve.outputs.releases != '[]'", refresh)
-        self.assertRegex(
-            (WORKFLOWS / "refresh-images.yml").read_text(encoding="utf-8"), r"REFRESH_MINOR_VERSIONS: 2\b"
-        )
+        self.assertRegex((WORKFLOWS / "refresh-images.yml").read_text(encoding="utf-8"), r"REFRESH_MINOR_VERSIONS: 2\b")
 
     def test_gosu_is_skipped_only_for_postgres_images(self):
         refresh = self.jobs["refresh"]
@@ -311,7 +307,7 @@ class CiPostgresContractTests(unittest.TestCase):
         self.assertIn(r"sed -n 's/^FROM \(postgres:[^ ]*\) AS pgbase$/\1/p' Dockerfile.backup", start)
         self.assertIn('"$PWD/config/postgresql.conf:/etc/postgresql/postgresql.conf:ro"', start)
         self.assertIn("postgres -c config_file=/etc/postgresql/postgresql.conf", start)
-        self.assertIn("test \"$(q 'SHOW statement_timeout')\" = \"1min\"", start)
+        self.assertIn('test "$(q \'SHOW statement_timeout\')" = "1min"', start)
         self.assertIn("docker logs wachwerk-ci-db\n", start)
         self.assertNotIn("services:", self.job)
 

@@ -109,9 +109,7 @@ class WikiArticle(models.Model):
         if self.pk:
             original = WikiArticle.objects.filter(pk=self.pk).values("station_id").first()
             if original and original["station_id"] != self.station_id:
-                raise ValidationError(
-                    {"station": _("Ein Wiki-Artikel darf die zugeordnete Wache nicht wechseln.")}
-                )
+                raise ValidationError({"station": _("Ein Wiki-Artikel darf die zugeordnete Wache nicht wechseln.")})
 
 
 class WikiRevision(models.Model):

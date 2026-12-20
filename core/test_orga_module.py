@@ -195,17 +195,28 @@ class SopOutOfForceTests(TestCase):
         self.member = User.objects.create_user(username="ak-member", password="testpassword123")
         Membership.objects.create(user=self.member, station=self.station, role=Membership.Role.MEMBER)
         self.sop = SOPDocument.objects.create(
-            station=self.station, slug="da-hyg-01", doc_number="DA-HYG-01", title="Händedesinfektion",
-            status=SOPDocument.Status.ACTIVE, requires_acknowledgment=True, created_by=self.lead,
+            station=self.station,
+            slug="da-hyg-01",
+            doc_number="DA-HYG-01",
+            title="Händedesinfektion",
+            status=SOPDocument.Status.ACTIVE,
+            requires_acknowledgment=True,
+            created_by=self.lead,
         )
         SOPRevision.objects.create(sop=self.sop, version_label="1.0", content_markdown="Text", approved_by=self.lead)
 
     def _edit(self, status):
-        return self.client.post(reverse("sop_edit", args=[self.sop.slug]), {
-            "doc_number": self.sop.doc_number, "title": self.sop.title, "category": self.sop.category,
-            "status": status, "valid_from": self.sop.valid_from.isoformat(),
-            "requires_acknowledgment": "on",
-        })
+        return self.client.post(
+            reverse("sop_edit", args=[self.sop.slug]),
+            {
+                "doc_number": self.sop.doc_number,
+                "title": self.sop.title,
+                "category": self.sop.category,
+                "status": status,
+                "valid_from": self.sop.valid_from.isoformat(),
+                "requires_acknowledgment": "on",
+            },
+        )
 
     def test_archived_sop_cannot_be_acknowledged(self):
         """NEGATIV: Eine außer Kraft gesetzte Dienstanweisung nimmt keine Quittierung an."""

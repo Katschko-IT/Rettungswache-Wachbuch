@@ -1,4 +1,5 @@
 """Übersicht: zuerst, was Aufmerksamkeit braucht; Unauffälliges bleibt ruhig."""
+
 from datetime import timedelta
 
 from django.contrib.auth.models import User
@@ -15,8 +16,12 @@ PASSWORD = "x-test-pass-123"
 class DashboardAttentionTests(TestCase):
     def setUp(self):
         self.station = Station.objects.create(
-            name="RW Test", slug="rw-test", fleet_enabled=False, mpg_enabled=False,
-            warehouse_enabled=False, orga_enabled=False,
+            name="RW Test",
+            slug="rw-test",
+            fleet_enabled=False,
+            mpg_enabled=False,
+            warehouse_enabled=False,
+            orga_enabled=False,
         )
         self.user = User.objects.create_user(username="lead", password=PASSWORD)
         Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.SHIFT_LEAD)
@@ -34,11 +39,14 @@ class DashboardAttentionTests(TestCase):
 
     def test_attention_items_lead_and_are_sorted_by_severity(self):
         HandoverEntry.objects.create(
-            station=self.station, title="Sauerstoff", details="x", category="material",
-            priority=HandoverEntry.Priority.URGENT, author=self.user,
+            station=self.station,
+            title="Sauerstoff",
+            details="x",
+            category="material",
+            priority=HandoverEntry.Priority.URGENT,
+            author=self.user,
         )
-        Defect.objects.create(station=self.station, title="Tür", priority=Defect.Priority.NORMAL,
-                              created_by=self.user)
+        Defect.objects.create(station=self.station, title="Tür", priority=Defect.Priority.NORMAL, created_by=self.user)
         response = self.get()
         items = response.context["attention_items"]
         self.assertEqual([item["tone"] for item in items], ["danger", "warning"])
@@ -54,8 +62,7 @@ class DashboardAttentionTests(TestCase):
         self.assertEqual((item["value"], item["title"]), (2, "Mängel"))
 
     def test_urgent_defect_is_danger(self):
-        Defect.objects.create(station=self.station, title="Tür", priority=Defect.Priority.URGENT,
-                              created_by=self.user)
+        Defect.objects.create(station=self.station, title="Tür", priority=Defect.Priority.URGENT, created_by=self.user)
         item = next(i for i in self.get().context["attention_items"] if i["key"] == "defects")
         self.assertEqual(item["tone"], "danger")
 
@@ -71,7 +78,10 @@ class DashboardAttentionTests(TestCase):
         self.station.fleet_enabled = True
         self.station.save(update_fields=["fleet_enabled"])
         Vehicle.objects.create(
-            station=self.station, slug="rtw-1", call_sign="RTW 1", license_plate="MU-RD 1",
+            station=self.station,
+            slug="rtw-1",
+            call_sign="RTW 1",
+            license_plate="MU-RD 1",
             next_hu_date=timezone.localdate() + timedelta(days=3),
         )
         item = next(i for i in self.get().context["attention_items"] if i["key"] == "fleet")

@@ -10,7 +10,6 @@ from django.urls import reverse
 
 from .models import Membership, RegistrationRequest
 
-
 CONTENT_ROLES = {
     Membership.Role.MEMBER,
     Membership.Role.SHIFT_LEAD,

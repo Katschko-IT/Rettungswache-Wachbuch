@@ -3,9 +3,11 @@
 Erfüllt AMG, MPDG und Best-in-Class Notfall-Logistik (Kühlketten-Dynamik 'Out-of-Fridge',
 BfArM-Rückrufsperre und 1-Scan GS1-DataMatrix Support).
 """
+
 from __future__ import annotations
 
 from datetime import timedelta
+
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Q
@@ -15,8 +17,8 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .access import CONTENT_ROLES, membership_required, station_module_required
-from .models import Membership, StationTask
 from .csv_safety import safe_csv_writer
+from .models import Membership, StationTask
 from .warehouse_forms import (
     BatchRecallForm,
     ItemBatchForm,
@@ -39,7 +41,11 @@ def warehouse_dashboard(request):
             station=station, slug="hauptlager", name="Zentrallager / Apotheke", kind=StorageLocation.Kind.CENTRAL
         )
         StorageLocation.objects.create(
-            station=station, slug="kuehlschrank", name="Medikamentenkühlschrank", kind=StorageLocation.Kind.FRIDGE, is_cold_storage=True
+            station=station,
+            slug="kuehlschrank",
+            name="Medikamentenkühlschrank",
+            kind=StorageLocation.Kind.FRIDGE,
+            is_cold_storage=True,
         )
         StorageLocation.objects.create(
             station=station, slug="rtw-01", name="RTW 01/83-01 Schrank", kind=StorageLocation.Kind.VEHICLE
@@ -66,7 +72,9 @@ def warehouse_dashboard(request):
     filter_mode = request.GET.get("filter", "all").strip()
 
     # Alle Chargen für die Wache analysieren
-    all_batches = ItemBatch.objects.filter(station=station).select_related("item").prefetch_related("stock_items__location")
+    all_batches = (
+        ItemBatch.objects.filter(station=station).select_related("item").prefetch_related("stock_items__location")
+    )
 
     timezone.localdate()
     recalled_count = 0
@@ -274,7 +282,9 @@ def batch_create(request, slug: str):
             note="Wareneingang Charge",
         )
 
-        messages.success(request, f"Charge {batch.batch_number} ({quantity} {item.get_unit_display()}) erfolgreich eingebucht.")
+        messages.success(
+            request, f"Charge {batch.batch_number} ({quantity} {item.get_unit_display()}) erfolgreich eingebucht."
+        )
     else:
         messages.error(request, "Fehlerhafte Angaben beim Anlegen der Charge.")
 
@@ -340,12 +350,7 @@ def stock_transfer(request, batch_id: int):
         target_stock.save(update_fields=["quantity", "updated_at"])
 
         # Kühlkette prüfen (Out-of-Fridge aktivieren falls Ziellager ungekühlt)
-        if (
-            mark_oof
-            and item.requires_cooling
-            and not target_loc.is_cold_storage
-            and not batch.out_of_fridge_date
-        ):
+        if mark_oof and item.requires_cooling and not target_loc.is_cold_storage and not batch.out_of_fridge_date:
             batch.out_of_fridge_date = timezone.localdate()
             batch.save()
             messages.warning(
@@ -477,7 +482,11 @@ def batch_recall(request):
         form = BatchRecallForm()
 
     # Aktuell gesperrte Chargen auflisten
-    recalled_batches = ItemBatch.objects.filter(station=station, is_recalled=True).select_related("item").prefetch_related("stock_items__location")
+    recalled_batches = (
+        ItemBatch.objects.filter(station=station, is_recalled=True)
+        .select_related("item")
+        .prefetch_related("stock_items__location")
+    )
 
     return render(
         request,
@@ -492,44 +501,52 @@ def batch_recall(request):
 def export_fefo_csv(request):
     """Export aller Bestände sortiert nach FEFO (Verfallsdatum) als CSV."""
     station = request.membership.station
-    stock_items = StockItem.objects.filter(station=station).select_related(
-        "item", "batch", "location"
-    ).order_by("batch__calculated_exp_date", "item__name")
+    stock_items = (
+        StockItem.objects.filter(station=station)
+        .select_related("item", "batch", "location")
+        .order_by("batch__calculated_exp_date", "item__name")
+    )
 
     response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = f'attachment; filename="FEFO_Lagerbestand_{station.slug}_{timezone.localdate().isoformat()}.csv"'
+    response["Content-Disposition"] = (
+        f'attachment; filename="FEFO_Lagerbestand_{station.slug}_{timezone.localdate().isoformat()}.csv"'
+    )
 
     writer = safe_csv_writer(response, delimiter=";")
-    writer.writerow([
-        "Artikel",
-        "Kategorie",
-        "PZN",
-        "GTIN",
-        "Charge (Lot)",
-        "Hersteller-MHD",
-        "Out-of-Fridge Datum",
-        "Effektives MHD (FEFO)",
-        "Lagerort",
-        "Bestand",
-        "Einheit",
-        "Status / Rückruf",
-    ])
+    writer.writerow(
+        [
+            "Artikel",
+            "Kategorie",
+            "PZN",
+            "GTIN",
+            "Charge (Lot)",
+            "Hersteller-MHD",
+            "Out-of-Fridge Datum",
+            "Effektives MHD (FEFO)",
+            "Lagerort",
+            "Bestand",
+            "Einheit",
+            "Status / Rückruf",
+        ]
+    )
 
     for si in stock_items:
-        writer.writerow([
-            si.item.name,
-            si.item.get_category_display(),
-            si.item.pzn,
-            si.item.gtin,
-            si.batch.batch_number,
-            si.batch.manufacturer_exp_date.isoformat(),
-            si.batch.out_of_fridge_date.isoformat() if si.batch.out_of_fridge_date else "",
-            si.batch.effective_date.isoformat(),
-            si.location.name,
-            si.quantity,
-            si.item.get_unit_display(),
-            "Gesperrt: " + si.batch.recall_reason if si.batch.is_recalled else si.batch.urgency["label"],
-        ])
+        writer.writerow(
+            [
+                si.item.name,
+                si.item.get_category_display(),
+                si.item.pzn,
+                si.item.gtin,
+                si.batch.batch_number,
+                si.batch.manufacturer_exp_date.isoformat(),
+                si.batch.out_of_fridge_date.isoformat() if si.batch.out_of_fridge_date else "",
+                si.batch.effective_date.isoformat(),
+                si.location.name,
+                si.quantity,
+                si.item.get_unit_display(),
+                "Gesperrt: " + si.batch.recall_reason if si.batch.is_recalled else si.batch.urgency["label"],
+            ]
+        )
 
     return response
 
@@ -547,33 +564,50 @@ def warehouse_reorder_proposal(request):
         if item.is_under_min_stock:
             curr = item.total_stock
             suggested = max(item.target_stock - curr, 1)
-            low_stock_proposals.append({
-                "item": item,
-                "current_stock": curr,
-                "min_stock": item.min_stock,
-                "target_stock": item.target_stock,
-                "suggested_qty": suggested,
-                "unit": item.get_unit_display(),
-            })
+            low_stock_proposals.append(
+                {
+                    "item": item,
+                    "current_stock": curr,
+                    "min_stock": item.min_stock,
+                    "target_stock": item.target_stock,
+                    "suggested_qty": suggested,
+                    "unit": item.get_unit_display(),
+                }
+            )
 
     action = request.POST.get("action") or request.GET.get("action")
 
     if action == "export_csv" or request.GET.get("export") == "csv":
         response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
-        response["Content-Disposition"] = f'attachment; filename="Apotheken_Bestellung_{station.slug}_{timezone.localdate().isoformat()}.csv"'
+        response["Content-Disposition"] = (
+            f'attachment; filename="Apotheken_Bestellung_{station.slug}_{timezone.localdate().isoformat()}.csv"'
+        )
         writer = safe_csv_writer(response, delimiter=";")
-        writer.writerow(["PZN", "Artikelbezeichnung", "Kategorie", "Bestellmenge", "Einheit", "Ist-Bestand", "Mindestbestand", "Sollbestand"])
+        writer.writerow(
+            [
+                "PZN",
+                "Artikelbezeichnung",
+                "Kategorie",
+                "Bestellmenge",
+                "Einheit",
+                "Ist-Bestand",
+                "Mindestbestand",
+                "Sollbestand",
+            ]
+        )
         for p in low_stock_proposals:
-            writer.writerow([
-                p["item"].pzn,
-                p["item"].name,
-                p["item"].get_category_display(),
-                p["suggested_qty"],
-                p["unit"],
-                p["current_stock"],
-                p["min_stock"],
-                p["target_stock"],
-            ])
+            writer.writerow(
+                [
+                    p["item"].pzn,
+                    p["item"].name,
+                    p["item"].get_category_display(),
+                    p["suggested_qty"],
+                    p["unit"],
+                    p["current_stock"],
+                    p["min_stock"],
+                    p["target_stock"],
+                ]
+            )
         return response
 
     if request.method == "POST" and (action == "create_task" or request.POST.get("create_task") == "1"):

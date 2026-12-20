@@ -5,6 +5,7 @@ vierstelligen Wachen-Code öffnet er den Alltagsmodus. Der Code gilt nur auf
 registrierten Terminals (Gerätegeheimnis als HttpOnly-Cookie). Einträge im
 Alltagsmodus stehen unter dem Dienstkonto „Wachenterminal“ der Wache.
 """
+
 from __future__ import annotations
 
 from django.contrib.auth.models import User

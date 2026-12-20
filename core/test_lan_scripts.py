@@ -3,11 +3,12 @@
 Die Funktionen des Installers laufen einzeln im Bibliotheksmodus gegen
 Attrappen in einem Temp-Ordner; das System bleibt unberührt.
 """
+
 from __future__ import annotations
 
-from pathlib import Path
 import subprocess
 import tempfile
+from pathlib import Path
 
 from django.test import SimpleTestCase
 
@@ -30,11 +31,17 @@ class MonitoringInstallerTests(SimpleTestCase):
         self.bin.mkdir()
 
     def call(self, snippet: str, env: dict | None = None):
-        base = {"PATH": f"{self.bin}:/usr/bin:/bin", "HOME": str(self.root), "LC_ALL": "C.UTF-8",
-                "WACHWERK_MONITORING_LIB": "1", "SCRIPT": str(MONITORING)}
+        base = {
+            "PATH": f"{self.bin}:/usr/bin:/bin",
+            "HOME": str(self.root),
+            "LC_ALL": "C.UTF-8",
+            "WACHWERK_MONITORING_LIB": "1",
+            "SCRIPT": str(MONITORING),
+        }
         base.update(env or {})
-        return subprocess.run(["sh", "-c", f'. "$SCRIPT"; {snippet}'], env=base, capture_output=True,
-                              text=True, timeout=30)
+        return subprocess.run(
+            ["sh", "-c", f'. "$SCRIPT"; {snippet}'], env=base, capture_output=True, text=True, timeout=30
+        )
 
     def install(self, layout: str, *, mounted: bool = True) -> Path:
         """Wachwerk-Ordner wie nach setup-pi.sh (pi) bzw. install.sh (lan/local/domain)."""
@@ -165,8 +172,9 @@ class MonitoringInstallerTests(SimpleTestCase):
     def test_old_installation_gets_hint_not_recreate(self):
         target = self.install("lan", mounted=False)
         before = (target / ".env").read_text()
-        result = self.call(f'configure_compose_env "{target}" lan /var/lib/wachwerk-health; '
-                           'echo "$ENV_CHANGED $APP_DISPLAY"')
+        result = self.call(
+            f'configure_compose_env "{target}" lan /var/lib/wachwerk-health; echo "$ENV_CHANGED $APP_DISPLAY"'
+        )
         self.assertEqual(result.stdout.strip(), "0 0")
         self.assertIn("erst ab Version 0.27", result.stderr)
         self.assertEqual((target / ".env").read_text(), before)
@@ -191,7 +199,8 @@ class MonitoringInstallerTests(SimpleTestCase):
         box = HealthSandbox(self)
         (box.dir / ".env").write_text("PI_TLS_DIR=/etc/wachbuch/tls\n")
         box.state["containers"] = [
-            c for c in box.state["containers"]
+            c
+            for c in box.state["containers"]
             if c["service"] not in ("feed-worker", "push-worker", "caddy", "demo-cleaner")
         ] + [{"id": "id-proxy", "service": "proxy"}]
         result = self.call(f'write_lan_health_env "{box.conf / "health.env"}" pi "{box.dir}"')

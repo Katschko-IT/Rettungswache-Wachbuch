@@ -7,6 +7,7 @@ ohne gültige Client-Adresse (auch jedes ``Client.force_login`` in den Tests)
 brach mit einem Fehler ab. Die CI prüft beide Datenbanken (Jobs ``django`` und
 ``django-postgres``).
 """
+
 from axes.models import AccessAttempt, AccessLog
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User

@@ -104,9 +104,7 @@ class TrafficConfigurationTests(TestCase):
         a.assert_not_called()
 
     def test_configured_roads_radius_and_origin_are_used(self):
-        station = self._station(
-            traffic_roads="A1, A30", traffic_radius_km=40, latitude=52.27, longitude=8.05
-        )
+        station = self._station(traffic_roads="A1, A30", traffic_radius_km=40, latitude=52.27, longitude=8.05)
         autobahn, steinhagen, kreis, nina = _no_sources()
         with autobahn as a, steinhagen as s, kreis as k, nina:
             payload = traffic.traffic_payload(station)
@@ -142,9 +140,11 @@ class TrafficConfigurationTests(TestCase):
 
     def test_failed_sources_are_reported(self):
         station = self._station(traffic_local_sources=True)
-        with mock.patch("core.traffic.fetch_steinhagen", side_effect=traffic.TrafficUnavailable("x")), \
-             mock.patch("core.traffic.fetch_kreis_guetersloh", return_value=[]), \
-             mock.patch("core.traffic._guarded_request_nina", return_value=[]):
+        with (
+            mock.patch("core.traffic.fetch_steinhagen", side_effect=traffic.TrafficUnavailable("x")),
+            mock.patch("core.traffic.fetch_kreis_guetersloh", return_value=[]),
+            mock.patch("core.traffic._guarded_request_nina", return_value=[]),
+        ):
             payload = traffic.traffic_payload(station)
         self.assertEqual(payload["failed_sources"], ["Gemeinde Steinhagen"])
 
@@ -157,8 +157,12 @@ class TrafficCacheTests(TestCase):
     def setUp(self):
         cache.clear()
         self.station = Station.objects.create(
-            name="Cache", slug="cache-traffic", traffic_enabled=True,
-            traffic_roads="A2", latitude=52.0, longitude=8.4,
+            name="Cache",
+            slug="cache-traffic",
+            traffic_enabled=True,
+            traffic_roads="A2",
+            latitude=52.0,
+            longitude=8.4,
         )
 
     def test_same_configuration_is_cached(self):
@@ -211,14 +215,10 @@ class NinaFilterTests(TestCase):
     def test_filters_case_insensitive_and_drops_entries_without_area(self):
         with mock.patch("core.traffic._guarded_request_nina", return_value=NINA_SAMPLE):
             warnings = traffic.fetch_nina_warnings(("Bielefeld", "kreis gütersloh"))
-        self.assertEqual(
-            [w["title"] for w in warnings], ["Hochwasser Bielefeld", "Unwetter Kreis Gütersloh"]
-        )
+        self.assertEqual([w["title"] for w in warnings], ["Hochwasser Bielefeld", "Unwetter Kreis Gütersloh"])
 
     def test_source_failure_yields_no_warnings(self):
-        with mock.patch(
-            "core.traffic._guarded_request_nina", side_effect=traffic.TrafficUnavailable("x")
-        ):
+        with mock.patch("core.traffic._guarded_request_nina", side_effect=traffic.TrafficUnavailable("x")):
             self.assertEqual(traffic.fetch_nina_warnings(("Bielefeld",)), [])
 
     def test_nina_host_is_on_the_allowlist(self):
@@ -237,9 +237,12 @@ class StationSettingsTrafficFormTests(TestCase):
 
     def test_valid_configuration_is_normalised(self):
         form = self._form(
-            traffic_enabled="on", traffic_roads="a2 ; a33", traffic_radius_km="30",
+            traffic_enabled="on",
+            traffic_roads="a2 ; a33",
+            traffic_radius_km="30",
             traffic_warning_areas=" Bielefeld , bielefeld, Herford ",
-            latitude="52.02", longitude="8.42",
+            latitude="52.02",
+            longitude="8.42",
         )
         self.assertTrue(form.is_valid(), form.errors)
         station = form.save()
@@ -257,7 +260,8 @@ class StationSettingsTrafficFormTests(TestCase):
         form = self._form(
             traffic_roads="A1,A2,A3,A4,A5,A6,A7",
             traffic_warning_areas=",".join(f"Ort{i}" for i in range(9)),
-            latitude="52", longitude="8",
+            latitude="52",
+            longitude="8",
         )
         self.assertFalse(form.is_valid())
         self.assertIn("traffic_roads", form.errors)
@@ -296,7 +300,10 @@ class StationSettingsTrafficFormTests(TestCase):
     @mock.patch("core.weather.geocode")
     def test_entered_coordinates_win_over_geocoding(self, geocode):
         form = self._form(
-            weather_enabled="on", city="Steinhagen", latitude="52.1", longitude="8.5",
+            weather_enabled="on",
+            city="Steinhagen",
+            latitude="52.1",
+            longitude="8.5",
         )
         self.assertTrue(form.is_valid(), form.errors)
         geocode.assert_not_called()
@@ -307,7 +314,10 @@ class StationSettingsTrafficFormTests(TestCase):
     def test_geocoded_coordinates_satisfy_roads(self, geocode):
         geocode.return_value = {"latitude": 52.04, "longitude": 8.41, "label": "Steinhagen"}
         form = self._form(
-            weather_enabled="on", city="Steinhagen", traffic_enabled="on", traffic_roads="A2",
+            weather_enabled="on",
+            city="Steinhagen",
+            traffic_enabled="on",
+            traffic_roads="A2",
         )
         self.assertTrue(form.is_valid(), form.errors)
         station = form.save()
@@ -320,26 +330,33 @@ class StationSettingsTrafficViewTests(TestCase):
         self.station = Station.objects.create(
             name="Wache Verkehr", slug="wache-verkehr", latitude=52.02, longitude=8.42
         )
-        Membership.objects.create(
-            user=self.user, station=self.station, role=Membership.Role.ADMIN, is_active=True
-        )
+        Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.ADMIN, is_active=True)
         self.client.force_login(self.user)
 
     def test_settings_page_shows_traffic_fields(self):
         response = self.client.get(reverse("station_settings"))
-        for name in ("traffic_roads", "traffic_radius_km", "traffic_warning_areas",
-                     "traffic_local_sources", "latitude", "longitude"):
+        for name in (
+            "traffic_roads",
+            "traffic_radius_km",
+            "traffic_warning_areas",
+            "traffic_local_sources",
+            "latitude",
+            "longitude",
+        ):
             self.assertContains(response, f'name="{name}"')
 
     def test_post_saves_configuration_and_keeps_coordinates_when_fields_absent(self):
-        response = self.client.post(reverse("station_settings"), {
-            "name": "Wache Verkehr",
-            "organization_profile": "rescue",
-            "traffic_enabled": "on",
-            "traffic_roads": "A1",
-            "traffic_radius_km": "15",
-            "traffic_warning_areas": "Osnabrück",
-        })
+        response = self.client.post(
+            reverse("station_settings"),
+            {
+                "name": "Wache Verkehr",
+                "organization_profile": "rescue",
+                "traffic_enabled": "on",
+                "traffic_roads": "A1",
+                "traffic_radius_km": "15",
+                "traffic_warning_areas": "Osnabrück",
+            },
+        )
         self.assertRedirects(response, reverse("station_settings"))
         self.station.refresh_from_db()
         self.assertEqual(self.station.traffic_roads, "A1")
@@ -348,12 +365,15 @@ class StationSettingsTrafficViewTests(TestCase):
         self.assertEqual((self.station.latitude, self.station.longitude), (52.02, 8.42))
 
     def test_empty_coordinate_fields_clear_coordinates(self):
-        response = self.client.post(reverse("station_settings"), {
-            "name": "Wache Verkehr",
-            "organization_profile": "rescue",
-            "latitude": "",
-            "longitude": "",
-        })
+        response = self.client.post(
+            reverse("station_settings"),
+            {
+                "name": "Wache Verkehr",
+                "organization_profile": "rescue",
+                "latitude": "",
+                "longitude": "",
+            },
+        )
         self.assertRedirects(response, reverse("station_settings"))
         self.station.refresh_from_db()
         self.assertIsNone(self.station.latitude)
@@ -374,12 +394,15 @@ class SetupWizardTrafficTests(TestCase):
     @override_settings(SETUP_BOOTSTRAP_TOKEN=BOOTSTRAP)
     def test_wizard_stores_traffic_configuration(self):
         self.client.post(reverse("setup_wizard"), {"bootstrap_token": BOOTSTRAP})
-        response = self.client.post(reverse("setup_wizard"), setup_payload(
-            traffic_enabled="on",
-            traffic_roads="a30, A1",
-            traffic_radius_km="35",
-            traffic_warning_areas="Osnabrück, Landkreis Osnabrück",
-        ))
+        response = self.client.post(
+            reverse("setup_wizard"),
+            setup_payload(
+                traffic_enabled="on",
+                traffic_roads="a30, A1",
+                traffic_radius_km="35",
+                traffic_warning_areas="Osnabrück, Landkreis Osnabrück",
+            ),
+        )
         self.assertEqual(response.status_code, 302)
         station = Station.objects.get()
         self.assertTrue(station.traffic_enabled)
@@ -434,9 +457,7 @@ class TrafficDataMigrationTests(TransactionTestCase):
         active = NewStation.objects.get(pk=active.pk)
         self.assertEqual(active.traffic_roads, "A2, A33")
         self.assertEqual(active.traffic_radius_km, 25)
-        self.assertEqual(
-            active.traffic_warning_areas, "Gütersloh, Bielefeld, Steinhagen, Kreis Gütersloh"
-        )
+        self.assertEqual(active.traffic_warning_areas, "Gütersloh, Bielefeld, Steinhagen, Kreis Gütersloh")
         self.assertTrue(active.traffic_local_sources)
         # Die übernommenen Werte bestehen die heutige Prüfung.
         self.assertEqual(traffic.parse_roads(active.traffic_roads), ("A2", "A33"))

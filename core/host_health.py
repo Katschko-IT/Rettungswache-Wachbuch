@@ -27,6 +27,7 @@ unabhängig von ``status.json`` direkt aus ``django-axes`` und den
 API-Token-Ratenbegrenzungen gezählt und nennen nur Anzahl und Zeitraum – nie
 Benutzernamen oder IP-Adressen.
 """
+
 from __future__ import annotations
 
 import json
@@ -36,7 +37,7 @@ import re
 import stat
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, UTC
+from datetime import UTC, datetime, timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
@@ -44,7 +45,8 @@ from django.db.models import Q, Sum
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.formats import date_format
-from django.utils.translation import gettext as _, gettext_lazy
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 logger = logging.getLogger(__name__)
 
@@ -114,9 +116,7 @@ PROBLEM_TEXTS = {
     # USB-Wechsel (Kopie außer Haus mit Sticks); das Skript schreibt diese
     # Codes erst mit der USB-Rotation.
     ("offsite", "no_medium"): gettext_lazy("Seit %(param)s Stunden wurde kein Backup-Stick beschrieben."),
-    ("offsite", "rotation"): gettext_lazy(
-        "Der Backup-Stick außer Haus ist %(param)s Tage alt. Bitte Stick tauschen."
-    ),
+    ("offsite", "rotation"): gettext_lazy("Der Backup-Stick außer Haus ist %(param)s Tage alt. Bitte Stick tauschen."),
     ("restore", "stale"): gettext_lazy("Die letzte Wiederherstellungsprobe liegt %(param)s Tage zurück."),
     ("restore", "failed"): gettext_lazy("Die letzte Wiederherstellungsprobe ist fehlgeschlagen."),
     ("disk", "full"): gettext_lazy("Die Systemplatte ist zu %(param)s Prozent belegt."),
@@ -128,12 +128,8 @@ PROBLEM_TEXTS = {
 # PROBLEM_TEXTS, damit status.json diese Codes nicht einschleusen kann und
 # PROBLEM_TEXTS der genaue Vertrag mit wachwerk-health.sh bleibt.
 AUTH_PROBLEM_TEXTS = {
-    ("auth", "failures"): gettext_lazy(
-        "%(param)s fehlgeschlagene Anmeldeversuche in den letzten 15 Minuten."
-    ),
-    ("auth", "lockouts"): gettext_lazy(
-        "%(param)s gesperrte Anmeldekombinationen in den letzten 24 Stunden."
-    ),
+    ("auth", "failures"): gettext_lazy("%(param)s fehlgeschlagene Anmeldeversuche in den letzten 15 Minuten."),
+    ("auth", "lockouts"): gettext_lazy("%(param)s gesperrte Anmeldekombinationen in den letzten 24 Stunden."),
     ("auth", "token_limits"): gettext_lazy(
         "%(param)s ausgeschöpfte Ratenbegrenzungen bei der API-Anmeldung in den letzten 15 Minuten."
     ),
@@ -236,6 +232,7 @@ UNAVAILABLE = HostHealth()
 
 
 # --- Lesen und Prüfen ---------------------------------------------------------
+
 
 def _iso(value) -> datetime | None:
     if not isinstance(value, str) or not ISO_RE.fullmatch(value):
@@ -404,7 +401,7 @@ def _load(path: str) -> tuple[tuple | None, HostHealth]:
         return None, UNAVAILABLE
     try:
         data = json.loads(b"".join(chunks).decode("utf-8"))
-    except (UnicodeDecodeError, ValueError, RecursionError):
+    except UnicodeDecodeError, ValueError, RecursionError:
         return _stat_key(path, info), UNAVAILABLE
     return _stat_key(path, info), parse_status(data)
 
@@ -442,7 +439,7 @@ _auth_checked: tuple[tuple[int, int, int, bool, int], float] | None = None
 def _setting_int(name: str, default: int) -> int:
     try:
         return int(getattr(settings, name, default))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return default
 
 
@@ -481,8 +478,9 @@ def auth_health_problems(now: datetime | None = None) -> tuple[Problem, ...]:
 
     if failures_max > 0:
         failures_15m = int(
-            AccessAttempt.objects.filter(attempt_time__gte=since_15m)
-            .aggregate(total=Sum("failures_since_start"))["total"]
+            AccessAttempt.objects.filter(attempt_time__gte=since_15m).aggregate(total=Sum("failures_since_start"))[
+                "total"
+            ]
             or 0
         )
         if failure_log_enabled:
@@ -525,8 +523,7 @@ def auth_health_problems(now: datetime | None = None) -> tuple[Problem, ...]:
                 window_start__gte=since_token_15m,
             )
             .filter(
-                Q(bucket="token", count__gte=token_limit)
-                | Q(bucket="token_address", count__gte=token_address_limit)
+                Q(bucket="token", count__gte=token_limit) | Q(bucket="token_address", count__gte=token_address_limit)
             )
             .count()
         )
@@ -558,6 +555,7 @@ def read_auth_health(now: datetime | None = None) -> tuple[Problem, ...]:
 
 
 # --- Sichtbarkeit und Banner ----------------------------------------------------
+
 
 def _shared_demo() -> bool:
     """Gemeinsame Vorführ-Demo mit öffentlichem Passwort (DEMO_MODE ohne Sandbox)."""
@@ -609,6 +607,7 @@ def banner_for(membership, now: datetime | None = None) -> dict | None:
 
 
 # --- Meldungen (notify-worker) ----------------------------------------------------
+
 
 def admin_recipients() -> list:
     """Aktive Master-Admins aktiver, echter Wachen; je Person eine Mitgliedschaft.
@@ -691,8 +690,9 @@ def _deliver(memberships, key: str, title: str, body: str, outbox: list) -> int:
                     },
                 )
                 if created:
-                    _enqueue_channels(note, {"title": note.title, "body": note.body, "url": url,
-                                             "notification_id": note.pk})
+                    _enqueue_channels(
+                        note, {"title": note.title, "body": note.body, "url": url, "notification_id": note.pk}
+                    )
         except IntegrityError:
             # Ein paralleler Lauf war schneller; die Nachricht existiert schon.
             continue
@@ -753,8 +753,13 @@ def _notify(health: HostHealth, now: datetime, stale: bool, allow_stale_alert: b
     outbox: list = []
     created = 0
     if health.alerting:
-        created += _deliver(recipients, f"host_health:{health.alert}", _("Staffeta: technische Störung"),
-                            _alert_body(health, now), outbox)
+        created += _deliver(
+            recipients,
+            f"host_health:{health.alert}",
+            _("Staffeta: technische Störung"),
+            _alert_body(health, now),
+            outbox,
+        )
     if health.recovered:
         alert_key = f"host_health:{health.last_alert}"
         alerted = set(
@@ -762,20 +767,33 @@ def _notify(health: HostHealth, now: datetime, stale: bool, allow_stale_alert: b
         )
         if alerted:
             body = _("Die Überwachung meldet seit %(time)s Uhr wieder alles in Ordnung.") % {
-                "time": _clock(checked_at, now)}
-            created += _deliver([m for m in recipients if m.user_id in alerted], f"{alert_key}:ok",
-                                _("Staffeta: Störung behoben"), body, outbox)
-            UserNotification.objects.filter(kind=kind, dedupe_key=alert_key, read_at__isnull=True).update(
-                read_at=now)
+                "time": _clock(checked_at, now)
+            }
+            created += _deliver(
+                [m for m in recipients if m.user_id in alerted],
+                f"{alert_key}:ok",
+                _("Staffeta: Störung behoben"),
+                body,
+                outbox,
+            )
+            UserNotification.objects.filter(kind=kind, dedupe_key=alert_key, read_at__isnull=True).update(read_at=now)
     if stale and allow_stale_alert:
         body = _("Letzte Prüfung um %(time)s Uhr. Bitte den Server prüfen (sudo wachwerk-health --verbose).") % {
-            "time": _clock(checked_at, now)}
-        created += _deliver(recipients, f"host_health_stale:{_compact(checked_at)}",
-                            _("Staffeta: Überwachung meldet sich nicht"), body, outbox)
+            "time": _clock(checked_at, now)
+        }
+        created += _deliver(
+            recipients,
+            f"host_health_stale:{_compact(checked_at)}",
+            _("Staffeta: Überwachung meldet sich nicht"),
+            body,
+            outbox,
+        )
     elif not stale:
         # Die Überwachung meldet sich wieder: offene Hinweise darauf sind erledigt.
         UserNotification.objects.filter(
-            kind=kind, dedupe_key__startswith="host_health_stale:", read_at__isnull=True,
+            kind=kind,
+            dedupe_key__startswith="host_health_stale:",
+            read_at__isnull=True,
         ).update(read_at=now)
     _send_emails(outbox)
     return created
@@ -873,8 +891,7 @@ def notify_auth_health(now: datetime | None = None) -> int:
         return _notify_auth(problems, current)
 
 
-def notify_host_health(now: datetime | None = None, *, allow_stale_alert: bool = True,
-                       path: str | None = None) -> int:
+def notify_host_health(now: datetime | None = None, *, allow_stale_alert: bool = True, path: str | None = None) -> int:
     """Meldet Störungen, Behebung und Schweigen der Überwachung. Idempotent.
 
     Ohne Statusdatei oder bei ungültigem Inhalt geschieht nichts, auch keine

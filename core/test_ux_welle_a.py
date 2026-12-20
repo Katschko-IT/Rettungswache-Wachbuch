@@ -53,7 +53,7 @@ class UxWelleATests(PilotTestCase):
         self.assertNotContains(response, '<span class="status-label neutral">Offen</span>')
 
         # Formular übergibt Anker im next-Feld
-        self.assertContains(response, f'#aufgabe-{task.pk}')
+        self.assertContains(response, f"#aufgabe-{task.pk}")
 
         # 2. Umschalten auf Erledigt mit übergebenem next inkl. Anker
         target_next = f"{reverse('tasks_today')}#aufgabe-{task.pk}"
@@ -81,8 +81,7 @@ class UxWelleATests(PilotTestCase):
 
         # Template-Rendering mit mehr als 6 Fahrzeugen
         vehicles = [
-            {"status": "ready", "call_sign": f"RTW 1/83-{i}", "status_short": "Einsatzbereit"}
-            for i in range(1, 9)
+            {"status": "ready", "call_sign": f"RTW 1/83-{i}", "status_short": "Einsatzbereit"} for i in range(1, 9)
         ]
         context = {
             "data": {"fleet_vehicles": vehicles},
@@ -152,10 +151,13 @@ class UxWelleATests(PilotTestCase):
         self.assertNotContains(res, '<a class="button primary" href="/anmelden/">Anmelden</a>', status_code=403)
 
         # Unauthentifizierter Benutzer erhält 403-Seite mit Anmelde-Aktion
-        rendered_anon = render_to_string("errors/403.html", {
-            "status_code": 403,
-            "error_label": "Zugriff verweigert",
-        })
+        rendered_anon = render_to_string(
+            "errors/403.html",
+            {
+                "status_code": 403,
+                "error_label": "Zugriff verweigert",
+            },
+        )
         self.assertIn("Du hast keine Berechtigung für diese Seite", rendered_anon)
         self.assertIn("Anmelden", rendered_anon)
 
@@ -164,7 +166,11 @@ class UxWelleATests(PilotTestCase):
         self.client.logout()
         res = self.client.get(reverse("login"))
         self.assertEqual(res.status_code, 200)
-        self.assertContains(res, '<div class="form-actions">\n      <button class="button primary" type="submit">Anmelden</button>\n    </div>', html=False)
+        self.assertContains(
+            res,
+            '<div class="form-actions">\n      <button class="button primary" type="submit">Anmelden</button>\n    </div>',
+            html=False,
+        )
 
         # In app.css: Mobil-Breakpoint macht .form-actions .button vollbreit (width: 100%)
         css = (ROOT / "core" / "static" / "core" / "app.css").read_text(encoding="utf-8")

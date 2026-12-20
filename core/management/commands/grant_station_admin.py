@@ -26,9 +26,7 @@ class Command(BaseCommand):
                 station = Station.objects.get(slug=options["station"])
             except Station.DoesNotExist as exc:
                 raise CommandError("Die angegebene Wache existiert nicht.") from exc
-        other_membership = Membership.objects.filter(user=user, is_active=True).exclude(
-            station=station
-        ).first()
+        other_membership = Membership.objects.filter(user=user, is_active=True).exclude(station=station).first()
         if other_membership:
             raise CommandError("Der Benutzer hat bereits Zugang zu einer anderen Wache.")
         Membership.objects.update_or_create(

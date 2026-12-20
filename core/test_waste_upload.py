@@ -1,4 +1,5 @@
 """Müllkalender: ICS-Datei hochladen als Alternative zur URL."""
+
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
@@ -24,9 +25,7 @@ END:VCALENDAR
 
 class WasteCalendarUploadTests(TestCase):
     def setUp(self):
-        self.station = Station.objects.create(
-            name="Entsorgung", slug="entsorgung", organization_profile="rescue"
-        )
+        self.station = Station.objects.create(name="Entsorgung", slug="entsorgung", organization_profile="rescue")
         self.user = User.objects.create_user("waste-admin", password="Waste-Test-12345")
         Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.ADMIN)
         self.client.force_login(self.user)
@@ -44,30 +43,27 @@ class WasteCalendarUploadTests(TestCase):
         upload = SimpleUploadedFile("abfuhr.ics", ICS.encode(), content_type="text/calendar")
         response = self.post(waste_calendar_file=upload)
         self.assertEqual(response.status_code, 302)
-        titles = list(
-            WasteCollection.objects.filter(station=self.station).values_list("title", flat=True)
-        )
+        titles = list(WasteCollection.objects.filter(station=self.station).values_list("title", flat=True))
         self.assertEqual(sorted(titles), ["Biotonne", "Restmülltonne"])
 
     def test_upload_replaces_previous_entries(self):
-        WasteCollection.objects.create(
-            station=self.station, title="Alt", starts_at="2026-01-01T08:00:00+00:00"
-        )
+        WasteCollection.objects.create(station=self.station, title="Alt", starts_at="2026-01-01T08:00:00+00:00")
         upload = SimpleUploadedFile("abfuhr.ics", ICS.encode(), content_type="text/calendar")
         self.post(waste_calendar_file=upload)
-        titles = list(
-            WasteCollection.objects.filter(station=self.station).values_list("title", flat=True)
-        )
+        titles = list(WasteCollection.objects.filter(station=self.station).values_list("title", flat=True))
         self.assertNotIn("Alt", titles)
         self.assertEqual(len(titles), 2)
 
     def test_upload_without_checkbox_enables_calendar(self):
         upload = SimpleUploadedFile("abfuhr.ics", ICS.encode(), content_type="text/calendar")
-        response = self.client.post("/einstellungen/", {
-            "name": self.station.name,
-            "organization_profile": "rescue",
-            "waste_calendar_file": upload,
-        })
+        response = self.client.post(
+            "/einstellungen/",
+            {
+                "name": self.station.name,
+                "organization_profile": "rescue",
+                "waste_calendar_file": upload,
+            },
+        )
         self.assertEqual(response.status_code, 302)
         self.station.refresh_from_db()
         self.assertTrue(self.station.waste_calendar_enabled)

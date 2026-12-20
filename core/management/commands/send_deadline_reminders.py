@@ -6,6 +6,7 @@ Wochenübersicht einmal je ISO-Kalenderwoche ab Montag 06:00. Dieser Befehl
 bleibt für Tests, Nachholen und Fehlersuche; dank der Schlüssel je Nachricht
 entstehen dabei keine Doppel.
 """
+
 from __future__ import annotations
 
 from django.core.management.base import BaseCommand, CommandError
@@ -70,12 +71,8 @@ class Command(BaseCommand):
             return
 
         sent_deadlines = send_deadline_reminders(station=station, today=today, thresholds=thresholds)
-        self.stdout.write(
-            self.style.SUCCESS(f"Fristen-Erinnerungen: {sent_deadlines} Benachrichtigung(en) erstellt.")
-        )
+        self.stdout.write(self.style.SUCCESS(f"Fristen-Erinnerungen: {sent_deadlines} Benachrichtigung(en) erstellt."))
 
         if options["weekly_digest"]:
             sent_digest = send_weekly_digest(station=station, today=today)
-            self.stdout.write(
-                self.style.SUCCESS(f"Wochenübersicht: {sent_digest} Benachrichtigung(en) erstellt.")
-            )
+            self.stdout.write(self.style.SUCCESS(f"Wochenübersicht: {sent_digest} Benachrichtigung(en) erstellt."))

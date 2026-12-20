@@ -14,10 +14,14 @@ class ChatGroupApiTests(ChatApiBase):
     def test_create_group_and_list(self):
         self._identity(self.alex)
         raw = self._token(self.alex)
-        created = self._post_json(reverse("api_v1_chat_groups"), raw, {
-            "name": "Frühschicht",
-            "member_ids": [self.mara.id],
-        })
+        created = self._post_json(
+            reverse("api_v1_chat_groups"),
+            raw,
+            {
+                "name": "Frühschicht",
+                "member_ids": [self.mara.id],
+            },
+        )
         self.assertEqual(created.status_code, 201)
         group_id = created.json()["id"]
         self.assertEqual(
@@ -31,10 +35,14 @@ class ChatGroupApiTests(ChatApiBase):
     def test_create_group_rejects_foreign_members(self):
         self._identity(self.alex)
         raw = self._token(self.alex)
-        response = self._post_json(reverse("api_v1_chat_groups"), raw, {
-            "name": "X",
-            "member_ids": [self.foreign.id],
-        })
+        response = self._post_json(
+            reverse("api_v1_chat_groups"),
+            raw,
+            {
+                "name": "X",
+                "member_ids": [self.foreign.id],
+            },
+        )
         self.assertEqual(response.status_code, 422)
 
     def test_non_member_cannot_see_or_open_group(self):
@@ -42,9 +50,7 @@ class ChatGroupApiTests(ChatApiBase):
         raw = self._token(self.mara)
         listed = self.client.get(reverse("api_v1_chat_groups"), **self._auth(raw)).json()
         self.assertEqual(listed["results"], [])
-        detail = self.client.get(
-            reverse("api_v1_chat_group_detail", args=[group.pk]), **self._auth(raw)
-        )
+        detail = self.client.get(reverse("api_v1_chat_group_detail", args=[group.pk]), **self._auth(raw))
         self.assertEqual(detail.status_code, 404)
 
     def test_send_and_read_group_message(self):
@@ -65,9 +71,7 @@ class ChatGroupApiTests(ChatApiBase):
             make_envelope([self.alex.id, self.mara.id]),
         )
         self.assertEqual(good.status_code, 201)
-        detail = self.client.get(
-            reverse("api_v1_chat_group_detail", args=[group.pk]), **self._auth(raw)
-        ).json()
+        detail = self.client.get(reverse("api_v1_chat_group_detail", args=[group.pk]), **self._auth(raw)).json()
         self.assertEqual(len(detail["results"]), 1)
         self.assertTrue(detail["results"][0]["is_own"])
         self.assertEqual({m["user_id"] for m in detail["members"]}, {self.alex.id, self.mara.id})
@@ -121,12 +125,8 @@ class ChatGroupApiTests(ChatApiBase):
         self.assertEqual(response.status_code, 403)
 
     def test_cross_station_group_hidden(self):
-        foreign_group = ChatGroup.objects.create(
-            station=self.other_station, name="Fremd", created_by=self.foreign
-        )
+        foreign_group = ChatGroup.objects.create(station=self.other_station, name="Fremd", created_by=self.foreign)
         ChatGroupMember.objects.create(group=foreign_group, user=self.foreign)
         raw = self._token(self.alex)
-        response = self.client.get(
-            reverse("api_v1_chat_group_detail", args=[foreign_group.pk]), **self._auth(raw)
-        )
+        response = self.client.get(reverse("api_v1_chat_group_detail", args=[foreign_group.pk]), **self._auth(raw))
         self.assertEqual(response.status_code, 404)

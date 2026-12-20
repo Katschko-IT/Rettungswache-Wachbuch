@@ -110,8 +110,10 @@ def login_totp_attempt_allowed(user) -> bool:
     from .rate_limit import consume
 
     return consume(
-        "mfa_login_totp", f"user:{user.pk}",
-        limit=LOGIN_TOTP_ATTEMPTS, window_seconds=LOGIN_TOTP_WINDOW_SECONDS,
+        "mfa_login_totp",
+        f"user:{user.pk}",
+        limit=LOGIN_TOTP_ATTEMPTS,
+        window_seconds=LOGIN_TOTP_WINDOW_SECONDS,
     )
 
 

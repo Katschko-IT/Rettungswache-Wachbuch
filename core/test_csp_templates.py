@@ -6,6 +6,7 @@ Solche Konstrukte sehen im Django-Testclient harmlos aus, sind im Browser aber
 wirkungslos (Modals öffnen nicht, Layout fehlt). Verhalten gehört in
 ``core/static/core/ui.js`` (data-Attribute), Gestaltung in die CSS-Dateien.
 """
+
 from __future__ import annotations
 
 import re
@@ -95,11 +96,16 @@ class DashboardModuleCardsTests(TestCase):
         self.user = User.objects.create_user("lage-admin", password="pw-123456789")
         Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.ADMIN)
         Vehicle.objects.create(
-            station=self.station, slug="rtw-x", call_sign="RTW X", license_plate="X-1",
+            station=self.station,
+            slug="rtw-x",
+            call_sign="RTW X",
+            license_plate="X-1",
             tactical_status=Vehicle.TacticalStatus.WORKSHOP,
         )
         MedicalDevice.objects.create(
-            station=self.station, slug="defi-x", name="Defi X",
+            station=self.station,
+            slug="defi-x",
+            name="Defi X",
             next_stk_date=timezone.localdate() - timedelta(days=1),
         )
         self.client.force_login(self.user)
@@ -134,7 +140,10 @@ class FormAndRoleRegressionTests(TestCase):
         self.auditor = User.objects.create_user("form-audit", password="pw-123456789")
         Membership.objects.create(user=self.auditor, station=self.station, role=Membership.Role.AUDITOR)
         Vehicle.objects.create(
-            station=self.station, slug="rtw-f", call_sign="RTW F", license_plate="F-1",
+            station=self.station,
+            slug="rtw-f",
+            call_sign="RTW F",
+            license_plate="F-1",
             next_hu_date=date(2027, 3, 9),
         )
 

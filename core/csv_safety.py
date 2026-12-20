@@ -6,6 +6,7 @@ Werten ein Apostroph voran (``core/coffee_views.py``); der Stammdatenimport
 (``core/masterdata_import.py``) weist sie zurück, damit über den Import kein
 neuer Formelweg in die übrigen Exporte entsteht.
 """
+
 from __future__ import annotations
 
 import csv

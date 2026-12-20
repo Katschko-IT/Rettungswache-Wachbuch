@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from io import BytesIO
 
-from PIL import Image, ImageOps, UnidentifiedImageError
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from .models import HandoverAttachment, NewsAttachment, PinboardAttachment
 from .wachalltag_models import DefectAttachment
@@ -25,9 +25,7 @@ def sanitize_defect_image(raw: bytes) -> bytes:
         with Image.open(BytesIO(raw)) as source:
             source.load()
             oriented = ImageOps.exif_transpose(source)
-            if oriented.mode in {"RGBA", "LA"} or (
-                oriented.mode == "P" and "transparency" in oriented.info
-            ):
+            if oriented.mode in {"RGBA", "LA"} or (oriented.mode == "P" and "transparency" in oriented.info):
                 rgba = oriented.convert("RGBA")
                 rgb = Image.new("RGB", rgba.size, "white")
                 rgb.paste(rgba, mask=rgba.getchannel("A"))

@@ -6,14 +6,15 @@ Covers:
 3. API MFA enforcement & Token expiry: 403 mfa_setup_required on api_token_required, expires_at in me() (D-04, D-07).
 4. Station module flags: me() and overview() reflect disabled station module flags (D-10).
 """
+
 from __future__ import annotations
 
 import base64
 import json
-from io import BytesIO
-from unittest.mock import patch
 import urllib.error
 import urllib.request
+from io import BytesIO
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -33,7 +34,6 @@ from core.models import ApiToken, Membership, PushOutbox, Station, TotpDevice
 from core.notification_models import MobilePushDevice
 from core.test_review_2026_10_24 import _make_token
 from core.wachalltag_models import Defect, DefectAttachment
-
 
 WEB_PUSH_SETTINGS = {
     "VAPID_PRIVATE_KEY": (
@@ -192,9 +192,7 @@ class ImageNormalizationSecurityTests(TestCase):
     def setUp(self):
         self.station = Station.objects.create(name="Wache Foto", slug="wache-foto")
         self.user = User.objects.create_user("fotouser", password="password123")
-        self.membership = Membership.objects.create(
-            user=self.user, station=self.station, role=Membership.Role.MEMBER
-        )
+        self.membership = Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.MEMBER)
         self.defect = Defect.objects.create(
             station=self.station,
             title="Defekt mit Bild",
@@ -258,11 +256,13 @@ class ImageNormalizationSecurityTests(TestCase):
 
         response = self.client.post(
             f"/api/v1/defects/{self.defect.pk}/attachments/",
-            data=json.dumps({
-                "filename": "screenshot.png",
-                "content_type": "image/png",
-                "data_base64": b64_data,
-            }),
+            data=json.dumps(
+                {
+                    "filename": "screenshot.png",
+                    "content_type": "image/png",
+                    "data_base64": b64_data,
+                }
+            ),
             content_type="application/json",
             **self.auth,
         )
@@ -302,9 +302,7 @@ class ApiMfaAndTokenSecurityTests(TestCase):
     def setUp(self):
         self.station = Station.objects.create(name="Wache MFA", slug="wache-mfa")
         self.user = User.objects.create_user("mfauser", password="password123")
-        self.membership = Membership.objects.create(
-            user=self.user, station=self.station, role=Membership.Role.MEMBER
-        )
+        self.membership = Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.MEMBER)
         self.auth = _make_token(self.user, "wb_sec_mfa_token_2222222222222")
 
     @override_settings(MFA_ENABLED=True, MFA_REQUIRED=True)
@@ -353,9 +351,7 @@ class StationModuleFlagsTests(TestCase):
             mpg_enabled=False,
         )
         self.user = User.objects.create_user("moduser", password="password123")
-        self.membership = Membership.objects.create(
-            user=self.user, station=self.station, role=Membership.Role.MEMBER
-        )
+        self.membership = Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.MEMBER)
         self.auth = _make_token(self.user, "wb_sec_mod_token_3333333333333")
 
     @override_settings(MFA_ENABLED=False)

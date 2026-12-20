@@ -6,6 +6,7 @@
 - ``/healthz/`` prüft Datenbank und Cache und meldet sonst 503.
 - Jeder lang laufende Compose-Dienst hat einen eigenen Healthcheck.
 """
+
 from __future__ import annotations
 
 import io
@@ -37,7 +38,8 @@ from core.diagnostics_models import ErrorEvent
 from core.feedback_models import Feedback
 from core.management.commands.grant_database_access import WASTE_STATION_COLUMNS
 from core.management.commands.housekeeping import STEPS
-from core.management.commands.sync_feeds import WASTE_SYNC_SECONDS, Command as SyncFeedsCommand
+from core.management.commands.sync_feeds import WASTE_SYNC_SECONDS
+from core.management.commands.sync_feeds import Command as SyncFeedsCommand
 from core.models import AuditEvent, QrTotpUse, RateLimit, Station, WasteCollection
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -96,31 +98,43 @@ class HousekeepingRetentionTests(TestCase):
 
     def access_log(self, username):
         return AccessLog.objects.create(
-            username=username, ip_address="198.51.100.7", user_agent="Testbrowser",
-            http_accept="*/*", path_info="/anmelden/",
+            username=username,
+            ip_address="198.51.100.7",
+            user_agent="Testbrowser",
+            http_accept="*/*",
+            path_info="/anmelden/",
         )
 
     @override_settings(FEEDBACK_RETENTION_DAYS=365, ERROR_EVENT_RETENTION_DAYS=30, RETENTION_AUDIT_DAYS=1)
     def test_deletes_expired_rows_keeps_fresh_ones_and_never_audit(self):
         old_session = Session.objects.create(
-            session_key="a" * 32, session_data="x", expire_date=self.now - timedelta(hours=1))
+            session_key="a" * 32, session_data="x", expire_date=self.now - timedelta(hours=1)
+        )
         fresh_session = Session.objects.create(
-            session_key="b" * 32, session_data="x", expire_date=self.now + timedelta(hours=11))
+            session_key="b" * 32, session_data="x", expire_date=self.now + timedelta(hours=11)
+        )
         old_log = self.backdate(AccessLog, self.access_log("alt"), "attempt_time", timedelta(days=31))
         fresh_log = self.access_log("neu")
-        old_feedback = self.backdate(Feedback, Feedback.objects.create(message="alt", name="A", email="a@example.org"),
-                                     "created_at", timedelta(days=366))
+        old_feedback = self.backdate(
+            Feedback,
+            Feedback.objects.create(message="alt", name="A", email="a@example.org"),
+            "created_at",
+            timedelta(days=366),
+        )
         fresh_feedback = Feedback.objects.create(message="neu")
         event = {"route_name": "landing", "http_status": 500, "app_version": "0.26.0"}
-        old_event = self.backdate(ErrorEvent, ErrorEvent.objects.create(correlation_id="alt", **event),
-                                  "occurred_at", timedelta(days=31))
+        old_event = self.backdate(
+            ErrorEvent, ErrorEvent.objects.create(correlation_id="alt", **event), "occurred_at", timedelta(days=31)
+        )
         fresh_event = ErrorEvent.objects.create(correlation_id="neu", **event)
-        old_totp = self.backdate(QrTotpUse, QrTotpUse.objects.create(user=self.user, time_step=1),
-                                 "created_at", timedelta(hours=25))
+        old_totp = self.backdate(
+            QrTotpUse, QrTotpUse.objects.create(user=self.user, time_step=1), "created_at", timedelta(hours=25)
+        )
         old_limit = RateLimit.objects.create(bucket="feedback", key_hash="h", window_start=self.now - timedelta(days=8))
         fresh_limit = RateLimit.objects.create(bucket="feedback", key_hash="h", window_start=self.now)
-        audit = self.backdate(AuditEvent, AuditEvent.objects.create(action="test", object_type="test"),
-                              "created_at", timedelta(days=400))
+        audit = self.backdate(
+            AuditEvent, AuditEvent.objects.create(action="test", object_type="test"), "created_at", timedelta(days=400)
+        )
 
         out = io.StringIO()
         call_command("housekeeping", stdout=out)
@@ -137,8 +151,10 @@ class HousekeepingRetentionTests(TestCase):
         self.assertIn("Rückmeldungen: 1", out.getvalue())
 
     def test_push_outbox_and_feed_retention_are_part_of_the_run(self):
-        with patch(f"{HOUSEKEEPING}.apply_pushoutbox_retention", return_value=3) as push, \
-                patch(f"{HOUSEKEEPING}.apply_feed_retention", return_value=2) as feed:
+        with (
+            patch(f"{HOUSEKEEPING}.apply_pushoutbox_retention", return_value=3) as push,
+            patch(f"{HOUSEKEEPING}.apply_feed_retention", return_value=2) as feed,
+        ):
             out = io.StringIO()
             call_command("housekeeping", stdout=out)
         push.assert_called_once()
@@ -148,8 +164,11 @@ class HousekeepingRetentionTests(TestCase):
 
     def test_failing_step_does_not_stop_the_others(self):
         old = self.backdate(Feedback, Feedback.objects.create(message="alt"), "created_at", timedelta(days=400))
-        with patch(f"{HOUSEKEEPING}.apply_feed_retention", side_effect=RuntimeError("kaputt")), \
-                self.assertLogs(HOUSEKEEPING, level="ERROR"), self.assertRaises(CommandError) as raised:
+        with (
+            patch(f"{HOUSEKEEPING}.apply_feed_retention", side_effect=RuntimeError("kaputt")),
+            self.assertLogs(HOUSEKEEPING, level="ERROR"),
+            self.assertRaises(CommandError) as raised,
+        ):
             call_command("housekeeping", stdout=io.StringIO())
         self.assertIn("Feed-Einträge", str(raised.exception))
         self.assertFalse(Feedback.objects.filter(pk=old.pk).exists())
@@ -178,20 +197,28 @@ class HousekeepingWatchTests(HeartbeatFileMixin, TestCase):
 
     def test_database_outage_exits_after_max_failures_without_heartbeat(self):
         LoopPatches(self, WATCH)
-        with patch(f"{HOUSEKEEPING}.run_housekeeping", side_effect=OperationalError("db weg")) as run, \
-                self.assertLogs(WATCH, level="ERROR"), self.assertRaises(CommandError):
-            call_command("housekeeping", watch=True, max_failures=3,
-                         heartbeat_file=str(self.heartbeat), stdout=io.StringIO())
+        with (
+            patch(f"{HOUSEKEEPING}.run_housekeeping", side_effect=OperationalError("db weg")) as run,
+            self.assertLogs(WATCH, level="ERROR"),
+            self.assertRaises(CommandError),
+        ):
+            call_command(
+                "housekeeping", watch=True, max_failures=3, heartbeat_file=str(self.heartbeat), stdout=io.StringIO()
+            )
         self.assertEqual(run.call_count, 3)
         self.assertFalse(self.heartbeat.exists())
 
     def test_all_steps_failing_counts_as_failure(self):
         LoopPatches(self, WATCH)
         failed_everything = ({}, [name for name, _step in STEPS])
-        with patch(f"{HOUSEKEEPING}.run_housekeeping", return_value=failed_everything), \
-                self.assertLogs(WATCH, level="ERROR"), self.assertRaises(CommandError):
-            call_command("housekeeping", watch=True, max_failures=2,
-                         heartbeat_file=str(self.heartbeat), stdout=io.StringIO())
+        with (
+            patch(f"{HOUSEKEEPING}.run_housekeeping", return_value=failed_everything),
+            self.assertLogs(WATCH, level="ERROR"),
+            self.assertRaises(CommandError),
+        ):
+            call_command(
+                "housekeeping", watch=True, max_failures=2, heartbeat_file=str(self.heartbeat), stdout=io.StringIO()
+            )
         self.assertFalse(self.heartbeat.exists())
 
 
@@ -209,10 +236,18 @@ class DemoCleanerWatchTests(HeartbeatFileMixin, SimpleTestCase):
 
     def test_failures_exit_non_zero_without_heartbeat(self):
         LoopPatches(self, WATCH)
-        with patch(self.PURGE, side_effect=OperationalError("db weg")), \
-                self.assertLogs(WATCH, level="ERROR"), self.assertRaises(CommandError):
-            call_command("purge_demo_sandboxes", watch=True, max_failures=2,
-                         heartbeat_file=str(self.heartbeat), stdout=io.StringIO())
+        with (
+            patch(self.PURGE, side_effect=OperationalError("db weg")),
+            self.assertLogs(WATCH, level="ERROR"),
+            self.assertRaises(CommandError),
+        ):
+            call_command(
+                "purge_demo_sandboxes",
+                watch=True,
+                max_failures=2,
+                heartbeat_file=str(self.heartbeat),
+                stdout=io.StringIO(),
+            )
         self.assertFalse(self.heartbeat.exists())
 
     def test_watch_never_purges_running_demos(self):
@@ -224,16 +259,19 @@ class PushWorkerHeartbeatTests(HeartbeatFileMixin, SimpleTestCase):
     def test_success_writes_heartbeat_reconnects_and_stops_quickly(self):
         loop = LoopPatches(self, PUSH, stop_after=1)
         with patch(f"{PUSH}.process_once", return_value=0):
-            call_command("push_worker", watch=True, interval=15,
-                         heartbeat_file=str(self.heartbeat), stdout=io.StringIO())
+            call_command(
+                "push_worker", watch=True, interval=15, heartbeat_file=str(self.heartbeat), stdout=io.StringIO()
+            )
         self.assertTrue(self.heartbeat.exists())
         self.assertEqual(loop.sleeps, [1])
         self.assertTrue(loop.mocks["close_old_connections"].called)
 
     def test_database_error_leaves_no_heartbeat(self):
         LoopPatches(self, PUSH)
-        with patch(f"{PUSH}.process_once", side_effect=OperationalError("password authentication failed")), \
-                self.assertLogs(PUSH, level="ERROR"):
+        with (
+            patch(f"{PUSH}.process_once", side_effect=OperationalError("password authentication failed")),
+            self.assertLogs(PUSH, level="ERROR"),
+        ):
             call_command("push_worker", once=True, heartbeat_file=str(self.heartbeat), stdout=io.StringIO())
         self.assertFalse(self.heartbeat.exists())
 
@@ -245,8 +283,10 @@ class HealthzTests(TestCase):
         self.assertEqual(response.json()["checks"], {"database": "ok", "cache": "ok"})
 
     def test_cache_outage_returns_503_without_error_events(self):
-        with patch("django.core.cache.backends.locmem.LocMemCache.set",
-                   side_effect=ConnectionError("Redis weg")), self.assertLogs("core.views", "WARNING"):
+        with (
+            patch("django.core.cache.backends.locmem.LocMemCache.set", side_effect=ConnectionError("Redis weg")),
+            self.assertLogs("core.views", "WARNING"),
+        ):
             response = self.client.get(reverse("healthz"))
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()["status"], "error")
@@ -254,8 +294,10 @@ class HealthzTests(TestCase):
         self.assertFalse(ErrorEvent.objects.exists())
 
     def test_database_outage_returns_503_json(self):
-        with patch("core.views._health_database", side_effect=OperationalError("db weg")), \
-                self.assertLogs("core.views", "WARNING"):
+        with (
+            patch("core.views._health_database", side_effect=OperationalError("db weg")),
+            self.assertLogs("core.views", "WARNING"),
+        ):
             response = self.client.get(reverse("healthz"))
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()["checks"]["database"], "error")
@@ -264,13 +306,18 @@ class HealthzTests(TestCase):
 class WasteCalendarSyncTests(TestCase):
     def setUp(self):
         self.station = Station.objects.create(
-            name="Wache Nord", slug="wache-nord", waste_calendar_enabled=True,
-            waste_calendar_url="https://abfall.example.org/nord.ics", iban="DE02120300000000202051",
+            name="Wache Nord",
+            slug="wache-nord",
+            waste_calendar_enabled=True,
+            waste_calendar_url="https://abfall.example.org/nord.ics",
+            iban="DE02120300000000202051",
         )
 
     def test_reads_only_the_station_columns_granted_to_the_feed_worker(self):
-        with patch("core.waste_sync.fetch_waste_calendar", return_value=ICS), \
-                CaptureQueriesContext(connection) as queries:
+        with (
+            patch("core.waste_sync.fetch_waste_calendar", return_value=ICS),
+            CaptureQueriesContext(connection) as queries,
+        ):
             call_command("sync_waste_calendar", stdout=io.StringIO())
         self.assertEqual(WasteCollection.objects.filter(station=self.station).count(), 1)
         station_sql = [q["sql"] for q in queries.captured_queries if '"core_station"' in q["sql"]]
@@ -297,16 +344,22 @@ class WasteCalendarSyncTests(TestCase):
 
     def test_waste_calendar_error_never_stops_the_feed_worker(self):
         err = io.StringIO()
-        with patch("core.management.commands.sync_feeds.call_command", side_effect=RuntimeError("kaputt")), \
-                patch("core.management.commands.sync_feeds.close_old_connections"):
+        with (
+            patch("core.management.commands.sync_feeds.call_command", side_effect=RuntimeError("kaputt")),
+            patch("core.management.commands.sync_feeds.close_old_connections"),
+        ):
             call_command("sync_feeds", stdout=io.StringIO(), stderr=err)
         self.assertIn("Muellkalender: kaputt", err.getvalue())
 
 
 class GrantWasteCalendarTests(TestCase):
     ENV = {
-        "APP_DB_USER": "rwsth_app", "FEED_DB_USER": "rwsth_feed", "BACKUP_DB_USER": "rwsth_backup",
-        "PUSH_DB_USER": "rwsth_push", "POSTGRES_USER": "rwsth_owner", "POSTGRES_DB": "rwsth",
+        "APP_DB_USER": "rwsth_app",
+        "FEED_DB_USER": "rwsth_feed",
+        "BACKUP_DB_USER": "rwsth_backup",
+        "PUSH_DB_USER": "rwsth_push",
+        "POSTGRES_USER": "rwsth_owner",
+        "POSTGRES_DB": "rwsth",
     }
 
     def statements(self):
@@ -322,16 +375,23 @@ class GrantWasteCalendarTests(TestCase):
             def execute(self, statement):
                 executed.append(statement)
 
-        with patch.dict(os.environ, self.ENV), patch(
-            "core.management.commands.grant_database_access.connection.cursor", return_value=Cursor(),
+        with (
+            patch.dict(os.environ, self.ENV),
+            patch(
+                "core.management.commands.grant_database_access.connection.cursor",
+                return_value=Cursor(),
+            ),
         ):
             call_command("grant_database_access", stdout=io.StringIO())
         return executed
 
     def test_feed_worker_reads_only_waste_columns_of_the_station(self):
         executed = self.statements()
-        self.assertIn("GRANT SELECT (id, name, is_active, waste_calendar_enabled, waste_calendar_url) "
-                      "ON core_station TO rwsth_feed", executed)
+        self.assertIn(
+            "GRANT SELECT (id, name, is_active, waste_calendar_enabled, waste_calendar_url) "
+            "ON core_station TO rwsth_feed",
+            executed,
+        )
         self.assertIn("GRANT SELECT, INSERT, DELETE ON core_wastecollection TO rwsth_feed", executed)
         table_wide = [s for s in executed if re.match(r"GRANT [A-Z, ]+ ON core_station TO rwsth_feed$", s)]
         self.assertEqual(table_wide, [])
@@ -342,8 +402,11 @@ class GunicornConfigTests(SimpleTestCase):
         from gunicorn.config import Config
 
         namespace = runpy.run_path(str(ROOT / "config" / "gunicorn.py"))
-        names = {name for name, value in namespace.items()
-                 if name.islower() and not name.startswith("_") and not isinstance(value, types.ModuleType)}
+        names = {
+            name
+            for name, value in namespace.items()
+            if name.islower() and not name.startswith("_") and not isinstance(value, types.ModuleType)
+        }
         # Unbekannte Namen ignoriert Gunicorn still (z. B. ein Tippfehler).
         self.assertEqual(names - set(Config().settings), set())
         self.assertIs(namespace["control_socket_disable"], True)
@@ -395,12 +458,22 @@ class ComposeHealthcheckContractTests(SimpleTestCase):
             self.skipTest("Compose CLI nicht verfügbar")
         files = files or ("docker-compose.yml",)
         with tempfile.TemporaryDirectory(prefix="wachbuch-compose-health-") as home:
-            environment = {"PATH": os.environ.get("PATH", os.defpath), "HOME": home,
-                           "DOCKER_CONFIG": os.environ.get("DOCKER_CONFIG") or os.path.expanduser("~/.docker"),
-                           "COMPOSE_PROFILES": "ops,https,demo,signal", **self.ENV, **env}
+            environment = {
+                "PATH": os.environ.get("PATH", os.defpath),
+                "HOME": home,
+                "DOCKER_CONFIG": os.environ.get("DOCKER_CONFIG") or os.path.expanduser("~/.docker"),
+                "COMPOSE_PROFILES": "ops,https,demo,signal",
+                **self.ENV,
+                **env,
+            }
             arguments = [part for name in files for part in ("-f", str(ROOT / name))]
-            result = subprocess.run(command + ["--env-file", os.devnull, *arguments, "config", "--format", "json"],
-                                    env=environment, capture_output=True, text=True, timeout=45)
+            result = subprocess.run(
+                command + ["--env-file", os.devnull, *arguments, "config", "--format", "json"],
+                env=environment,
+                capture_output=True,
+                text=True,
+                timeout=45,
+            )
         self.assertEqual(result.returncode, 0, result.stderr[-500:])
         return json.loads(result.stdout)["services"]
 
@@ -427,8 +500,11 @@ class ComposeHealthcheckContractTests(SimpleTestCase):
                 self.assertNotIn("test -f", test, "Datei vorhanden heißt nicht lebendig")
                 if APP_IMAGE in service["image"] and service.get("command"):
                     self.assertNotIn(":8000/healthz/", test, "Worker ohne Gunicorn")
-                wiring = json.dumps(service.get("command")) + json.dumps(service.get("environment")) \
+                wiring = (
+                    json.dumps(service.get("command"))
+                    + json.dumps(service.get("environment"))
                     + self.start_script(service)
+                )
                 for path in re.findall(r"/tmp/[\w.]+\.alive", test):
                     self.assertIn(path, wiring, "Healthcheck prüft eine Datei, die niemand schreibt")
 
@@ -438,8 +514,12 @@ class ComposeHealthcheckContractTests(SimpleTestCase):
         self.assertEqual(service["environment"]["DB_USER"], "rwsth_app")
         self.assertEqual(set(service["networks"]), {"app-db"})
         self.assertNotIn("RETENTION_AUDIT_DAYS", service["environment"])
-        for key in ("RETENTION_FEED_DAYS", "FEEDBACK_RETENTION_DAYS", "ERROR_EVENT_RETENTION_DAYS",
-                    "LOGIN_LOG_RETENTION_DAYS"):
+        for key in (
+            "RETENTION_FEED_DAYS",
+            "FEEDBACK_RETENTION_DAYS",
+            "ERROR_EVENT_RETENTION_DAYS",
+            "LOGIN_LOG_RETENTION_DAYS",
+        ):
             self.assertIn(key, service["environment"])
 
     def test_demo_cleaner_is_one_long_running_process(self):

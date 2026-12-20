@@ -153,9 +153,7 @@ class CatalogParserTests(SimpleTestCase):
             problems = validate(parse_po(po_broken), po_broken, language="en")
             self.assertTrue(any("Platzhalter weichen ab" in problem for problem in problems), problems)
 
-            dropped = FIXTURE.replace(
-                'msgstr[1] "Entries"', 'msgstr[1] "Entries for %(name)s"'
-            )
+            dropped = FIXTURE.replace('msgstr[1] "Entries"', 'msgstr[1] "Entries for %(name)s"')
             po_dropped = self._write(tmp, dropped)
             problems = validate(parse_po(po_dropped), po_dropped, language="en")
             self.assertTrue(any("Plural [1]" in problem for problem in problems), problems)
@@ -166,7 +164,7 @@ class CatalogParserTests(SimpleTestCase):
             "%(app_name)s auf dem Gerät",
         )
         self.assertEqual(
-            blocktranslate_msgid("TOTP seit {{ date|date:\"d.m.Y\" }} bestätigt."),
+            blocktranslate_msgid('TOTP seit {{ date|date:"d.m.Y" }} bestätigt.'),
             "TOTP seit %(date)s bestätigt.",
         )
         # Django verdoppelt literale Prozentzeichen im msgid.
@@ -300,7 +298,9 @@ class RepositoryCatalogTests(SimpleTestCase):
             self.assertTrue(entry["msgstr"].strip(), f"leer: {entry['msgid']}")
             if entry["msgstr"] == entry["msgid"]:
                 identical.add(entry["msgid"])
-        self.assertEqual(identical, set(identical_ok), f"unbegruendet identisch: {sorted(identical - set(identical_ok))}")
+        self.assertEqual(
+            identical, set(identical_ok), f"unbegruendet identisch: {sorted(identical - set(identical_ok))}"
+        )
 
 
 class ExtractionTests(SimpleTestCase):
@@ -309,8 +309,8 @@ class ExtractionTests(SimpleTestCase):
     def test_gettext_alias_is_extracted(self):
         source = (
             "from django.utils.translation import gettext_lazy as _lazy\n"
-            "LABEL = _lazy(\"Fahrzeuge/Geräte\")\n"
-            "OTHER = some_function(\"nicht extrahieren\")\n"
+            'LABEL = _lazy("Fahrzeuge/Geräte")\n'
+            'OTHER = some_function("nicht extrahieren")\n'
         )
         entries = extract_python(Path("core/beispiel.py"), source)
         self.assertEqual([entry[1] for entry in entries], ["Fahrzeuge/Geräte"])
@@ -320,9 +320,7 @@ class BlocktranslateRenderingTests(TestCase):
     """Blocktranslate-Strings muessen im echten Rendering uebersetzt werden."""
 
     def setUp(self):
-        self.user = User.objects.create_user(
-            username="ohne-mitgliedschaft@example.org", password="test-password-12345"
-        )
+        self.user = User.objects.create_user(username="ohne-mitgliedschaft@example.org", password="test-password-12345")
 
     def test_access_page_renders_english_blocktranslate(self):
         client = Client()

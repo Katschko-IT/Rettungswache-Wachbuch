@@ -235,14 +235,16 @@ def _birthday_entries(station, window_start, window_end):
                 continue
             name = preference.user.first_name or preference.user.username
             starts_at = timezone.make_aware(datetime.combine(day, time.min))
-            entries.append(AgendaEntry(
-                starts_at=starts_at,
-                ends_at=starts_at + timedelta(days=1),
-                title=f"Geburtstag: {name}",
-                kind="birthday",
-                description="",
-                all_day=True,
-            ))
+            entries.append(
+                AgendaEntry(
+                    starts_at=starts_at,
+                    ends_at=starts_at + timedelta(days=1),
+                    title=f"Geburtstag: {name}",
+                    kind="birthday",
+                    description="",
+                    all_day=True,
+                )
+            )
     return entries
 
 
@@ -255,28 +257,32 @@ def station_agenda(station, events, *, past_days=1, future_days=400):
     for event in events:
         if event.ends_at < window_start:
             continue
-        items.append(AgendaEntry(
-            starts_at=event.starts_at,
-            ends_at=event.ends_at,
-            title=event.title,
-            kind="event",
-            description=event.description or "",
-            source_pk=event.pk,
-            all_day=False,
-        ))
+        items.append(
+            AgendaEntry(
+                starts_at=event.starts_at,
+                ends_at=event.ends_at,
+                title=event.title,
+                kind="event",
+                description=event.description or "",
+                source_pk=event.pk,
+                all_day=False,
+            )
+        )
     if getattr(station, "holidays_enabled", True):
         state_code = getattr(station, "holiday_state", "NW") or "NW"
         state_key = normalize_state(state_code)
         state_name = GERMAN_STATES.get(state_key, "Nordrhein-Westfalen")
         for holiday in holidays_between(window_start, window_end, region=state_key):
-            items.append(AgendaEntry(
-                starts_at=holiday.starts_at,
-                ends_at=holiday.ends_at,
-                title=holiday.title,
-                kind="holiday",
-                description=f"Gesetzlicher Feiertag in {state_name}",
-                all_day=True,
-            ))
+            items.append(
+                AgendaEntry(
+                    starts_at=holiday.starts_at,
+                    ends_at=holiday.ends_at,
+                    title=holiday.title,
+                    kind="holiday",
+                    description=f"Gesetzlicher Feiertag in {state_name}",
+                    all_day=True,
+                )
+            )
     birthday_items = _birthday_entries(station, window_start, window_end)
     items.extend(birthday_items)
     if getattr(station, "waste_calendar_enabled", False) and station.waste_collections.exists():
@@ -284,14 +290,16 @@ def station_agenda(station, events, *, past_days=1, future_days=400):
             ends_at = waste.ends_at or (waste.starts_at + timedelta(hours=1))
             if ends_at < window_start:
                 continue
-            items.append(AgendaEntry(
-                starts_at=waste.starts_at,
-                ends_at=ends_at,
-                title=waste.title,
-                kind="waste",
-                description="Muellabfuhr (externe ICS-Quelle)",
-                source_pk=waste.pk,
-                all_day=False,
-            ))
+            items.append(
+                AgendaEntry(
+                    starts_at=waste.starts_at,
+                    ends_at=ends_at,
+                    title=waste.title,
+                    kind="waste",
+                    description="Muellabfuhr (externe ICS-Quelle)",
+                    source_pk=waste.pk,
+                    all_day=False,
+                )
+            )
     items.sort(key=lambda item: (item.starts_at, item.title))
     return items

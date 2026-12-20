@@ -1,4 +1,5 @@
 """Wachen-Display und App-Zugang: Thread-Grenzen, Rollen, Demo und Rückweg."""
+
 from __future__ import annotations
 
 import hashlib
@@ -169,7 +170,11 @@ class DisplayAuditorTests(StreamSlotMixin, TestCase):
         self.admin = _member(self.station, "admin", Membership.Role.ADMIN)
         self.auditor = _member(self.station, "pruefer", Membership.Role.AUDITOR)
         PinboardNote.objects.create(
-            station=self.station, title="GEHEIM-PIN", body="x", is_pinned=True, author=self.admin,
+            station=self.station,
+            title="GEHEIM-PIN",
+            body="x",
+            is_pinned=True,
+            author=self.admin,
         )
 
     def test_auditor_session_gets_no_display_payload(self):
@@ -241,10 +246,12 @@ class DisplayPhoneLayoutTests(TestCase):
         narrow = [m.start() for m in re.finditer(r"@media \(max-width: 900px\) \{\s*\.display-ticker", self.css)]
         self.assertTrue(narrow, "Ticker braucht eine Regel für schmale Bildschirme")
         self.assertGreater(narrow[0], base, "sonst überschreibt die Grundregel den Umbruch")
-        self.assertIn("white-space: normal;", self.css[narrow[0]:])
+        self.assertIn("white-space: normal;", self.css[narrow[0] :])
 
     def test_esc_hint_is_hidden_without_keyboard(self):
-        self.assertRegex(self.css, r"@media \(hover: none\), \(pointer: coarse\) \{\s*\.display-hint \{ display: none; \}")
+        self.assertRegex(
+            self.css, r"@media \(hover: none\), \(pointer: coarse\) \{\s*\.display-hint \{ display: none; \}"
+        )
 
 
 @override_settings(**SANDBOX_ON)
@@ -258,10 +265,16 @@ class DemoAppTokenTests(TestCase):
         self.demo_user = User.objects.get(pk=self.client.session["_auth_user_id"])
 
     def _create_member(self):
-        response = self.client.post(reverse("team_user_create"), {
-            "username": "neu-im-team", "first_name": "Neu", "password1": self.password,
-            "password2": self.password, "role": Membership.Role.MEMBER,
-        })
+        response = self.client.post(
+            reverse("team_user_create"),
+            {
+                "username": "neu-im-team",
+                "first_name": "Neu",
+                "password1": self.password,
+                "password2": self.password,
+                "role": Membership.Role.MEMBER,
+            },
+        )
         self.assertEqual(response.status_code, 302)
         return User.objects.get(username="neu-im-team")
 
@@ -281,7 +294,11 @@ class DemoAppTokenTests(TestCase):
 
         raw, token_hash, prefix = generate_api_token()
         ApiToken.objects.create(
-            user=self.demo_user, label="alt", token_prefix=prefix, token_hash=token_hash, scopes=["read:me"],
+            user=self.demo_user,
+            label="alt",
+            token_prefix=prefix,
+            token_hash=token_hash,
+            scopes=["read:me"],
         )
         response = self.client_class().get(reverse("api_v1_me"), HTTP_AUTHORIZATION=f"Token {raw}")
         self.assertEqual(response.status_code, 403)
@@ -292,7 +309,9 @@ class DemoAppTokenTests(TestCase):
 
         code = create_pairing(Membership.objects.get(user=self._create_member()))
         response = self.client_class().post(
-            reverse("api_v1_token_pairing"), data=json.dumps({"code": code}), content_type="application/json",
+            reverse("api_v1_token_pairing"),
+            data=json.dumps({"code": code}),
+            content_type="application/json",
         )
         self.assertEqual(response.status_code, 403)
         self.assertFalse(ApiToken.objects.exists())

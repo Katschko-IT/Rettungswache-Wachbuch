@@ -56,22 +56,28 @@ class AccountBase(TestCase):
     def _event(self, station, title="Dienstbesprechung", description="", user=None):
         start = timezone.now() + timedelta(days=1)
         return CalendarEvent.objects.create(
-            station=station, title=title, description=description, starts_at=start,
-            ends_at=start + timedelta(hours=1), created_by=user or self.admin,
+            station=station,
+            title=title,
+            description=description,
+            starts_at=start,
+            ends_at=start + timedelta(hours=1),
+            created_by=user or self.admin,
         )
 
     def _token(self, user, label="Test"):
         raw, token_hash, prefix = generate_api_token()
         return ApiToken.objects.create(
-            user=user, label=label, token_prefix=prefix, token_hash=token_hash, scopes=["read:me"],
+            user=user,
+            label=label,
+            token_prefix=prefix,
+            token_hash=token_hash,
+            scopes=["read:me"],
         )
 
 
 class KalenderFeedTests(AccountBase):
     def test_ics_maskiert_sonderzeichen_und_gibt_zeilenumbrueche_als_text_aus(self):
-        event = self._event(
-            self.station, title="Übung; Teil 1, Halle A\\B", description="Zeile 1\nZeile 2\r\nZeile 3"
-        )
+        event = self._event(self.station, title="Übung; Teil 1, Halle A\\B", description="Zeile 1\nZeile 2\r\nZeile 3")
         body = build_station_calendar_ics(self.station, CalendarEvent.objects.filter(pk=event.pk))
         self.assertIn("SUMMARY:Übung\\; Teil 1\\, Halle A\\\\B", body)
         self.assertIn("DESCRIPTION:Zeile 1\\nZeile 2\\nZeile 3", body)
@@ -100,9 +106,7 @@ class KalenderFeedTests(AccountBase):
     def test_abo_link_liefert_nur_aktive_tokens_aktiver_wachen_mit_kalender(self):
         self._event(self.station, title="Eigener Termin")
         self._event(self.other_station, title="Fremder Termin", user=self.foreign)
-        feed = CalendarFeedToken.objects.create(
-            station=self.station, token="gueltig-token", created_by=self.admin
-        )
+        feed = CalendarFeedToken.objects.create(station=self.station, token="gueltig-token", created_by=self.admin)
         url = reverse("calendar_feed_token_ics", args=["gueltig-token"])
         response = Client().get(url)
         self.assertEqual(response.status_code, 200)
@@ -156,12 +160,14 @@ class KalenderFeedTests(AccountBase):
         self.assertEqual(CalendarFeedToken.objects.filter(station=self.station, is_active=True).count(), 1)
 
     def test_ics_schleust_ueber_einzelnes_wagenruecklaufzeichen_keine_zeilen_ein(self):
-        form = CalendarEventForm({
-            "title": "Termin",
-            "description": "harmlos\rATTENDEE:mailto:fremd@example.org",
-            "starts_at": "2030-01-01T10:00",
-            "ends_at": "2030-01-01T11:00",
-        })
+        form = CalendarEventForm(
+            {
+                "title": "Termin",
+                "description": "harmlos\rATTENDEE:mailto:fremd@example.org",
+                "starts_at": "2030-01-01T10:00",
+                "ends_at": "2030-01-01T11:00",
+            }
+        )
         self.assertTrue(form.is_valid(), form.errors)
         event = self._event(self.station, description=form.cleaned_data["description"])
         body = build_station_calendar_ics(self.station, CalendarEvent.objects.filter(pk=event.pk))
@@ -221,7 +227,11 @@ class AppTokenTests(AccountBase):
     def test_widerrufenes_token_funktioniert_in_der_api_nicht_mehr(self):
         raw, token_hash, prefix = generate_api_token()
         ApiToken.objects.create(
-            user=self.mara, label="x", token_prefix=prefix, token_hash=token_hash, scopes=["read:me"],
+            user=self.mara,
+            label="x",
+            token_prefix=prefix,
+            token_hash=token_hash,
+            scopes=["read:me"],
         )
         api = Client().get(reverse("api_v1_me"), HTTP_AUTHORIZATION=f"Bearer {raw}")
         self.assertEqual(api.status_code, 200)
@@ -238,9 +248,7 @@ class AppTokenTests(AccountBase):
         for name, client in targets:
             for value in ("", "abc", "1.5", "99999999999999999999999"):
                 with self.subTest(view=name, token_id=value):
-                    response = client.post(
-                        reverse(name), {"action": "revoke", "token_id": value}
-                    )
+                    response = client.post(reverse(name), {"action": "revoke", "token_id": value})
                     self.assertEqual(response.status_code, 302)
 
 

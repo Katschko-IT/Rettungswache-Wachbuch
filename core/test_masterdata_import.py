@@ -1,4 +1,5 @@
 """CSV-Stammdatenimport (ROADMAP 0.27, Baustein 7): Lager und Medizingeräte."""
+
 from __future__ import annotations
 
 import base64
@@ -138,8 +139,10 @@ class CsvReadingTests(SimpleTestCase):
         with self.assertRaisesMessage(mi.ImportFileError, "doppelt"):
             read([["Artikel", "Artikelbezeichnung"], ["A", "B"]])
         with self.assertRaisesMessage(mi.ImportFileError, "Mindestens eine"):
-            read([["Charge (Lot)", "Hersteller-MHD", "Lagerort", "Bestand"], ["L1", "2030-01-01", "A", "1"]],
-                 slug="bestand")
+            read(
+                [["Charge (Lot)", "Hersteller-MHD", "Lagerort", "Bestand"], ["L1", "2030-01-01", "A", "1"]],
+                slug="bestand",
+            )
 
     def test_header_matching_ignores_case_star_spacing_and_umlaut_spelling(self):
         table = mi.read_table("ARTIKEL* ;  kuehlpflichtig \r\nA;ja\r\n", mi.KINDS["artikel"])
@@ -213,9 +216,13 @@ class CsvReadingTests(SimpleTestCase):
             with self.assertRaises(mi.CellError, msg=bad):
                 mi.parse_date(bad)
         # Prüfplaketten (STK/MTK/DGUV) zeigen Monat und Jahr.
-        table = read([["Gerätebezeichnung", "Risikoklasse", "Seriennummer", "Nächste STK", "Nächste MTK",
-                       "Nächste DGUV V3"], ["Absaugpumpe", "IIa", "1", "06/2030", "07.2030", "2030-08"]],
-                     slug="medizingeraete")
+        table = read(
+            [
+                ["Gerätebezeichnung", "Risikoklasse", "Seriennummer", "Nächste STK", "Nächste MTK", "Nächste DGUV V3"],
+                ["Absaugpumpe", "IIa", "1", "06/2030", "07.2030", "2030-08"],
+            ],
+            slug="medizingeraete",
+        )
         result = mi.RowResult(line=2)
         cells = mi.Cells(mi.KINDS["medizingeraete"], table.rows[0], result)
         self.assertEqual(cells.day("next_stk", month_ok=True), date(2030, 6, 30))
@@ -248,19 +255,24 @@ class CsvReadingTests(SimpleTestCase):
 class ImportTestCase(TestCase):
     def setUp(self):
         self.enterContext(translation.override("de"))
-        self.station = Station.objects.create(name="RW Import", slug="rw-import", warehouse_enabled=True,
-                                              mpg_enabled=True, fleet_enabled=True)
+        self.station = Station.objects.create(
+            name="RW Import", slug="rw-import", warehouse_enabled=True, mpg_enabled=True, fleet_enabled=True
+        )
         self.admin = User.objects.create_user(username="chefin", password="x-test-pass-123")
         Membership.objects.create(user=self.admin, station=self.station, role=Membership.Role.ADMIN)
-        self.other = Station.objects.create(name="RW Andere", slug="rw-andere", warehouse_enabled=True,
-                                            mpg_enabled=True, fleet_enabled=True)
+        self.other = Station.objects.create(
+            name="RW Andere", slug="rw-andere", warehouse_enabled=True, mpg_enabled=True, fleet_enabled=True
+        )
         self.other_admin = User.objects.create_user(username="andere", password="x-test-pass-123")
         Membership.objects.create(user=self.other_admin, station=self.other, role=Membership.Role.ADMIN)
 
     def run_kind(self, slug, rows, *, commit=True, station=None, actor=None, raw=None):
         return mi.run_import(
-            mi.KINDS[slug], station=station or self.station, actor=actor or self.admin,
-            raw=raw if raw is not None else csv_bytes(rows), commit=commit,
+            mi.KINDS[slug],
+            station=station or self.station,
+            actor=actor or self.admin,
+            raw=raw if raw is not None else csv_bytes(rows),
+            commit=commit,
         )
 
     def assertImported(self, report, created=None):
@@ -272,25 +284,30 @@ class ImportTestCase(TestCase):
 
     def location(self, name, parent=None, station=None, **extra):
         station = station or self.station
-        return StorageLocation.objects.create(station=station, slug=f"loc-{StorageLocation.objects.count()}",
-                                              name=name, parent=parent, **extra)
+        return StorageLocation.objects.create(
+            station=station, slug=f"loc-{StorageLocation.objects.count()}", name=name, parent=parent, **extra
+        )
 
     def item(self, name, station=None, **extra):
         station = station or self.station
-        return MedicalItem.objects.create(station=station, slug=f"item-{MedicalItem.objects.count()}", name=name,
-                                          **extra)
+        return MedicalItem.objects.create(
+            station=station, slug=f"item-{MedicalItem.objects.count()}", name=name, **extra
+        )
 
 
 class StorageLocationImportTests(ImportTestCase):
     HEADER = ["Lagerort", "Art", "Kühlung", "Übergeordneter Lagerort", "Beschreibung"]
 
     def test_creates_locations_with_parent_defined_later_in_file(self):
-        report = self.run_kind("lagerorte", [
-            self.HEADER,
-            ["Fach 3", "", "", "Schrank links", ""],
-            ["Schrank links", "", "", "RTW 1", ""],
-            ["RTW 1", "Fahrzeug", "", "", "Fahrzeug 1"],
-        ])
+        report = self.run_kind(
+            "lagerorte",
+            [
+                self.HEADER,
+                ["Fach 3", "", "", "Schrank links", ""],
+                ["Schrank links", "", "", "RTW 1", ""],
+                ["RTW 1", "Fahrzeug", "", "", "Fahrzeug 1"],
+            ],
+        )
         self.assertImported(report, created=3)
         fach = StorageLocation.objects.get(station=self.station, name="Fach 3")
         self.assertEqual(fach.parent.name, "Schrank links")
@@ -299,8 +316,9 @@ class StorageLocationImportTests(ImportTestCase):
         self.assertEqual(StorageLocation.objects.get(name="RTW 1").kind, StorageLocation.Kind.VEHICLE)
 
     def test_parent_cycle_and_self_reference_are_errors(self):
-        report = self.run_kind("lagerorte", [self.HEADER, ["A", "", "", "B", ""], ["B", "", "", "A", ""],
-                                             ["C", "", "", "C", ""]])
+        report = self.run_kind(
+            "lagerorte", [self.HEADER, ["A", "", "", "B", ""], ["B", "", "", "A", ""], ["C", "", "", "C", ""]]
+        )
         self.assertFalse(report.committed)
         messages = [" ".join(row.errors) for row in report.rows]
         self.assertIn("Kreis", messages[0])
@@ -317,18 +335,27 @@ class StorageLocationImportTests(ImportTestCase):
         self.assertIn("mehrdeutig", report.rows[0].errors[0])
         # Das Beispiel ist ein Pfad, der weiterhilft, nicht die Eingabe selbst.
         self.assertIn("z. B. „RTW 1 → Schrank links“", report.rows[0].errors[0])
-        report = self.run_kind("lagerorte", [self.HEADER, ["Fach 3", "", "", "RTW 2 → Schrank links", ""],
-                                             ["Fach 3", "", "", "RTW 1 > Schrank links", ""]])
+        report = self.run_kind(
+            "lagerorte",
+            [
+                self.HEADER,
+                ["Fach 3", "", "", "RTW 2 → Schrank links", ""],
+                ["Fach 3", "", "", "RTW 1 > Schrank links", ""],
+            ],
+        )
         self.assertImported(report, created=2)
         self.assertEqual(
-            sorted(loc.parent.parent.name for loc in StorageLocation.objects.filter(name="Fach 3")), ["RTW 1", "RTW 2"],
+            sorted(loc.parent.parent.name for loc in StorageLocation.objects.filter(name="Fach 3")),
+            ["RTW 1", "RTW 2"],
         )
 
     def test_top_level_parent_wins_over_same_name_further_down(self):
         top = self.location("Kühlschrank")
         nested = self.location("Kühlschrank", parent=self.location("RTW 1"))
-        report = self.run_kind("lagerorte", [self.HEADER, ["Fach oben", "", "", "Kühlschrank", ""],
-                                             ["Fach RTW", "", "", "RTW 1 → Kühlschrank", ""]])
+        report = self.run_kind(
+            "lagerorte",
+            [self.HEADER, ["Fach oben", "", "", "Kühlschrank", ""], ["Fach RTW", "", "", "RTW 1 → Kühlschrank", ""]],
+        )
         self.assertImported(report, created=2)
         self.assertEqual(StorageLocation.objects.get(name="Fach oben").parent, top)
         self.assertEqual(StorageLocation.objects.get(name="Fach RTW").parent, nested)
@@ -337,12 +364,17 @@ class StorageLocationImportTests(ImportTestCase):
         self.assertEqual(report.rows[1].notes, [])
 
     def test_top_level_parent_wins_within_the_file(self):
-        report = self.run_kind("lagerorte", [
-            self.HEADER,
-            ["Fach oben", "", "", "kühlschrank", ""], ["Fach RTW", "", "", "RTW 1 > Kühlschrank", ""],
-            ["Kühlschrank", "Kühlschrank", "", "RTW 1", ""], ["RTW 1", "Fahrzeug", "", "", ""],
-            ["Kühlschrank", "Kühlschrank", "", "", ""],
-        ])
+        report = self.run_kind(
+            "lagerorte",
+            [
+                self.HEADER,
+                ["Fach oben", "", "", "kühlschrank", ""],
+                ["Fach RTW", "", "", "RTW 1 > Kühlschrank", ""],
+                ["Kühlschrank", "Kühlschrank", "", "RTW 1", ""],
+                ["RTW 1", "Fahrzeug", "", "", ""],
+                ["Kühlschrank", "Kühlschrank", "", "", ""],
+            ],
+        )
         self.assertImported(report, created=5)
         top = StorageLocation.objects.get(name="Kühlschrank", parent=None)
         nested = StorageLocation.objects.get(name="Kühlschrank", parent__name="RTW 1")
@@ -351,20 +383,32 @@ class StorageLocationImportTests(ImportTestCase):
         self.assertIn("„RTW 1 → Kühlschrank“", report.rows[0].notes[0])
 
     def test_same_child_name_under_different_parents(self):
-        report = self.run_kind("lagerorte", [
-            self.HEADER,
-            ["RTW 1", "Fahrzeug", "", "", ""], ["RTW 2", "Fahrzeug", "", "", ""],
-            ["Schrank links", "", "", "RTW 1", ""], ["Schrank links", "", "", "RTW 2", ""],
-            ["Fach 3", "", "", "RTW 1 → Schrank links", ""], ["Fach 3", "", "", "RTW 2 → Schrank links", ""],
-        ])
+        report = self.run_kind(
+            "lagerorte",
+            [
+                self.HEADER,
+                ["RTW 1", "Fahrzeug", "", "", ""],
+                ["RTW 2", "Fahrzeug", "", "", ""],
+                ["Schrank links", "", "", "RTW 1", ""],
+                ["Schrank links", "", "", "RTW 2", ""],
+                ["Fach 3", "", "", "RTW 1 → Schrank links", ""],
+                ["Fach 3", "", "", "RTW 2 → Schrank links", ""],
+            ],
+        )
         self.assertImported(report, created=6)
         again = self.run_kind("lagerorte", [self.HEADER, ["Fach 3", "", "", "RTW 1 → Schrank links", ""]])
         self.assertEqual(again.rows[0].status, "skipped")
         self.assertEqual(StorageLocation.objects.filter(name="Fach 3").count(), 2)
 
     def test_fridge_kind_sets_cold_storage(self):
-        report = self.run_kind("lagerorte", [self.HEADER, ["Medikamentenkühlschrank", "Kühlschrank", "", "", ""],
-                                             ["Hauptlager", "Hauptlager / Apotheke", "", "", ""]])
+        report = self.run_kind(
+            "lagerorte",
+            [
+                self.HEADER,
+                ["Medikamentenkühlschrank", "Kühlschrank", "", "", ""],
+                ["Hauptlager", "Hauptlager / Apotheke", "", "", ""],
+            ],
+        )
         self.assertImported(report, created=2)
         self.assertTrue(StorageLocation.objects.get(name="Medikamentenkühlschrank").is_cold_storage)
         self.assertFalse(StorageLocation.objects.get(name="Hauptlager").is_cold_storage)
@@ -392,8 +436,9 @@ class StorageLocationImportTests(ImportTestCase):
 
 class ArticleImportTests(ImportTestCase):
     def test_creates_articles_with_zero_min_and_target_stock_by_default(self):
-        report = self.run_kind("artikel", [["Artikel", "PZN", "Einheit", "Kategorie"],
-                                           ["Mullbinde 8 cm", VALID_PZN[0], "Stk", "Verband"]])
+        report = self.run_kind(
+            "artikel", [["Artikel", "PZN", "Einheit", "Kategorie"], ["Mullbinde 8 cm", VALID_PZN[0], "Stk", "Verband"]]
+        )
         self.assertImported(report, created=1)
         item = MedicalItem.objects.get(station=self.station)
         self.assertEqual((item.min_stock, item.target_stock), (0, 0))
@@ -401,10 +446,14 @@ class ArticleImportTests(ImportTestCase):
         self.assertEqual(item.notes, "")
 
     def test_target_defaults_to_min_and_room_days_only_for_cooling(self):
-        report = self.run_kind("artikel", [
-            ["Artikel", "Mindestbestand", "Sollbestand", "Kühlpflichtig", "Max. Tage bei Raumtemperatur"],
-            ["A", "1.000", "", "nein", "84"], ["B", "5", "2", "ja", "84"],
-        ])
+        report = self.run_kind(
+            "artikel",
+            [
+                ["Artikel", "Mindestbestand", "Sollbestand", "Kühlpflichtig", "Max. Tage bei Raumtemperatur"],
+                ["A", "1.000", "", "nein", "84"],
+                ["B", "5", "2", "ja", "84"],
+            ],
+        )
         self.assertImported(report, created=2)
         a = MedicalItem.objects.get(name="A")
         self.assertEqual((a.min_stock, a.target_stock, a.room_temp_max_days), (1000, 1000, None))
@@ -436,19 +485,24 @@ class ArticleImportTests(ImportTestCase):
         self.assertIn("PZN bzw. GTIN bitte dort ergänzen", report.rows[0].notes[0])
 
     def test_identical_duplicates_merge_conflicting_duplicates_error(self):
-        report = self.run_kind("artikel", [["Artikel", "PZN", "Mindestbestand"], ["A", VALID_PZN[0], "1"],
-                                           ["A", VALID_PZN[0], "1"]])
+        report = self.run_kind(
+            "artikel", [["Artikel", "PZN", "Mindestbestand"], ["A", VALID_PZN[0], "1"], ["A", VALID_PZN[0], "1"]]
+        )
         self.assertImported(report, created=1)
         self.assertIn("Gleich wie Zeile 2", report.rows[1].notes[0])
-        report = self.run_kind("artikel", [["Artikel", "PZN", "Mindestbestand"], ["B", VALID_PZN[1], "1"],
-                                           ["B", VALID_PZN[1], "2"]])
+        report = self.run_kind(
+            "artikel", [["Artikel", "PZN", "Mindestbestand"], ["B", VALID_PZN[1], "1"], ["B", VALID_PZN[1], "2"]]
+        )
         self.assertFalse(report.committed)
         self.assertIn("Widerspricht Zeile 2", report.rows[1].errors[0])
         self.assertFalse(MedicalItem.objects.filter(name="B").exists())
 
     def test_superscript_pzn_is_a_row_error_and_keeps_the_preview(self):
-        report = self.run_kind("artikel", [["Artikel", "PZN", "GTIN"], ["A", "1234²", ""],
-                                           ["B", "", "400638133393²"], ["C", VALID_PZN[0], ""]], commit=False)
+        report = self.run_kind(
+            "artikel",
+            [["Artikel", "PZN", "GTIN"], ["A", "1234²", ""], ["B", "", "400638133393²"], ["C", VALID_PZN[0], ""]],
+            commit=False,
+        )
         self.assertEqual(report.file_errors, [])
         self.assertEqual([row.status for row in report.rows], ["error", "error", "new"])
         self.assertIn("keine PZN", report.rows[0].errors[0])
@@ -461,8 +515,13 @@ class ArticleImportTests(ImportTestCase):
 
     def test_english_ui_accepts_german_labels(self):
         with translation.override("en"):
-            report = self.run_kind("artikel", [["Artikel", "Kategorie", "Einheit", "Kühlpflichtig"],
-                                               ["A", "Hygiene & Desinfektion", "Packung(en)", "Ja"]])
+            report = self.run_kind(
+                "artikel",
+                [
+                    ["Artikel", "Kategorie", "Einheit", "Kühlpflichtig"],
+                    ["A", "Hygiene & Desinfektion", "Packung(en)", "Ja"],
+                ],
+            )
             self.assertImported(report, created=1)
             report = self.run_kind("artikel", [["Artikel", "Kategorie"], ["B", "Spielzeug"]])
             self.assertIn("Notfallmedikamente & Ampullen", report.rows[0].errors[0])
@@ -470,11 +529,22 @@ class ArticleImportTests(ImportTestCase):
         self.assertEqual((item.category, item.unit, item.requires_cooling), ("hygiene", "pack", True))
 
     def test_reorder_export_headers_are_accepted(self):
-        report = self.run_kind("artikel", [
-            ["PZN", "Artikelbezeichnung", "Kategorie", "Bestellmenge", "Einheit", "Ist-Bestand", "Mindestbestand",
-             "Sollbestand"],
-            [VALID_PZN[0], "Mullbinde", "Verbandstoffe & Wundversorgung", "3", "Stück", "2", "5", "5"],
-        ])
+        report = self.run_kind(
+            "artikel",
+            [
+                [
+                    "PZN",
+                    "Artikelbezeichnung",
+                    "Kategorie",
+                    "Bestellmenge",
+                    "Einheit",
+                    "Ist-Bestand",
+                    "Mindestbestand",
+                    "Sollbestand",
+                ],
+                [VALID_PZN[0], "Mullbinde", "Verbandstoffe & Wundversorgung", "3", "Stück", "2", "5", "5"],
+            ],
+        )
         self.assertImported(report, created=1)
         self.assertEqual(sorted(h for h, _r in report.ignored_headers), ["Bestellmenge", "Ist-Bestand"])
         self.assertEqual(MedicalItem.objects.get(station=self.station).min_stock, 5)
@@ -489,37 +559,53 @@ class ArticleImportTests(ImportTestCase):
 
     def test_slugs_unique_against_existing(self):
         MedicalItem.objects.create(station=self.station, slug="mullbinde", name="Mullbinde alt", pzn=VALID_PZN[2])
-        report = self.run_kind("artikel", [["Artikel", "PZN"], ["Mullbinde", VALID_PZN[0]], ["Mullbinde", VALID_PZN[1]],
-                                           ["???", ""]])
+        report = self.run_kind(
+            "artikel", [["Artikel", "PZN"], ["Mullbinde", VALID_PZN[0]], ["Mullbinde", VALID_PZN[1]], ["???", ""]]
+        )
         self.assertImported(report, created=3)
         slugs = set(MedicalItem.objects.filter(station=self.station).values_list("slug", flat=True))
         self.assertEqual(slugs, {"mullbinde", "mullbinde-1", "mullbinde-2", "item"})
 
 
 class StockImportTests(ImportTestCase):
-    HEADER = ["Artikel", "PZN", "Charge (Lot)", "Hersteller-MHD", "Out-of-Fridge Datum", "Lagerort", "Bestand",
-              "Einheit", "Status / Rückruf"]
+    HEADER = [
+        "Artikel",
+        "PZN",
+        "Charge (Lot)",
+        "Hersteller-MHD",
+        "Out-of-Fridge Datum",
+        "Lagerort",
+        "Bestand",
+        "Einheit",
+        "Status / Rückruf",
+    ]
 
     def setUp(self):
         super().setUp()
         self.lager = self.location("Hauptlager", kind=StorageLocation.Kind.CENTRAL)
         self.kuehl = self.location("Kühlschrank", kind=StorageLocation.Kind.FRIDGE, is_cold_storage=True)
         self.binde = self.item("Mullbinde", pzn=VALID_PZN[0], unit=MedicalItem.Unit.PIECE)
-        self.roc = self.item("Rocuronium", pzn=VALID_PZN[1], unit=MedicalItem.Unit.AMPOULE, requires_cooling=True,
-                             room_temp_max_days=84)
+        self.roc = self.item(
+            "Rocuronium", pzn=VALID_PZN[1], unit=MedicalItem.Unit.AMPOULE, requires_cooling=True, room_temp_max_days=84
+        )
         self.mhd = timezone.localdate() + timedelta(days=400)
 
     def test_legacy_stock_creates_batch_stock_item_and_legacy_movement(self):
-        report = self.run_kind("bestand", [self.HEADER, ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Hauptlager",
-                                                         "12", "Stück", ""]])
+        report = self.run_kind(
+            "bestand", [self.HEADER, ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Hauptlager", "12", "Stück", ""]]
+        )
         self.assertImported(report, created=1)
         batch = ItemBatch.objects.get(item=self.binde)
-        self.assertEqual((batch.batch_number, batch.manufacturer_exp_date, batch.station), ("L1", self.mhd, self.station))
+        self.assertEqual(
+            (batch.batch_number, batch.manufacturer_exp_date, batch.station), ("L1", self.mhd, self.station)
+        )
         self.assertEqual(StockItem.objects.get(batch=batch, location=self.lager).quantity, 12)
         movement = StockMovement.objects.get(batch=batch)
         self.assertEqual(movement.kind, "legacy")
         self.assertEqual(movement.get_kind_display(), "Übernahme Altbestand")
-        self.assertEqual((movement.actor, movement.target_location, movement.source_location), (self.admin, self.lager, None))
+        self.assertEqual(
+            (movement.actor, movement.target_location, movement.source_location), (self.admin, self.lager, None)
+        )
         self.assertEqual(movement.note, f"CSV-Import {report.digest[:12]}")
         self.assertEqual(movement.quantity, 12)
 
@@ -533,46 +619,65 @@ class StockImportTests(ImportTestCase):
         self.assertEqual(StockItem.objects.get().quantity, 12)
 
     def test_same_batch_at_second_location_reuses_batch(self):
-        report = self.run_kind("bestand", [
-            self.HEADER,
-            ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Hauptlager", "5", "", ""],
-            ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Kühlschrank", "2", "", ""],
-        ])
+        report = self.run_kind(
+            "bestand",
+            [
+                self.HEADER,
+                ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Hauptlager", "5", "", ""],
+                ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Kühlschrank", "2", "", ""],
+            ],
+        )
         self.assertImported(report, created=2)
         self.assertEqual(ItemBatch.objects.count(), 1)
         self.assertEqual(StockMovement.objects.filter(kind="legacy").count(), 2)
 
     def test_recalled_status_row_is_rejected(self):
-        report = self.run_kind("bestand", [self.HEADER, ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Hauptlager",
-                                                         "1", "", "Gesperrt: Rückruf"]])
+        report = self.run_kind(
+            "bestand",
+            [
+                self.HEADER,
+                ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Hauptlager", "1", "", "Gesperrt: Rückruf"],
+            ],
+        )
         self.assertFalse(report.committed)
         self.assertIn("Gesperrte Chargen", report.rows[0].errors[0])
-        batch = ItemBatch.objects.create(item=self.binde, station=self.station, batch_number="L9",
-                                         manufacturer_exp_date=self.mhd, is_recalled=True)
-        report = self.run_kind("bestand", [self.HEADER, ["Mullbinde", "", "L9", self.mhd.isoformat(), "", "Hauptlager",
-                                                         "1", "", ""]])
+        batch = ItemBatch.objects.create(
+            item=self.binde, station=self.station, batch_number="L9", manufacturer_exp_date=self.mhd, is_recalled=True
+        )
+        report = self.run_kind(
+            "bestand", [self.HEADER, ["Mullbinde", "", "L9", self.mhd.isoformat(), "", "Hauptlager", "1", "", ""]]
+        )
         self.assertIn("gesperrt", report.rows[0].errors[0])
         self.assertFalse(StockItem.objects.filter(batch=batch).exists())
 
     def test_existing_batch_with_other_expiry_is_error(self):
-        ItemBatch.objects.create(item=self.binde, station=self.station, batch_number="L1",
-                                 manufacturer_exp_date=self.mhd + timedelta(days=30))
-        report = self.run_kind("bestand", [self.HEADER, ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Hauptlager",
-                                                         "1", "", ""]])
+        ItemBatch.objects.create(
+            item=self.binde,
+            station=self.station,
+            batch_number="L1",
+            manufacturer_exp_date=self.mhd + timedelta(days=30),
+        )
+        report = self.run_kind(
+            "bestand", [self.HEADER, ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Hauptlager", "1", "", ""]]
+        )
         self.assertIn("anderen MHD", report.rows[0].errors[0])
         self.assertFalse(report.committed)
 
     def test_zero_quantity_is_skipped_and_in_file_duplicates_are_errors(self):
-        report = self.run_kind("bestand", [self.HEADER, ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Hauptlager",
-                                                         "0", "", ""]])
+        report = self.run_kind(
+            "bestand", [self.HEADER, ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Hauptlager", "0", "", ""]]
+        )
         self.assertEqual(report.rows[0].status, "skipped")
         self.assertIn("Bestand 0", report.rows[0].notes[0])
-        report = self.run_kind("bestand", [
-            self.HEADER,
-            ["Mullbinde", "", "L2", self.mhd.isoformat(), "", "Hauptlager", "1", "", ""],
-            ["Mullbinde", "", "L2", self.mhd.isoformat(), "", "Hauptlager", "2", "", ""],
-            ["Mullbinde", "", "L2", (self.mhd + timedelta(days=1)).isoformat(), "", "Kühlschrank", "2", "", ""],
-        ])
+        report = self.run_kind(
+            "bestand",
+            [
+                self.HEADER,
+                ["Mullbinde", "", "L2", self.mhd.isoformat(), "", "Hauptlager", "1", "", ""],
+                ["Mullbinde", "", "L2", self.mhd.isoformat(), "", "Hauptlager", "2", "", ""],
+                ["Mullbinde", "", "L2", (self.mhd + timedelta(days=1)).isoformat(), "", "Kühlschrank", "2", "", ""],
+            ],
+        )
         self.assertIn("Zeile 2", report.rows[1].errors[0])
         self.assertIn("anderes MHD", report.rows[2].errors[0])
         self.assertFalse(StockItem.objects.exists())
@@ -581,23 +686,32 @@ class StockImportTests(ImportTestCase):
         rtw1, rtw2 = self.location("RTW 1"), self.location("RTW 2")
         fach1 = self.location("Fach 3", parent=rtw1)
         self.location("Fach 3", parent=rtw2)
-        report = self.run_kind("bestand", [self.HEADER, ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Fach 3",
-                                                         "1", "", ""]])
+        report = self.run_kind(
+            "bestand", [self.HEADER, ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Fach 3", "1", "", ""]]
+        )
         self.assertIn("mehrdeutig", report.rows[0].errors[0])
         self.assertIn("→ Fach 3", report.rows[0].errors[0])
-        report = self.run_kind("bestand", [self.HEADER, ["Mullbinde", "", "L1", self.mhd.isoformat(), "",
-                                                         "RTW 1 → Fach 3", "1", "", ""]])
+        report = self.run_kind(
+            "bestand", [self.HEADER, ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "RTW 1 → Fach 3", "1", "", ""]]
+        )
         self.assertImported(report, created=1)
         self.assertEqual(StockItem.objects.get().location, fach1)
 
     def test_top_level_location_wins_over_same_name_further_down(self):
-        nested = self.location("Kühlschrank", kind=StorageLocation.Kind.FRIDGE, is_cold_storage=True,
-                               parent=self.location("RTW 1", kind=StorageLocation.Kind.VEHICLE))
-        report = self.run_kind("bestand", [
-            self.HEADER,
-            ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Kühlschrank", "1", "", ""],
-            ["Mullbinde", "", "L2", self.mhd.isoformat(), "", "RTW 1 → Kühlschrank", "2", "", ""],
-        ])
+        nested = self.location(
+            "Kühlschrank",
+            kind=StorageLocation.Kind.FRIDGE,
+            is_cold_storage=True,
+            parent=self.location("RTW 1", kind=StorageLocation.Kind.VEHICLE),
+        )
+        report = self.run_kind(
+            "bestand",
+            [
+                self.HEADER,
+                ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Kühlschrank", "1", "", ""],
+                ["Mullbinde", "", "L2", self.mhd.isoformat(), "", "RTW 1 → Kühlschrank", "2", "", ""],
+            ],
+        )
         self.assertImported(report, created=2)
         self.assertEqual(StockItem.objects.get(batch__batch_number="L1").location, self.kuehl)
         self.assertEqual(StockItem.objects.get(batch__batch_number="L2").location, nested)
@@ -608,8 +722,9 @@ class StockImportTests(ImportTestCase):
 
     def test_same_path_twice_is_ambiguous_without_misleading_example(self):
         self.location("Hauptlager")
-        report = self.run_kind("bestand", [self.HEADER, ["Mullbinde", "", "L1", self.mhd.isoformat(), "",
-                                                         "Hauptlager", "1", "", ""]])
+        report = self.run_kind(
+            "bestand", [self.HEADER, ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Hauptlager", "1", "", ""]]
+        )
         self.assertFalse(report.committed)
         self.assertIn("mehrdeutig", report.rows[0].errors[0])
         self.assertIn("mehrmals", report.rows[0].errors[0])
@@ -618,11 +733,24 @@ class StockImportTests(ImportTestCase):
 
     def test_cooling_item_out_of_fridge_shortens_effective_date(self):
         oof = timezone.localdate() - timedelta(days=4)
-        report = self.run_kind("bestand", [
-            self.HEADER,
-            ["Rocuronium", "", "R1", self.mhd.isoformat(), oof.strftime("%d.%m.%Y"), "Hauptlager", "5", "Ampulle", ""],
-            ["Rocuronium", "", "R2", self.mhd.isoformat(), "", "Hauptlager", "5", "Stück", ""],
-        ])
+        report = self.run_kind(
+            "bestand",
+            [
+                self.HEADER,
+                [
+                    "Rocuronium",
+                    "",
+                    "R1",
+                    self.mhd.isoformat(),
+                    oof.strftime("%d.%m.%Y"),
+                    "Hauptlager",
+                    "5",
+                    "Ampulle",
+                    "",
+                ],
+                ["Rocuronium", "", "R2", self.mhd.isoformat(), "", "Hauptlager", "5", "Stück", ""],
+            ],
+        )
         self.assertImported(report, created=2)
         batch = ItemBatch.objects.get(batch_number="R1")
         self.assertEqual(batch.out_of_fridge_date, oof)
@@ -631,7 +759,9 @@ class StockImportTests(ImportTestCase):
         self.assertIn("weicht vom Artikel ab", " ".join(report.rows[1].notes))
 
     def test_month_only_mhd_means_end_of_month(self):
-        report = self.run_kind("bestand", [self.HEADER, ["Mullbinde", "", "L1", "05/2030", "", "Hauptlager", "1", "", ""]])
+        report = self.run_kind(
+            "bestand", [self.HEADER, ["Mullbinde", "", "L1", "05/2030", "", "Hauptlager", "1", "", ""]]
+        )
         self.assertImported(report, created=1)
         self.assertEqual(ItemBatch.objects.get().manufacturer_exp_date, date(2030, 5, 31))
 
@@ -639,10 +769,14 @@ class StockImportTests(ImportTestCase):
         self.client.force_login(self.admin)
         for location, lot, quantity in ((self.lager, "L1", 4), (self.kuehl, "L1", 2), (self.lager, "L2", 7)):
             batch, _created = ItemBatch.objects.get_or_create(
-                item=self.binde, station=self.station, batch_number=lot, defaults={"manufacturer_exp_date": self.mhd},
+                item=self.binde,
+                station=self.station,
+                batch_number=lot,
+                defaults={"manufacturer_exp_date": self.mhd},
             )
-            StockItem.objects.create(station=self.station, item=self.binde, batch=batch, location=location,
-                                     quantity=quantity)
+            StockItem.objects.create(
+                station=self.station, item=self.binde, batch=batch, location=location, quantity=quantity
+            )
         export = self.client.get(reverse("warehouse_export_fefo")).content
         self.location("Hauptlager", station=self.other)
         self.location("Kühlschrank", station=self.other)
@@ -651,21 +785,30 @@ class StockImportTests(ImportTestCase):
         self.assertTrue(articles.ignored_headers)
         stock = self.run_kind("bestand", [], raw=export, station=self.other, actor=self.other_admin)
         self.assertImported(stock, created=3)
-        mine = sorted(StockItem.objects.filter(station=self.station).values_list(
-            "batch__batch_number", "batch__manufacturer_exp_date", "location__name", "quantity"))
-        theirs = sorted(StockItem.objects.filter(station=self.other).values_list(
-            "batch__batch_number", "batch__manufacturer_exp_date", "location__name", "quantity"))
+        mine = sorted(
+            StockItem.objects.filter(station=self.station).values_list(
+                "batch__batch_number", "batch__manufacturer_exp_date", "location__name", "quantity"
+            )
+        )
+        theirs = sorted(
+            StockItem.objects.filter(station=self.other).values_list(
+                "batch__batch_number", "batch__manufacturer_exp_date", "location__name", "quantity"
+            )
+        )
         self.assertEqual(mine, theirs)
         self.assertEqual(StockMovement.objects.filter(station=self.other, kind="legacy").count(), 3)
 
     def test_article_or_location_of_other_station_is_not_found(self):
         self.item("Nur drüben", station=self.other, pzn=VALID_PZN[2])
         self.location("Lager drüben", station=self.other)
-        report = self.run_kind("bestand", [
-            self.HEADER,
-            ["", VALID_PZN[2], "L1", self.mhd.isoformat(), "", "Hauptlager", "1", "", ""],
-            ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Lager drüben", "1", "", ""],
-        ])
+        report = self.run_kind(
+            "bestand",
+            [
+                self.HEADER,
+                ["", VALID_PZN[2], "L1", self.mhd.isoformat(), "", "Hauptlager", "1", "", ""],
+                ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Lager drüben", "1", "", ""],
+            ],
+        )
         self.assertIn("Kein Artikel mit dieser PZN", report.rows[0].errors[0])
         self.assertIn("gibt es auf dieser Wache nicht", report.rows[1].errors[0])
         self.assertFalse(ItemBatch.objects.exists())
@@ -679,8 +822,10 @@ class StockImportTests(ImportTestCase):
             return original_save(instance, *args, **kwargs)
 
         rows = [self.HEADER, ["Mullbinde", "", "L1", self.mhd.isoformat(), "", "Hauptlager", "3", "", ""]]
-        with mock.patch.object(StockMovement, "save", insert_only), \
-                mock.patch.object(StockMovement, "delete", side_effect=AssertionError("kein Löschen")):
+        with (
+            mock.patch.object(StockMovement, "save", insert_only),
+            mock.patch.object(StockMovement, "delete", side_effect=AssertionError("kein Löschen")),
+        ):
             self.assertImported(self.run_kind("bestand", rows), created=1)
             self.assertImported(self.run_kind("bestand", rows), created=0)
             self.run_kind("bestand", rows, commit=False)
@@ -688,11 +833,31 @@ class StockImportTests(ImportTestCase):
 
 
 class DeviceImportTests(ImportTestCase):
-    HEADER = ["Gerätebezeichnung", "Risikoklasse", "Hersteller", "Seriennummer", "Inventarnummer", "Anlage 2 (MTK)",
-              "MTK-Intervall (M)", "Nächste STK", "Status"]
+    HEADER = [
+        "Gerätebezeichnung",
+        "Risikoklasse",
+        "Hersteller",
+        "Seriennummer",
+        "Inventarnummer",
+        "Anlage 2 (MTK)",
+        "MTK-Intervall (M)",
+        "Nächste STK",
+        "Status",
+    ]
 
-    def row(self, name="Absaugpumpe", risk="IIa", maker="Hersteller", serial="SN1", inventory="", anlage2="",
-            mtk="", next_stk="2030-06-30", status="", manufacturer=None):
+    def row(
+        self,
+        name="Absaugpumpe",
+        risk="IIa",
+        maker="Hersteller",
+        serial="SN1",
+        inventory="",
+        anlage2="",
+        mtk="",
+        next_stk="2030-06-30",
+        status="",
+        manufacturer=None,
+    ):
         if manufacturer is not None:
             maker = manufacturer
         return [name, risk, maker, serial, inventory, anlage2, mtk, next_stk, status]
@@ -700,15 +865,18 @@ class DeviceImportTests(ImportTestCase):
     def test_requires_serial_or_inventory_number(self):
         report = self.run_kind("medizingeraete", [self.HEADER, self.row(serial="", inventory="")])
         self.assertIn("§ 14 MPBetreibV", report.rows[0].errors[0])
-        self.assertImported(self.run_kind("medizingeraete", [self.HEADER, self.row(serial="", inventory="INV-1")]),
-                            created=1)
+        self.assertImported(
+            self.run_kind("medizingeraete", [self.HEADER, self.row(serial="", inventory="INV-1")]), created=1
+        )
 
     def test_risk_class_is_required(self):
         report = self.run_kind("medizingeraete", [self.HEADER, self.row(risk="")])
         self.assertIn("Pflichtfeld", report.rows[0].errors[0])
         report = self.run_kind("medizingeraete", [["Gerätebezeichnung", "Seriennummer"], ["A", "1"]])
         self.assertIn("Pflichtspalte fehlt: Risikoklasse", report.file_errors[0])
-        report = self.run_kind("medizingeraete", [self.HEADER, self.row(risk="Klasse IIb"), self.row(serial="2", risk="3")])
+        report = self.run_kind(
+            "medizingeraete", [self.HEADER, self.row(risk="Klasse IIb"), self.row(serial="2", risk="3")]
+        )
         self.assertImported(report, created=2)
         self.assertEqual(sorted(MedicalDevice.objects.values_list("risk_class", flat=True)), ["III", "IIb"])
 
@@ -732,12 +900,24 @@ class DeviceImportTests(ImportTestCase):
         self.assertEqual(device.notes, "")
 
     def test_existing_device_is_skipped_and_next_stk_unchanged(self):
-        existing = MedicalDevice.objects.create(station=self.station, slug="defi", name="Defi", serial_number="sn1",
-                                                manufacturer="hersteller", next_stk_date=date(2027, 1, 31))
-        MedicalDevice.objects.create(station=self.station, slug="alt", name="Alt", inventory_number="INV-7",
-                                     current_status=MedicalDevice.Status.DECOMMISSIONED)
-        report = self.run_kind("medizingeraete", [self.HEADER, self.row(next_stk="2031-01-31"),
-                                                  self.row(serial="", inventory="inv-7")])
+        existing = MedicalDevice.objects.create(
+            station=self.station,
+            slug="defi",
+            name="Defi",
+            serial_number="sn1",
+            manufacturer="hersteller",
+            next_stk_date=date(2027, 1, 31),
+        )
+        MedicalDevice.objects.create(
+            station=self.station,
+            slug="alt",
+            name="Alt",
+            inventory_number="INV-7",
+            current_status=MedicalDevice.Status.DECOMMISSIONED,
+        )
+        report = self.run_kind(
+            "medizingeraete", [self.HEADER, self.row(next_stk="2031-01-31"), self.row(serial="", inventory="inv-7")]
+        )
         self.assertImported(report, created=0)
         existing.refresh_from_db()
         self.assertEqual(existing.next_stk_date, date(2027, 1, 31))
@@ -748,24 +928,33 @@ class DeviceImportTests(ImportTestCase):
         self.assertEqual(MedicalDevice.objects.get(slug="alt").current_status, MedicalDevice.Status.DECOMMISSIONED)
 
     def test_same_serial_from_other_manufacturer_is_new_and_duplicates_in_file_are_errors(self):
-        MedicalDevice.objects.create(station=self.station, slug="defi", name="Defi", serial_number="SN1",
-                                     manufacturer="Andere")
+        MedicalDevice.objects.create(
+            station=self.station, slug="defi", name="Defi", serial_number="SN1", manufacturer="Andere"
+        )
         self.assertImported(self.run_kind("medizingeraete", [self.HEADER, self.row()]), created=1)
-        report = self.run_kind("medizingeraete", [self.HEADER, self.row(serial="X", inventory="I1"),
-                                                  self.row(serial="Y", inventory="i1")])
+        report = self.run_kind(
+            "medizingeraete", [self.HEADER, self.row(serial="X", inventory="I1"), self.row(serial="Y", inventory="i1")]
+        )
         self.assertIn("Inventarnummer wie Zeile 2", report.rows[1].errors[0])
 
     def test_existing_device_with_blank_manufacturer_updated_via_serial_fallback(self):
         # Edge case: Existing device had blank manufacturer; re-importing with manufacturer
         # updates the existing device instead of creating a duplicate.
         existing = MedicalDevice.objects.create(
-            station=self.station, slug="defi-old", name="Defi", serial_number="SN-BLANK",
-            manufacturer="", next_stk_date=date(2027, 1, 31),
+            station=self.station,
+            slug="defi-old",
+            name="Defi",
+            serial_number="SN-BLANK",
+            manufacturer="",
+            next_stk_date=date(2027, 1, 31),
         )
-        report = self.run_kind("medizingeraete", [
-            self.HEADER,
-            self.row(name="Defi Neu", serial="sn-blank", inventory="", manufacturer="Weinmann"),
-        ])
+        report = self.run_kind(
+            "medizingeraete",
+            [
+                self.HEADER,
+                self.row(name="Defi Neu", serial="sn-blank", inventory="", manufacturer="Weinmann"),
+            ],
+        )
         self.assertImported(report, created=0)
         self.assertEqual(report.rows[0].status, "skipped")
         self.assertEqual(MedicalDevice.objects.filter(station=self.station).count(), 1)
@@ -774,20 +963,29 @@ class DeviceImportTests(ImportTestCase):
 
     def test_existing_device_skipped_when_incoming_has_blank_manufacturer(self):
         MedicalDevice.objects.create(
-            station=self.station, slug="defi", name="Defi", serial_number="SN-UNIQUE",
-            manufacturer="Weinmann", next_stk_date=date(2027, 1, 31),
+            station=self.station,
+            slug="defi",
+            name="Defi",
+            serial_number="SN-UNIQUE",
+            manufacturer="Weinmann",
+            next_stk_date=date(2027, 1, 31),
         )
-        report = self.run_kind("medizingeraete", [
-            self.HEADER,
-            self.row(name="Defi", serial="sn-unique", inventory="", manufacturer=""),
-        ])
+        report = self.run_kind(
+            "medizingeraete",
+            [
+                self.HEADER,
+                self.row(name="Defi", serial="sn-unique", inventory="", manufacturer=""),
+            ],
+        )
         self.assertImported(report, created=0)
         self.assertEqual(report.rows[0].status, "skipped")
         self.assertEqual(MedicalDevice.objects.filter(station=self.station).count(), 1)
 
     def test_status_column_is_never_stored(self):
-        report = self.run_kind("medizingeraete", [self.HEADER, self.row(status="Eingeschränkt"),
-                                                  self.row(serial="2", status="Einsatzklar")])
+        report = self.run_kind(
+            "medizingeraete",
+            [self.HEADER, self.row(status="Eingeschränkt"), self.row(serial="2", status="Einsatzklar")],
+        )
         self.assertImported(report, created=2)
         self.assertIn("eingeschränkt", " ".join(report.rows[0].notes))
         self.assertEqual(set(MedicalDevice.objects.values_list("current_status", flat=True)), {"ready"})
@@ -802,9 +1000,15 @@ class DeviceImportTests(ImportTestCase):
         self.assertIn("kein bekannter Gerätestatus", report.rows[0].errors[0])
 
     def test_decommissioned_device_row_is_not_imported(self):
-        report = self.run_kind("medizingeraete", [self.HEADER, self.row(status="Ausgemustert"),
-                                                  self.row(serial="2", status="Außer Betrieb genommen"),
-                                                  self.row(serial="3")])
+        report = self.run_kind(
+            "medizingeraete",
+            [
+                self.HEADER,
+                self.row(status="Ausgemustert"),
+                self.row(serial="2", status="Außer Betrieb genommen"),
+                self.row(serial="3"),
+            ],
+        )
         self.assertImported(report, created=1)
         self.assertEqual([row.status for row in report.rows], ["skipped", "skipped", "new"])
         self.assertEqual(MedicalDevice.objects.get().serial_number, "3")
@@ -813,11 +1017,14 @@ class DeviceImportTests(ImportTestCase):
     def test_decommissioned_row_with_cell_problems_does_not_block_valid_row(self):
         # Das Bestandsverzeichnis listet auch außer Betrieb genommene Geräte; deren
         # Nummern oder Risikoklasse fehlen oft. Die Zeile wird übersprungen, nicht geprüft.
-        report = self.run_kind("medizingeraete", [
-            self.HEADER,
-            self.row(name="Alt", serial="", inventory="", risk="", next_stk="irgendwann", status="Ausgemustert"),
-            self.row(name="Neu", serial="", inventory="INV-9"),
-        ])
+        report = self.run_kind(
+            "medizingeraete",
+            [
+                self.HEADER,
+                self.row(name="Alt", serial="", inventory="", risk="", next_stk="irgendwann", status="Ausgemustert"),
+                self.row(name="Neu", serial="", inventory="INV-9"),
+            ],
+        )
         self.assertImported(report, created=1)
         self.assertEqual([(row.status, row.errors) for row in report.rows], [("skipped", []), ("new", [])])
         self.assertEqual(report.rows[0].label, "Alt")
@@ -836,35 +1043,79 @@ class DeviceImportTests(ImportTestCase):
         report = self.run_kind("medizingeraete", [], raw=export, station=self.other, actor=self.other_admin)
         self.assertImported(report, created=1)
         self.assertIn("Außerbetriebnahme", [header for header, _hint in report.ignored_headers])
-        self.assertEqual(list(MedicalDevice.objects.filter(station=self.other).values_list("name", flat=True)),
-                         ["Aktiv"])
+        self.assertEqual(
+            list(MedicalDevice.objects.filter(station=self.other).values_list("name", flat=True)), ["Aktiv"]
+        )
 
     def test_past_dates_and_missing_stk_give_hints(self):
-        report = self.run_kind("medizingeraete", [self.HEADER, self.row(next_stk="2001-01-01"),
-                                                  self.row(serial="2", next_stk="")])
+        report = self.run_kind(
+            "medizingeraete", [self.HEADER, self.row(next_stk="2001-01-01"), self.row(serial="2", next_stk="")]
+        )
         self.assertImported(report, created=2)
         self.assertIn("überfällig", report.rows[0].notes[0])
         self.assertIn("Anlage 1", report.rows[1].notes[0])
 
     def test_bestandsverzeichnis_export_round_trip(self):
         MedicalDevice.objects.create(
-            station=self.station, slug="corpuls", name="Defi corpuls3", category="defi", risk_class="IIb",
-            manufacturer="GS", model_type="C3", serial_number="SN-9", inventory_number="0815", udi_di="04012345",
-            ce_notified_body="0123", year_of_manufacture=2020, acquired_at=date(2020, 3, 1), location="RTW 1",
-            is_anlage_2=True, mtk_interval_months=24, stk_interval_months=12, dguv_interval_months=24,
-            next_stk_date=date(2030, 1, 31), next_mtk_date=date(2030, 2, 28), next_dguv_date=date(2030, 3, 31),
+            station=self.station,
+            slug="corpuls",
+            name="Defi corpuls3",
+            category="defi",
+            risk_class="IIb",
+            manufacturer="GS",
+            model_type="C3",
+            serial_number="SN-9",
+            inventory_number="0815",
+            udi_di="04012345",
+            ce_notified_body="0123",
+            year_of_manufacture=2020,
+            acquired_at=date(2020, 3, 1),
+            location="RTW 1",
+            is_anlage_2=True,
+            mtk_interval_months=24,
+            stk_interval_months=12,
+            dguv_interval_months=24,
+            next_stk_date=date(2030, 1, 31),
+            next_mtk_date=date(2030, 2, 28),
+            next_dguv_date=date(2030, 3, 31),
         )
         self.client.force_login(self.admin)
         export = self.client.get(reverse("mpg_export_bestandsverzeichnis")).content
         header = next(csv.reader(io.StringIO(export.decode("utf-8-sig")), delimiter=";"))
-        self.assertEqual(header[-5:], ["Anlage 2 (MTK)", "MTK-Intervall (M)", "DGUV-Intervall (M)", "Anschaffungsdatum",
-                                       "Aus Altbestand übernommen am"])
+        self.assertEqual(
+            header[-5:],
+            [
+                "Anlage 2 (MTK)",
+                "MTK-Intervall (M)",
+                "DGUV-Intervall (M)",
+                "Anschaffungsdatum",
+                "Aus Altbestand übernommen am",
+            ],
+        )
         report = self.run_kind("medizingeraete", [], raw=export, station=self.other, actor=self.other_admin)
         self.assertImported(report, created=1)
-        fields = ("name", "category", "risk_class", "manufacturer", "model_type", "serial_number", "inventory_number",
-                  "udi_di", "ce_notified_body", "year_of_manufacture", "acquired_at", "location", "is_anlage_1",
-                  "is_anlage_2", "stk_interval_months", "mtk_interval_months", "dguv_interval_months",
-                  "next_stk_date", "next_mtk_date", "next_dguv_date")
+        fields = (
+            "name",
+            "category",
+            "risk_class",
+            "manufacturer",
+            "model_type",
+            "serial_number",
+            "inventory_number",
+            "udi_di",
+            "ce_notified_body",
+            "year_of_manufacture",
+            "acquired_at",
+            "location",
+            "is_anlage_1",
+            "is_anlage_2",
+            "stk_interval_months",
+            "mtk_interval_months",
+            "dguv_interval_months",
+            "next_stk_date",
+            "next_mtk_date",
+            "next_dguv_date",
+        )
         self.assertEqual(
             MedicalDevice.objects.filter(station=self.station).values_list(*fields).get(),
             MedicalDevice.objects.filter(station=self.other).values_list(*fields).get(),
@@ -872,8 +1123,12 @@ class DeviceImportTests(ImportTestCase):
         copy = MedicalDevice.objects.get(station=self.other)
         export_b = self.client_class()
         export_b.force_login(self.other_admin)
-        last = list(csv.reader(io.StringIO(export_b.get(reverse("mpg_export_bestandsverzeichnis")).content.decode(
-            "utf-8-sig")), delimiter=";"))[1][-1]
+        last = list(
+            csv.reader(
+                io.StringIO(export_b.get(reverse("mpg_export_bestandsverzeichnis")).content.decode("utf-8-sig")),
+                delimiter=";",
+            )
+        )[1][-1]
         self.assertEqual(last, timezone.localtime(copy.legacy_imported_at).strftime("%d.%m.%Y"))
 
     def test_device_detail_shows_altbestand_until_first_passed_stk(self):
@@ -884,11 +1139,25 @@ class DeviceImportTests(ImportTestCase):
         page = self.client.get(url)
         self.assertContains(page, "Aus Altbestand übernommen am")
         self.assertContains(page, 'badge badge-info">Altbestand<', count=3)
-        MaintenanceLog.objects.create(device=device, station=self.station, kind="stk", performed_by="Firma",
-                                      passed=False, next_due_date=date(2031, 1, 31), created_by=self.admin)
+        MaintenanceLog.objects.create(
+            device=device,
+            station=self.station,
+            kind="stk",
+            performed_by="Firma",
+            passed=False,
+            next_due_date=date(2031, 1, 31),
+            created_by=self.admin,
+        )
         self.assertContains(self.client.get(url), 'badge badge-info">Altbestand<', count=3)
-        MaintenanceLog.objects.create(device=device, station=self.station, kind="stk", performed_by="Firma",
-                                      passed=True, next_due_date=date(2031, 1, 31), created_by=self.admin)
+        MaintenanceLog.objects.create(
+            device=device,
+            station=self.station,
+            kind="stk",
+            performed_by="Firma",
+            passed=True,
+            next_due_date=date(2031, 1, 31),
+            created_by=self.admin,
+        )
         page = self.client.get(url)
         self.assertContains(page, 'badge badge-info">Altbestand<', count=2)
         self.assertContains(page, "Aus Altbestand übernommen am")
@@ -898,8 +1167,13 @@ class DeviceImportTests(ImportTestCase):
         self.assertNotContains(page, 'badge badge-info">Altbestand<')
 
     def test_device_slug_avoids_station_asset_ids(self):
-        StationAsset.objects.create(station=self.station, asset_id="absaugpumpe", label="Absaugpumpe alt",
-                                    kind=StationAsset.Kind.DEVICE, status=StationAsset.Status.OOB)
+        StationAsset.objects.create(
+            station=self.station,
+            asset_id="absaugpumpe",
+            label="Absaugpumpe alt",
+            kind=StationAsset.Kind.DEVICE,
+            status=StationAsset.Status.OOB,
+        )
         self.assertImported(self.run_kind("medizingeraete", [self.HEADER, self.row()]), created=1)
         device = MedicalDevice.objects.get(station=self.station)
         self.assertEqual(device.slug, "absaugpumpe-1")
@@ -908,31 +1182,85 @@ class DeviceImportTests(ImportTestCase):
 
 class VehicleImportTests(ImportTestCase):
     HEADER = [
-        "Funkrufname (OPTA)", "Kennzeichen", "Typ", "Fahrgestell", "Kofferaufbau",
-        "Fahrzeugzustand", "Kilometerstand", "Tank (%)", "AdBlue (%)", "O2 Druck (bar)",
-        "Nächste HU (§ 29)", "Nächste SP", "Nächste UVV (DGUV 70)", "Tragentisch 10g",
-        "Letzte Desinfektion", "In Betrieb",
+        "Funkrufname (OPTA)",
+        "Kennzeichen",
+        "Typ",
+        "Fahrgestell",
+        "Kofferaufbau",
+        "Fahrzeugzustand",
+        "Kilometerstand",
+        "Tank (%)",
+        "AdBlue (%)",
+        "O2 Druck (bar)",
+        "Nächste HU (§ 29)",
+        "Nächste SP",
+        "Nächste UVV (DGUV 70)",
+        "Tragentisch 10g",
+        "Letzte Desinfektion",
+        "In Betrieb",
     ]
 
-    def row(self, call_sign="Rotkreuz 1/83-1", plate="WI-RK 112", vtype="RTW",
-            chassis="Mercedes-Benz Sprinter", body="Fahrtec Systeme", status="Einsatzbereit",
-            mileage="120000", tank="80", adblue="50", o2="200",
-            next_hu="2027-06-30", next_sp="", next_uvv="2027-06-30", next_stretcher="2027-06-30",
-            last_desinf="", in_service="Ja"):
+    def row(
+        self,
+        call_sign="Rotkreuz 1/83-1",
+        plate="WI-RK 112",
+        vtype="RTW",
+        chassis="Mercedes-Benz Sprinter",
+        body="Fahrtec Systeme",
+        status="Einsatzbereit",
+        mileage="120000",
+        tank="80",
+        adblue="50",
+        o2="200",
+        next_hu="2027-06-30",
+        next_sp="",
+        next_uvv="2027-06-30",
+        next_stretcher="2027-06-30",
+        last_desinf="",
+        in_service="Ja",
+    ):
         return [
-            call_sign, plate, vtype, chassis, body, status,
-            mileage, tank, adblue, o2, next_hu, next_sp, next_uvv, next_stretcher,
-            last_desinf, in_service,
+            call_sign,
+            plate,
+            vtype,
+            chassis,
+            body,
+            status,
+            mileage,
+            tank,
+            adblue,
+            o2,
+            next_hu,
+            next_sp,
+            next_uvv,
+            next_stretcher,
+            last_desinf,
+            in_service,
         ]
 
     def test_creates_rtw_and_ktw_with_defaults_and_explicit_values(self):
-        report = self.run_kind("fahrzeuge", [
-            self.HEADER,
-            self.row(call_sign="Rotkreuz 1/83-1", plate="WI-RK 112", vtype="RTW",
-                     chassis="MAN TGE", body="WAS", next_hu="2028-05-31"),
-            self.row(call_sign="Rotkreuz 1/85-1", plate="WI-RK 113", vtype="Krankentransportwagen (KTW)",
-                     chassis="", body="", next_hu=""),
-        ])
+        report = self.run_kind(
+            "fahrzeuge",
+            [
+                self.HEADER,
+                self.row(
+                    call_sign="Rotkreuz 1/83-1",
+                    plate="WI-RK 112",
+                    vtype="RTW",
+                    chassis="MAN TGE",
+                    body="WAS",
+                    next_hu="2028-05-31",
+                ),
+                self.row(
+                    call_sign="Rotkreuz 1/85-1",
+                    plate="WI-RK 113",
+                    vtype="Krankentransportwagen (KTW)",
+                    chassis="",
+                    body="",
+                    next_hu="",
+                ),
+            ],
+        )
         self.assertImported(report, created=2)
         v1 = Vehicle.objects.get(call_sign="Rotkreuz 1/83-1")
         self.assertEqual(v1.license_plate, "WI-RK 112")
@@ -953,13 +1281,19 @@ class VehicleImportTests(ImportTestCase):
 
     def test_existing_vehicle_skipped_by_plate_or_call_sign(self):
         Vehicle.objects.create(
-            station=self.station, slug="rk-1", call_sign="Rotkreuz 1/83-1", license_plate="WI-RK 112",
+            station=self.station,
+            slug="rk-1",
+            call_sign="Rotkreuz 1/83-1",
+            license_plate="WI-RK 112",
         )
-        report = self.run_kind("fahrzeuge", [
-            self.HEADER,
-            self.row(call_sign="Anderer Rufname", plate="WI - RK 112"),
-            self.row(call_sign="rotkreuz 1/83-1", plate="WI-RK 999"),
-        ])
+        report = self.run_kind(
+            "fahrzeuge",
+            [
+                self.HEADER,
+                self.row(call_sign="Anderer Rufname", plate="WI - RK 112"),
+                self.row(call_sign="rotkreuz 1/83-1", plate="WI-RK 999"),
+            ],
+        )
         self.assertImported(report, created=0)
         self.assertEqual(report.rows[0].status, "skipped")
         self.assertEqual(report.rows[1].status, "skipped")
@@ -967,42 +1301,57 @@ class VehicleImportTests(ImportTestCase):
 
     def test_existing_inactive_vehicle_stays_inactive_with_note(self):
         Vehicle.objects.create(
-            station=self.station, slug="rk-inaktiv", call_sign="Rotkreuz 1/83-9", license_plate="WI-RK 999",
+            station=self.station,
+            slug="rk-inaktiv",
+            call_sign="Rotkreuz 1/83-9",
+            license_plate="WI-RK 999",
             is_active=False,
         )
-        report = self.run_kind("fahrzeuge", [
-            self.HEADER,
-            self.row(call_sign="Rotkreuz 1/83-9", plate="WI-RK 999"),
-        ])
+        report = self.run_kind(
+            "fahrzeuge",
+            [
+                self.HEADER,
+                self.row(call_sign="Rotkreuz 1/83-9", plate="WI-RK 999"),
+            ],
+        )
         self.assertImported(report, created=0)
         self.assertEqual(report.rows[0].status, "skipped")
         self.assertIn("Das vorhandene Fahrzeug ist außer Betrieb genommen und bleibt es", report.rows[0].notes[0])
         self.assertFalse(Vehicle.objects.get(slug="rk-inaktiv").is_active)
 
     def test_in_file_duplicate_plate_and_call_sign_are_errors(self):
-        report_plate = self.run_kind("fahrzeuge", [
-            self.HEADER,
-            self.row(call_sign="Rotkreuz 1/83-1", plate="WI-RK 112"),
-            self.row(call_sign="Rotkreuz 1/83-2", plate="wi-rk-112"),
-        ])
+        report_plate = self.run_kind(
+            "fahrzeuge",
+            [
+                self.HEADER,
+                self.row(call_sign="Rotkreuz 1/83-1", plate="WI-RK 112"),
+                self.row(call_sign="Rotkreuz 1/83-2", plate="wi-rk-112"),
+            ],
+        )
         self.assertFalse(report_plate.committed)
         self.assertIn("Gleiches Kennzeichen wie Zeile 2", report_plate.rows[1].errors[0])
 
-        report_call = self.run_kind("fahrzeuge", [
-            self.HEADER,
-            self.row(call_sign="Rotkreuz 1/83-1", plate="WI-RK 112"),
-            self.row(call_sign="rotkreuz 1/83-1", plate="WI-RK 113"),
-        ])
+        report_call = self.run_kind(
+            "fahrzeuge",
+            [
+                self.HEADER,
+                self.row(call_sign="Rotkreuz 1/83-1", plate="WI-RK 112"),
+                self.row(call_sign="rotkreuz 1/83-1", plate="WI-RK 113"),
+            ],
+        )
         self.assertFalse(report_call.committed)
         self.assertIn("Gleicher Funkrufname wie Zeile 2", report_call.rows[1].errors[0])
 
     def test_retired_or_out_of_service_vehicle_skipped_with_note(self):
-        report = self.run_kind("fahrzeuge", [
-            self.HEADER,
-            self.row(call_sign="Rotkreuz 1/83-1", plate="WI-RK 112", status="Ausgemustert"),
-            self.row(call_sign="Rotkreuz 1/83-2", plate="WI-RK 113", status="Außer Betrieb"),
-            self.row(call_sign="Rotkreuz 1/83-3", plate="WI-RK 114", in_service="Nein"),
-        ])
+        report = self.run_kind(
+            "fahrzeuge",
+            [
+                self.HEADER,
+                self.row(call_sign="Rotkreuz 1/83-1", plate="WI-RK 112", status="Ausgemustert"),
+                self.row(call_sign="Rotkreuz 1/83-2", plate="WI-RK 113", status="Außer Betrieb"),
+                self.row(call_sign="Rotkreuz 1/83-3", plate="WI-RK 114", in_service="Nein"),
+            ],
+        )
         self.assertImported(report, created=0)
         for row in report.rows:
             self.assertEqual(row.status, "skipped")
@@ -1010,10 +1359,13 @@ class VehicleImportTests(ImportTestCase):
         self.assertFalse(Vehicle.objects.filter(station=self.station).exists())
 
     def test_past_check_dates_add_warnings(self):
-        report = self.run_kind("fahrzeuge", [
-            self.HEADER,
-            self.row(call_sign="Rotkreuz 1/83-1", plate="WI-RK 112", next_hu="2020-01-01"),
-        ])
+        report = self.run_kind(
+            "fahrzeuge",
+            [
+                self.HEADER,
+                self.row(call_sign="Rotkreuz 1/83-1", plate="WI-RK 112", next_hu="2020-01-01"),
+            ],
+        )
         self.assertImported(report, created=1)
         self.assertIn("liegt in der Vergangenheit", " ".join(report.rows[0].notes))
         v = Vehicle.objects.get(call_sign="Rotkreuz 1/83-1")
@@ -1021,12 +1373,22 @@ class VehicleImportTests(ImportTestCase):
 
     def test_fleet_export_csv_round_trip(self):
         Vehicle.objects.create(
-            station=self.station, slug="rk-1-83-1", call_sign="Rotkreuz 1/83-1", license_plate="WI-RK 112",
-            vehicle_type=Vehicle.VehicleType.RTW, chassis_manufacturer="Mercedes-Benz Sprinter",
-            body_manufacturer="Fahrtec Systeme", tactical_status=Vehicle.TacticalStatus.READY,
-            current_mileage=125000, fuel_level_percent=85, adblue_level_percent=90, o2_pressure_bar=200,
-            next_hu_date=date(2028, 5, 31), next_uvv_date=date(2028, 5, 31),
-            next_stretcher_service_date=date(2028, 5, 31), is_active=True,
+            station=self.station,
+            slug="rk-1-83-1",
+            call_sign="Rotkreuz 1/83-1",
+            license_plate="WI-RK 112",
+            vehicle_type=Vehicle.VehicleType.RTW,
+            chassis_manufacturer="Mercedes-Benz Sprinter",
+            body_manufacturer="Fahrtec Systeme",
+            tactical_status=Vehicle.TacticalStatus.READY,
+            current_mileage=125000,
+            fuel_level_percent=85,
+            adblue_level_percent=90,
+            o2_pressure_bar=200,
+            next_hu_date=date(2028, 5, 31),
+            next_uvv_date=date(2028, 5, 31),
+            next_stretcher_service_date=date(2028, 5, 31),
+            is_active=True,
         )
         self.client.force_login(self.admin)
         export_response = self.client.get(reverse("fleet_export_csv"))
@@ -1068,47 +1430,62 @@ class InvitationImportTests(ImportTestCase):
 
     def test_strictly_rejects_admin_and_auditor_roles(self):
         for bad_role in ("Admin", "Administrator", "Leitung", "Wachleitung", "Auditor", "Prüfer"):
-            report = self.run_kind("einladungen", [
-                self.HEADER,
-                ["hacker", "Evil", "Admin", bad_role, ""],
-            ])
+            report = self.run_kind(
+                "einladungen",
+                [
+                    self.HEADER,
+                    ["hacker", "Evil", "Admin", bad_role, ""],
+                ],
+            )
             self.assertFalse(report.committed, bad_role)
             self.assertIn("Admin- und Auditor-Rollen können nicht per CSV importiert werden", report.rows[0].errors[0])
             self.assertFalse(User.objects.filter(username="hacker").exists())
             self.assertFalse(EmployeeActivation.objects.filter(station=self.station).exists())
 
     def test_invalid_role_is_validation_error(self):
-        report = self.run_kind("einladungen", [
-            self.HEADER,
-            ["u.invalid", "Hans", "Wurst", "Superheld", ""],
-        ])
+        report = self.run_kind(
+            "einladungen",
+            [
+                self.HEADER,
+                ["u.invalid", "Hans", "Wurst", "Superheld", ""],
+            ],
+        )
         self.assertFalse(report.committed)
         self.assertIn("keine erlaubte Einladungsrolle", report.rows[0].errors[0])
 
     def test_whitespace_in_username_is_validation_error(self):
-        report = self.run_kind("einladungen", [
-            self.HEADER,
-            ["max mustermann", "Max", "Mustermann", "Mitglied", ""],
-        ])
+        report = self.run_kind(
+            "einladungen",
+            [
+                self.HEADER,
+                ["max mustermann", "Max", "Mustermann", "Mitglied", ""],
+            ],
+        )
         self.assertFalse(report.committed)
         self.assertIn("keine Leerzeichen enthalten", report.rows[0].errors[0])
 
     def test_duplicate_username_in_file_is_error(self):
-        report = self.run_kind("einladungen", [
-            self.HEADER,
-            ["doppel", "Vor1", "Nach1", "Mitglied", ""],
-            ["doppel", "Vor2", "Nach2", "Mitglied", ""],
-        ])
+        report = self.run_kind(
+            "einladungen",
+            [
+                self.HEADER,
+                ["doppel", "Vor1", "Nach1", "Mitglied", ""],
+                ["doppel", "Vor2", "Nach2", "Mitglied", ""],
+            ],
+        )
         self.assertFalse(report.committed)
         self.assertIn("Gleicher Benutzername wie Zeile 2", report.rows[1].errors[0])
 
     def test_existing_member_is_skipped(self):
         user = User.objects.create_user(username="bestehend", password="x-test-pass-123")
         Membership.objects.create(user=user, station=self.station, role=Membership.Role.MEMBER)
-        report = self.run_kind("einladungen", [
-            self.HEADER,
-            ["bestehend", "Vor", "Nach", "Mitglied", ""],
-        ])
+        report = self.run_kind(
+            "einladungen",
+            [
+                self.HEADER,
+                ["bestehend", "Vor", "Nach", "Mitglied", ""],
+            ],
+        )
         self.assertImported(report, created=0)
         self.assertEqual(report.rows[0].status, "skipped")
         self.assertIn("bereits Mitglied dieser Wache", report.rows[0].notes[0])
@@ -1116,31 +1493,43 @@ class InvitationImportTests(ImportTestCase):
     def test_existing_open_activation_is_skipped(self):
         user = User.objects.create_user(username="bereits.offen", password="x-test-pass-123")
         EmployeeActivation.objects.create(
-            user=user, station=self.station, created_by=self.admin, role=Membership.Role.MEMBER,
+            user=user,
+            station=self.station,
+            created_by=self.admin,
+            role=Membership.Role.MEMBER,
             expires_at=timezone.now() + timedelta(days=7),
         )
-        report = self.run_kind("einladungen", [
-            self.HEADER,
-            ["bereits.offen", "Vor", "Nach", "Mitglied", ""],
-        ])
+        report = self.run_kind(
+            "einladungen",
+            [
+                self.HEADER,
+                ["bereits.offen", "Vor", "Nach", "Mitglied", ""],
+            ],
+        )
         self.assertImported(report, created=0)
         self.assertEqual(report.rows[0].status, "skipped")
         self.assertIn("bereits eine offene Einladung", report.rows[0].notes[0])
 
     def test_global_user_conflict_is_error(self):
         User.objects.create_user(username="fremder.nutzer", password="x-test-pass-123")
-        report = self.run_kind("einladungen", [
-            self.HEADER,
-            ["fremder.nutzer", "Vor", "Nach", "Mitglied", ""],
-        ])
+        report = self.run_kind(
+            "einladungen",
+            [
+                self.HEADER,
+                ["fremder.nutzer", "Vor", "Nach", "Mitglied", ""],
+            ],
+        )
         self.assertFalse(report.committed)
         self.assertIn("bereits vergeben", report.rows[0].errors[0])
 
     def test_konten_alias_works_identically(self):
-        report = self.run_kind("konten", [
-            self.HEADER,
-            ["alias.nutzer", "Alias", "User", "Mitglied", ""],
-        ])
+        report = self.run_kind(
+            "konten",
+            [
+                self.HEADER,
+                ["alias.nutzer", "Alias", "User", "Mitglied", ""],
+            ],
+        )
         self.assertImported(report, created=1)
         self.assertTrue(EmployeeActivation.objects.filter(station=self.station, user__username="alias.nutzer").exists())
 
@@ -1155,42 +1544,57 @@ class ImportViewSecurityTests(ImportTestCase):
 
     def upload(self, rows=None, raw=None, client=None, slug="artikel"):
         raw = raw if raw is not None else csv_bytes(rows or self.ARTICLE_ROWS)
-        return (client or self.client).post(reverse("masterdata_import_run", args=[slug]), {
-            "step": "check", "file": SimpleUploadedFile("liste.csv", raw, content_type="text/csv"),
-        })
+        return (client or self.client).post(
+            reverse("masterdata_import_run", args=[slug]),
+            {
+                "step": "check",
+                "file": SimpleUploadedFile("liste.csv", raw, content_type="text/csv"),
+            },
+        )
 
     def commit(self, response, client=None, slug="artikel", **override):
-        data = {"step": "commit", "payload": response.context["payload"], "digest": response.context["report"].digest,
-                "token": response.context["token"]}
+        data = {
+            "step": "commit",
+            "payload": response.context["payload"],
+            "digest": response.context["report"].digest,
+            "token": response.context["token"],
+        }
         data.update(override)
         return (client or self.client).post(reverse("masterdata_import_run", args=[slug]), data)
 
     def test_only_admin_can_use_import(self):
         urls = [reverse("masterdata_import"), self.run_url, reverse("masterdata_import_template", args=["artikel"])]
-        for role in (Membership.Role.MEMBER, Membership.Role.SHIFT_LEAD, Membership.Role.CASHIER,
-                     Membership.Role.AUDITOR):
+        for role in (
+            Membership.Role.MEMBER,
+            Membership.Role.SHIFT_LEAD,
+            Membership.Role.CASHIER,
+            Membership.Role.AUDITOR,
+        ):
             user = User.objects.create_user(username=f"u-{role}", password="x-test-pass-123")
             Membership.objects.create(user=user, station=self.station, role=role)
             client = Client()
             client.force_login(user)
             for url in urls:
                 self.assertEqual(client.get(url).status_code, 403, (role, url))
-            response = client.post(self.run_url, {"step": "check", "file": SimpleUploadedFile("a.csv", b"Artikel\nA\n")})
+            response = client.post(
+                self.run_url, {"step": "check", "file": SimpleUploadedFile("a.csv", b"Artikel\nA\n")}
+            )
             self.assertEqual(response.status_code, 403, role)
         anonymous = Client()
         for url in urls:
-            self.assertRedirects(anonymous.get(url), f"{reverse('login')}?{urlencode({'next': url})}",
-                                 fetch_redirect_response=False)
+            self.assertRedirects(
+                anonymous.get(url), f"{reverse('login')}?{urlencode({'next': url})}", fetch_redirect_response=False
+            )
         self.assertFalse(MedicalItem.objects.exists())
 
     def test_disabled_module_kind_and_unknown_kind_are_404(self):
         Station.objects.filter(pk=self.station.pk).update(mpg_enabled=False, fleet_enabled=False)
         self.assertEqual(self.client.get(reverse("masterdata_import_run", args=["medizingeraete"])).status_code, 404)
-        self.assertEqual(self.client.get(reverse("masterdata_import_template", args=["medizingeraete"])).status_code,
-                         404)
+        self.assertEqual(
+            self.client.get(reverse("masterdata_import_template", args=["medizingeraete"])).status_code, 404
+        )
         self.assertEqual(self.client.get(reverse("masterdata_import_run", args=["fahrzeuge"])).status_code, 404)
-        self.assertEqual(self.client.get(reverse("masterdata_import_template", args=["fahrzeuge"])).status_code,
-                         404)
+        self.assertEqual(self.client.get(reverse("masterdata_import_template", args=["fahrzeuge"])).status_code, 404)
         self.assertEqual(self.client.get(reverse("masterdata_import_run", args=["unbekannt"])).status_code, 404)
         overview = self.client.get(reverse("masterdata_import"))
         self.assertNotContains(overview, reverse("masterdata_import_run", args=["medizingeraete"]))
@@ -1213,8 +1617,21 @@ class ImportViewSecurityTests(ImportTestCase):
         self.assertContains(page, 'name="file"')
 
     def test_preview_writes_nothing(self):
-        models = (MedicalItem, StorageLocation, ItemBatch, StockItem, StockMovement, MedicalDevice, StationAsset,
-                  MaintenanceLog, AuditEvent, User, Membership, Vehicle, EmployeeActivation)
+        models = (
+            MedicalItem,
+            StorageLocation,
+            ItemBatch,
+            StockItem,
+            StockMovement,
+            MedicalDevice,
+            StationAsset,
+            MaintenanceLog,
+            AuditEvent,
+            User,
+            Membership,
+            Vehicle,
+            EmployeeActivation,
+        )
         # Für den Bestand: vorhandener Artikel und Lagerort, neue Charge.
         self.item("Kompresse", pzn=VALID_PZN[1])
         self.location("Fach 9")
@@ -1223,8 +1640,13 @@ class ImportViewSecurityTests(ImportTestCase):
         for slug, rows in (
             ("lagerorte", [["Lagerort"], ["Hauptlager"]]),
             ("artikel", self.ARTICLE_ROWS),
-            ("bestand", [["Artikel", "Charge (Lot)", "Hersteller-MHD", "Lagerort", "Bestand"],
-                         ["Kompresse", "L-9", mhd, "Fach 9", "5"]]),
+            (
+                "bestand",
+                [
+                    ["Artikel", "Charge (Lot)", "Hersteller-MHD", "Lagerort", "Bestand"],
+                    ["Kompresse", "L-9", mhd, "Fach 9", "5"],
+                ],
+            ),
             ("medizingeraete", [["Gerätebezeichnung", "Risikoklasse", "Seriennummer"], ["Absaugpumpe", "IIa", "1"]]),
             ("fahrzeuge", [["Funkrufname", "Kennzeichen"], ["Rotkreuz 1/83-1", "WI-RK 112"]]),
             ("einladungen", [["Benutzername", "Vorname", "Nachname"], ["neuer.helfer", "Max", "Mustermann"]]),
@@ -1244,7 +1666,9 @@ class ImportViewSecurityTests(ImportTestCase):
         self.assertEqual(v_event.station, self.station)
         self.assertEqual(v_event.metadata["counts"]["created"], 1)
 
-        i_preview = self.upload([["Benutzername", "Vorname", "Nachname"], ["test.helfer", "Test", "Helfer"]], slug="einladungen")
+        i_preview = self.upload(
+            [["Benutzername", "Vorname", "Nachname"], ["test.helfer", "Test", "Helfer"]], slug="einladungen"
+        )
         i_done = self.commit(i_preview, slug="einladungen")
         self.assertEqual(i_done.status_code, 200)
         self.assertEqual(EmployeeActivation.objects.filter(station=self.station).count(), 1)
@@ -1270,8 +1694,10 @@ class ImportViewSecurityTests(ImportTestCase):
         events = AuditEvent.objects.filter(action__startswith="import.")
         self.assertEqual(events.count(), 1)
         event = events.get()
-        self.assertEqual((event.action, event.object_type, event.station, event.actor),
-                         ("import.articles", "Station", self.station, self.admin))
+        self.assertEqual(
+            (event.action, event.object_type, event.station, event.actor),
+            ("import.articles", "Station", self.station, self.admin),
+        )
         self.assertEqual(set(event.metadata), {"kind", "counts", "sha256", "encoding", "delimiter"})
         self.assertEqual(event.metadata["counts"], {"rows": 2, "created": 2, "skipped": 0, "warnings": 0})
         self.assertEqual(event.metadata["sha256"], preview.context["report"].digest)
@@ -1299,8 +1725,7 @@ class ImportViewSecurityTests(ImportTestCase):
         tampered = base64.b64encode(csv_bytes([["Artikel"], ["Anderer Inhalt"]])).decode()
         response = self.commit(preview, payload=tampered)
         self.assertContains(response, "Die Vorschau ist abgelaufen oder die Datei wurde verändert", status_code=400)
-        response = self.commit(preview, payload=tampered,
-                               digest=hashlib.sha256(base64.b64decode(tampered)).hexdigest())
+        response = self.commit(preview, payload=tampered, digest=hashlib.sha256(base64.b64decode(tampered)).hexdigest())
         self.assertEqual(response.status_code, 400)
         response = self.commit(preview, payload="kein base64!")
         self.assertEqual(response.status_code, 400)
@@ -1330,8 +1755,9 @@ class ImportViewSecurityTests(ImportTestCase):
         self.assertEqual(again.context["counts"]["created"], 0)
 
     def test_commit_is_all_or_nothing_when_data_changed_after_preview(self):
-        preview = self.upload([["Artikel", "PZN", "Mindestbestand"], ["A", VALID_PZN[0], "1"],
-                               ["B", VALID_PZN[1], "1"]])
+        preview = self.upload(
+            [["Artikel", "PZN", "Mindestbestand"], ["A", VALID_PZN[0], "1"], ["B", VALID_PZN[1], "1"]]
+        )
         self.assertTrue(preview.context["can_commit"])
         self.item("Kollegin war schneller", pzn=VALID_PZN[1], min_stock=3)
         response = self.commit(preview)
@@ -1346,8 +1772,9 @@ class ImportViewSecurityTests(ImportTestCase):
         self.assertEqual(MedicalItem.objects.count(), 2)
         # Ändert sich die Lage so, dass eine Zeile ungültig wird, entsteht gar nichts.
         StorageLocation.objects.create(station=self.station, slug="x", name="Hauptlager")
-        loc_preview = self.upload([["Lagerort", "Übergeordneter Lagerort"], ["Fach", "Hauptlager"], ["Koffer", ""]],
-                                  slug="lagerorte")
+        loc_preview = self.upload(
+            [["Lagerort", "Übergeordneter Lagerort"], ["Fach", "Hauptlager"], ["Koffer", ""]], slug="lagerorte"
+        )
         StorageLocation.objects.create(station=self.station, slug="y", name="Hauptlager", parent=None)
         response = self.commit(loc_preview, slug="lagerorte")
         self.assertTemplateUsed(response, "core/masterdata_import_preview.html")
@@ -1364,6 +1791,7 @@ class ImportViewSecurityTests(ImportTestCase):
             calls["n"] += 1
             if calls["n"] == 3:
                 from django.db import IntegrityError
+
                 raise IntegrityError("simuliert")
             return original(instance, *args, **kwargs)
 
@@ -1384,21 +1812,36 @@ class ImportViewSecurityTests(ImportTestCase):
     def test_run_view_enforces_csrf(self):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.admin)
-        response = client.post(self.run_url, {"step": "check", "file": SimpleUploadedFile("a.csv", csv_bytes(
-            self.ARTICLE_ROWS))})
+        response = client.post(
+            self.run_url, {"step": "check", "file": SimpleUploadedFile("a.csv", csv_bytes(self.ARTICLE_ROWS))}
+        )
         self.assertEqual(response.status_code, 403)
-        self.assertEqual(client.post(self.run_url, {"step": "commit", "payload": "x", "digest": "0" * 64,
-                                                    "token": "x"}).status_code, 403)
+        self.assertEqual(
+            client.post(self.run_url, {"step": "commit", "payload": "x", "digest": "0" * 64, "token": "x"}).status_code,
+            403,
+        )
         # Mit Token: Prüfen (multipart) und Bestätigen (urlencoded) funktionieren.
         page = client.get(self.run_url)
         token = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', page.content.decode()).group(1)
-        preview = client.post(self.run_url, {"csrfmiddlewaretoken": token, "step": "check",
-                                             "file": SimpleUploadedFile("a.csv", csv_bytes(self.ARTICLE_ROWS))})
+        preview = client.post(
+            self.run_url,
+            {
+                "csrfmiddlewaretoken": token,
+                "step": "check",
+                "file": SimpleUploadedFile("a.csv", csv_bytes(self.ARTICLE_ROWS)),
+            },
+        )
         self.assertEqual(preview.status_code, 200)
-        done = client.post(self.run_url, {
-            "csrfmiddlewaretoken": token, "step": "commit", "payload": preview.context["payload"],
-            "digest": preview.context["report"].digest, "token": preview.context["token"],
-        })
+        done = client.post(
+            self.run_url,
+            {
+                "csrfmiddlewaretoken": token,
+                "step": "commit",
+                "payload": preview.context["payload"],
+                "digest": preview.context["report"].digest,
+                "token": preview.context["token"],
+            },
+        )
         self.assertTemplateUsed(done, "core/masterdata_import_done.html")
         self.assertEqual(MedicalItem.objects.count(), 1)
 
@@ -1424,8 +1867,9 @@ class ImportViewSecurityTests(ImportTestCase):
                     table = connection.ops.quote_name(model._meta.db_table)
                     column = connection.ops.quote_name(field.column)
                     for needle in (payload, text):
-                        cursor.execute(f"SELECT COUNT(*) FROM {table} WHERE CAST({column} AS TEXT) LIKE %s",
-                                       [f"%{needle}%"])
+                        cursor.execute(
+                            f"SELECT COUNT(*) FROM {table} WHERE CAST({column} AS TEXT) LIKE %s", [f"%{needle}%"]
+                        )
                         self.assertEqual(cursor.fetchone()[0], 0, (model.__name__, field.name))
 
     def test_preview_escapes_cell_values(self):
@@ -1476,9 +1920,13 @@ class ImportTerminalTests(TerminalTestCase):
         for url in (reverse("masterdata_import"), reverse("masterdata_import_run", args=["artikel"])):
             response = self.client.get(url)
             self.assertNotEqual(response.status_code, 200, url)
-        response = self.client.post(reverse("masterdata_import_run", args=["artikel"]), {
-            "step": "check", "file": SimpleUploadedFile("a.csv", b"Artikel\r\nA\r\n"),
-        })
+        response = self.client.post(
+            reverse("masterdata_import_run", args=["artikel"]),
+            {
+                "step": "check",
+                "file": SimpleUploadedFile("a.csv", b"Artikel\r\nA\r\n"),
+            },
+        )
         self.assertNotEqual(response.status_code, 200)
         self.assertFalse(MedicalItem.objects.exists())
 
@@ -1496,9 +1944,13 @@ class ImportDemoSandboxTests(TestCase):
         self.assertEqual(self.client.get(reverse("masterdata_import_template", args=["artikel"])).status_code, 200)
         response = self.client.get(reverse("masterdata_import_run", args=["artikel"]))
         self.assertEqual(response.status_code, 302)
-        response = self.client.post(reverse("masterdata_import_run", args=["artikel"]), {
-            "step": "check", "file": SimpleUploadedFile("a.csv", b"Artikel\r\nDemo-Import\r\n"),
-        })
+        response = self.client.post(
+            reverse("masterdata_import_run", args=["artikel"]),
+            {
+                "step": "check",
+                "file": SimpleUploadedFile("a.csv", b"Artikel\r\nDemo-Import\r\n"),
+            },
+        )
         self.assertEqual(response.status_code, 302)
         self.assertFalse(MedicalItem.objects.filter(name="Demo-Import").exists())
 
@@ -1518,8 +1970,13 @@ class ImportLockTests(TransactionTestCase):
             try:
                 with thread_connection.cursor() as cursor:
                     cursor.execute("SET lock_timeout = '2s'")
-                AuditEvent.objects.create(station=station, actor=admin, action="test.parallel",
-                                          object_type="Station", object_id=str(station.pk))
+                AuditEvent.objects.create(
+                    station=station,
+                    actor=admin,
+                    action="test.parallel",
+                    object_type="Station",
+                    object_id=str(station.pk),
+                )
                 results.append("ok")
             except Exception as exc:  # pragma: no cover - nur bei Regression
                 results.append(type(exc).__name__)
@@ -1534,8 +1991,13 @@ class ImportLockTests(TransactionTestCase):
             return original(handler, entries)
 
         with mock.patch.object(mi.StorageLocationHandler, "apply_all", apply_all):
-            report = mi.run_import(mi.KINDS["lagerorte"], station=station, actor=admin,
-                                   raw=csv_bytes([["Lagerort"], ["Hauptlager"]]), commit=True)
+            report = mi.run_import(
+                mi.KINDS["lagerorte"],
+                station=station,
+                actor=admin,
+                raw=csv_bytes([["Lagerort"], ["Hauptlager"]]),
+                commit=True,
+            )
         self.assertTrue(report.committed)
         self.assertEqual(results, ["ok"])
         self.assertTrue(StorageLocation.objects.filter(station=station, name="Hauptlager").exists())
@@ -1547,8 +2009,17 @@ class ImportPerformanceTests(ImportTestCase):
         article_rows = [["Artikel", "PZN", "Einheit", "Kategorie", "Mindestbestand", "Sollbestand"]] + [
             [f"Artikel {n:03d}", pzn, "Stück", "Sonstiges Material", "1", "2"] for n, pzn in enumerate(pzns)
         ]
-        device_rows = [["Gerätebezeichnung", "Risikoklasse", "Hersteller", "Seriennummer", "Inventarnummer",
-                        "Nächste STK", "Nächste DGUV V3"]] + [
+        device_rows = [
+            [
+                "Gerätebezeichnung",
+                "Risikoklasse",
+                "Hersteller",
+                "Seriennummer",
+                "Inventarnummer",
+                "Nächste STK",
+                "Nächste DGUV V3",
+            ]
+        ] + [
             [f"Gerät {n:02d}", "IIa", "Hersteller", f"SN-{n:03d}", f"INV-{n:03d}", "06/2030", "06/2030"]
             for n in range(40)
         ]
@@ -1579,8 +2050,12 @@ class ImportPerformanceTests(ImportTestCase):
     def test_bulk_import_with_vehicles_invitations_and_serial_fallback(self):
         # 1. Setup existing device with blank manufacturer
         existing_device = MedicalDevice.objects.create(
-            station=self.station, slug="defi-alt", name="Defi Alt",
-            serial_number="SN-FALLBACK-01", manufacturer="", next_stk_date=date(2027, 1, 31),
+            station=self.station,
+            slug="defi-alt",
+            name="Defi Alt",
+            serial_number="SN-FALLBACK-01",
+            manufacturer="",
+            next_stk_date=date(2027, 1, 31),
         )
 
         # 2. 300 articles
@@ -1594,13 +2069,24 @@ class ImportPerformanceTests(ImportTestCase):
         self.assertEqual(art_report.counts["created"], 300)
 
         # 3. 40 devices including the serial fallback device
-        device_rows = [["Gerätebezeichnung", "Risikoklasse", "Hersteller", "Seriennummer", "Inventarnummer",
-                        "Nächste STK", "Nächste DGUV V3"]] + [
-            [f"Gerät {n:02d}", "IIa", "Weinmann", f"SN-BULK-{n:03d}", f"INV-BULK-{n:03d}", "06/2030", "06/2030"]
-            for n in range(39)
-        ] + [
-            ["Defi Neu", "IIb", "Corpuls", "sn-fallback-01", "", "06/2030", "06/2030"]
-        ]
+        device_rows = (
+            [
+                [
+                    "Gerätebezeichnung",
+                    "Risikoklasse",
+                    "Hersteller",
+                    "Seriennummer",
+                    "Inventarnummer",
+                    "Nächste STK",
+                    "Nächste DGUV V3",
+                ]
+            ]
+            + [
+                [f"Gerät {n:02d}", "IIa", "Weinmann", f"SN-BULK-{n:03d}", f"INV-BULK-{n:03d}", "06/2030", "06/2030"]
+                for n in range(39)
+            ]
+            + [["Defi Neu", "IIb", "Corpuls", "sn-fallback-01", "", "06/2030", "06/2030"]]
+        )
         dev_report = self.run_kind("medizingeraete", device_rows, commit=True)
         self.assertEqual(dev_report.file_errors, [])
         self.assertEqual(dev_report.counts["errors"], 0)
@@ -1613,7 +2099,7 @@ class ImportPerformanceTests(ImportTestCase):
 
         # 4. Vehicles
         vehicle_rows = [["Funkrufname", "Kennzeichen", "Typ", "Fahrgestell", "Kofferaufbau", "Nächste HU"]] + [
-            [f"Rotkreuz 1/83-{n+1}", f"WI-RK {100+n}", "RTW", "Mercedes-Benz", "Fahrtec", "2028-06-30"]
+            [f"Rotkreuz 1/83-{n + 1}", f"WI-RK {100 + n}", "RTW", "Mercedes-Benz", "Fahrtec", "2028-06-30"]
             for n in range(5)
         ]
         veh_report = self.run_kind("fahrzeuge", vehicle_rows, commit=True)
@@ -1629,7 +2115,9 @@ class ImportPerformanceTests(ImportTestCase):
         ]
         inv_bad_report = self.run_kind("einladungen", invitation_rows_with_admin, commit=True)
         self.assertFalse(inv_bad_report.committed)
-        self.assertIn("Admin- und Auditor-Rollen können nicht per CSV importiert werden", inv_bad_report.rows[1].errors[0])
+        self.assertIn(
+            "Admin- und Auditor-Rollen können nicht per CSV importiert werden", inv_bad_report.rows[1].errors[0]
+        )
         self.assertFalse(User.objects.filter(username="admin.versuch").exists())
 
         # Valid invitations import cleanly

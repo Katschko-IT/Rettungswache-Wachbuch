@@ -16,18 +16,14 @@ from functools import wraps
 
 from django.conf import settings
 from django.contrib.auth import authenticate
-from django.http import HttpResponse, JsonResponse
-from django.utils import timezone
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_GET, require_http_methods, require_POST
-
-from ..rate_limit import consume
-
-
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Sum
+from django.http import HttpResponse, JsonResponse
+from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from ..access import CONTENT_ROLES, get_membership
 from ..errors import (
@@ -44,8 +40,8 @@ from ..errors import (
     json_error,
     log_exception,
 )
-from ..middleware import rate_limit_ip
 from ..forms import CalendarEventForm, CoffeeEntryForm, HandoverForm, HandoverStatusForm, PinboardNoteForm
+from ..middleware import rate_limit_ip
 from ..models import (
     ApiToken,
     CalendarEvent,
@@ -56,6 +52,7 @@ from ..models import (
     Membership,
     PinboardNote,
 )
+from ..rate_limit import consume
 from ..services import audit, change_handover_status, create_handover, create_pinboard_note
 from ..version import APP_VERSION
 
@@ -84,6 +81,7 @@ def api_rate_limit(bucket: str, get_key: Callable | None = None):
         bucket: The rate limit bucket name
         get_key: Function to extract rate limit key from request (default: IP address)
     """
+
     def decorator(view_func):
         @wraps(view_func)
         def wrapped_view(request, *args, **kwargs):
@@ -112,9 +110,13 @@ def api_rate_limit(bucket: str, get_key: Callable | None = None):
                 return response
 
             return view_func(request, *args, **kwargs)
+
         wrapped_view._api_rate_limited = True
         return wrapped_view
+
     return decorator
+
+
 DEFAULT_TOKEN_TTL_DAYS = 90
 TOKEN_LAST_USED_RESOLUTION = timedelta(minutes=1)
 WRITE_ROLES = {Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN}
@@ -190,7 +192,7 @@ def _parse_json(request):
     """JSON-Objekt aus dem Request-Körper; alles andere (Liste, Zahl, kaputt) ist None."""
     try:
         data = json.loads(request.body.decode("utf-8") or "{}")
-    except (UnicodeDecodeError, json.JSONDecodeError):
+    except UnicodeDecodeError, json.JSONDecodeError:
         return None
     return data if isinstance(data, dict) else None
 
@@ -230,9 +232,7 @@ def resolve_api_token(raw_token: str):
         return None
     digest = hash_api_token(raw_token)
     token = (
-        ApiToken.objects.select_related("user")
-        .filter(token_hash=digest, is_active=True, user__is_active=True)
-        .first()
+        ApiToken.objects.select_related("user").filter(token_hash=digest, is_active=True, user__is_active=True).first()
     )
     if token is None:
         # Constant-time-ish miss path
@@ -318,37 +318,39 @@ def _scope_allowed(token: ApiToken, scope: str) -> bool:
 @require_GET
 @api_rate_limit("default")
 def api_root(request):
-    return JsonResponse({
-        "ok": True,
-        "name": getattr(settings, "APP_NAME", "Wachbuch"),
-        "app_version": APP_VERSION,
-        "api_version": API_VERSION,
-        "authentication": ["Token", "Bearer"],
-        "docs": "/api/v1/openapi.yaml",
-        "endpoints": {
-            "token": "/api/v1/token/",
-            "token_revoke": "/api/v1/token/",
-            "anmeldung": "/api/v1/anmeldung/",
-            "me": "/api/v1/me/",
-            "status": "/api/v1/status/",
-            "uebersicht": "/api/v1/uebersicht/",
-            "handovers": "/api/v1/handovers/",
-            "uebergaben": "/api/v1/uebergaben/",
-            "kalender": "/api/v1/kalender/",
-            "kaffeekasse": "/api/v1/kaffeekasse/",
-            "checklisten": "/api/v1/checklisten/",
-            "chat": "/api/v1/chat/",
-            "chat_identity": "/api/v1/chat/identity/",
-            "post": "/api/v1/post/",
-            "pinnwand": "/api/v1/pinnwand/",
-            "openapi": "/api/v1/openapi.yaml",
-        },
-        "mobile_clients": {
-            "status": "unified",
-            "repo": "https://github.com/Katschko-IT/Wachbuch-Client",
-            "notes": "Widerrufbare App-Tokens (wb_…) plus deutsche Alias-Pfade aus PR#12.",
-        },
-    })
+    return JsonResponse(
+        {
+            "ok": True,
+            "name": getattr(settings, "APP_NAME", "Wachbuch"),
+            "app_version": APP_VERSION,
+            "api_version": API_VERSION,
+            "authentication": ["Token", "Bearer"],
+            "docs": "/api/v1/openapi.yaml",
+            "endpoints": {
+                "token": "/api/v1/token/",
+                "token_revoke": "/api/v1/token/",
+                "anmeldung": "/api/v1/anmeldung/",
+                "me": "/api/v1/me/",
+                "status": "/api/v1/status/",
+                "uebersicht": "/api/v1/uebersicht/",
+                "handovers": "/api/v1/handovers/",
+                "uebergaben": "/api/v1/uebergaben/",
+                "kalender": "/api/v1/kalender/",
+                "kaffeekasse": "/api/v1/kaffeekasse/",
+                "checklisten": "/api/v1/checklisten/",
+                "chat": "/api/v1/chat/",
+                "chat_identity": "/api/v1/chat/identity/",
+                "post": "/api/v1/post/",
+                "pinnwand": "/api/v1/pinnwand/",
+                "openapi": "/api/v1/openapi.yaml",
+            },
+            "mobile_clients": {
+                "status": "unified",
+                "repo": "https://github.com/Katschko-IT/Wachbuch-Client",
+                "notes": "Widerrufbare App-Tokens (wb_…) plus deutsche Alias-Pfade aus PR#12.",
+            },
+        }
+    )
 
 
 @csrf_exempt
@@ -384,7 +386,8 @@ def pairing_exchange(request):
     from ..mfa import mfa_enabled, mfa_required, user_has_confirmed_mfa
 
     if mfa_enabled() and mfa_required(membership.station) and not user_has_confirmed_mfa(user):
-        return _json_error(request,
+        return _json_error(
+            request,
             "MFA ist verpflichtend. Bitte zuerst die Zwei-Faktor-Anmeldung unter /konto/mfa/ einrichten.",
             status=403,
             code="mfa_setup_required",
@@ -400,21 +403,29 @@ def pairing_exchange(request):
         scopes=list(DEFAULT_MOBILE_SCOPES),
         expires_at=expires_at,
     )
-    audit(user, membership.station, "api.token_created", token, {
-        "fields": ["label", "scopes", "expires_at"],
-        "via": "terminal.pairing",
-    })
-    return JsonResponse({
-        "ok": True,
-        "token": raw,
-        "token_prefix": prefix,
-        "api_version": API_VERSION,
-        "expires_in": DEFAULT_TOKEN_TTL_DAYS * 24 * 3600,
-        "expires_at": expires_at.isoformat(),
-        "has_membership": True,
-        "station": membership.station.name,
-        "role": membership.role,
-    })
+    audit(
+        user,
+        membership.station,
+        "api.token_created",
+        token,
+        {
+            "fields": ["label", "scopes", "expires_at"],
+            "via": "terminal.pairing",
+        },
+    )
+    return JsonResponse(
+        {
+            "ok": True,
+            "token": raw,
+            "token_prefix": prefix,
+            "api_version": API_VERSION,
+            "expires_in": DEFAULT_TOKEN_TTL_DAYS * 24 * 3600,
+            "expires_at": expires_at.isoformat(),
+            "has_membership": True,
+            "station": membership.station.name,
+            "role": membership.role,
+        }
+    )
 
 
 @csrf_exempt
@@ -458,13 +469,15 @@ def obtain_token(request):
     from ..mfa import mfa_enabled, mfa_required, user_has_confirmed_mfa
 
     if user_has_confirmed_mfa(user):
-        return _json_error(request,
+        return _json_error(
+            request,
             "Für dieses Konto ist MFA aktiv. Bitte ein App-Token unter /konto/api/ erzeugen.",
             status=403,
             code="mfa_required",
         )
     if mfa_enabled() and mfa_required(membership.station):
-        return _json_error(request,
+        return _json_error(
+            request,
             "MFA ist verpflichtend. Bitte zuerst die Zwei-Faktor-Anmeldung unter /konto/mfa/ einrichten.",
             status=403,
             code="mfa_setup_required",
@@ -482,21 +495,29 @@ def obtain_token(request):
         scopes=list(DEFAULT_MOBILE_SCOPES),
         expires_at=expires_at,
     )
-    audit(user, membership.station, "api.token_created", token, {
-        "fields": ["label", "scopes", "expires_at"],
-        "via": "api.token",
-    })
-    return JsonResponse({
-        "ok": True,
-        "token": raw,
-        "token_prefix": prefix,
-        "api_version": API_VERSION,
-        "expires_in": DEFAULT_TOKEN_TTL_DAYS * 24 * 3600,
-        "expires_at": expires_at.isoformat(),
-        "has_membership": True,
-        "station": membership.station.name,
-        "role": membership.role,
-    })
+    audit(
+        user,
+        membership.station,
+        "api.token_created",
+        token,
+        {
+            "fields": ["label", "scopes", "expires_at"],
+            "via": "api.token",
+        },
+    )
+    return JsonResponse(
+        {
+            "ok": True,
+            "token": raw,
+            "token_prefix": prefix,
+            "api_version": API_VERSION,
+            "expires_in": DEFAULT_TOKEN_TTL_DAYS * 24 * 3600,
+            "expires_at": expires_at.isoformat(),
+            "has_membership": True,
+            "station": membership.station.name,
+            "role": membership.role,
+        }
+    )
 
 
 @api_rate_limit("default")
@@ -515,11 +536,17 @@ def revoke_current_token(request):
     membership = get_membership(token.user)
     updated = ApiToken.objects.filter(pk=token.pk, is_active=True).update(is_active=False)
     if updated:
-        audit(token.user, membership.station if membership else None, "api.token_revoked", token.user, {
-            "fields": ["is_active"],
-            "via": "api.token",
-            "token_prefix": token.token_prefix,
-        })
+        audit(
+            token.user,
+            membership.station if membership else None,
+            "api.token_revoked",
+            token.user,
+            {
+                "fields": ["is_active"],
+                "via": "api.token",
+                "token_prefix": token.token_prefix,
+            },
+        )
     return JsonResponse({"ok": True, "revoked": True})
 
 
@@ -532,45 +559,47 @@ def me(request):
         return _json_error(request, "Scope read:me fehlt.", status=403)
     membership = request.membership
     station = membership.station
-    return JsonResponse({
-        "ok": True,
-        "api_version": API_VERSION,
-        "user": {
-            "id": request.user.id,
-            "username": request.user.username,
-            "first_name": request.user.first_name,
-            "last_name": request.user.last_name,
-        },
-        "membership": {
-            "role": membership.role,
-            "role_label": membership.get_role_display(),
-            "station": {
-                "id": station.id,
-                "name": station.name,
-                "slug": station.slug,
-                "modules": {
-                    "calendar": station.calendar_enabled,
-                    "chat": station.chat_enabled,
-                    "tasks": station.tasks_enabled,
-                    "coffee": station.coffee_enabled,
-                    "feeds": station.feeds_enabled,
-                    "birthdays": station.birthdays_enabled,
-                    "holidays": station.holidays_enabled,
-                    "holiday_state": station.holiday_state,
-                    "weather": station.weather_enabled,
-                    "checklists": station.checklists_enabled,
-                    "pinboard": station.pinboard_enabled,
+    return JsonResponse(
+        {
+            "ok": True,
+            "api_version": API_VERSION,
+            "user": {
+                "id": request.user.id,
+                "username": request.user.username,
+                "first_name": request.user.first_name,
+                "last_name": request.user.last_name,
+            },
+            "membership": {
+                "role": membership.role,
+                "role_label": membership.get_role_display(),
+                "station": {
+                    "id": station.id,
+                    "name": station.name,
+                    "slug": station.slug,
+                    "modules": {
+                        "calendar": station.calendar_enabled,
+                        "chat": station.chat_enabled,
+                        "tasks": station.tasks_enabled,
+                        "coffee": station.coffee_enabled,
+                        "feeds": station.feeds_enabled,
+                        "birthdays": station.birthdays_enabled,
+                        "holidays": station.holidays_enabled,
+                        "holiday_state": station.holiday_state,
+                        "weather": station.weather_enabled,
+                        "checklists": station.checklists_enabled,
+                        "pinboard": station.pinboard_enabled,
+                    },
                 },
             },
-        },
-        "token": {
-            "id": request.api_token.id,
-            "label": request.api_token.label,
-            "prefix": request.api_token.token_prefix,
-            "scopes": request.api_token.scopes,
-            "expires_at": request.api_token.expires_at.isoformat() if request.api_token.expires_at else None,
-        },
-    })
+            "token": {
+                "id": request.api_token.id,
+                "label": request.api_token.label,
+                "prefix": request.api_token.token_prefix,
+                "scopes": request.api_token.scopes,
+                "expires_at": request.api_token.expires_at.isoformat() if request.api_token.expires_at else None,
+            },
+        }
+    )
 
 
 def _person(user):
@@ -671,22 +700,24 @@ def handovers_list(request):
     limit = _bounded_int(request.GET.get("limit"), default=50, minimum=1, maximum=200)
     offset = _bounded_int(request.GET.get("offset"), default=0, minimum=0, maximum=10**6)
     total = qs.count()
-    results = [_handover_json(item) for item in qs[offset:offset + limit]]
-    return JsonResponse({
-        "ok": True,
-        "api_version": API_VERSION,
-        "count": total,
-        "results": results,
-        "open_from_previous_shift": _previous_shift_open_json(previous_shift_open_items(station)),
-        "next": _page_path(request, offset + limit, limit) if offset + limit < total else None,
-        "previous": _page_path(request, max(0, offset - limit), limit) if offset > 0 else None,
-    })
+    results = [_handover_json(item) for item in qs[offset : offset + limit]]
+    return JsonResponse(
+        {
+            "ok": True,
+            "api_version": API_VERSION,
+            "count": total,
+            "results": results,
+            "open_from_previous_shift": _previous_shift_open_json(previous_shift_open_items(station)),
+            "next": _page_path(request, offset + limit, limit) if offset + limit < total else None,
+            "previous": _page_path(request, max(0, offset - limit), limit) if offset > 0 else None,
+        }
+    )
 
 
 def _bounded_int(raw, *, default, minimum, maximum):
     try:
         value = int(raw)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return default
     return min(max(value, minimum), maximum)
 
@@ -749,35 +780,35 @@ def overview(request):
     station = request.membership.station
     handovers = {"open_count": 0, "urgent_count": 0, "items": []}
     if _scope_allowed(request.api_token, "read:handovers"):
-        open_qs = HandoverEntry.objects.filter(station=station).exclude(
-            status=HandoverEntry.Status.DONE
-        )
+        open_qs = HandoverEntry.objects.filter(station=station).exclude(status=HandoverEntry.Status.DONE)
         handovers = {
             "open_count": open_qs.count(),
             "urgent_count": open_qs.filter(priority=HandoverEntry.Priority.URGENT).count(),
             "items": [_handover_json(item) for item in open_qs.order_by("-updated_at")[:5]],
         }
-    return JsonResponse({
-        "ok": True,
-        "api_version": API_VERSION,
-        "station": {"id": station.id, "name": station.name, "slug": station.slug},
-        "role": request.membership.role,
-        "role_label": request.membership.get_role_display(),
-        "modules": {
-            "calendar": station.calendar_enabled,
-            "chat": station.chat_enabled,
-            "tasks": station.tasks_enabled,
-            "coffee": station.coffee_enabled,
-            "feeds": station.feeds_enabled,
-            "birthdays": station.birthdays_enabled,
-            "holidays": station.holidays_enabled,
-            "holiday_state": station.holiday_state,
-            "weather": station.weather_enabled,
-            "checklists": station.checklists_enabled,
-            "pinboard": station.pinboard_enabled,
-        },
-        "handovers": handovers,
-    })
+    return JsonResponse(
+        {
+            "ok": True,
+            "api_version": API_VERSION,
+            "station": {"id": station.id, "name": station.name, "slug": station.slug},
+            "role": request.membership.role,
+            "role_label": request.membership.get_role_display(),
+            "modules": {
+                "calendar": station.calendar_enabled,
+                "chat": station.chat_enabled,
+                "tasks": station.tasks_enabled,
+                "coffee": station.coffee_enabled,
+                "feeds": station.feeds_enabled,
+                "birthdays": station.birthdays_enabled,
+                "holidays": station.holidays_enabled,
+                "holiday_state": station.holiday_state,
+                "weather": station.weather_enabled,
+                "checklists": station.checklists_enabled,
+                "pinboard": station.pinboard_enabled,
+            },
+            "handovers": handovers,
+        }
+    )
 
 
 def handover_create(request):
@@ -823,14 +854,14 @@ def handover_detail(request, pk):
     handover, err = _api_get_or_404(request, HandoverEntry, pk=pk, station=station)
     if err:
         return err
-    responses = list(
-        HandoverResponse.objects.filter(handover=handover, station=station).select_related("user")
-    )
+    responses = list(HandoverResponse.objects.filter(handover=handover, station=station).select_related("user"))
     previous_open = previous_shift_open_items(station, exclude_handover_id=handover.pk)
-    return JsonResponse({
-        "ok": True,
-        **_handover_json(handover, detail=True, responses=responses, previous_open=previous_open),
-    })
+    return JsonResponse(
+        {
+            "ok": True,
+            **_handover_json(handover, detail=True, responses=responses, previous_open=previous_open),
+        }
+    )
 
 
 @csrf_exempt
@@ -887,9 +918,15 @@ def calendar_api(request):
                 event.created_by = request.user
                 event.full_clean()
                 event.save()
-                audit(request.user, station, "calendar.created", event, {
-                    "fields": ["title", "description", "starts_at", "ends_at"],
-                })
+                audit(
+                    request.user,
+                    station,
+                    "calendar.created",
+                    event,
+                    {
+                        "fields": ["title", "description", "starts_at", "ends_at"],
+                    },
+                )
         except DjangoValidationError as exc:
             return _json_error(
                 request,
@@ -897,36 +934,38 @@ def calendar_api(request):
                 status=422,
                 fields=getattr(exc, "message_dict", {"__all__": exc.messages}),
             )
-        return JsonResponse({
-            "ok": True,
-            "id": event.pk,
-            "title": event.title,
-            "starts_at": event.starts_at.isoformat(),
-            "ends_at": event.ends_at.isoformat() if event.ends_at else None,
-        }, status=201)
+        return JsonResponse(
+            {
+                "ok": True,
+                "id": event.pk,
+                "title": event.title,
+                "starts_at": event.starts_at.isoformat(),
+                "ends_at": event.ends_at.isoformat() if event.ends_at else None,
+            },
+            status=201,
+        )
 
     if not _scope_allowed(request.api_token, "read:calendar"):
         return _json_error(request, "Scope read:calendar fehlt.", status=403)
     if request.membership.role not in CONTENT_ROLES:
         return _json_error(request, "Rolle hat keinen Zugriff auf den Kalender.", status=403)
     # Laufende Termine gehören dazu: maßgeblich ist das Ende, nicht der Beginn.
-    events = (
-        CalendarEvent.objects.filter(station=station, ends_at__gte=timezone.now())
-        .order_by("starts_at")[:30]
+    events = CalendarEvent.objects.filter(station=station, ends_at__gte=timezone.now()).order_by("starts_at")[:30]
+    return JsonResponse(
+        {
+            "ok": True,
+            "results": [
+                {
+                    "id": event.pk,
+                    "title": event.title,
+                    "description": event.description,
+                    "starts_at": event.starts_at.isoformat(),
+                    "ends_at": event.ends_at.isoformat() if event.ends_at else None,
+                }
+                for event in events
+            ],
+        }
     )
-    return JsonResponse({
-        "ok": True,
-        "results": [
-            {
-                "id": event.pk,
-                "title": event.title,
-                "description": event.description,
-                "starts_at": event.starts_at.isoformat(),
-                "ends_at": event.ends_at.isoformat() if event.ends_at else None,
-            }
-            for event in events
-        ],
-    })
 
 
 @csrf_exempt
@@ -954,17 +993,26 @@ def coffee_api(request):
             )
         with transaction.atomic():
             entry = CoffeeEntry.objects.create(station=station, created_by=request.user, **form.entry_kwargs())
-            audit(request.user, station, "coffee.entry_created", entry, {
-                "fields": ["member", "amount_cents", "reason", "method"],
-            })
-        return JsonResponse({
-            "ok": True,
-            "id": entry.pk,
-            "member": _person(entry.member),
-            "amount_euros": entry.amount_euros,
-            "reason": entry.reason,
-            "created_at": entry.created_at.isoformat(),
-        }, status=201)
+            audit(
+                request.user,
+                station,
+                "coffee.entry_created",
+                entry,
+                {
+                    "fields": ["member", "amount_cents", "reason", "method"],
+                },
+            )
+        return JsonResponse(
+            {
+                "ok": True,
+                "id": entry.pk,
+                "member": _person(entry.member),
+                "amount_euros": entry.amount_euros,
+                "reason": entry.reason,
+                "created_at": entry.created_at.isoformat(),
+            },
+            status=201,
+        )
 
     if not _scope_allowed(request.api_token, "read:coffee"):
         return _json_error(request, "Scope read:coffee fehlt.", status=403)
@@ -986,13 +1034,15 @@ def coffee_api(request):
     ]
     # scope sagt dem Client, ob der Saldo die Wache oder nur die eigenen Buchungen meint.
     scope = "station" if request.membership.role in CASHIER_ROLES else "own"
-    return JsonResponse({
-        "ok": True,
-        "balance_euros": total / 100,
-        "scope": scope,
-        "results": results,
-        **_coffee_own_payload(request, station),
-    })
+    return JsonResponse(
+        {
+            "ok": True,
+            "balance_euros": total / 100,
+            "scope": scope,
+            "results": results,
+            **_coffee_own_payload(request, station),
+        }
+    )
 
 
 def _coffee_own_payload(request, station):
@@ -1015,7 +1065,8 @@ def _coffee_own_payload(request, station):
             "credit_euros": own.credit_cents / 100,
             "months": [
                 {"month": m.period.strftime("%Y-%m"), "status": m.status, "open_euros": m.remaining_cents / 100}
-                for m in own.recent(current, 12) if m.status != coffee_logic.NOT_CHARGED
+                for m in own.recent(current, 12)
+                if m.status != coffee_logic.NOT_CHARGED
             ],
         },
         # Für „Ich habe bezahlt“ und die Überweisung in der App.
@@ -1068,17 +1119,27 @@ def coffee_paid_api(request):
     with transaction.atomic():
         # Wiederholt die App die Anfrage (wackliges Netz), gilt die erste Buchung.
         entry = recent_self_report(
-            station, request.user, amount_cents=form.amount_cents(), method=method, reason=reason,
+            station,
+            request.user,
+            amount_cents=form.amount_cents(),
+            method=method,
+            reason=reason,
         )
         duplicate = entry is not None
         if not duplicate:
             entry = CoffeeEntry.objects.create(
-                station=station, member=request.user, amount_cents=form.amount_cents(), reason=reason,
-                kind=CoffeeEntry.Kind.PAYMENT, method=method, created_by=request.user,
+                station=station,
+                member=request.user,
+                amount_cents=form.amount_cents(),
+                reason=reason,
+                kind=CoffeeEntry.Kind.PAYMENT,
+                method=method,
+                created_by=request.user,
             )
             audit(request.user, station, "coffee.payment_reported", entry, {"fields": ["amount_cents", "method"]})
     return JsonResponse(
-        {"ok": True, "id": entry.pk, "duplicate": duplicate, **_coffee_own_payload(request, station)}, status=201,
+        {"ok": True, "id": entry.pk, "duplicate": duplicate, **_coffee_own_payload(request, station)},
+        status=201,
     )
 
 
@@ -1169,19 +1230,21 @@ def checklists_api(request):
     for checklist in lists:
         last = latest.get(checklist.id)
         items = list(checklist.items.all())
-        results.append({
-            "id": checklist.id,
-            "title": checklist.title,
-            "description": checklist.description,
-            # Bisheriges Feld für ältere Apps: nur die Texte.
-            "items": [item.text for item in items],
-            "item_details": [_checklist_item_json(item) for item in items],
-            "requires_personal_login": checklist.requires_personal_login,
-            "last_completed_at": last.effective_at.isoformat() if last else None,
-            "last_completed_by": _person(last.completed_by)["display_name"] if last else None,
-            "last_completed_paper_backfill": bool(last and last.is_paper_backfill),
-            "draft": _checklist_draft_json(drafts.get(checklist.id)),
-        })
+        results.append(
+            {
+                "id": checklist.id,
+                "title": checklist.title,
+                "description": checklist.description,
+                # Bisheriges Feld für ältere Apps: nur die Texte.
+                "items": [item.text for item in items],
+                "item_details": [_checklist_item_json(item) for item in items],
+                "requires_personal_login": checklist.requires_personal_login,
+                "last_completed_at": last.effective_at.isoformat() if last else None,
+                "last_completed_by": _person(last.completed_by)["display_name"] if last else None,
+                "last_completed_paper_backfill": bool(last and last.is_paper_backfill),
+                "draft": _checklist_draft_json(drafts.get(checklist.id)),
+            }
+        )
     return JsonResponse({"ok": True, "results": results})
 
 
@@ -1212,10 +1275,16 @@ def _save_checklist_draft(request, checklist, items, raw, note):
     if errors:
         return _json_error(request, "; ".join(errors), status=400, errors=errors)
     draft = save_draft(
-        station=request.membership.station, checklist=checklist, user=request.user,
-        item_results=item_results, note=note, via="api",
+        station=request.membership.station,
+        checklist=checklist,
+        user=request.user,
+        item_results=item_results,
+        note=note,
+        via="api",
     )
-    return JsonResponse({"ok": True, "is_draft": True, "checklist": checklist.pk, "draft": _checklist_draft_json(draft)})
+    return JsonResponse(
+        {"ok": True, "is_draft": True, "checklist": checklist.pk, "draft": _checklist_draft_json(draft)}
+    )
 
 
 @csrf_exempt
@@ -1263,8 +1332,14 @@ def checklist_complete_api(request, pk):
     if errors:
         return _json_error(request, "; ".join(errors), status=400, errors=errors)
     result = finalize_run(
-        station=station, checklist=checklist, user=request.user, item_results=item_results, note=note,
-        is_paper_backfill=is_backfill, occurred_at=occurred_at, via="api",
+        station=station,
+        checklist=checklist,
+        user=request.user,
+        item_results=item_results,
+        note=note,
+        is_paper_backfill=is_backfill,
+        occurred_at=occurred_at,
+        via="api",
     )
     return JsonResponse(
         _checklist_run_json(result.completion, created=result.created_defects, linked=result.linked_defects),
@@ -1345,12 +1420,16 @@ def pinboard_api(request):
         .order_by("-is_pinned", "-updated_at")[:100]
     )
     results = [_pinboard_json(note) for note in qs]
-    return JsonResponse({
-        "ok": True,
-        "api_version": API_VERSION,
-        "count": len(results),
-        "results": results,
-    })
+    return JsonResponse(
+        {
+            "ok": True,
+            "api_version": API_VERSION,
+            "count": len(results),
+            "results": results,
+        }
+    )
+
+
 @csrf_exempt
 @require_GET
 @api_rate_limit("default")
@@ -1380,19 +1459,20 @@ def check_update(request):
         # Get the latest active version for this platform. Order by release_date
         # and break ties by id so the "latest" row is deterministic instead of
         # depending on undefined database row order.
-        latest_version_obj = AppVersion.objects.filter(
-            platform=platform,
-            is_active=True
-        ).order_by("-release_date", "-id").first()
+        latest_version_obj = (
+            AppVersion.objects.filter(platform=platform, is_active=True).order_by("-release_date", "-id").first()
+        )
 
         if latest_version_obj is None:
-            return JsonResponse({
-                "ok": True,
-                "has_update": False,
-                "message": "No version information available for this platform",
-                "current_version": current_version,
-                "platform": platform,
-            })
+            return JsonResponse(
+                {
+                    "ok": True,
+                    "has_update": False,
+                    "message": "No version information available for this platform",
+                    "current_version": current_version,
+                    "platform": platform,
+                }
+            )
 
         # A client only needs an update when the published latest version is
         # strictly newer. Comparing version order (not text) prevents telling a
@@ -1410,19 +1490,21 @@ def check_update(request):
         ):
             force_update = True
 
-        return JsonResponse({
-            "ok": True,
-            "has_update": has_update,
-            "current_version": current_version,
-            "latest_version": latest_version_obj.version,
-            "version_code": latest_version_obj.version_code,
-            "platform": platform,
-            "release_date": latest_version_obj.release_date.isoformat(),
-            "changelog": latest_version_obj.parsed_changelog,
-            "download_url": latest_version_obj.download_url,
-            "force_update": force_update,
-            "min_required_version": latest_version_obj.min_required_version,
-        })
+        return JsonResponse(
+            {
+                "ok": True,
+                "has_update": has_update,
+                "current_version": current_version,
+                "latest_version": latest_version_obj.version,
+                "version_code": latest_version_obj.version_code,
+                "platform": platform,
+                "release_date": latest_version_obj.release_date.isoformat(),
+                "changelog": latest_version_obj.parsed_changelog,
+                "download_url": latest_version_obj.download_url,
+                "force_update": force_update,
+                "min_required_version": latest_version_obj.min_required_version,
+            }
+        )
     except Exception:
         log_exception(request, message="check_update_failed")
         return _json_error(
@@ -1441,6 +1523,7 @@ def _compare_versions(v1: str, v2: str) -> int:
     - 0 if v1 == v2
     - -1 if v1 < v2
     """
+
     def split_version(v: str) -> tuple[tuple[int, ...], str]:
         without_build = (v or "").strip().split("+", 1)[0]
         core, _sep, pre = without_build.partition("-")

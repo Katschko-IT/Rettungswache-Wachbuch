@@ -15,6 +15,7 @@ Regeln:
   Medizinproduktebuch (Freigabe bzw. „Wieder in Betrieb nehmen“, beide
   dokumentiert). „Geräte & Fahrzeuge“ kann eine Sperre nicht lösen.
 """
+
 from __future__ import annotations
 
 from django.db.models import QuerySet
@@ -89,7 +90,9 @@ def asset_locked_by_device(asset) -> bool:
     if asset.kind != StationAsset.Kind.DEVICE:
         return False
     return MedicalDevice.objects.filter(
-        station_id=asset.station_id, slug=asset.asset_id, current_status__in=LOCKED_DEVICE_STATUSES,
+        station_id=asset.station_id,
+        slug=asset.asset_id,
+        current_status__in=LOCKED_DEVICE_STATUSES,
     ).exists()
 
 

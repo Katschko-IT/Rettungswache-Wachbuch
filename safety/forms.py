@@ -1,4 +1,5 @@
 """Formulare für Arbeitssicherheit: Formularvorlage, Felder, Antworten und Termine."""
+
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -6,7 +7,8 @@ from datetime import date, timedelta
 from django import forms
 from django.contrib.auth.models import User
 from django.forms import formset_factory
-from django.utils.translation import gettext, gettext_lazy as _
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 
 from safety.models import (
     CONTENT_MAX,

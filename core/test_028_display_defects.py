@@ -27,18 +27,14 @@ from core.display_views import COOKIE_NAME
 from core.models import Membership, PinboardNote, Station
 from core.wachalltag_models import Defect, StationAsset
 
-EMOJI_PATTERN = re.compile(
-    r"[\U00010000-\U0010ffff\u2600-\u26ff\u2700-\u27bf\u2300-\u23ff\u2b50-\u2b55]"
-)
+EMOJI_PATTERN = re.compile(r"[\U00010000-\U0010ffff\u2600-\u26ff\u2700-\u27bf\u2300-\u23ff\u2b50-\u2b55]")
 
 
 class DefectQuickFormAndDuplicateHintTests(TestCase):
     def setUp(self):
         self.station = Station.objects.create(name="Wache 4", slug="wache-4")
         self.user = User.objects.create_user("notfall-san", password="password123")
-        Membership.objects.create(
-            user=self.user, station=self.station, role=Membership.Role.SHIFT_LEAD
-        )
+        Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.SHIFT_LEAD)
         self.asset_rtw = StationAsset.objects.create(
             station=self.station,
             asset_id="rtw-1",
@@ -129,7 +125,9 @@ class DefectQuickFormAndDuplicateHintTests(TestCase):
     def test_defect_create_submits_with_chips_and_asset_choice(self):
         """Form submission creates Defect with selected priority, category, asset, and optional photo."""
         import io
+
         from PIL import Image
+
         buf = io.BytesIO()
         Image.new("RGB", (8, 8), color=(20, 40, 80)).save(buf, format="JPEG")
         fake_photo = SimpleUploadedFile("kamera.jpg", buf.getvalue(), content_type="image/jpeg")
@@ -167,9 +165,7 @@ class WallDisplay16x9AndEmojiTests(TestCase):
             fleet_enabled=True,
         )
         self.user = User.objects.create_user("display-admin", password="password123")
-        Membership.objects.create(
-            user=self.user, station=self.station, role=Membership.Role.ADMIN
-        )
+        Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.ADMIN)
         self.token_raw = secrets.token_urlsafe(32)
         DisplayToken.objects.create(
             station=self.station,

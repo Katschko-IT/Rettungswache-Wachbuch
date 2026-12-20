@@ -34,9 +34,7 @@ class ErrorEvent(models.Model):
     occurred_at = models.DateTimeField(default=timezone.now, db_index=True)
     correlation_id = models.CharField(max_length=128, db_index=True)
     route_name = models.CharField(max_length=120)
-    category = models.CharField(
-        max_length=20, choices=Category.choices, default=Category.SERVER
-    )
+    category = models.CharField(max_length=20, choices=Category.choices, default=Category.SERVER)
     http_status = models.PositiveSmallIntegerField()
     app_version = models.CharField(max_length=20)
     station = models.ForeignKey(
@@ -70,13 +68,9 @@ class ErrorEvent(models.Model):
         if self.http_status is None or not (500 <= self.http_status <= 599):
             errors["http_status"] = _("HTTP-Status muss zwischen 500 und 599 liegen.")
         if not self.correlation_id or not CORRELATION_ID_RE.match(self.correlation_id):
-            errors["correlation_id"] = _(
-                "Correlation-ID muss dem Muster ^[A-Za-z0-9_-]{1,128}$ entsprechen."
-            )
+            errors["correlation_id"] = _("Correlation-ID muss dem Muster ^[A-Za-z0-9_-]{1,128}$ entsprechen.")
         if not self.route_name or not ROUTE_NAME_RE.match(self.route_name):
-            errors["route_name"] = _(
-                "Routenname muss dem Muster ^[A-Za-z0-9_.:-]{1,120}$ entsprechen."
-            )
+            errors["route_name"] = _("Routenname muss dem Muster ^[A-Za-z0-9_.:-]{1,120}$ entsprechen.")
         if errors:
             raise ValidationError(errors)
 

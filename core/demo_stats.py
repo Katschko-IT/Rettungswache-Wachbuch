@@ -9,6 +9,7 @@ Feedback-Posteingang (Master-Admins echter Wachen) und über
 
 Eine Zählung darf eine Demo nie aufhalten: Fehler werden nur protokolliert.
 """
+
 from __future__ import annotations
 
 import logging
@@ -134,7 +135,8 @@ def operator_summary() -> dict | None:
 
     since = timezone.now() - timedelta(days=30)
     rating = Feedback.objects.filter(created_at__gte=since, rating__isnull=False).aggregate(
-        average=Avg("rating"), count=Count("id"),
+        average=Avg("rating"),
+        count=Count("id"),
     )
     return {
         "active": active_count(),

@@ -1,4 +1,5 @@
 """Tests für den Wachen-Display-Modus."""
+
 from __future__ import annotations
 
 import hashlib
@@ -10,6 +11,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from .display_models import DisplayToken
 from .models import (
     BirthdayPreference,
     CalendarEvent,
@@ -18,16 +20,13 @@ from .models import (
     Station,
     StationTask,
 )
-from .display_models import DisplayToken
 
 
 class DisplayAccessTests(TestCase):
     def setUp(self):
         self.station = Station.objects.create(name="Wache Nord", slug="wache-nord")
         self.user = User.objects.create_user("admin@example.org", password="test-password-12345")
-        Membership.objects.create(
-            user=self.user, station=self.station, role=Membership.Role.ADMIN
-        )
+        Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.ADMIN)
         self.raw = secrets.token_urlsafe(32)
         self.token = DisplayToken.objects.create(
             station=self.station,
@@ -118,14 +117,10 @@ class DisplayDataTests(TestCase):
         self.assertNotIn("Interne Details", body)
 
     def test_task_counts_are_aggregated(self):
-        StationTask.objects.create(
-            station=self.station, title="Fahrzeug prüfen", band=StationTask.Band.DAILY
-        )
+        StationTask.objects.create(station=self.station, title="Fahrzeug prüfen", band=StationTask.Band.DAILY)
         data = self.payload()
         self.assertGreaterEqual(data["tasks"]["total"], 1)
-        self.assertEqual(
-            data["tasks"]["total"], data["tasks"]["done"] + data["tasks"]["open"]
-        )
+        self.assertEqual(data["tasks"]["total"], data["tasks"]["done"] + data["tasks"]["open"])
 
     def test_birthday_requires_consent(self):
         other = User.objects.create_user(
@@ -141,9 +136,7 @@ class DisplayDataTests(TestCase):
         )
         self.assertEqual(self.payload()["birthdays"], [])
 
-        BirthdayPreference.objects.filter(user=other).update(
-            is_visible=True, consented_at=timezone.now()
-        )
+        BirthdayPreference.objects.filter(user=other).update(is_visible=True, consented_at=timezone.now())
         birthdays = self.payload()["birthdays"]
         self.assertEqual(len(birthdays), 1)
         self.assertEqual(birthdays[0]["name"], "Anna B.")
@@ -171,9 +164,7 @@ class DisplayDataTests(TestCase):
         token.layout_config = {
             "version": 1,
             "theme": "custom",
-            "modules": [
-                {"id": "clock", "position": "top_center", "enabled": True, "header": "Wachentakt"}
-            ]
+            "modules": [{"id": "clock", "position": "top_center", "enabled": True, "header": "Wachentakt"}],
         }
         token.save(update_fields=["layout_config"])
         data = self.payload()
@@ -182,6 +173,7 @@ class DisplayDataTests(TestCase):
 
     def test_pinboard_appears_in_payload(self):
         from .models import PinboardNote
+
         self.station.pinboard_enabled = True
         self.station.save(update_fields=["pinboard_enabled"])
         PinboardNote.objects.create(
@@ -201,9 +193,7 @@ class DisplayManagementTests(TestCase):
     def setUp(self):
         self.station = Station.objects.create(name="Wache Ost", slug="wache-ost")
         self.admin = User.objects.create_user("chef@example.org", password="test-password-12345")
-        Membership.objects.create(
-            user=self.admin, station=self.station, role=Membership.Role.ADMIN
-        )
+        Membership.objects.create(user=self.admin, station=self.station, role=Membership.Role.ADMIN)
 
     def test_create_token_shows_link_once(self):
         self.client.force_login(self.admin)

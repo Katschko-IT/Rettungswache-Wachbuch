@@ -52,9 +52,7 @@ class DataProtectionOfficerInlineFormSet(BaseInlineFormSet):
             if form.cleaned_data.get("is_active") and form.cleaned_data.get("is_primary"):
                 active_primary += 1
         if active_primary > 1:
-            raise ValidationError(
-                "Pro Wache darf nur ein aktiver Datenschutz-Hauptkontakt hinterlegt sein."
-            )
+            raise ValidationError("Pro Wache darf nur ein aktiver Datenschutz-Hauptkontakt hinterlegt sein.")
 
 
 class DataProtectionOfficerInline(admin.StackedInline):
@@ -282,18 +280,10 @@ class AppVersionAdmin(admin.ModelAdmin):
     search_fields = ("platform", "version")
     readonly_fields = ("created_at", "updated_at")
     fieldsets = (
-        (None, {
-            "fields": ("platform", "version", "version_code", "is_active", "is_forced")
-        }),
-        ("Veröffentlichung", {
-            "fields": ("release_date", "download_url", "min_required_version")
-        }),
-        ("Änderungsprotokoll", {
-            "fields": ("changelog",)
-        }),
-        ("Metadaten", {
-            "fields": ("created_at", "updated_at")
-        }),
+        (None, {"fields": ("platform", "version", "version_code", "is_active", "is_forced")}),
+        ("Veröffentlichung", {"fields": ("release_date", "download_url", "min_required_version")}),
+        ("Änderungsprotokoll", {"fields": ("changelog",)}),
+        ("Metadaten", {"fields": ("created_at", "updated_at")}),
     )
 
 
@@ -307,7 +297,13 @@ class DisinfectantMasterAdminForm(forms.ModelForm):
     class Meta:
         model = DisinfectantMaster
         fields = (
-            "station", "name", "manufacturer", "spectrum", "default_exposure_minutes", "is_vah_listed", "is_active",
+            "station",
+            "name",
+            "manufacturer",
+            "spectrum",
+            "default_exposure_minutes",
+            "is_vah_listed",
+            "is_active",
         )
 
     def clean(self):
@@ -321,10 +317,14 @@ class DisinfectantMasterAdminForm(forms.ModelForm):
                 others = others.exclude(pk=self.instance.pk)
             if not others.exists():
                 # Ohne Mittel in Gebrauch ließe sich keine Desinfektion mehr erfassen.
-                raise ValidationError({"is_active": _(
-                    "Mindestens ein Mittel muss in Gebrauch bleiben, sonst kann niemand eine Desinfektion "
-                    "erfassen. Bitte zuerst ein anderes Mittel auf „In Gebrauch“ setzen."
-                )})
+                raise ValidationError(
+                    {
+                        "is_active": _(
+                            "Mindestens ein Mittel muss in Gebrauch bleiben, sonst kann niemand eine Desinfektion "
+                            "erfassen. Bitte zuerst ein anderes Mittel auf „In Gebrauch“ setzen."
+                        )
+                    }
+                )
         return cleaned_data
 
 

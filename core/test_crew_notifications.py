@@ -21,13 +21,19 @@ class CrewNotificationTests(TestCase):
         self.disinfector = self._member("desinfektion")
         self.other = self._member("unbeteiligt")
         self.vehicle = Vehicle.objects.create(
-            station=self.station, slug="rtw-c", call_sign="RTW C", license_plate="C-1",
+            station=self.station,
+            slug="rtw-c",
+            call_sign="RTW C",
+            license_plate="C-1",
         )
         self.agent = DisinfectantMaster.objects.create(station=self.station, name="Mittel")
         VehicleHandover.objects.create(station=self.station, vehicle=self.vehicle, crew_member=self.crew, mileage=1000)
         DisinfectionProtocol.objects.create(
-            station=self.station, vehicle=self.vehicle, performed_by=self.disinfector,
-            disinfectant=self.agent, exposure_minutes=15,
+            station=self.station,
+            vehicle=self.vehicle,
+            performed_by=self.disinfector,
+            disinfectant=self.agent,
+            exposure_minutes=15,
             started_at=timezone.now() - timedelta(minutes=20),
         )
         self.vehicle.refresh_from_db()
@@ -68,8 +74,11 @@ class CrewNotificationTests(TestCase):
     def test_new_disinfection_produces_a_new_notification(self):
         notify_ready_vehicles()
         DisinfectionProtocol.objects.create(
-            station=self.station, vehicle=self.vehicle, performed_by=self.disinfector,
-            disinfectant=self.agent, exposure_minutes=10,
+            station=self.station,
+            vehicle=self.vehicle,
+            performed_by=self.disinfector,
+            disinfectant=self.agent,
+            exposure_minutes=10,
             started_at=timezone.now() - timedelta(minutes=11),
         )
         self.assertEqual(notify_ready_vehicles(), 2)
@@ -77,8 +86,11 @@ class CrewNotificationTests(TestCase):
     @override_settings(WEB_PUSH_ENABLED=True, PUSH_RELAY_URL="https://relay.example.org/v1/push")
     def test_channels_are_queued_for_web_and_app(self):
         PushSubscription.objects.create(
-            user=self.crew, station=self.station, endpoint="https://fcm.googleapis.com/x",
-            p256dh="k", auth="a",
+            user=self.crew,
+            station=self.station,
+            endpoint="https://fcm.googleapis.com/x",
+            p256dh="k",
+            auth="a",
         )
         MobilePushDevice.objects.create(user=self.crew, station=self.station, platform="ios", token="t1")
         notify_ready_vehicles()
@@ -117,23 +129,35 @@ class CrewNotificationApiTests(TestCase):
         Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.MEMBER)
         raw = "wb_test_crew_token_1234567890"
         ApiToken.objects.create(
-            user=self.user, label="t", token_prefix=raw[:11], token_hash=hash_api_token(raw),
-            scopes=["read:me"], expires_at=timezone.now() + timedelta(days=1),
+            user=self.user,
+            label="t",
+            token_prefix=raw[:11],
+            token_hash=hash_api_token(raw),
+            scopes=["read:me"],
+            expires_at=timezone.now() + timedelta(days=1),
         )
         self.auth = {"HTTP_AUTHORIZATION": f"Token {raw}"}
         self.vehicle = Vehicle.objects.create(
-            station=self.station, slug="rtw-a", call_sign="RTW A", license_plate="A-1",
+            station=self.station,
+            slug="rtw-a",
+            call_sign="RTW A",
+            license_plate="A-1",
         )
         VehicleHandover.objects.create(station=self.station, vehicle=self.vehicle, crew_member=self.user, mileage=1000)
 
     def test_vehicle_locks_list_only_own_running_locks(self):
         until = timezone.now() + timedelta(minutes=10)
         Vehicle.objects.filter(pk=self.vehicle.pk).update(
-            tactical_status=Vehicle.TacticalStatus.DISINFECTION, disinfection_locked_until=until,
+            tactical_status=Vehicle.TacticalStatus.DISINFECTION,
+            disinfection_locked_until=until,
         )
         other = Vehicle.objects.create(
-            station=self.station, slug="rtw-b", call_sign="RTW B", license_plate="B-1",
-            tactical_status=Vehicle.TacticalStatus.DISINFECTION, disinfection_locked_until=until,
+            station=self.station,
+            slug="rtw-b",
+            call_sign="RTW B",
+            license_plate="B-1",
+            tactical_status=Vehicle.TacticalStatus.DISINFECTION,
+            disinfection_locked_until=until,
         )
         data = self.client.get("/api/v1/fahrzeuge/sperren/", **self.auth).json()
         self.assertEqual([item["call_sign"] for item in data["results"]], ["RTW A"])
@@ -158,7 +182,11 @@ class CrewNotificationApiTests(TestCase):
     def test_foreign_notification_is_not_found(self):
         stranger = User.objects.create_user("fremd", password="pw-123456789")
         note = UserNotification.objects.create(
-            station=self.station, user=stranger, kind="vehicle_ready", title="x", dedupe_key="k",
+            station=self.station,
+            user=stranger,
+            kind="vehicle_ready",
+            title="x",
+            dedupe_key="k",
         )
         resp = self.client.post(f"/api/v1/benachrichtigungen/{note.pk}/gelesen/", **self.auth)
         self.assertEqual(resp.status_code, 404)
@@ -169,8 +197,10 @@ class CrewNotificationApiTests(TestCase):
         self.assertEqual(created.status_code, 201)
         self.assertEqual(MobilePushDevice.objects.get().user, self.user)
         bad = self.client.post(
-            "/api/v1/push/geraete/", json.dumps({"platform": "symbian", "token": "x"}),
-            content_type="application/json", **self.auth,
+            "/api/v1/push/geraete/",
+            json.dumps({"platform": "symbian", "token": "x"}),
+            content_type="application/json",
+            **self.auth,
         )
         self.assertEqual(bad.status_code, 400)
         removed = self.client.delete("/api/v1/push/geraete/", body, content_type="application/json", **self.auth)
@@ -190,10 +220,15 @@ class PushRelayDeliveryTests(TestCase):
         self.station = Station.objects.create(name="Wache Relay", slug="wache-relay")
         self.user = User.objects.create_user("relay", password="pw-123456789")
         self.device = MobilePushDevice.objects.create(
-            user=self.user, station=self.station, platform="ios", token="apns-1",
+            user=self.user,
+            station=self.station,
+            platform="ios",
+            token="apns-1",
         )
         self.row = PushOutbox.objects.create(
-            station=self.station, user=self.user, device=self.device,
+            station=self.station,
+            user=self.user,
+            device=self.device,
             payload={"title": "RTW: Einwirkzeit abgelaufen", "body": "Bitte freigeben", "url": "/x/"},
         )
 
@@ -208,8 +243,10 @@ class PushRelayDeliveryTests(TestCase):
 
         opener = mock.MagicMock()
         opener.open.return_value = self._response(202)
-        with mock.patch("urllib.request.build_opener", return_value=opener), \
-                mock.patch(RESOLVE, return_value=["93.184.216.34"]):
+        with (
+            mock.patch("urllib.request.build_opener", return_value=opener),
+            mock.patch(RESOLVE, return_value=["93.184.216.34"]),
+        ):
             process_once()
         self.row.refresh_from_db()
         self.assertEqual(self.row.status, PushOutbox.Status.SENT)
@@ -226,8 +263,10 @@ class PushRelayDeliveryTests(TestCase):
         error = urllib.error.HTTPError("https://relay.example.org", 410, "gone", {}, None)
         opener = mock.MagicMock()
         opener.open.side_effect = error
-        with mock.patch("urllib.request.build_opener", return_value=opener), \
-                mock.patch(RESOLVE, return_value=["93.184.216.34"]):
+        with (
+            mock.patch("urllib.request.build_opener", return_value=opener),
+            mock.patch(RESOLVE, return_value=["93.184.216.34"]),
+        ):
             process_once()
         self.row.refresh_from_db()
         self.assertEqual(self.row.status, PushOutbox.Status.DISCARDED)

@@ -1,4 +1,5 @@
 """Öffentliche Feedback-Seite und Posteingang für Master-Admins."""
+
 from __future__ import annotations
 
 from datetime import timedelta
@@ -116,6 +117,14 @@ class FeedbackInboxTests(TestCase):
 class InstallGuideHardwareTests(TestCase):
     def test_hardware_section_lists_thin_clients(self):
         page = self.client.get(reverse("install_guide"))
-        for text in ("Welcher Rechner?", "Mindestens", "Empfohlen", "Fujitsu Futro S740", "HP t630",
-                     "Dell Wyse 5070", "ThinkCentre M720q", "Nicht empfohlen"):
+        for text in (
+            "Welcher Rechner?",
+            "Mindestens",
+            "Empfohlen",
+            "Fujitsu Futro S740",
+            "HP t630",
+            "Dell Wyse 5070",
+            "ThinkCentre M720q",
+            "Nicht empfohlen",
+        ):
             self.assertContains(page, text)

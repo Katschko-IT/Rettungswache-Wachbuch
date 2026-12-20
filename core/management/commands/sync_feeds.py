@@ -66,9 +66,7 @@ class Command(BaseCommand):
         """Ruft die Müllkalender ab; ein Fehler hält den Feed-Abruf nie an."""
         full = time.monotonic() >= due_at
         try:
-            call_command(
-                "sync_waste_calendar", new_only=not full, stdout=self.stdout, stderr=self.stderr
-            )
+            call_command("sync_waste_calendar", new_only=not full, stdout=self.stdout, stderr=self.stderr)
         except Exception as exc:
             self.stderr.write(f"Muellkalender: {exc}")
         return time.monotonic() + WASTE_SYNC_SECONDS if full else due_at

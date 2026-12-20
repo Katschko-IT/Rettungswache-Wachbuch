@@ -38,6 +38,7 @@ Zahl aus genau der eingespielten Datei (stdin oder /backups/NAME) und
 scheitert an allem anderen. Das zuletzt eingespielte steht unter "restored".
 Jeder Aufruf wird als JSON-Zeile in $FAKE_DOCKER_STATE.calls protokolliert.
 """
+
 import hashlib
 import json
 import os
@@ -295,8 +296,7 @@ def main(argv):
         if "-a" in argv[2:] or "-af" in argv[2:]:
             # Wie `prune -a`: eigene Images ohne laufenden Container entfernen.
             in_use = set(state.get("running", state["images"]).values())
-            state["images"] = {name: image_id for name, image_id in state["images"].items()
-                               if image_id in in_use}
+            state["images"] = {name: image_id for name, image_id in state["images"].items() if image_id in in_use}
             save(state)
         return 0
     return 0

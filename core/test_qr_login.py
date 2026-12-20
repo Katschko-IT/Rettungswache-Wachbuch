@@ -323,9 +323,7 @@ class QrLoginPositiveFlowTests(QrLoginBaseTestCase):
         self.assertEqual(exchange_resp.status_code, 409)
 
         # Audit event created
-        self.assertTrue(
-            AuditEvent.objects.filter(object_id=str(login_id), action="qr_login.denied").exists()
-        )
+        self.assertTrue(AuditEvent.objects.filter(object_id=str(login_id), action="qr_login.denied").exists())
 
     def test_manual_code_approval(self):
         """Positiv-Flow 5: Genehmigung via manuellem Code statt URL-Fragment."""
@@ -784,9 +782,7 @@ class QrLoginNegativeTests(QrLoginBaseTestCase):
 
     def test_parallel_approvals_cas(self):
         """Negativ 14: CAS-Rennen bei Approvals – genau einer gewinnt."""
-        req, secret, code, cw, url, img = create_qr_login_request(
-            Client().request().wsgi_request, station=self.station
-        )
+        req, secret, code, cw, url, img = create_qr_login_request(Client().request().wsgi_request, station=self.station)
         res1 = approve_qr_request(req, self.user_simple, self.member_simple)
         res2 = approve_qr_request(req, self.user_simple, self.member_simple)
         self.assertTrue(res1)
@@ -794,9 +790,7 @@ class QrLoginNegativeTests(QrLoginBaseTestCase):
 
     def test_parallel_exchanges_cas(self):
         """Negativ 15: CAS-Rennen bei Exchange – genau einer gewinnt."""
-        req, secret, code, cw, url, img = create_qr_login_request(
-            Client().request().wsgi_request, station=self.station
-        )
+        req, secret, code, cw, url, img = create_qr_login_request(Client().request().wsgi_request, station=self.station)
         approve_qr_request(req, self.user_simple, self.member_simple)
         res1 = exchange_qr_request(req)
         res2 = exchange_qr_request(req)
@@ -821,9 +815,7 @@ class QrLoginNegativeTests(QrLoginBaseTestCase):
         self.assertEqual(resp_manual.headers.get("Referrer-Policy"), "same-origin")
 
         # qr_login_manual POST error render -> same-origin
-        resp_manual_post = phone_client.post(
-            reverse("qr_login_manual"), {"manual_code": "INVALID123"}
-        )
+        resp_manual_post = phone_client.post(reverse("qr_login_manual"), {"manual_code": "INVALID123"})
         self.assertEqual(resp_manual_post.status_code, 400)
         self.assertEqual(resp_manual_post.headers.get("Referrer-Policy"), "same-origin")
 
@@ -844,7 +836,6 @@ class QrLoginNegativeTests(QrLoginBaseTestCase):
         resp_wait = browser_client.get(reverse("qr_login_wait"))
         self.assertEqual(resp_wait.status_code, 200)
         self.assertEqual(resp_wait.headers.get("Referrer-Policy"), "no-referrer")
-
 
 
 class QrLoginBackendAndCleanupTests(QrLoginBaseTestCase):
@@ -956,9 +947,7 @@ class QrLoginManualFallbackTests(QrLoginBaseTestCase):
 
         entry = phone.post(reverse("qr_login_manual"), {"manual_code": manual_code.lower()})
         self.assertEqual(entry.status_code, 302)
-        self.assertEqual(
-            entry.url, reverse("qr_login_confirm", kwargs={"login_id": login_id})
-        )
+        self.assertEqual(entry.url, reverse("qr_login_confirm", kwargs={"login_id": login_id}))
 
         confirm = phone.get(entry.url)
         self.assertEqual(confirm.status_code, 200)
@@ -980,9 +969,7 @@ class QrLoginManualFallbackTests(QrLoginBaseTestCase):
         start = browser_client.post(reverse("qr_login_start"))
         manual_code = start.json()["manual_code"]
 
-        other_user = User.objects.create_user(
-            username="retter_nebenwache", password="secure-password-999"
-        )
+        other_user = User.objects.create_user(username="retter_nebenwache", password="secure-password-999")
         Membership.objects.create(
             user=other_user,
             station=self.other_station,
@@ -1001,14 +988,10 @@ class QrLoginManualFallbackTests(QrLoginBaseTestCase):
         browser_client = Client()
         start = browser_client.post(reverse("qr_login_start"))
         data = start.json()
-        QrLoginRequest.objects.filter(pk=data["login_id"]).update(
-            expires_at=timezone.now() - timedelta(seconds=1)
-        )
+        QrLoginRequest.objects.filter(pk=data["login_id"]).update(expires_at=timezone.now() - timedelta(seconds=1))
 
         phone = Client()
         phone.force_login(self.user_simple)
         self._stamp_session_auth(phone, self.user_simple, age_seconds=10)
-        response = phone.post(
-            reverse("qr_login_manual"), {"manual_code": data["manual_code"]}
-        )
+        response = phone.post(reverse("qr_login_manual"), {"manual_code": data["manual_code"]})
         self.assertEqual(response.status_code, 400)

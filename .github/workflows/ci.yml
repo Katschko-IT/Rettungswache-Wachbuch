@@ -49,6 +49,8 @@ jobs:
             --requirement requirements.lock
       - name: Run Ruff lint (rules in ruff.toml)
         run: ruff check config core wiki safety scripts .github/scripts manage.py --output-format=concise
+      - name: Check Python formatting (ruff format)
+        run: ruff format --check config core wiki safety scripts .github/scripts manage.py
       - name: Type check (mypy.ini, legacy modules listed there)
         env:
           DJANGO_SECRET_KEY: ci-only-secret

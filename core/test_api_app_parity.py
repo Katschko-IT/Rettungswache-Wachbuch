@@ -1,4 +1,5 @@
 """Schnittstellen, die die App für Kaffeekasse und Übergaben braucht."""
+
 from __future__ import annotations
 
 import json
@@ -15,14 +16,19 @@ from core.test_review_2026_10_24 import _make_token
 class CoffeeAppApiTests(TestCase):
     def setUp(self):
         self.station = Station.objects.create(
-            name="RW Nord", slug="rw-nord", coffee_enabled=True, iban="DE89 3704 0044 0532 0130 00",
+            name="RW Nord",
+            slug="rw-nord",
+            coffee_enabled=True,
+            iban="DE89 3704 0044 0532 0130 00",
             paypal_me_url="https://paypal.me/kasse",
         )
         CoffeeFund.objects.create(station=self.station, monthly_fee_cents=500, account_holder="Kaffeekasse RW")
         self.user = User.objects.create_user("mara", first_name="Mara", last_name="Muster")
         Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.MEMBER)
         CoffeeParticipant.objects.create(
-            station=self.station, user=self.user, since=logic.month_start(logic.station_today(self.station)),
+            station=self.station,
+            user=self.user,
+            since=logic.month_start(logic.station_today(self.station)),
         )
         self.auth = _make_token(self.user, "wb_parity_token_aaaaaaaaaaaaaaaaa")
 
@@ -40,8 +46,10 @@ class CoffeeAppApiTests(TestCase):
 
     def test_member_reports_own_payment(self):
         response = self.client.post(
-            "/api/v1/kaffeekasse/bezahlt/", data=json.dumps({"method": "cash", "amount_euros": "5.00", "note": "Oktober"}),
-            content_type="application/json", **self.auth,
+            "/api/v1/kaffeekasse/bezahlt/",
+            data=json.dumps({"method": "cash", "amount_euros": "5.00", "note": "Oktober"}),
+            content_type="application/json",
+            **self.auth,
         )
         self.assertEqual(response.status_code, 201)
         payload = response.json()
@@ -53,10 +61,14 @@ class CoffeeAppApiTests(TestCase):
         self.assertTrue(AuditEvent.objects.filter(action="coffee.payment_reported").exists())
 
     def test_payment_rejects_unknown_method_and_bad_amount(self):
-        for body in ({"method": "wero", "amount_euros": "5"}, {"method": "cash", "amount_euros": "0"},
-                     {"method": "cash", "amount_euros": "999"}):
-            response = self.client.post("/api/v1/kaffeekasse/bezahlt/", data=json.dumps(body),
-                                        content_type="application/json", **self.auth)
+        for body in (
+            {"method": "wero", "amount_euros": "5"},
+            {"method": "cash", "amount_euros": "0"},
+            {"method": "cash", "amount_euros": "999"},
+        ):
+            response = self.client.post(
+                "/api/v1/kaffeekasse/bezahlt/", data=json.dumps(body), content_type="application/json", **self.auth
+            )
             self.assertEqual(response.status_code, 422, body)
         self.assertFalse(CoffeeEntry.objects.filter(kind=CoffeeEntry.Kind.PAYMENT).exists())
 
@@ -65,12 +77,20 @@ class CoffeeAppApiTests(TestCase):
         Membership.objects.create(user=auditor, station=self.station, role=Membership.Role.AUDITOR)
         auth = _make_token(auditor, "wb_parity_token_bbbbbbbbbbbbbbbbb")
         body = json.dumps({"method": "cash", "amount_euros": "5"})
-        self.assertEqual(self.client.post("/api/v1/kaffeekasse/bezahlt/", data=body,
-                                          content_type="application/json", **auth).status_code, 403)
+        self.assertEqual(
+            self.client.post(
+                "/api/v1/kaffeekasse/bezahlt/", data=body, content_type="application/json", **auth
+            ).status_code,
+            403,
+        )
         self.station.coffee_enabled = False
         self.station.save()
-        self.assertEqual(self.client.post("/api/v1/kaffeekasse/bezahlt/", data=body,
-                                          content_type="application/json", **self.auth).status_code, 404)
+        self.assertEqual(
+            self.client.post(
+                "/api/v1/kaffeekasse/bezahlt/", data=body, content_type="application/json", **self.auth
+            ).status_code,
+            404,
+        )
 
 
 class HandoverPaginationTests(TestCase):
@@ -81,7 +101,11 @@ class HandoverPaginationTests(TestCase):
         self.auth = _make_token(self.user, "wb_parity_token_ccccccccccccccccc")
         for index in range(5):
             HandoverEntry.objects.create(
-                station=self.station, category="station", title=f"Ü{index}", details="x", author=self.user,
+                station=self.station,
+                category="station",
+                title=f"Ü{index}",
+                details="x",
+                author=self.user,
             )
 
     def test_next_links_walk_all_pages(self):

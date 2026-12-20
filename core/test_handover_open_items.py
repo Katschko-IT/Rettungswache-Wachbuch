@@ -1,4 +1,5 @@
 """Übergabe mit offenen Punkten für die Folgeschicht und Rückbestätigung (Roadmap 0.30)."""
+
 from __future__ import annotations
 
 from datetime import timedelta
@@ -90,13 +91,16 @@ class HandoverOpenItemsBase(TestCase):
 class OpenForNextShiftTests(HandoverOpenItemsBase):
     def test_create_and_edit_flag_creates_revision_and_structured_audit(self):
         self.client.force_login(self.author)
-        response = self.client.post(reverse("handover_create"), {
-            "category": HandoverEntry.Category.MATERIAL,
-            "priority": HandoverEntry.Priority.IMPORTANT,
-            "title": "Sauerstoff nachfüllen",
-            "details": "Reserveflasche im Lager prüfen.",
-            "open_for_next_shift": "on",
-        })
+        response = self.client.post(
+            reverse("handover_create"),
+            {
+                "category": HandoverEntry.Category.MATERIAL,
+                "priority": HandoverEntry.Priority.IMPORTANT,
+                "title": "Sauerstoff nachfüllen",
+                "details": "Reserveflasche im Lager prüfen.",
+                "open_for_next_shift": "on",
+            },
+        )
         self.assertEqual(response.status_code, 302)
         handover = HandoverEntry.objects.get(title="Sauerstoff nachfüllen")
         self.assertTrue(handover.open_for_next_shift)
@@ -105,12 +109,15 @@ class OpenForNextShiftTests(HandoverOpenItemsBase):
         created_audit = AuditEvent.objects.get(action="handover.created", object_id=str(handover.pk))
         self.assertIn("open_for_next_shift", created_audit.metadata["fields"])
 
-        response = self.client.post(reverse("handover_edit", args=[handover.pk]), {
-            "category": HandoverEntry.Category.MATERIAL,
-            "priority": HandoverEntry.Priority.IMPORTANT,
-            "title": "Sauerstoff nachfüllen",
-            "details": "Reserveflasche im Lager prüfen.",
-        })
+        response = self.client.post(
+            reverse("handover_edit", args=[handover.pk]),
+            {
+                "category": HandoverEntry.Category.MATERIAL,
+                "priority": HandoverEntry.Priority.IMPORTANT,
+                "title": "Sauerstoff nachfüllen",
+                "details": "Reserveflasche im Lager prüfen.",
+            },
+        )
         self.assertEqual(response.status_code, 302)
         handover.refresh_from_db()
         self.assertFalse(handover.open_for_next_shift)
@@ -127,7 +134,9 @@ class OpenForNextShiftTests(HandoverOpenItemsBase):
         carry = self._handover(title="Tor prüfen", open_for_next_shift=True)
         done = self._handover(title="Schon erledigt", open_for_next_shift=True, status=HandoverEntry.Status.DONE)
         plain = self._handover(title="Nur Info", open_for_next_shift=False)
-        foreign = self._handover(station=self.other_station, author=self.stranger, title="Fremdpunkt", open_for_next_shift=True)
+        foreign = self._handover(
+            station=self.other_station, author=self.stranger, title="Fremdpunkt", open_for_next_shift=True
+        )
 
         self.client.force_login(self.next_shift)
         list_page = self.client.get(reverse("handover_list"))
@@ -262,8 +271,11 @@ class HandoverResponseTests(HandoverOpenItemsBase):
 
     def test_auditor_cannot_view_or_respond(self):
         HandoverResponse.objects.create(
-            station=self.station, handover=self.handover, user=self.next_shift,
-            kind=HandoverResponse.Kind.QUESTION, note="Vertraulicher Hinweis",
+            station=self.station,
+            handover=self.handover,
+            user=self.next_shift,
+            kind=HandoverResponse.Kind.QUESTION,
+            note="Vertraulicher Hinweis",
         )
         self.client.force_login(self.auditor)
         self.assertEqual(self.client.get(self.url).status_code, 403)
@@ -322,15 +334,17 @@ class HandoverResponseTests(HandoverOpenItemsBase):
             )
         # Datenbank-CheckConstraint greift auch bei bulk_create (umgeht save()).
         with self.assertRaises(IntegrityError):
-            HandoverResponse.objects.bulk_create([
-                HandoverResponse(
-                    station=self.station,
-                    handover=self.handover,
-                    user=self.next_shift,
-                    kind=HandoverResponse.Kind.QUESTION,
-                    note="",
-                ),
-            ])
+            HandoverResponse.objects.bulk_create(
+                [
+                    HandoverResponse(
+                        station=self.station,
+                        handover=self.handover,
+                        user=self.next_shift,
+                        kind=HandoverResponse.Kind.QUESTION,
+                        note="",
+                    ),
+                ]
+            )
 
 
 class HandoverOpenItemsApiTests(HandoverOpenItemsBase):
@@ -362,7 +376,10 @@ class HandoverOpenItemsApiTests(HandoverOpenItemsBase):
         defect = self._defect(rtw, hours_ago=1, title="API-Mangel")
 
         foreign_carry = self._handover(
-            station=self.other_station, author=self.stranger, title="Geheim", open_for_next_shift=True,
+            station=self.other_station,
+            author=self.stranger,
+            title="Geheim",
+            open_for_next_shift=True,
         )
 
         list_data = self.client.get("/api/v1/handovers/", **self.auth).json()
@@ -391,8 +408,11 @@ class HandoverOpenItemsQueryCountTests(HandoverOpenItemsBase):
         self._vehicle_handover(rtw, hours_ago=1)
         self._defect(rtw, hours_ago=1, title="Mangel 1")
         HandoverResponse.objects.create(
-            station=self.station, handover=first, user=self.next_shift,
-            kind=HandoverResponse.Kind.QUESTION, note="Frage 1",
+            station=self.station,
+            handover=first,
+            user=self.next_shift,
+            kind=HandoverResponse.Kind.QUESTION,
+            note="Frage 1",
         )
 
         def measure(url):
@@ -410,12 +430,17 @@ class HandoverOpenItemsQueryCountTests(HandoverOpenItemsBase):
             extra = self._handover(title=f"Extra {idx}", open_for_next_shift=True)
             self._defect(rtw, hours_ago=1, title=f"Mangel extra {idx}")
             HandoverResponse.objects.create(
-                station=self.station, handover=extra, user=self.next_shift,
+                station=self.station,
+                handover=extra,
+                user=self.next_shift,
                 kind=HandoverResponse.Kind.UNDERSTOOD,
             )
             HandoverResponse.objects.create(
-                station=self.station, handover=first, user=self.next_shift,
-                kind=HandoverResponse.Kind.QUESTION, note=f"Frage extra {idx}",
+                station=self.station,
+                handover=first,
+                user=self.next_shift,
+                kind=HandoverResponse.Kind.QUESTION,
+                note=f"Frage extra {idx}",
             )
 
         self.assertEqual(measure(list_url), list_before)

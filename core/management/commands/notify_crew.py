@@ -31,6 +31,7 @@ Betrieb im Container:
   erreichbar), beendet sich der Befehl mit einem Fehlercode, damit Docker ihn
   neu startet und der Fehler sichtbar wird, statt still weiterzulaufen.
 """
+
 from __future__ import annotations
 
 import logging
@@ -151,21 +152,15 @@ class Command(BaseCommand):
                         logger.exception("notify_crew: Fristen-Erinnerungen fehlgeschlagen")
             except Exception as exc:
                 failures += 1
-                logger.exception(
-                    "notify_crew Durchlauf fehlgeschlagen (%s/%s): %s", failures, max_failures, exc
-                )
+                logger.exception("notify_crew Durchlauf fehlgeschlagen (%s/%s): %s", failures, max_failures, exc)
                 close_old_connections()
                 if failures >= max_failures or not options["watch"]:
-                    raise CommandError(
-                        f"notify_crew: {failures} Fehlversuch(e) in Folge, zuletzt: {exc}"
-                    ) from exc
+                    raise CommandError(f"notify_crew: {failures} Fehlversuch(e) in Folge, zuletzt: {exc}") from exc
             else:
                 if failures:
                     logger.warning("notify_crew wieder erfolgreich nach %s Fehlversuch(en)", failures)
                 if options["watch"] and (failures or not started):
-                    self.stdout.write(
-                        f"notify_crew: Datenbank erreichbar, Prüfung läuft (Intervall {interval} s)"
-                    )
+                    self.stdout.write(f"notify_crew: Datenbank erreichbar, Prüfung läuft (Intervall {interval} s)")
                 started = True
                 failures = 0
                 if heartbeat_file:

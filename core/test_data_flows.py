@@ -6,6 +6,7 @@ Prüft:
 - die Darstellung auf der öffentlichen Datenschutzseite (/datenschutz/),
 - die Hilfetexte für kirchliche Aufsichtsbehörden (KDG / DSG-EKD).
 """
+
 from __future__ import annotations
 
 import os

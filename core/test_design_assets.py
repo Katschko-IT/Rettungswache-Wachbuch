@@ -1,4 +1,5 @@
 """Projektseite und Folien nutzen exakt die Design-Dateien der App."""
+
 import importlib.util
 from pathlib import Path
 
@@ -17,8 +18,11 @@ class DesignAssetCopiesTests(SimpleTestCase):
                 copy = target / sync.relative(source)
                 with self.subTest(copy=str(copy.relative_to(ROOT))):
                     self.assertTrue(copy.is_file(), "fehlt – python scripts/sync_design_assets.py ausführen")
-                    self.assertEqual(copy.read_bytes(), source.read_bytes(),
-                                     "weicht ab – python scripts/sync_design_assets.py ausführen")
+                    self.assertEqual(
+                        copy.read_bytes(),
+                        source.read_bytes(),
+                        "weicht ab – python scripts/sync_design_assets.py ausführen",
+                    )
 
 
 class SyncCheckModeTests(SimpleTestCase):
@@ -36,8 +40,12 @@ class SyncCheckModeTests(SimpleTestCase):
             (target / "tokens.css").write_text("/* alt */")
             (target / "veraltet.css").write_text("")
             out = io.StringIO()
-            with mock.patch.object(sync, "TARGETS", [target]), mock.patch.object(sync, "ROOT", Path(tmp)), \
-                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            with (
+                mock.patch.object(sync, "TARGETS", [target]),
+                mock.patch.object(sync, "ROOT", Path(tmp)),
+                contextlib.redirect_stdout(out),
+                contextlib.redirect_stderr(io.StringIO()),
+            ):
                 self.assertEqual(sync.main(["--check"]), 1)
             self.assertEqual((target / "tokens.css").read_text(), "/* alt */")
             self.assertTrue((target / "veraltet.css").exists())

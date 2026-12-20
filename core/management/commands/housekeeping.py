@@ -27,6 +27,7 @@ Abschlüsse, Übergaberevisionen). Die optionale Audit-Frist
 ``RETENTION_AUDIT_DAYS`` gehört deshalb nicht hierher, sondern zu
 ``apply_retention`` mit den Rechten des Datenbank-Eigentümers.
 """
+
 from __future__ import annotations
 
 import logging

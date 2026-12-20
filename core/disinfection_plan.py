@@ -10,6 +10,7 @@ Bis der Plan bestätigt ist, gilt das bisherige Verhalten: Das
 Protokollformular fragt Mittel, Einwirkzeit und Sperre ab; die Freigaberegel
 einer Stufe wirkt noch nicht.
 """
+
 from __future__ import annotations
 
 from django.conf import settings
@@ -61,9 +62,8 @@ def can_confirm_disinfection(membership) -> bool:
         return False
     from .models import Membership
 
-    return (
-        membership.role in {Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN}
-        or bool(getattr(membership, "is_hygiene_lead", False))
+    return membership.role in {Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN} or bool(
+        getattr(membership, "is_hygiene_lead", False)
     )
 
 
@@ -79,9 +79,7 @@ def apply_level_defaults(cleaned_data: dict, level: DisinfectionLevel | None) ->
 
     # Desinfektionsmittel übernehmen, falls nicht angegeben
     disinfectant = cleaned_data.get("disinfectant")
-    is_empty_disinfectant = disinfectant is None or (
-        isinstance(disinfectant, str) and not disinfectant.strip()
-    )
+    is_empty_disinfectant = disinfectant is None or (isinstance(disinfectant, str) and not disinfectant.strip())
 
     if is_empty_disinfectant and getattr(level, "disinfectant", None):
         cleaned_data["disinfectant"] = level.disinfectant
@@ -117,4 +115,3 @@ def apply_level_defaults(cleaned_data: dict, level: DisinfectionLevel | None) ->
                     cleaned_data["lock_timer_applied"] = False
 
     return cleaned_data
-

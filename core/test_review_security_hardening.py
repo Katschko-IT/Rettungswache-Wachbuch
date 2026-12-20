@@ -141,9 +141,7 @@ class MfaEnabledConsistencyTests(TestCase):
     def setUp(self):
         self.station = Station.objects.create(name="RW MFA", slug="rw-mfa", city="Teststadt")
         self.user = User.objects.create_user("mfaoff", password="SecurePassword123!")
-        self.membership = Membership.objects.create(
-            user=self.user, station=self.station, role=Membership.Role.MEMBER
-        )
+        self.membership = Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.MEMBER)
 
     @override_settings(MFA_ENABLED=False, MFA_REQUIRED=True)
     def test_obtain_token_respects_mfa_enabled_false(self):

@@ -6,14 +6,16 @@ Bildpunkten neu als JPEG geschrieben: Ohne EXIF, GPS-Position, Kamera,
 Aufnahmezeit, XMP oder Kommentare. Lässt sich ein Bild nicht neu schreiben,
 wird es abgelehnt statt im Original gespeichert. PDFs werden nur geprüft.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import PurePath
 
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 from PIL import Image, ImageOps, UnidentifiedImageError
-from django.utils.translation import gettext, gettext_lazy as _
 
 from .api.wachalltag import (
     ALLOWED_ATTACHMENT_TYPES,
@@ -24,9 +26,7 @@ from .api.wachalltag import (
 UPLOAD_ERROR_TYPE = _("Erlaubt sind JPEG, PNG, WebP und PDF.")
 UPLOAD_ERROR_SIZE = _("Datei darf maximal 5 MiB groß sein.")
 UPLOAD_ERROR_INVALID = _("Datei ist kein gültiges Bild und kein lesbares PDF.")
-UPLOAD_ERROR_REENCODE = _(
-    "Das Bild konnte nicht ohne Metadaten gespeichert werden. Bitte ein anderes Foto wählen."
-)
+UPLOAD_ERROR_REENCODE = _("Das Bild konnte nicht ohne Metadaten gespeichert werden. Bitte ein anderes Foto wählen.")
 UPLOAD_ERROR_MISSING = _("Bitte eine Datei auswählen.")
 
 
@@ -41,9 +41,7 @@ def normalize_image_to_jpeg(raw: bytes) -> bytes:
         with Image.open(BytesIO(raw)) as source:
             source.load()
             oriented = ImageOps.exif_transpose(source)
-            if oriented.mode in {"RGBA", "LA"} or (
-                oriented.mode == "P" and "transparency" in oriented.info
-            ):
+            if oriented.mode in {"RGBA", "LA"} or (oriented.mode == "P" and "transparency" in oriented.info):
                 rgba = oriented.convert("RGBA")
                 rgb = Image.new("RGB", rgba.size, "white")
                 rgb.paste(rgba, mask=rgba.getchannel("A"))
@@ -78,7 +76,7 @@ def image_has_metadata(raw: bytes) -> bool | None:
             if set(image.info) - _PLAIN_JPEG_INFO:
                 return True
             return bool(image.getexif())
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+    except UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError:
         return None
 
 

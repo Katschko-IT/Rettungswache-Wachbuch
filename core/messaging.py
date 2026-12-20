@@ -11,7 +11,6 @@ from django.db import connection
 from .access import CONTENT_ROLES
 from .models import UserCryptoIdentity
 
-
 B64_RE = re.compile(r"[A-Za-z0-9_\-=]+")
 MAX_CIPHER_CHARS = 8000
 MAX_WRAPS = 80
@@ -33,12 +32,16 @@ def parse_user_ids(values):
 
 
 def station_content_users(station):
-    return User.objects.filter(
-        is_active=True,
-        station_memberships__station=station,
-        station_memberships__is_active=True,
-        station_memberships__role__in=CONTENT_ROLES,
-    ).distinct().order_by("first_name", "username")
+    return (
+        User.objects.filter(
+            is_active=True,
+            station_memberships__station=station,
+            station_memberships__is_active=True,
+            station_memberships__role__in=CONTENT_ROLES,
+        )
+        .distinct()
+        .order_by("first_name", "username")
+    )
 
 
 def key_fingerprint(public_jwk):
@@ -74,10 +77,7 @@ def _fingerprint_payload(user_id, label, public_jwk):
 
 
 def public_keys_for_users(users):
-    identities = {
-        item.user_id: item.public_jwk
-        for item in UserCryptoIdentity.objects.filter(user__in=users)
-    }
+    identities = {item.user_id: item.public_jwk for item in UserCryptoIdentity.objects.filter(user__in=users)}
     payload = []
     for user in users:
         payload.append(

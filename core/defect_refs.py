@@ -16,6 +16,7 @@ Teilstrings zählen nie: „RTW 1“ ist nicht „RTW 10“ und nicht „RTW“.
 Jede Abfrage hier ist an genau eine Wache gebunden; Mängel, Fahrzeuge und
 Geräte anderer Wachen erscheinen weder in der Auswahl noch im Hinweis.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -125,7 +126,8 @@ def build_reference_options(station, *, include_devices=True) -> list[RefOption]
                 kind="vehicle",
                 group=str(_("Fahrzeuge")),
                 label=vehicle_ref_label(vehicle),
-                status="" if vehicle.tactical_status == Vehicle.TacticalStatus.READY
+                status=""
+                if vehicle.tactical_status == Vehicle.TacticalStatus.READY
                 else str(vehicle.get_tactical_status_display()),
                 category=Defect.Category.VEHICLE,
                 vehicle_id=vehicle.pk,
@@ -160,18 +162,14 @@ def build_reference_options(station, *, include_devices=True) -> list[RefOption]
     if getattr(station, "mpg_enabled", False):
         all_devices = list(MedicalDevice.objects.filter(station=station).order_by("name", "pk"))
         retired_slugs = {
-            device.slug for device in all_devices
-            if device.current_status == MedicalDevice.Status.DECOMMISSIONED
+            device.slug for device in all_devices if device.current_status == MedicalDevice.Status.DECOMMISSIONED
         }
         for asset in assets:
             if asset.kind == StationAsset.Kind.DEVICE and asset.asset_id in retired_slugs:
                 mirrored.add(asset.pk)
 
     if include_devices and getattr(station, "mpg_enabled", False):
-        devices = [
-            device for device in all_devices
-            if device.current_status != MedicalDevice.Status.DECOMMISSIONED
-        ]
+        devices = [device for device in all_devices if device.current_status != MedicalDevice.Status.DECOMMISSIONED]
         unique_names = _unique(normalize_ref(d.name) for d in devices)
         for device in devices:
             option = RefOption(
@@ -179,7 +177,8 @@ def build_reference_options(station, *, include_devices=True) -> list[RefOption]
                 kind="device",
                 group=str(_("Medizingeräte")),
                 label=device_ref_label(device),
-                status="" if device.current_status == MedicalDevice.Status.READY
+                status=""
+                if device.current_status == MedicalDevice.Status.READY
                 else str(device.get_current_status_display()),
                 category=Defect.Category.DEVICE,
                 device_id=device.pk,
@@ -265,7 +264,8 @@ def duplicates_for(option, open_defects, *, text: str = "", options=()):
         return []
     same_object = [candidate for candidate in options if normalized in candidate.aliases]
     return [
-        defect for defect in open_defects
+        defect
+        for defect in open_defects
         if (defect.asset_ref and normalize_ref(defect.asset_ref) == normalized)
         or any(candidate.matches(defect) for candidate in same_object)
     ]
@@ -337,7 +337,8 @@ def filter_defects_by_reference(queryset, station, value):
         for candidate in same_object:
             aliases |= candidate.aliases
     text_ids = [
-        pk for pk, ref in Defect.objects.filter(station=station).exclude(asset_ref="").values_list("pk", "asset_ref")
+        pk
+        for pk, ref in Defect.objects.filter(station=station).exclude(asset_ref="").values_list("pk", "asset_ref")
         if normalize_ref(ref) in aliases
     ]
     condition = Q(pk__in=text_ids)
@@ -366,19 +367,21 @@ def open_defects_for_vehicle(vehicle):
     station = vehicle.station
     option = next(
         (
-            candidate for candidate in build_reference_options(station, include_devices=False)
+            candidate
+            for candidate in build_reference_options(station, include_devices=False)
             if candidate.vehicle_id == vehicle.pk
         ),
         None,
     )
-    if option is not None:
+    if option is not None:  # noqa: SIM108
         aliases = option.aliases
     else:
         # Außer Dienst gestellt (nicht in der Auswahl): nur der volle Bezug.
         aliases = {normalize_ref(vehicle_ref_label(vehicle))}
     open_defects = Defect.objects.filter(station=station).exclude(status=Defect.Status.DONE)
     text_ids = [
-        pk for pk, ref in open_defects.filter(vehicle__isnull=True).exclude(asset_ref="").values_list("pk", "asset_ref")
+        pk
+        for pk, ref in open_defects.filter(vehicle__isnull=True).exclude(asset_ref="").values_list("pk", "asset_ref")
         if normalize_ref(ref) in aliases
     ]
     return open_defects.filter(Q(vehicle=vehicle) | Q(pk__in=text_ids))

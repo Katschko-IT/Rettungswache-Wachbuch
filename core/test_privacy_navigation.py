@@ -208,13 +208,16 @@ class PrivacyNavigationTests(TestCase):
 
         # Authenticated app-nav has 4 items
         self.assertContains(response, 'class="app-nav"')
-        self.assertContains(response, '<span>Übersicht</span>')
-        self.assertContains(response, '<span>Übergaben')
-        self.assertContains(response, '<span>Kalender</span>')
-        self.assertContains(response, '<span>Mehr</span>')
+        self.assertContains(response, "<span>Übersicht</span>")
+        self.assertContains(response, "<span>Übergaben")
+        self.assertContains(response, "<span>Kalender</span>")
+        self.assertContains(response, "<span>Mehr</span>")
 
         # App nav does not contain privacy link
-        self.assertNotContains(response, f'class="app-nav" aria-label="Hauptnavigation">\n      <div class="nav-inner">\n        <a href="{reverse("privacy")}"')
+        self.assertNotContains(
+            response,
+            f'class="app-nav" aria-label="Hauptnavigation">\n      <div class="nav-inner">\n        <a href="{reverse("privacy")}"',
+        )
 
         # Public nav is also present in header for authenticated users
         self.assertContains(response, 'class="footer-links"')

@@ -3,6 +3,7 @@
 Den Ablauf in `staffeta update` prüft core/test_docker_install.py
 (AutoUpdateCliTests, Abschnitt „Wechsel der PostgreSQL-Hauptversion“).
 """
+
 import os
 import re
 import shutil
@@ -46,10 +47,21 @@ class DbEntrypointGuardTests(SimpleTestCase):
         self.path = f"{bin_dir}{os.pathsep}{os.environ.get('PATH', os.defpath)}"
 
     def run_entrypoint(self, **extra):
-        env = {"PATH": self.path, "PGDATA": str(self.new), "PG_MAJOR": "18",
-               "WACHBUCH_OLD_PGDATA": str(self.old), **extra}
-        return subprocess.run(["sh", str(ENTRYPOINT), "postgres", "-c", "x=1"], env=env,
-                              capture_output=True, text=True, timeout=15, check=False)
+        env = {
+            "PATH": self.path,
+            "PGDATA": str(self.new),
+            "PG_MAJOR": "18",
+            "WACHBUCH_OLD_PGDATA": str(self.old),
+            **extra,
+        }
+        return subprocess.run(
+            ["sh", str(ENTRYPOINT), "postgres", "-c", "x=1"],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
 
     def old_data(self, relative="PG_VERSION", version="17"):
         target = self.old / relative

@@ -243,11 +243,7 @@ class I18nFoundationTests(TestCase):
                         value_error_messages.append(first_arg.value)
                     elif isinstance(first_arg, ast.JoinedStr):
                         value_error_messages.append(
-                            "".join(
-                                part.value
-                                for part in first_arg.values
-                                if isinstance(part, ast.Constant)
-                            )
+                            "".join(part.value for part in first_arg.values if isinstance(part, ast.Constant))
                         )
 
         self.assertTrue(len(value_error_messages) > 0)
@@ -325,7 +321,9 @@ class I18nFoundationTests(TestCase):
         res_404_de = client_de.get("/nicht-vorhandene-seite-404/")
         self.assertEqual(res_404_de.status_code, 404)
         self.assertContains(res_404_de, "Nicht gefunden.", status_code=404)
-        self.assertContains(res_404_de, "Die angeforderte Seite existiert nicht oder wurde verschoben.", status_code=404)
+        self.assertContains(
+            res_404_de, "Die angeforderte Seite existiert nicht oder wurde verschoben.", status_code=404
+        )
         self.assertContains(res_404_de, "Zur Startseite", status_code=404)
 
     def test_catalog_parity(self):
@@ -402,17 +400,14 @@ class I18nFoundationTests(TestCase):
                 self.assertContains(setup_res, 'lang="en"')
                 self.assertContains(setup_res, "Initial setup")
 
+
 class I18nContractHardeningTests(TestCase):
     """Zusaetzliche Vertragstests: URLs, Session, Praeferenz, Kataloge, Auswahl-Labels."""
 
     def setUp(self):
         self.station = Station.objects.create(name="Wache Vertrag", slug="wache-vertrag")
-        self.user = User.objects.create_user(
-            username="vertrag@example.org", password="test-password-12345"
-        )
-        Membership.objects.create(
-            user=self.user, station=self.station, role=Membership.Role.ADMIN
-        )
+        self.user = User.objects.create_user(username="vertrag@example.org", password="test-password-12345")
+        Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.ADMIN)
 
     def test_urls_keep_german_slugs_without_language_prefix(self):
         self.assertEqual(reverse("login"), "/anmelden/")
@@ -441,15 +436,11 @@ class I18nContractHardeningTests(TestCase):
         client.force_login(self.user)
         client.get(reverse("dashboard"))
         session_key = client.session.session_key
-        response = client.post(
-            reverse("set_language"), {"language": "en", "next": reverse("dashboard")}
-        )
+        response = client.post(reverse("set_language"), {"language": "en", "next": reverse("dashboard")})
         self.assertEqual(response.status_code, 302)
         profile = UserProfile.objects.get(user=self.user)
         self.assertEqual(profile.language, "en")
-        self.assertEqual(
-            Membership.objects.get(user=self.user).role, Membership.Role.ADMIN
-        )
+        self.assertEqual(Membership.objects.get(user=self.user).role, Membership.Role.ADMIN)
         self.assertEqual(client.session.session_key, session_key)
         self.assertIn("_auth_user_id", client.session)
         self.assertEqual(client.get(reverse("dashboard")).status_code, 200)
@@ -484,9 +475,7 @@ class I18nContractHardeningTests(TestCase):
                 continue
             if entry["plural"] is not None:
                 # Pluraleintrag (ngettext): Einzahl und Mehrzahl sind im deutschen Katalog identisch.
-                self.assertEqual(
-                    entry["msgstr_plural"], {0: entry["msgid"], 1: entry["plural"]}, entry["msgid"]
-                )
+                self.assertEqual(entry["msgstr_plural"], {0: entry["msgid"], 1: entry["plural"]}, entry["msgid"])
             else:
                 self.assertEqual(entry["msgstr"], entry["msgid"], entry["msgid"])
         self.assertEqual(validate(parse_po(en_path), en_path, language="en"), [])

@@ -1,7 +1,9 @@
 """Views für den Fuhrpark, Fahrzeug-Cockpit und RKI-Desinfektionsbuch."""
+
 from __future__ import annotations
 
 from io import BytesIO
+
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -11,7 +13,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.http import urlencode
-from django.utils.translation import gettext, gettext as _
+from django.utils.translation import gettext
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .access import CONTENT_ROLES, membership_required, station_module_required
@@ -60,6 +63,7 @@ def fleet_dashboard(request):
     from django.utils.text import slugify
 
     from .wachalltag_models import StationAsset
+
     asset_to_vehicle = {
         StationAsset.Status.READY: Vehicle.TacticalStatus.READY,
         StationAsset.Status.LIMITED: Vehicle.TacticalStatus.LIMITED,
@@ -130,11 +134,16 @@ def fleet_dashboard(request):
         ]
     elif filter_mode == "limited":
         vehicles_list = [
-            v for v in vehicles_list
+            v
+            for v in vehicles_list
             if v.tactical_status == Vehicle.TacticalStatus.LIMITED and not v.is_disinfection_locked
         ]
     elif filter_mode == "disinfection":
-        vehicles_list = [v for v in vehicles_list if v.tactical_status == Vehicle.TacticalStatus.DISINFECTION or v.is_disinfection_locked]
+        vehicles_list = [
+            v
+            for v in vehicles_list
+            if v.tactical_status == Vehicle.TacticalStatus.DISINFECTION or v.is_disinfection_locked
+        ]
     elif filter_mode == "workshop":
         vehicles_list = [v for v in vehicles_list if v.tactical_status in out_of_service]
     elif filter_mode == "urgent_inspections":
@@ -261,7 +270,9 @@ def _detail_context(request, vehicle, handover_form=None, disinfection_form=None
     # wo sie laut Bogen hingehören.
     handovers = newest_event_first(vehicle.handovers.select_related("crew_member"), "performed_at")[:10]
     disinfections = list(
-        newest_event_first(vehicle.disinfections.select_related("performed_by", "disinfectant", "level"), "started_at")[:10]
+        newest_event_first(vehicle.disinfections.select_related("performed_by", "disinfectant", "level"), "started_at")[
+            :10
+        ]
     )
     # Stufe, Einwirkzeit und Bemerkung nur für die durchführende Person,
     # Schichtleitung und Admin; alle anderen sehen „Desinfektion“.
@@ -282,7 +293,9 @@ def _detail_context(request, vehicle, handover_form=None, disinfection_form=None
     ensure_default_levels(station)
     if disinfection_form is None:
         disinfection_form = DisinfectionProtocolForm(
-            station=station, auto_id="disinfection_%s", allow_backfill=allow_backfill,
+            station=station,
+            auto_id="disinfection_%s",
+            allow_backfill=allow_backfill,
         )
 
     vehicle_qr_url = request.build_absolute_uri(reverse("fleet_vehicle_qr", args=[vehicle.slug]))
@@ -355,11 +368,17 @@ def vehicle_status_change(request, slug: str):
         # Die Desinfektionsbemerkung gilt nach Verlassen der Desinfektion nicht mehr.
         vehicle.status_note = ""
     vehicle.save(update_fields=["tactical_status", "status_note", "updated_at"])
-    audit(request.user, station, "fleet.status_changed", vehicle, {
-        "fields": ["tactical_status"],
-        "from": previous,
-        "to": new_status,
-    })
+    audit(
+        request.user,
+        station,
+        "fleet.status_changed",
+        vehicle,
+        {
+            "fields": ["tactical_status"],
+            "from": previous,
+            "to": new_status,
+        },
+    )
     if new_status == Vehicle.TacticalStatus.READY:
         vehicle.matching_assets().exclude(status=StationAsset.Status.READY).update(status=StationAsset.Status.READY)
     if previous == Vehicle.TacticalStatus.DISINFECTION and new_status != previous:
@@ -367,9 +386,14 @@ def vehicle_status_change(request, slug: str):
 
         mark_vehicle_notifications_read(vehicle)
 
-    messages.success(request, _("%(vehicle)s steht jetzt auf „%(status)s“.") % {
-        "vehicle": vehicle.call_sign, "status": vehicle.get_tactical_status_display(),
-    })
+    messages.success(
+        request,
+        _("%(vehicle)s steht jetzt auf „%(status)s“.")
+        % {
+            "vehicle": vehicle.call_sign,
+            "status": vehicle.get_tactical_status_display(),
+        },
+    )
     if new_status == Vehicle.TacticalStatus.LIMITED:
         # Den Grund hält der Mangel fest, nicht eine Freitext-Bemerkung am Zustand.
         messages.info(request, _("Bitte den Grund der Einschränkung als Mangel melden."))
@@ -388,13 +412,18 @@ def vehicle_disinfection_create(request, slug: str):
 
     ensure_default_levels(station)
     form = DisinfectionProtocolForm(
-        request.POST, station=station, auto_id="disinfection_%s", allow_backfill=can_backfill(request.user),
+        request.POST,
+        station=station,
+        auto_id="disinfection_%s",
+        allow_backfill=can_backfill(request.user),
     )
     if not form.is_valid():
         # Eingaben bleiben erhalten; Fehler stehen am jeweiligen Feld.
         messages.error(request, _("Desinfektionsprotokoll nicht gespeichert. Bitte die markierten Angaben prüfen."))
         return render(
-            request, "core/fleet_vehicle_detail.html", _detail_context(request, vehicle, disinfection_form=form),
+            request,
+            "core/fleet_vehicle_detail.html",
+            _detail_context(request, vehicle, disinfection_form=form),
         )
 
     protocol = form.save(commit=False)
@@ -405,23 +434,42 @@ def vehicle_disinfection_create(request, slug: str):
 
     if protocol.is_paper_backfill:
         # Nur Häkchen und Ereigniszeit, nie Stufe oder Einwirkzeit (Entscheidung D2).
-        audit(request.user, station, "fleet.disinfection_backfilled", vehicle, {
-            "disinfection_id": protocol.pk, **backfill_audit_metadata(protocol),
-        })
+        audit(
+            request.user,
+            station,
+            "fleet.disinfection_backfilled",
+            vehicle,
+            {
+                "disinfection_id": protocol.pk,
+                **backfill_audit_metadata(protocol),
+            },
+        )
         if vehicle.is_disinfection_locked and vehicle.disinfection_locked_until == protocol.lock_until:
-            messages.warning(request, _("Desinfektion erfasst: %(vehicle)s ist bis %(time)s Uhr gesperrt (Einwirkzeit).") % {
+            messages.warning(
+                request,
+                _("Desinfektion erfasst: %(vehicle)s ist bis %(time)s Uhr gesperrt (Einwirkzeit).")
+                % {
+                    "vehicle": vehicle.call_sign,
+                    "time": timezone.localtime(vehicle.disinfection_locked_until).strftime("%H:%M"),
+                },
+            )
+        else:
+            messages.success(
+                request,
+                _("Nachtrag vom Papierbogen gespeichert (Ereignis %(time)s).")
+                % {
+                    "time": timezone.localtime(protocol.occurred_at).strftime("%d.%m.%Y %H:%M"),
+                },
+            )
+    elif protocol.lock_timer_applied and protocol.exposure_minutes > 0:
+        messages.warning(
+            request,
+            _("Desinfektion erfasst: %(vehicle)s ist bis %(time)s Uhr gesperrt (Einwirkzeit).")
+            % {
                 "vehicle": vehicle.call_sign,
                 "time": timezone.localtime(vehicle.disinfection_locked_until).strftime("%H:%M"),
-            })
-        else:
-            messages.success(request, _("Nachtrag vom Papierbogen gespeichert (Ereignis %(time)s).") % {
-                "time": timezone.localtime(protocol.occurred_at).strftime("%d.%m.%Y %H:%M"),
-            })
-    elif protocol.lock_timer_applied and protocol.exposure_minutes > 0:
-        messages.warning(request, _("Desinfektion erfasst: %(vehicle)s ist bis %(time)s Uhr gesperrt (Einwirkzeit).") % {
-            "vehicle": vehicle.call_sign,
-            "time": timezone.localtime(vehicle.disinfection_locked_until).strftime("%H:%M"),
-        })
+            },
+        )
     else:
         messages.success(request, _("Desinfektion für %(vehicle)s erfasst.") % {"vehicle": vehicle.call_sign})
 
@@ -438,7 +486,10 @@ def vehicle_handover_create(request, slug: str):
     vehicle = get_object_or_404(Vehicle, station=station, slug=slug)
 
     form = VehicleHandoverForm(
-        request.POST, auto_id="handover_%s", vehicle=vehicle, allow_backfill=can_backfill(request.user),
+        request.POST,
+        auto_id="handover_%s",
+        vehicle=vehicle,
+        allow_backfill=can_backfill(request.user),
     )
     if not form.is_valid():
         # Eingaben bleiben erhalten; Fehler stehen am jeweiligen Feld.
@@ -455,9 +506,16 @@ def vehicle_handover_create(request, slug: str):
     # (nicht bei einem Nachtrag: Der Stand vom Papierbogen ist Vergangenheit).
     warnings = []
     if handover.is_paper_backfill:
-        audit(request.user, station, "fleet.vehicle_handover_backfilled", vehicle, {
-            "vehicle_handover_id": handover.pk, **backfill_audit_metadata(handover),
-        })
+        audit(
+            request.user,
+            station,
+            "fleet.vehicle_handover_backfilled",
+            vehicle,
+            {
+                "vehicle_handover_id": handover.pk,
+                **backfill_audit_metadata(handover),
+            },
+        )
     else:
         if handover.o2_pressure_bar < 100:
             warnings.append(_("Sauerstoffvorrat niedrig (%(bar)s bar).") % {"bar": handover.o2_pressure_bar})
@@ -475,9 +533,13 @@ def vehicle_handover_create(request, slug: str):
         return redirect(f"{url}?{urlencode({'mangel': ','.join(failed)})}#fleet-defect")
 
     if handover.is_paper_backfill:
-        messages.success(request, _("Nachtrag vom Papierbogen gespeichert (Ereignis %(time)s).") % {
-            "time": timezone.localtime(handover.occurred_at).strftime("%d.%m.%Y %H:%M"),
-        })
+        messages.success(
+            request,
+            _("Nachtrag vom Papierbogen gespeichert (Ereignis %(time)s).")
+            % {
+                "time": timezone.localtime(handover.occurred_at).strftime("%d.%m.%Y %H:%M"),
+            },
+        )
     elif warnings:
         messages.warning(request, " ".join([_("Schichtübernahme gespeichert. Bitte beachten:"), *warnings]))
     else:
@@ -525,21 +587,41 @@ def vehicle_defect_report(request, slug: str):
             vehicle.tactical_status = Vehicle.TacticalStatus.WORKSHOP
             # Gespeichert in der Wachensprache (wie die Desinfektionsbemerkung).
             with translation.override(settings.LANGUAGE_CODE):
-                vehicle.status_note = (gettext("Dringender Mangel #%(id)s: %(title)s") % {"id": defect.id, "title": title})[:255]
+                vehicle.status_note = (
+                    gettext("Dringender Mangel #%(id)s: %(title)s") % {"id": defect.id, "title": title}
+                )[:255]
             vehicle.save(update_fields=["tactical_status", "status_note", "updated_at"])
-            vehicle.matching_assets().exclude(status=StationAsset.Status.WORKSHOP).update(status=StationAsset.Status.WORKSHOP)
-            audit(request.user, station, "fleet.status_changed", vehicle, {
-                "fields": ["tactical_status"],
-                "from": previous_status,
-                "to": Vehicle.TacticalStatus.WORKSHOP,
-            })
-            messages.warning(request, _("Mangel #%(id)s erfasst. %(vehicle)s steht jetzt auf „Werkstatt“.") % {
-                "id": defect.id, "vehicle": vehicle.call_sign,
-            })
+            vehicle.matching_assets().exclude(status=StationAsset.Status.WORKSHOP).update(
+                status=StationAsset.Status.WORKSHOP
+            )
+            audit(
+                request.user,
+                station,
+                "fleet.status_changed",
+                vehicle,
+                {
+                    "fields": ["tactical_status"],
+                    "from": previous_status,
+                    "to": Vehicle.TacticalStatus.WORKSHOP,
+                },
+            )
+            messages.warning(
+                request,
+                _("Mangel #%(id)s erfasst. %(vehicle)s steht jetzt auf „Werkstatt“.")
+                % {
+                    "id": defect.id,
+                    "vehicle": vehicle.call_sign,
+                },
+            )
         else:
-            messages.warning(request, _("Mangel #%(id)s erfasst. %(vehicle)s bleibt in Desinfektion.") % {
-                "id": defect.id, "vehicle": vehicle.call_sign,
-            })
+            messages.warning(
+                request,
+                _("Mangel #%(id)s erfasst. %(vehicle)s bleibt in Desinfektion.")
+                % {
+                    "id": defect.id,
+                    "vehicle": vehicle.call_sign,
+                },
+            )
     else:
         messages.success(request, _("Mangel #%(id)s erfasst.") % {"id": defect.id})
 
@@ -575,45 +657,51 @@ def export_fleet_csv(request):
     vehicles = Vehicle.objects.filter(station=station).order_by("call_sign")
 
     response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = f'attachment; filename="Fuhrpark_{station.slug}_{timezone.localdate().isoformat()}.csv"'
+    response["Content-Disposition"] = (
+        f'attachment; filename="Fuhrpark_{station.slug}_{timezone.localdate().isoformat()}.csv"'
+    )
 
     writer = safe_csv_writer(response, delimiter=";")
-    writer.writerow([
-        "Funkrufname (OPTA)",
-        "Kennzeichen",
-        "Typ",
-        "Fahrgestell",
-        "Kofferaufbau",
-        "Fahrzeugzustand",
-        "Kilometerstand",
-        "Tank (%)",
-        "AdBlue (%)",
-        "O2 Druck (bar)",
-        "Nächste HU (§ 29)",
-        "Nächste UVV (DGUV 70)",
-        "Tragentisch 10g",
-        "Letzte Desinfektion",
-        "In Betrieb",
-    ])
+    writer.writerow(
+        [
+            "Funkrufname (OPTA)",
+            "Kennzeichen",
+            "Typ",
+            "Fahrgestell",
+            "Kofferaufbau",
+            "Fahrzeugzustand",
+            "Kilometerstand",
+            "Tank (%)",
+            "AdBlue (%)",
+            "O2 Druck (bar)",
+            "Nächste HU (§ 29)",
+            "Nächste UVV (DGUV 70)",
+            "Tragentisch 10g",
+            "Letzte Desinfektion",
+            "In Betrieb",
+        ]
+    )
 
     for v in vehicles:
-        writer.writerow([
-            v.call_sign,
-            v.license_plate,
-            v.get_vehicle_type_display(),
-            v.chassis_manufacturer,
-            v.body_manufacturer,
-            v.get_tactical_status_display(),
-            v.current_mileage,
-            v.fuel_level_percent,
-            v.adblue_level_percent,
-            v.o2_pressure_bar,
-            v.next_hu_date.isoformat() if v.next_hu_date else "",
-            v.next_uvv_date.isoformat() if v.next_uvv_date else "",
-            v.next_stretcher_service_date.isoformat() if v.next_stretcher_service_date else "",
-            timezone.localtime(v.last_disinfection).strftime("%d.%m.%Y %H:%M") if v.last_disinfection else "",
-            "Ja" if v.is_active else "Nein",
-        ])
+        writer.writerow(
+            [
+                v.call_sign,
+                v.license_plate,
+                v.get_vehicle_type_display(),
+                v.chassis_manufacturer,
+                v.body_manufacturer,
+                v.get_tactical_status_display(),
+                v.current_mileage,
+                v.fuel_level_percent,
+                v.adblue_level_percent,
+                v.o2_pressure_bar,
+                v.next_hu_date.isoformat() if v.next_hu_date else "",
+                v.next_uvv_date.isoformat() if v.next_uvv_date else "",
+                v.next_stretcher_service_date.isoformat() if v.next_stretcher_service_date else "",
+                timezone.localtime(v.last_disinfection).strftime("%d.%m.%Y %H:%M") if v.last_disinfection else "",
+                "Ja" if v.is_active else "Nein",
+            ]
+        )
 
     return response
 
@@ -653,11 +741,15 @@ def disinfection_levels_manage(request):
             messages.success(request, _("Desinfektionsstufe „%(name)s“ wurde bestätigt.") % {"name": level.name})
             return redirect("fleet_disinfection_levels_manage")
         else:
-            messages.error(request, _("Die Desinfektionsstufe konnte nicht bestätigt werden. Bitte die Angaben prüfen."))
+            messages.error(
+                request, _("Die Desinfektionsstufe konnte nicht bestätigt werden. Bitte die Angaben prüfen.")
+            )
 
-    levels = DisinfectionLevel.objects.filter(station=station).select_related(
-        "disinfectant", "rule_confirmed_by"
-    ).order_by("id")
+    levels = (
+        DisinfectionLevel.objects.filter(station=station)
+        .select_related("disinfectant", "rule_confirmed_by")
+        .order_by("id")
+    )
 
     return render(
         request,

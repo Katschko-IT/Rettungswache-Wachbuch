@@ -36,7 +36,12 @@ class LeanStartupTests(SimpleTestCase):
         env.setdefault("DJANGO_SECRET_KEY", "test-only")
         result = subprocess.run(
             [sys.executable, "-c", PROBE.format(wanted=LATE_LIBRARIES)],
-            cwd=REPO_ROOT, env=env, capture_output=True, text=True, timeout=120, check=False,
+            cwd=REPO_ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
         loaded = json.loads(result.stdout.strip().splitlines()[-1])
@@ -94,7 +99,12 @@ class GunicornPreloadTests(SimpleTestCase):
         )
         env = {key: value for key, value in os.environ.items() if key != "DJANGO_SETTINGS_MODULE"}
         result = subprocess.run(
-            [sys.executable, "-c", probe], cwd=REPO_ROOT, env=env,
-            capture_output=True, text=True, timeout=60, check=False,
+            [sys.executable, "-c", probe],
+            cwd=REPO_ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])

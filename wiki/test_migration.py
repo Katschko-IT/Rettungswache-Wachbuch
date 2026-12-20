@@ -144,9 +144,7 @@ class WikiMigrationTests(TransactionTestCase):
         second_old = ContentType.objects.get(app_label="wiki", model="wikirevision")
         MigrationExecutor(connection).migrate([self.before[0]])
         first_dup = ContentType.objects.create(app_label="wiki", model="wikiarticle")
-        first_right = Permission.objects.create(
-            content_type=first_dup, codename="view_wikiarticle", name="Lesen"
-        )
+        first_right = Permission.objects.create(content_type=first_dup, codename="view_wikiarticle", name="Lesen")
         second_dup = ContentType.objects.create(app_label="wiki", model="wikirevision")
         log_user = User.objects.create(username="wiki-log-user")
         log_entry = LogEntry.objects.create(
@@ -165,9 +163,7 @@ class WikiMigrationTests(TransactionTestCase):
             self.assertTrue(Permission.objects.filter(pk=first_right.pk).exists())
             self.assertEqual(ContentType.objects.get(pk=second_old.pk).app_label, "core")
             self.assertTrue(ContentType.objects.filter(pk=second_dup.pk).exists())
-            self.assertTrue(
-                LogEntry.objects.filter(pk=log_entry.pk, content_type=second_dup).exists()
-            )
+            self.assertTrue(LogEntry.objects.filter(pk=log_entry.pk, content_type=second_dup).exists())
         finally:
             log_entry.delete()
             first_dup.delete()
@@ -179,9 +175,7 @@ class WikiMigrationTests(TransactionTestCase):
     def test_reverse_conflict_keeps_content_type_on_new_app(self):
         old = ContentType.objects.get(app_label="wiki", model="wikiarticle")
         duplicate = ContentType.objects.create(app_label="core", model="wikiarticle")
-        right = Permission.objects.create(
-            content_type=duplicate, codename="view_wikiarticle", name="Lesen"
-        )
+        right = Permission.objects.create(content_type=duplicate, codename="view_wikiarticle", name="Lesen")
         perm_user = User.objects.create(username="wiki-reverse-user")
         perm_user.user_permissions.add(right)
         try:

@@ -1,4 +1,5 @@
 """Neuigkeiten: Leserschaft, Quittungen und automatische Archivierung."""
+
 from __future__ import annotations
 
 from django.utils import timezone
@@ -26,9 +27,7 @@ def news_audience_ids(station):
 def acknowledgement_status(post):
     """Wie viele der Leserschaft haben quittiert?"""
     audience = news_audience_ids(post.station)
-    acknowledged = set(
-        NewsAcknowledgement.objects.filter(post=post).values_list("user_id", flat=True)
-    )
+    acknowledged = set(NewsAcknowledgement.objects.filter(post=post).values_list("user_id", flat=True))
     return status_from(audience, acknowledged)
 
 

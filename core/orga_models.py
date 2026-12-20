@@ -6,9 +6,11 @@ Beinhaltet:
 - Stations-Telefonbuch & Notfall-Schnellwahl (StationContact) für Leitstelle,
   Kliniken (ZNA / CPU / Stroke), Notfallseelsorge und Giftnotruf.
 """
+
 from __future__ import annotations
 
 import hashlib
+
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -34,15 +36,12 @@ def reading_audience(station):
     from .terminal_models import StationTerminalCode
 
     service_ids = StationTerminalCode.objects.values_list("service_user_id", flat=True)
-    return (
-        Membership.objects.filter(
-            station=station,
-            is_active=True,
-            user__is_active=True,
-            role__in=CONTENT_ROLES,
-        )
-        .exclude(user_id__in=service_ids)
-    )
+    return Membership.objects.filter(
+        station=station,
+        is_active=True,
+        user__is_active=True,
+        role__in=CONTENT_ROLES,
+    ).exclude(user_id__in=service_ids)
 
 
 def in_reading_audience(membership) -> bool:
@@ -149,10 +148,12 @@ class SOPDocument(models.Model):
     @staticmethod
     def list_with_ack_state(queryset, user: User) -> list[SOPDocument]:
         """SOPs samt Revisionen und eigenen Quittungen: drei Abfragen statt drei je SOP."""
-        sops = list(queryset.prefetch_related(
-            "revisions",
-            models.Prefetch("receipts", queryset=SOPReceipt.objects.filter(user=user), to_attr="my_receipts"),
-        ))
+        sops = list(
+            queryset.prefetch_related(
+                "revisions",
+                models.Prefetch("receipts", queryset=SOPReceipt.objects.filter(user=user), to_attr="my_receipts"),
+            )
+        )
         for sop in sops:
             sop.my_receipts_user_id = user.pk
         return sops
@@ -295,7 +296,9 @@ class SOPRevision(models.Model):
         ]
 
     def __str__(self) -> str:
-        return f"{self.sop.doc_number} v{self.version_label} ({timezone.localtime(self.created_at).strftime('%d.%m.%Y')})"
+        return (
+            f"{self.sop.doc_number} v{self.version_label} ({timezone.localtime(self.created_at).strftime('%d.%m.%Y')})"
+        )
 
     def save(self, *args, **kwargs):
         # Eine freigegebene Version bleibt unverändert; Änderungen ergeben eine
@@ -370,7 +373,9 @@ def acknowledgement_refusal(sop: SOPDocument, membership) -> tuple[str, str] | N
     if sop.status == SOPDocument.Status.ARCHIVED:
         return "not_in_force", gettext("Diese Dienstanweisung ist außer Kraft und kann nicht mehr quittiert werden.")
     if sop.status != SOPDocument.Status.ACTIVE:
-        return "not_in_force", gettext("Diese Dienstanweisung ist noch ein Entwurf und kann noch nicht bestätigt werden.")
+        return "not_in_force", gettext(
+            "Diese Dienstanweisung ist noch ein Entwurf und kann noch nicht bestätigt werden."
+        )
     if sop.latest_revision is None:
         return "no_revision", gettext("Diese Dienstanweisung hat noch keinen freigegebenen Textstand.")
     return None
@@ -409,7 +414,9 @@ class StationContact(models.Model):
     contact_person = models.CharField(max_length=120, blank=True, default="", verbose_name="Ansprechpartner / Funktion")
     category = models.CharField(max_length=20, choices=Category.choices, default=Category.OTHER)
     phone_primary = models.CharField(max_length=60, verbose_name="Hauptrufnummer")
-    phone_secondary = models.CharField(max_length=60, blank=True, default="", verbose_name="Notfalltelefon / Direktwahl")
+    phone_secondary = models.CharField(
+        max_length=60, blank=True, default="", verbose_name="Notfalltelefon / Direktwahl"
+    )
     notes = models.CharField(max_length=255, blank=True, default="", verbose_name="Zuständigkeit / Erreichbarkeit")
     is_speed_dial = models.BooleanField(default=False, verbose_name="In Schnellwahlleiste anzeigen")
     order_rank = models.PositiveSmallIntegerField(default=10, verbose_name="Sortierung")

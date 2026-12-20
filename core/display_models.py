@@ -7,6 +7,7 @@ Sicherheitsmuster wie bei Einladungen und QR-Anmeldung im Projekt: Das
 Klartext-Token wird nur einmal bei der Erstellung angezeigt, in der Datenbank
 liegt ausschließlich der SHA-256-Hash.
 """
+
 from __future__ import annotations
 
 from django.contrib.auth.models import User
@@ -119,9 +120,7 @@ def default_layout_config() -> dict:
 class DisplayToken(models.Model):
     """Widerrufbarer Lesezugang für genau einen Bildschirm einer Wache."""
 
-    station = models.ForeignKey(
-        Station, on_delete=models.CASCADE, related_name="display_tokens"
-    )
+    station = models.ForeignKey(Station, on_delete=models.CASCADE, related_name="display_tokens")
     label = models.CharField(max_length=80, verbose_name="Bezeichnung")
     token_hash = models.CharField(max_length=64, unique=True, db_index=True)
     layout_config = models.JSONField(
@@ -129,9 +128,7 @@ class DisplayToken(models.Model):
         blank=True,
         verbose_name="Bildschirm-Konfiguration",
     )
-    created_by = models.ForeignKey(
-        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
-    )
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField(null=True, blank=True)
     revoked_at = models.DateTimeField(null=True, blank=True)

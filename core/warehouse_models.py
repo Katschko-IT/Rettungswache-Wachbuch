@@ -5,9 +5,11 @@ Chargenverwaltung (Lot-Nr., PZN, GTIN), Verfallsdaten-Radar nach FEFO-Prinzip,
 dynamische 'Out-of-Fridge'-Haltbarkeit für kühlpflichtige Notfallmedikamente
 sowie ein revisionssicheres Buchungsjournal.
 """
+
 from __future__ import annotations
 
 from datetime import date, timedelta
+
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models

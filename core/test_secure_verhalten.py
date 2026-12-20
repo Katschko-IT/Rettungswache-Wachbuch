@@ -71,9 +71,7 @@ class SecureBase(TestCase):
 
     def _conversation(self, a, b):
         low, high = sorted((a.id, b.id))
-        return PrivateConversation.objects.create(
-            station=self.station, user_low_id=low, user_high_id=high
-        )
+        return PrivateConversation.objects.create(station=self.station, user_low_id=low, user_high_id=high)
 
     def _client_for(self, user):
         client = Client(raise_request_exception=False)
@@ -88,9 +86,7 @@ class CryptoSetupVerhaltenTests(SecureBase):
         response = Client().get(self.url)
         self.assertEqual(response.status_code, 302)
         self.assertIn(reverse("login"), response["Location"])
-        self.assertEqual(
-            Client().get(reverse("crypto_bundle")).status_code, 401
-        )
+        self.assertEqual(Client().get(reverse("crypto_bundle")).status_code, 401)
 
     def test_ungueltige_schluesselanfragen_ergeben_400(self):
         cases = {
@@ -165,9 +161,7 @@ class CryptoSetupVerhaltenTests(SecureBase):
         self.assertTrue(bundle["configured"])
 
     def test_oeffentlicher_schluessel_ohne_koordinaten_wird_abgelehnt(self):
-        response = self._post_json(
-            self.url, key_body(public_jwk={"kty": "EC", "crv": "P-256"})
-        )
+        response = self._post_json(self.url, key_body(public_jwk={"kty": "EC", "crv": "P-256"}))
         self.assertEqual(response.status_code, 400)
         self.assertFalse(UserCryptoIdentity.objects.exists())
 
@@ -230,8 +224,12 @@ class PrivatChatVerhaltenTests(SecureBase):
     def test_auditor_bleibt_aus_chat_und_post_ausgesperrt(self):
         client = self._client_for(self.auditor)
         mail = SecureMail.objects.create(
-            station=self.station, sender=self.alex, ciphertext="AAAA", nonce="AAAA",
-            key_wraps={}, algo="A256GCM+ECDH-ES",
+            station=self.station,
+            sender=self.alex,
+            ciphertext="AAAA",
+            nonce="AAAA",
+            key_wraps={},
+            algo="A256GCM+ECDH-ES",
         )
         for name, args in (
             ("station_member_keys", []),
@@ -260,9 +258,7 @@ class PrivatChatVerhaltenTests(SecureBase):
         self.assertEqual(self.client.post(self.home, data={"peer_id": 10**30}).status_code, 404)
         self_chat = self.client.post(self.home, data={"peer_id": self.alex.id})
         self.assertRedirects(self_chat, self.home, fetch_redirect_response=False)
-        self.assertTrue(
-            any("zwei unterschiedliche" in str(m) for m in get_messages(self_chat.wsgi_request))
-        )
+        self.assertTrue(any("zwei unterschiedliche" in str(m) for m in get_messages(self_chat.wsgi_request)))
         self.assertFalse(PrivateConversation.objects.exists())
 
     def test_unterhaltung_starten_ist_wiederholbar_und_symmetrisch(self):
@@ -284,8 +280,12 @@ class PrivatChatVerhaltenTests(SecureBase):
     def test_dritte_person_und_fremde_wache_sehen_den_verlauf_nicht(self):
         conversation = self._conversation(self.mara, self.lead)
         PrivateMessage.objects.create(
-            conversation=conversation, author=self.mara, ciphertext="AAAA", nonce="AAAA",
-            key_wraps={}, algo="A256GCM+ECDH-ES",
+            conversation=conversation,
+            author=self.mara,
+            ciphertext="AAAA",
+            nonce="AAAA",
+            key_wraps={},
+            algo="A256GCM+ECDH-ES",
         )
         url = reverse("private_chat_thread", args=[conversation.pk])
         self.assertEqual(self.client.get(url).status_code, 404)
@@ -329,16 +329,27 @@ class PrivatChatVerhaltenTests(SecureBase):
     def test_verlauf_blendet_ausgeblendete_nachrichten_aus_und_begrenzt_auf_80(self):
         conversation = self._conversation(self.alex, self.mara)
         PrivateMessage.objects.create(
-            conversation=conversation, author=self.mara, ciphertext="VERSTECKT", nonce="AAAA",
-            key_wraps={}, algo="A256GCM+ECDH-ES", is_hidden=True,
+            conversation=conversation,
+            author=self.mara,
+            ciphertext="VERSTECKT",
+            nonce="AAAA",
+            key_wraps={},
+            algo="A256GCM+ECDH-ES",
+            is_hidden=True,
         )
-        PrivateMessage.objects.bulk_create([
-            PrivateMessage(
-                conversation=conversation, author=self.mara, ciphertext=f"AAAA{i}", nonce="AAAA",
-                key_wraps={}, algo="A256GCM+ECDH-ES",
-            )
-            for i in range(85)
-        ])
+        PrivateMessage.objects.bulk_create(
+            [
+                PrivateMessage(
+                    conversation=conversation,
+                    author=self.mara,
+                    ciphertext=f"AAAA{i}",
+                    nonce="AAAA",
+                    key_wraps={},
+                    algo="A256GCM+ECDH-ES",
+                )
+                for i in range(85)
+            ]
+        )
         response = self.client.get(reverse("private_chat_thread", args=[conversation.pk]))
         self.assertEqual(len(response.context["feed"]), 80)
         self.assertNotIn("VERSTECKT", response.context["feed_json"])
@@ -351,7 +362,9 @@ class SecurePostVerhaltenTests(SecureBase):
         self.inbox = reverse("secure_mail_inbox")
 
     def _mail_body(self, recipient_ids, **patch):
-        wrapped_for = [item for item in recipient_ids if isinstance(item, int)] if isinstance(recipient_ids, list) else []
+        wrapped_for = (
+            [item for item in recipient_ids if isinstance(item, int)] if isinstance(recipient_ids, list) else []
+        )
         body = make_envelope([self.alex.id, *wrapped_for])
         body["recipient_ids"] = recipient_ids
         body.update(patch)
@@ -395,8 +408,12 @@ class SecurePostVerhaltenTests(SecureBase):
 
     def test_detail_nur_fuer_absender_und_empfaenger_der_eigenen_wache(self):
         mail = SecureMail.objects.create(
-            station=self.station, sender=self.alex, ciphertext="AAAA", nonce="AAAA",
-            key_wraps={}, algo="A256GCM+ECDH-ES",
+            station=self.station,
+            sender=self.alex,
+            ciphertext="AAAA",
+            nonce="AAAA",
+            key_wraps={},
+            algo="A256GCM+ECDH-ES",
         )
         SecureMailRecipient.objects.create(mail=mail, user=self.mara)
         url = reverse("secure_mail_detail", args=[mail.pk])
@@ -407,8 +424,12 @@ class SecurePostVerhaltenTests(SecureBase):
 
     def test_gelesen_wird_nur_beim_ersten_oeffnen_durch_den_empfaenger_gesetzt(self):
         mail = SecureMail.objects.create(
-            station=self.station, sender=self.alex, ciphertext="AAAA", nonce="AAAA",
-            key_wraps={}, algo="A256GCM+ECDH-ES",
+            station=self.station,
+            sender=self.alex,
+            ciphertext="AAAA",
+            nonce="AAAA",
+            key_wraps={},
+            algo="A256GCM+ECDH-ES",
         )
         SecureMailRecipient.objects.create(mail=mail, user=self.mara)
         url = reverse("secure_mail_detail", args=[mail.pk])
@@ -432,9 +453,7 @@ class SecurePostVerhaltenTests(SecureBase):
             body = envelope[:-1] + f', "recipient_ids": [{OVERFLOW_NUMBER}]}}'
             self.assertEqual(self._post_json(self.inbox, body).status_code, 400)
         with self.subTest(view="private_chat_home"):
-            response = self._post_json(
-                reverse("private_chat_home"), f'{{"peer_id": {OVERFLOW_NUMBER}}}'
-            )
+            response = self._post_json(reverse("private_chat_home"), f'{{"peer_id": {OVERFLOW_NUMBER}}}')
             self.assertIn(response.status_code, (302, 400))
 
     def test_leerer_partner_im_formular_ergibt_keine_500(self):

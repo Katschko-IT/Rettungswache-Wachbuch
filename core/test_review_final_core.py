@@ -20,6 +20,7 @@ kein Lagermaterial. Die Lagerübersicht spiegelt sie nicht mehr, und Migration
 0066 räumt die alten, unberührten Spiegelungen auf, damit sie weder als
 „Kein Bestand“ noch als „Unter Mindestbestand (0 von 5)“ erscheinen.
 """
+
 from __future__ import annotations
 
 import contextlib
@@ -61,10 +62,20 @@ def app_role_read_only_tables() -> set[str]:
         def execute(self, statement):
             executed.append(statement)
 
-    env = {"APP_DB_USER": "rwsth_app", "FEED_DB_USER": "rwsth_feed", "BACKUP_DB_USER": "rwsth_backup",
-           "PUSH_DB_USER": "rwsth_push", "POSTGRES_USER": "rwsth_owner", "POSTGRES_DB": "rwsth"}
-    with mock.patch.dict(os.environ, env), mock.patch(
-        "core.management.commands.grant_database_access.connection.cursor", return_value=Cursor(),
+    env = {
+        "APP_DB_USER": "rwsth_app",
+        "FEED_DB_USER": "rwsth_feed",
+        "BACKUP_DB_USER": "rwsth_backup",
+        "PUSH_DB_USER": "rwsth_push",
+        "POSTGRES_USER": "rwsth_owner",
+        "POSTGRES_DB": "rwsth",
+    }
+    with (
+        mock.patch.dict(os.environ, env),
+        mock.patch(
+            "core.management.commands.grant_database_access.connection.cursor",
+            return_value=Cursor(),
+        ),
     ):
         call_command("grant_database_access", stdout=io.StringIO())
     tables = set()
@@ -128,8 +139,9 @@ class InventoryCheckoutWebTests(PostgresLockAssertions, TestCase):
         self.station = Station.objects.create(name="Wache Pool", slug="wache-pool")
         self.member = User.objects.create_user("pool", password="x" * 16)
         Membership.objects.create(user=self.member, station=self.station, role=Membership.Role.MEMBER)
-        self.item = InventoryItem.objects.create(station=self.station, item_id="hrt-2", label="Handfunkgerät HRT 2",
-                                                 kind=InventoryItem.Kind.DEVICE)
+        self.item = InventoryItem.objects.create(
+            station=self.station, item_id="hrt-2", label="Handfunkgerät HRT 2", kind=InventoryItem.Kind.DEVICE
+        )
         self.client.force_login(self.member)
 
     def post(self, action):
@@ -164,9 +176,15 @@ class CoffeeCorrectionAppRoleTests(PostgresLockAssertions, TestCase):
         self.member = User.objects.create_user("mara", password="x" * 16)
         Membership.objects.create(user=self.cashier, station=self.station, role=Membership.Role.CASHIER)
         Membership.objects.create(user=self.member, station=self.station, role=Membership.Role.MEMBER)
-        self.entry = CoffeeEntry.objects.create(station=self.station, member=self.member, amount_cents=700,
-                                                reason="Einzahlung", kind=CoffeeEntry.Kind.PAYMENT,
-                                                method=CoffeeEntry.Method.CASH, created_by=self.member)
+        self.entry = CoffeeEntry.objects.create(
+            station=self.station,
+            member=self.member,
+            amount_cents=700,
+            reason="Einzahlung",
+            kind=CoffeeEntry.Kind.PAYMENT,
+            method=CoffeeEntry.Method.CASH,
+            created_by=self.member,
+        )
         self.client.force_login(self.cashier)
 
     def correct(self):
@@ -179,8 +197,10 @@ class CoffeeCorrectionAppRoleTests(PostgresLockAssertions, TestCase):
     def test_correction_is_a_new_entry_without_locking_the_ledger(self):
         self.correct()
         correction = CoffeeEntry.objects.get(correction_of=self.entry)
-        self.assertEqual((correction.amount_cents, correction.kind, correction.method, correction.member),
-                         (-700, self.entry.kind, self.entry.method, self.member))
+        self.assertEqual(
+            (correction.amount_cents, correction.kind, correction.method, correction.member),
+            (-700, self.entry.kind, self.entry.method, self.member),
+        )
         self.assertEqual(CoffeeEntry.objects.filter(station=self.station).count(), 2)
 
     def test_second_correction_is_refused(self):
@@ -191,9 +211,16 @@ class CoffeeCorrectionAppRoleTests(PostgresLockAssertions, TestCase):
     def test_constraint_catches_a_concurrent_second_correction(self):
         # Zwei Kassenwarte gleichzeitig: Beide sahen noch keine Korrektur.
         self.client.get(reverse("coffee_correct", args=[self.entry.pk]))
-        CoffeeEntry.objects.create(station=self.station, member=self.member, amount_cents=-700, reason="Erste",
-                                   kind=self.entry.kind, method=self.entry.method, created_by=self.cashier,
-                                   correction_of=self.entry)
+        CoffeeEntry.objects.create(
+            station=self.station,
+            member=self.member,
+            amount_cents=-700,
+            reason="Erste",
+            kind=self.entry.kind,
+            method=self.entry.method,
+            created_by=self.cashier,
+            correction_of=self.entry,
+        )
         original_exists = QuerySet.exists
 
         def exists(queryset):
@@ -204,8 +231,9 @@ class CoffeeCorrectionAppRoleTests(PostgresLockAssertions, TestCase):
             return original_exists(queryset)
 
         with mock.patch.object(QuerySet, "exists", exists):
-            response = self.client.post(reverse("coffee_correct", args=[self.entry.pk]), {"reason": "Zweite"},
-                                        follow=True)
+            response = self.client.post(
+                reverse("coffee_correct", args=[self.entry.pk]), {"reason": "Zweite"}, follow=True
+            )
         self.assertContains(response, "Diese Buchung wurde bereits korrigiert.")
         self.assertEqual(CoffeeEntry.objects.filter(correction_of=self.entry).count(), 1)
 
@@ -218,8 +246,10 @@ class WarehouseWithoutInventoryMirrorTests(TestCase):
         self.client.force_login(self.user)
 
     def test_keys_and_radios_are_no_stock_rows(self):
-        for item_id, label, kind in (("rtw-schluessel", "Fahrzeugschlüssel RTW 1", InventoryItem.Kind.KEY),
-                                     ("hrt-1", "Handfunkgerät HRT 1", InventoryItem.Kind.DEVICE)):
+        for item_id, label, kind in (
+            ("rtw-schluessel", "Fahrzeugschlüssel RTW 1", InventoryItem.Kind.KEY),
+            ("hrt-1", "Handfunkgerät HRT 1", InventoryItem.Kind.DEVICE),
+        ):
             InventoryItem.objects.create(station=self.station, item_id=item_id, label=label, kind=kind)
         response = self.client.get(reverse("warehouse_dashboard"))
         self.assertEqual(response.status_code, 200)
@@ -253,14 +283,21 @@ class InventoryMirrorMigrationTests(TestCase):
         MedicalItem.objects.create(station=self.station, slug="rtw-schluessel", name="Schlüssel RTW 1")
         MedicalItem.objects.create(station=self.station, slug="hrt-1", name="Handfunkgerät HRT 1")
         # 0.26.0-Entwicklungsstand: Spiegelung mit 0/0.
-        MedicalItem.objects.create(station=self.station, slug="notfallkoffer-atmung", name="Notfallkoffer Atmung",
-                                   category=MedicalItem.Category.AIRWAY, min_stock=0, target_stock=0)
+        MedicalItem.objects.create(
+            station=self.station,
+            slug="notfallkoffer-atmung",
+            name="Notfallkoffer Atmung",
+            category=MedicalItem.Category.AIRWAY,
+            min_stock=0,
+            target_stock=0,
+        )
         # Von Hand gepflegt: eigener Mindestbestand bzw. echter Bestand.
         MedicalItem.objects.create(station=self.station, slug="absauger", name="Absaugpumpe", min_stock=1)
         pulsoxy = MedicalItem.objects.create(station=self.station, slug="pulsoxy", name="Pulsoxymeter")
         location = StorageLocation.objects.create(station=self.station, slug="lager", name="Lager")
-        batch = ItemBatch.objects.create(item=pulsoxy, station=self.station, batch_number="P1",
-                                         manufacturer_exp_date=dt.date(2030, 1, 31))
+        batch = ItemBatch.objects.create(
+            item=pulsoxy, station=self.station, batch_number="P1", manufacturer_exp_date=dt.date(2030, 1, 31)
+        )
         StockItem.objects.create(station=self.station, item=pulsoxy, batch=batch, location=location, quantity=12)
         # Echter Artikel ohne Inventarstück und gleichnamiger Artikel einer anderen Wache.
         MedicalItem.objects.create(station=self.station, slug="nacl", name="NaCl 0,9 %")

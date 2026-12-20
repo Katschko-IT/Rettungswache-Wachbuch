@@ -1,4 +1,5 @@
 """Tests for new module dashboards (MPG, Warehouse, Fleet, Orga)."""
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 
@@ -91,6 +92,7 @@ class ModuleDashboardTests(TestCase):
 
     def test_navigation_config_includes_modules(self):
         from core.navigation import nav_config
+
         config = nav_config(self.station)
         option_keys = {opt["key"] for opt in config["options"]}
         self.assertIn("mpg", option_keys)

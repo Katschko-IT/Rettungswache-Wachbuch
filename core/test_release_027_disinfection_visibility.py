@@ -5,6 +5,7 @@ Admin der Wache. Alle anderen sehen „Desinfektion“ mit Datum, Mittel und
 Person. Display, Sperrbildschirm, Terminal, Übersicht, CSV und App-API nennen
 nie eine Stufe.
 """
+
 from __future__ import annotations
 
 import json
@@ -42,17 +43,25 @@ class DisinfectionVisibilityTests(TestCase):
             user = User.objects.create_user(f"d2-{key}", first_name=first, password="pw-123456789")
             Membership.objects.create(user=user, station=self.station, role=role)
             self.users[key] = user
-        self.vehicle = Vehicle.objects.create(station=self.station, slug="rtw-d2", call_sign="RTW D2",
-                                              license_plate="RW-D2")
-        self.agent = DisinfectantMaster.objects.create(station=self.station, name="Flächenmittel D2",
-                                                       default_exposure_minutes=30)
+        self.vehicle = Vehicle.objects.create(
+            station=self.station, slug="rtw-d2", call_sign="RTW D2", license_plate="RW-D2"
+        )
+        self.agent = DisinfectantMaster.objects.create(
+            station=self.station, name="Flächenmittel D2", default_exposure_minutes=30
+        )
         ensure_default_levels(self.station)
         self.level = DisinfectionLevel.objects.get(station=self.station, name=LEVEL)
         self.client.force_login(self.users["performer"])
-        response = self.client.post(reverse("fleet_vehicle_disinfection_create", args=[self.vehicle.slug]), {
-            "level": self.level.pk, "disinfectant": self.agent.pk, "exposure_minutes": 30,
-            "lock_timer_applied": "on", "notes": NOTE,
-        })
+        response = self.client.post(
+            reverse("fleet_vehicle_disinfection_create", args=[self.vehicle.slug]),
+            {
+                "level": self.level.pk,
+                "disinfectant": self.agent.pk,
+                "exposure_minutes": 30,
+                "lock_timer_applied": "on",
+                "notes": NOTE,
+            },
+        )
         self.assertEqual(response.status_code, 302)
         self.protocol = DisinfectionProtocol.objects.get()
 
@@ -73,8 +82,13 @@ class DisinfectionVisibilityTests(TestCase):
         # Ohne Sperre bleibt die Einwirkzeit Teil des Nachweises: Die
         # Berechtigten sehen sie weiterhin, dazu „ohne Sperre“.
         DisinfectionProtocol.objects.create(
-            station=self.station, vehicle=self.vehicle, performed_by=self.users["performer"],
-            disinfectant=self.agent, level=self.level, exposure_minutes=20, lock_timer_applied=False,
+            station=self.station,
+            vehicle=self.vehicle,
+            performed_by=self.users["performer"],
+            disinfectant=self.agent,
+            level=self.level,
+            exposure_minutes=20,
+            lock_timer_applied=False,
         )
         for key in ("performer", "lead", "admin"):
             with self.subTest(role=key):
@@ -149,8 +163,12 @@ class DisinfectionVisibilityTests(TestCase):
         for key in ("performer", "member"):
             raw = f"wb_test_d2_{key}_token_1234567890"
             ApiToken.objects.create(
-                user=self.users[key], label="t", token_prefix=raw[:11], token_hash=hash_api_token(raw),
-                scopes=["read:me"], expires_at=timezone.now() + timedelta(days=1),
+                user=self.users[key],
+                label="t",
+                token_prefix=raw[:11],
+                token_hash=hash_api_token(raw),
+                scopes=["read:me"],
+                expires_at=timezone.now() + timedelta(days=1),
             )
             response = self.client.get(reverse("api_v1_vehicle_locks"), HTTP_AUTHORIZATION=f"Token {raw}")
             self.assertEqual(response.status_code, 200)

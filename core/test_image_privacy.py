@@ -1,9 +1,9 @@
 from io import BytesIO
 
-from PIL import Image
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
+from PIL import Image
 
 from .image_privacy import sanitize_defect_image
 from .models import Membership, Station

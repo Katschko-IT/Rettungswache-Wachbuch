@@ -245,11 +245,14 @@ class WarehouseModuleTests(TestCase):
         self.assertIsNotNone(self.batch_1.out_of_fridge_date)
 
     def test_express_transfer_cannot_create_stock_when_source_is_short(self):
-        self.client.post(reverse("warehouse_express_transfer"), {
-            "target_location_slug": self.vehicle_loc.slug,
-            "batch_id": self.batch_1.pk,
-            "quantity": self.stock_1.quantity + 1,
-        })
+        self.client.post(
+            reverse("warehouse_express_transfer"),
+            {
+                "target_location_slug": self.vehicle_loc.slug,
+                "batch_id": self.batch_1.pk,
+                "quantity": self.stock_1.quantity + 1,
+            },
+        )
         self.assertEqual(self.item_rocuronium.total_stock, self.stock_1.quantity)
         self.assertFalse(self.batch_1.stock_items.filter(location=self.vehicle_loc).exists())
         self.assertFalse(self.batch_1.movements.exists())
@@ -257,28 +260,39 @@ class WarehouseModuleTests(TestCase):
     def test_recalled_batch_cannot_be_issued_to_vehicle(self):
         self.batch_1.is_recalled = True
         self.batch_1.save()
-        self.client.post(reverse("warehouse_stock_transfer", args=[self.batch_1.pk]), {
-            "source_location": self.central_loc.pk,
-            "target_location": self.vehicle_loc.pk,
-            "quantity": 1,
-        })
+        self.client.post(
+            reverse("warehouse_stock_transfer", args=[self.batch_1.pk]),
+            {
+                "source_location": self.central_loc.pk,
+                "target_location": self.vehicle_loc.pk,
+                "quantity": 1,
+            },
+        )
         self.assertFalse(self.batch_1.stock_items.filter(location=self.vehicle_loc).exists())
         self.assertFalse(self.batch_1.movements.exists())
 
     def test_recalled_batch_cannot_be_booked_as_regular_consumption(self):
         self.batch_1.is_recalled = True
         self.batch_1.save()
-        self.client.post(reverse("warehouse_stock_consume", args=[self.batch_1.pk]), {
-            "location_id": self.central_loc.pk, "quantity": 1,
-        })
+        self.client.post(
+            reverse("warehouse_stock_consume", args=[self.batch_1.pk]),
+            {
+                "location_id": self.central_loc.pk,
+                "quantity": 1,
+            },
+        )
         self.stock_1.refresh_from_db()
         self.assertEqual(self.stock_1.quantity, 10)
         self.assertFalse(self.batch_1.movements.exists())
 
     def test_invalid_consumption_quantity_is_rejected_without_server_error(self):
-        response = self.client.post(reverse("warehouse_stock_consume", args=[self.batch_1.pk]), {
-            "location_id": self.central_loc.pk, "quantity": "keine Zahl",
-        })
+        response = self.client.post(
+            reverse("warehouse_stock_consume", args=[self.batch_1.pk]),
+            {
+                "location_id": self.central_loc.pk,
+                "quantity": "keine Zahl",
+            },
+        )
         self.assertIn(response.status_code, (302, 400, 422))
         self.stock_1.refresh_from_db()
         self.assertEqual(self.stock_1.quantity, 10)
@@ -295,40 +309,62 @@ class WarehouseModuleTests(TestCase):
             (self.central_loc, foreign, 1),
         ):
             with self.subTest(source=source, target=target, quantity=quantity):
-                response = self.client.post(reverse("warehouse_stock_transfer", args=[self.batch_1.pk]), {
-                    "source_location": source.pk, "target_location": target.pk,
-                    "quantity": quantity, "mark_out_of_fridge": "on",
-                })
-                self.assertRedirects(response, reverse("warehouse_item_detail", args=[self.item_rocuronium.slug]),
-                                     fetch_redirect_response=False)
+                response = self.client.post(
+                    reverse("warehouse_stock_transfer", args=[self.batch_1.pk]),
+                    {
+                        "source_location": source.pk,
+                        "target_location": target.pk,
+                        "quantity": quantity,
+                        "mark_out_of_fridge": "on",
+                    },
+                )
+                self.assertRedirects(
+                    response,
+                    reverse("warehouse_item_detail", args=[self.item_rocuronium.slug]),
+                    fetch_redirect_response=False,
+                )
                 self.batch_1.refresh_from_db()
                 self.assertIsNone(self.batch_1.out_of_fridge_date)
-                self.assertEqual(list(self.batch_1.stock_items.values_list("location", "quantity")),
-                                 [(self.central_loc.pk, 10)])
+                self.assertEqual(
+                    list(self.batch_1.stock_items.values_list("location", "quantity")), [(self.central_loc.pk, 10)]
+                )
                 self.assertFalse(self.batch_1.movements.exists())
 
     def test_full_transfer_then_discard_only_removes_actual_stock(self):
-        self.client.post(reverse("warehouse_stock_transfer", args=[self.batch_1.pk]), {
-            "source_location": self.central_loc.pk, "target_location": self.vehicle_loc.pk, "quantity": 10,
-        })
+        self.client.post(
+            reverse("warehouse_stock_transfer", args=[self.batch_1.pk]),
+            {
+                "source_location": self.central_loc.pk,
+                "target_location": self.vehicle_loc.pk,
+                "quantity": 10,
+            },
+        )
         self.assertEqual(self.batch_1.stock_items.get().location, self.vehicle_loc)
         consume = reverse("warehouse_stock_consume", args=[self.batch_1.pk])
         self.client.post(consume, {"location_id": self.vehicle_loc.pk, "quantity": 11})
         self.assertEqual(self.batch_1.stock_items.get().quantity, 10)
         self.client.post(consume, {"location_id": self.vehicle_loc.pk, "quantity": 10, "is_discard": "1"})
         self.assertFalse(self.batch_1.stock_items.exists())
-        self.assertEqual(list(self.batch_1.movements.order_by("pk").values_list("kind", "quantity")), [
-            (StockMovement.Kind.TRANSFER, 10), (StockMovement.Kind.DISCARD_EXPIRED, 10),
-        ])
+        self.assertEqual(
+            list(self.batch_1.movements.order_by("pk").values_list("kind", "quantity")),
+            [
+                (StockMovement.Kind.TRANSFER, 10),
+                (StockMovement.Kind.DISCARD_EXPIRED, 10),
+            ],
+        )
 
     def test_express_scan_skips_recalled_batch_and_uses_earliest_expiry(self):
         for number, days, recalled in (("Gesperrt", 10, True), ("Früh", 20, False)):
             batch = ItemBatch.objects.create(
-                station=self.station, item=self.item_rocuronium, batch_number=number, is_recalled=recalled,
+                station=self.station,
+                item=self.item_rocuronium,
+                batch_number=number,
+                is_recalled=recalled,
                 manufacturer_exp_date=timezone.localdate() + timedelta(days=days),
             )
-            StockItem.objects.create(station=self.station, item=batch.item, batch=batch,
-                                     location=self.central_loc, quantity=5)
+            StockItem.objects.create(
+                station=self.station, item=batch.item, batch=batch, location=self.central_loc, quantity=5
+            )
         url = reverse("warehouse_express_transfer")
         target = {"target_location_slug": self.vehicle_loc.slug}
         blocked = ItemBatch.objects.get(batch_number="Gesperrt")
@@ -361,7 +397,8 @@ class WarehouseModuleTests(TestCase):
 
         receive = reverse("warehouse_batch_create", args=[item.slug])
         delivery = {
-            "initial_location": self.central_loc.pk, "batch_number": "B-7",
+            "initial_location": self.central_loc.pk,
+            "batch_number": "B-7",
             "manufacturer_exp_date": self.batch_1.manufacturer_exp_date.isoformat(),
         }
         self.client.post(receive, {**delivery, "initial_quantity": 0})
@@ -382,22 +419,34 @@ class WarehouseModuleTests(TestCase):
         data = {"name": "Verband B", "unit": "pcs", "category": "bandage", "min_stock": 3, "target_stock": 8}
         self.assertRedirects(self.client.post(reverse("warehouse_item_create"), data), reverse("warehouse_dashboard"))
         item = self.item_rocuronium
-        self.assertRedirects(self.client.post(reverse("warehouse_item_edit", args=[item.slug]), data),
-                             reverse("warehouse_item_detail", args=[item.slug]))
+        self.assertRedirects(
+            self.client.post(reverse("warehouse_item_edit", args=[item.slug]), data),
+            reverse("warehouse_item_detail", args=[item.slug]),
+        )
         self.assertEqual(list(self.station.medical_items.values_list("name", flat=True)), [item.name])
 
     def test_dashboard_distinguishes_expiry_recall_and_low_stock(self):
         today = timezone.localdate()
         self.enterContext(patch("core.warehouse_models.timezone.localdate", return_value=today))
-        for name, days, recalled in (("Alt", -1, False), ("Bald", 30, False), ("Später", 31, False), ("Rückruf", 1, True)):
+        for name, days, recalled in (
+            ("Alt", -1, False),
+            ("Bald", 30, False),
+            ("Später", 31, False),
+            ("Rückruf", 1, True),
+        ):
             item = MedicalItem.objects.create(station=self.station, name=name, slug=f"artikel-{days}")
             ItemBatch.objects.create(
-                item=item, station=self.station, batch_number=name,
-                manufacturer_exp_date=today + timedelta(days=days), is_recalled=recalled,
+                item=item,
+                station=self.station,
+                batch_number=name,
+                manufacturer_exp_date=today + timedelta(days=days),
+                is_recalled=recalled,
             )
         url = reverse("warehouse_dashboard")
         for mode, names in (
-            ("urgent", {"Alt", "Bald"}), ("warning", {"Später"}), ("recalled", {"Rückruf"}),
+            ("urgent", {"Alt", "Bald"}),
+            ("warning", {"Später"}),
+            ("recalled", {"Rückruf"}),
             ("low_stock", {"Alt", "Bald", "Später", "Rückruf"}),
         ):
             with self.subTest(mode=mode):

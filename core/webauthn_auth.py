@@ -12,6 +12,7 @@ import json
 
 from django.conf import settings
 from django.utils import timezone
+
 from .models import WebAuthnCredential
 
 
@@ -126,9 +127,7 @@ def verify_authentication(credential_json, expected_challenge, expected_user=Non
     if not raw_id:
         raise ValueError("Passkey-Antwort ohne Credential-ID.")
     credential_id = raw_id if isinstance(raw_id, str) else bytes_to_base64url(raw_id)
-    stored = WebAuthnCredential.objects.select_related("user").filter(
-        credential_id=credential_id
-    ).first()
+    stored = WebAuthnCredential.objects.select_related("user").filter(credential_id=credential_id).first()
     if stored is None:
         raise ValueError("Unbekannter Passkey.")
     if expected_user is not None and stored.user_id != expected_user.pk:

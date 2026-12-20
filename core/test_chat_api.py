@@ -86,12 +86,16 @@ class ChatIdentityTests(ChatApiBase):
         self.assertEqual(unconfigured.status_code, 200)
         self.assertFalse(unconfigured.json()["configured"])
 
-        created = self._post_json(reverse("api_v1_chat_identity"), raw, {
-            "public_jwk": {"kty": "EC", "crv": "P-256", "x": "AAAA", "y": "BBBB"},
-            "wrapped_private_jwk": "AAAABBBBCCCCDDDD.EEEEFFFFGGGGHHHHIIIIJJJJKKKKLLLL",
-            "kdf_salt": "c2FsdHNhbHRzYWx0",
-            "kdf_iterations": 600000,
-        })
+        created = self._post_json(
+            reverse("api_v1_chat_identity"),
+            raw,
+            {
+                "public_jwk": {"kty": "EC", "crv": "P-256", "x": "AAAA", "y": "BBBB"},
+                "wrapped_private_jwk": "AAAABBBBCCCCDDDD.EEEEFFFFGGGGHHHHIIIIJJJJKKKKLLLL",
+                "kdf_salt": "c2FsdHNhbHRzYWx0",
+                "kdf_iterations": 600000,
+            },
+        )
         self.assertEqual(created.status_code, 200)
         self.assertTrue(UserCryptoIdentity.objects.filter(user=self.alex).exists())
 
@@ -102,12 +106,16 @@ class ChatIdentityTests(ChatApiBase):
     def test_identity_replace_requires_flag(self):
         self._identity(self.alex)
         raw = self._token(self.alex)
-        conflict = self._post_json(reverse("api_v1_chat_identity"), raw, {
-            "public_jwk": {"kty": "EC", "crv": "P-256", "x": "AAAA", "y": "BBBB"},
-            "wrapped_private_jwk": "AAAABBBBCCCCDDDD.EEEEFFFFGGGGHHHHIIIIJJJJKKKKLLLL",
-            "kdf_salt": "c2FsdHNhbHRzYWx0",
-            "kdf_iterations": 600000,
-        })
+        conflict = self._post_json(
+            reverse("api_v1_chat_identity"),
+            raw,
+            {
+                "public_jwk": {"kty": "EC", "crv": "P-256", "x": "AAAA", "y": "BBBB"},
+                "wrapped_private_jwk": "AAAABBBBCCCCDDDD.EEEEFFFFGGGGHHHHIIIIJJJJKKKKLLLL",
+                "kdf_salt": "c2FsdHNhbHRzYWx0",
+                "kdf_iterations": 600000,
+            },
+        )
         self.assertEqual(conflict.status_code, 409)
 
     def test_member_keys_lists_station_members(self):
@@ -146,9 +154,7 @@ class StationChatTests(ChatApiBase):
         # Missing Mara's wrap → validation error.
         bad = self._post_json(reverse("api_v1_chat"), raw, make_envelope([self.alex.id]))
         self.assertEqual(bad.status_code, 422)
-        good = self._post_json(
-            reverse("api_v1_chat"), raw, make_envelope([self.alex.id, self.mara.id])
-        )
+        good = self._post_json(reverse("api_v1_chat"), raw, make_envelope([self.alex.id, self.mara.id]))
         self.assertEqual(good.status_code, 201)
 
     def test_read_scope_required(self):
@@ -184,9 +190,7 @@ class PrivateChatTests(ChatApiBase):
             make_envelope([self.alex.id, self.mara.id]),
         )
         self.assertEqual(sent.status_code, 201)
-        thread = self.client.get(
-            reverse("api_v1_chat_private_thread", args=[conv_id]), **self._auth(raw)
-        ).json()
+        thread = self.client.get(reverse("api_v1_chat_private_thread", args=[conv_id]), **self._auth(raw)).json()
         self.assertEqual(len(thread["results"]), 1)
         self.assertEqual(thread["other"]["id"], self.mara.id)
 
@@ -200,9 +204,7 @@ class PrivateChatTests(ChatApiBase):
         )
         third = self._member("t@example.org", "Third", self.station, Membership.Role.MEMBER)
         raw = self._token(third)
-        response = self.client.get(
-            reverse("api_v1_chat_private_thread", args=[conversation.pk]), **self._auth(raw)
-        )
+        response = self.client.get(reverse("api_v1_chat_private_thread", args=[conversation.pk]), **self._auth(raw))
         self.assertEqual(response.status_code, 404)
 
     def test_cross_station_conversation_hidden(self):
@@ -212,9 +214,7 @@ class PrivateChatTests(ChatApiBase):
             user_high_id=max(self.foreign.id, self.mara.id),
         )
         raw = self._token(self.mara)
-        response = self.client.get(
-            reverse("api_v1_chat_private_thread", args=[conv.pk]), **self._auth(raw)
-        )
+        response = self.client.get(reverse("api_v1_chat_private_thread", args=[conv.pk]), **self._auth(raw))
         self.assertEqual(response.status_code, 404)
 
 
@@ -233,9 +233,7 @@ class SecureMailTests(ChatApiBase):
         inbox = self.client.get(reverse("api_v1_post"), **self._auth(raw_mara)).json()
         self.assertEqual(len(inbox["received"]), 1)
 
-        detail = self.client.get(
-            reverse("api_v1_post_detail", args=[mail_id]), **self._auth(raw_mara)
-        ).json()
+        detail = self.client.get(reverse("api_v1_post_detail", args=[mail_id]), **self._auth(raw_mara)).json()
         self.assertTrue(detail["envelope"]["is_encrypted"])
         self.assertIsNotNone(detail["envelope"]["wrap"])
         recipient = SecureMail.objects.get(pk=mail_id).recipients.get(user=self.mara)
@@ -258,9 +256,7 @@ class SecureMailTests(ChatApiBase):
 
         third = self._member("t@example.org", "Third", self.station, Membership.Role.MEMBER)
         raw_third = self._token(third)
-        response = self.client.get(
-            reverse("api_v1_post_detail", args=[mail_id]), **self._auth(raw_third)
-        )
+        response = self.client.get(reverse("api_v1_post_detail", args=[mail_id]), **self._auth(raw_third))
         self.assertEqual(response.status_code, 404)
 
     def test_member_keys_include_fingerprints(self):

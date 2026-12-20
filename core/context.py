@@ -2,8 +2,8 @@ from django.conf import settings
 from django.utils.functional import SimpleLazyObject
 
 from .access import CONTENT_ROLES, get_membership
-from .signal_messenger import signal_enabled
 from .models import HandoverEntry
+from .signal_messenger import signal_enabled
 
 
 def current_membership(request):
@@ -63,12 +63,8 @@ def _more_tab_is_active(request, nav_keys):
     url_name = _current_url_name(request)
     if not url_name or url_name == "more":
         return False
-    in_bar = any(
-        key in nav_keys and _matches_prefix(url_name, CATALOG[key][3]) for key in CATALOG
-    )
-    in_more = any(
-        key not in nav_keys and _matches_prefix(url_name, CATALOG[key][3]) for key in CATALOG
-    )
+    in_bar = any(key in nav_keys and _matches_prefix(url_name, CATALOG[key][3]) for key in CATALOG)
+    in_more = any(key not in nav_keys and _matches_prefix(url_name, CATALOG[key][3]) for key in CATALOG)
     return in_more and not in_bar
 
 

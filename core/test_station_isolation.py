@@ -817,11 +817,7 @@ def collect_routes() -> dict[str, tuple[str, tuple[str, ...]]]:
             if isinstance(pattern, URLResolver):
                 if pattern.namespace == "admin":
                     continue
-                sub_ns = (
-                    f"{ns}:{pattern.namespace}"
-                    if (ns and pattern.namespace)
-                    else (pattern.namespace or ns)
-                )
+                sub_ns = f"{ns}:{pattern.namespace}" if (ns and pattern.namespace) else (pattern.namespace or ns)
                 walk(pattern.url_patterns, prefix + str(pattern.pattern), sub_ns)
             elif isinstance(pattern, URLPattern):
                 full_pattern = prefix + str(pattern.pattern)
@@ -1301,11 +1297,7 @@ class StationIsolationTests(TestCase):
             author=cls.member_b,
             body=f"Chat {B_CANARY}",
         )
-        low_b, high_b = (
-            (cls.admin_b, cls.member_b)
-            if cls.admin_b.pk < cls.member_b.pk
-            else (cls.member_b, cls.admin_b)
-        )
+        low_b, high_b = (cls.admin_b, cls.member_b) if cls.admin_b.pk < cls.member_b.pk else (cls.member_b, cls.admin_b)
         cls.private_conv_b = PrivateConversation.objects.create(
             station=cls.station_b,
             user_low=low_b,
@@ -1473,9 +1465,7 @@ class StationIsolationTests(TestCase):
 
         # Jede Route mit Parametern außerhalb AUSNAHMEN muss im Objekt-Test stehen.
         param_routes = {name for name, (_pat, params) in routes.items() if params}
-        untested_param_routes = sorted(
-            param_routes - set(WEB_OBJECT_ROUTES) - set(API_OBJECT_ROUTES) - set(AUSNAHMEN)
-        )
+        untested_param_routes = sorted(param_routes - set(WEB_OBJECT_ROUTES) - set(API_OBJECT_ROUTES) - set(AUSNAHMEN))
         self.assertEqual(
             untested_param_routes,
             [],

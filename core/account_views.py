@@ -40,7 +40,6 @@ from .webauthn_auth import (
     webauthn_enabled,
 )
 
-
 MFA_MAX_FAILURES = 8
 _MAX_BIGINT_PK = 2**63 - 1
 
@@ -48,7 +47,7 @@ _MAX_BIGINT_PK = 2**63 - 1
 def _json_body(request):
     try:
         data = json.loads(request.body.decode("utf-8") or "{}")
-    except (UnicodeDecodeError, json.JSONDecodeError):
+    except UnicodeDecodeError, json.JSONDecodeError:
         return None
     return data if isinstance(data, dict) else None
 
@@ -64,7 +63,8 @@ def _parse_token_id(raw: object) -> int | None:
 
 def _stale_json():
     return JsonResponse(
-        {"ok": False, "error": "Bitte erneut anmelden, um den zweiten Faktor zu ändern."}, status=403,
+        {"ok": False, "error": "Bitte erneut anmelden, um den zweiten Faktor zu ändern."},
+        status=403,
     )
 
 
@@ -113,29 +113,33 @@ def build_station_calendar_ics(station, events):
         if item.kind == "holiday" and item.all_day:
             day = timezone.localtime(item.starts_at).strftime("%Y%m%d")
             next_day = timezone.localtime(item.ends_at).strftime("%Y%m%d")
-            lines.extend([
-                "BEGIN:VEVENT",
-                f"UID:wachbuch-holiday-{day}@rettungswache-wachbuch",
-                f"DTSTAMP:{stamp}",
-                f"DTSTART;VALUE=DATE:{day}",
-                f"DTEND;VALUE=DATE:{next_day}",
-                f"SUMMARY:{_ics_escape(item.title)}",
-                f"DESCRIPTION:{_ics_escape(item.description)}",
-                "TRANSP:TRANSPARENT",
-                "END:VEVENT",
-            ])
+            lines.extend(
+                [
+                    "BEGIN:VEVENT",
+                    f"UID:wachbuch-holiday-{day}@rettungswache-wachbuch",
+                    f"DTSTAMP:{stamp}",
+                    f"DTSTART;VALUE=DATE:{day}",
+                    f"DTEND;VALUE=DATE:{next_day}",
+                    f"SUMMARY:{_ics_escape(item.title)}",
+                    f"DESCRIPTION:{_ics_escape(item.description)}",
+                    "TRANSP:TRANSPARENT",
+                    "END:VEVENT",
+                ]
+            )
             continue
         uid_prefix = "wachbuch-waste" if item.kind == "waste" else "wachbuch-event"
-        lines.extend([
-            "BEGIN:VEVENT",
-            f"UID:{uid_prefix}-{item.source_pk}@rettungswache-wachbuch",
-            f"DTSTAMP:{stamp}",
-            f"DTSTART:{_ics_datetime(item.starts_at)}",
-            f"DTEND:{_ics_datetime(item.ends_at)}",
-            f"SUMMARY:{_ics_escape(item.title)}",
-            f"DESCRIPTION:{_ics_escape(item.description)}",
-            "END:VEVENT",
-        ])
+        lines.extend(
+            [
+                "BEGIN:VEVENT",
+                f"UID:{uid_prefix}-{item.source_pk}@rettungswache-wachbuch",
+                f"DTSTAMP:{stamp}",
+                f"DTSTART:{_ics_datetime(item.starts_at)}",
+                f"DTEND:{_ics_datetime(item.ends_at)}",
+                f"SUMMARY:{_ics_escape(item.title)}",
+                f"DESCRIPTION:{_ics_escape(item.description)}",
+                "END:VEVENT",
+            ]
+        )
     lines.extend(["END:VCALENDAR", ""])
     return "\r\n".join(lines)
 
@@ -198,9 +202,7 @@ def passkey_mfa_verify(request):
         return JsonResponse({"ok": False, "error": "Ungültige Anfrage."}, status=400)
     user = get_object_or_404(User, pk=pending_id, is_active=True)
     try:
-        verified = verify_authentication(
-            json.dumps(body["credential"]), challenge, expected_user=user
-        )
+        verified = verify_authentication(json.dumps(body["credential"]), challenge, expected_user=user)
     except Exception:
         locked = _mfa_failure(request)
         error = "Zu viele Fehlversuche." if locked else "Passkey ungültig."
@@ -247,9 +249,15 @@ def passkey_register_verify(request):
     request.session.pop("webauthn_register_challenge", None)
     membership = get_membership(request.user)
     station = membership.station if membership else None
-    audit(request.user, station, "webauthn.registered", credential, {
-        "fields": ["credential_id"],
-    })
+    audit(
+        request.user,
+        station,
+        "webauthn.registered",
+        credential,
+        {
+            "fields": ["credential_id"],
+        },
+    )
     return JsonResponse({"ok": True})
 
 
@@ -267,9 +275,15 @@ def passkey_delete(request, pk):
             messages.error(request, _("Mindestens ein zweiter Faktor muss erhalten bleiben."))
             return redirect("mfa_setup")
     membership = get_membership(request.user)
-    audit(request.user, membership.station if membership else None, "webauthn.deleted", credential, {
-        "fields": ["credential_id"],
-    })
+    audit(
+        request.user,
+        membership.station if membership else None,
+        "webauthn.deleted",
+        credential,
+        {
+            "fields": ["credential_id"],
+        },
+    )
     credential.delete()
     messages.success(request, _("Passkey wurde entfernt."))
     return redirect("mfa_setup")
@@ -322,13 +336,17 @@ def push_settings(request):
         )
         return JsonResponse({"ok": True})
     active = PushSubscription.objects.filter(user=request.user, station=station).exists()
-    return render(request, "core/push_settings.html", {
-        "push_config": {
-            "vapidPublicKey": vapid_public_key(),
-            "subscribeUrl": reverse("push_settings"),
+    return render(
+        request,
+        "core/push_settings.html",
+        {
+            "push_config": {
+                "vapidPublicKey": vapid_public_key(),
+                "subscribeUrl": reverse("push_settings"),
+            },
+            "push_active": active,
         },
-        "push_active": active,
-    })
+    )
 
 
 @membership_required(CONTENT_ROLES)
@@ -381,9 +399,7 @@ def calendar_feed_manage(request):
         elif action == "revoke":
             token_id = _parse_token_id(request.POST.get("token_id"))
             if token_id is not None:
-                CalendarFeedToken.objects.filter(
-                    station=station, pk=token_id
-                ).update(is_active=False)
+                CalendarFeedToken.objects.filter(station=station, pk=token_id).update(is_active=False)
             messages.success(request, _("Abo-Link wurde widerrufen."))
         return redirect("calendar_feed_manage")
     tokens = CalendarFeedToken.objects.filter(station=station).select_related("created_by")
@@ -414,10 +430,16 @@ def api_tokens_manage(request):
                 scopes=list(DEFAULT_MOBILE_SCOPES),
                 expires_at=default_token_expiry(),
             )
-            audit(request.user, membership.station, "api.token_created", token, {
-                "fields": ["label", "scopes", "expires_at"],
-                "via": "account",
-            })
+            audit(
+                request.user,
+                membership.station,
+                "api.token_created",
+                token,
+                {
+                    "fields": ["label", "scopes", "expires_at"],
+                    "via": "account",
+                },
+            )
             plaintext = raw
             messages.success(request, _("App-Token erzeugt. Bitte jetzt kopieren – es wird nur einmal angezeigt."))
         elif action == "revoke":
@@ -432,20 +454,30 @@ def api_tokens_manage(request):
                 else 0
             )
             if updated:
-                audit(request.user, membership.station, "api.token_revoked", request.user, {
-                    "fields": ["is_active"],
-                })
+                audit(
+                    request.user,
+                    membership.station,
+                    "api.token_revoked",
+                    request.user,
+                    {
+                        "fields": ["is_active"],
+                    },
+                )
                 messages.success(request, _("App-Token wurde widerrufen."))
         if plaintext is None:
             return redirect("api_tokens_manage")
     tokens = ApiToken.objects.filter(user=request.user).order_by("-created_at")
     setup_url = request.build_absolute_uri("/").rstrip("/")
-    return render(request, "core/api_tokens.html", {
-        "tokens": tokens,
-        "plaintext_token": plaintext,
-        "api_root": "/api/v1/",
-        "mobile_setup_url": setup_url,
-    })
+    return render(
+        request,
+        "core/api_tokens.html",
+        {
+            "tokens": tokens,
+            "plaintext_token": plaintext,
+            "api_root": "/api/v1/",
+            "mobile_setup_url": setup_url,
+        },
+    )
 
 
 @require_GET
@@ -456,7 +488,7 @@ def mobile_setup_qr(request):
     from .terminal import local_cert_fingerprint
     from .terminal_views import connect_link
 
-    if local_cert_fingerprint():
+    if local_cert_fingerprint():  # noqa: SIM108
         # Lokales Zertifikat (z. B. Raspberry Pi): Fingerabdruck mitgeben.
         setup_url = connect_link(request)
     else:

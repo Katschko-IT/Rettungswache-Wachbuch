@@ -5,13 +5,15 @@ import logging
 from contextlib import ExitStack
 from datetime import timedelta
 from unittest.mock import patch
+
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.utils import timezone
+
 from core import weather
 from core.models import InstallationSetup
 from core.setup_wizard import bootstrap_fingerprint, complete_setup
-from core.test_argon_remediation import forecast_payload, setup_payload, BOOTSTRAP
+from core.test_argon_remediation import BOOTSTRAP, forecast_payload, setup_payload
 
 
 class LiveForecastCalendarTests(TestCase):
@@ -21,9 +23,7 @@ class LiveForecastCalendarTests(TestCase):
     def assert_bad_dates(self, offsets):
         payload = forecast_payload()
         today = timezone.localdate()
-        payload["daily"]["time"] = [
-            (today + timedelta(days=d)).isoformat() for d in offsets
-        ]
+        payload["daily"]["time"] = [(today + timedelta(days=d)).isoformat() for d in offsets]
         key = weather._stale_cache_key(52.0, 8.0, "Europe/Berlin")
         with patch("core.weather._fetch_json", return_value=payload):
             with self.assertRaises(weather.WeatherUnavailable):
@@ -44,9 +44,7 @@ class LiveForecastCalendarTests(TestCase):
         with patch("core.weather._fetch_json", return_value=payload):
             original = weather.fetch_forecast(52.0, 8.0)
         cache.delete(weather._cache_key(52.0, 8.0, "Europe/Berlin"))
-        payload["daily"]["time"][1] = (
-            timezone.localdate() + timedelta(days=9)
-        ).isoformat()
+        payload["daily"]["time"][1] = (timezone.localdate() + timedelta(days=9)).isoformat()
         with patch("core.weather._fetch_json", return_value=payload):
             fallback = weather.fetch_forecast(52.0, 8.0)
         self.assertTrue(fallback.stale)

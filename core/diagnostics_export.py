@@ -58,9 +58,7 @@ def _check_migrations() -> tuple[str, str]:
         if not plan:
             unapplied_str = "keine"
         else:
-            unapplied_str = ", ".join(
-                f"{migration.app_label}.{migration.name}" for migration, _ in plan
-            )
+            unapplied_str = ", ".join(f"{migration.app_label}.{migration.name}" for migration, _ in plan)
     except Exception:
         unapplied_str = "nicht ermittelbar"
 
@@ -100,7 +98,7 @@ def retained_error_events(*, station, now=None, limit=None):
         occurred_at__gte=cutoff,
     ).order_by("-occurred_at", "-id")
     if limit is not None:
-        queryset = queryset[:int(limit)]
+        queryset = queryset[: int(limit)]
     return queryset
 
 
@@ -144,9 +142,7 @@ def build_support_report(*, station, now=None) -> str:
 
     for event in events:
         local_occurred = (
-            timezone.localtime(event.occurred_at)
-            if timezone.is_aware(event.occurred_at)
-            else event.occurred_at
+            timezone.localtime(event.occurred_at) if timezone.is_aware(event.occurred_at) else event.occurred_at
         )
         occurred_iso = local_occurred.isoformat()
         category_display = event.get_category_display()

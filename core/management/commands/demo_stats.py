@@ -1,7 +1,8 @@
 """Anonyme Demo-Kennzahlen ausgeben (core/demo_stats.py).
 
-    docker compose exec web python manage.py demo_stats --tage 30
+docker compose exec web python manage.py demo_stats --tage 30
 """
+
 from django.core.management.base import BaseCommand
 
 from core.demo_stats import active_count, recent_days, totals

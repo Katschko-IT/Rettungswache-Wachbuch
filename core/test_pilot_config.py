@@ -59,18 +59,22 @@ class PilotSettingsInvariantsTests(TestCase):
         self.assertEqual(settings.X_FRAME_OPTIONS, "DENY")
 
     def test_allowed_hosts_and_csrf_loaded_from_env(self):
-        settings = self._load_pilot_settings({
-            "ALLOWED_HOSTS": "pilot-station.test, 192.0.2.1",
-            "CSRF_TRUSTED_ORIGINS": "https://pilot-station.test",
-        })
+        settings = self._load_pilot_settings(
+            {
+                "ALLOWED_HOSTS": "pilot-station.test, 192.0.2.1",
+                "CSRF_TRUSTED_ORIGINS": "https://pilot-station.test",
+            }
+        )
         self.assertEqual(settings.ALLOWED_HOSTS, ["pilot-station.test", "192.0.2.1"])
         self.assertEqual(settings.CSRF_TRUSTED_ORIGINS, ["https://pilot-station.test"])
 
     def test_wildcard_hosts_are_rejected_or_excluded(self):
-        settings = self._load_pilot_settings({
-            "ALLOWED_HOSTS": "*, pilot.local, *.example.test",
-            "CSRF_TRUSTED_ORIGINS": "*, https://pilot.local",
-        })
+        settings = self._load_pilot_settings(
+            {
+                "ALLOWED_HOSTS": "*, pilot.local, *.example.test",
+                "CSRF_TRUSTED_ORIGINS": "*, https://pilot.local",
+            }
+        )
         self.assertNotIn("*", settings.ALLOWED_HOSTS)
         self.assertNotIn("*.example.test", settings.ALLOWED_HOSTS)
         self.assertEqual(settings.ALLOWED_HOSTS, ["pilot.local"])
@@ -78,9 +82,11 @@ class PilotSettingsInvariantsTests(TestCase):
         self.assertEqual(settings.CSRF_TRUSTED_ORIGINS, ["https://pilot.local"])
 
     def test_empty_hosts_fail_closed(self):
-        settings = self._load_pilot_settings({
-            "ALLOWED_HOSTS": "",
-            "CSRF_TRUSTED_ORIGINS": "",
-        })
+        settings = self._load_pilot_settings(
+            {
+                "ALLOWED_HOSTS": "",
+                "CSRF_TRUSTED_ORIGINS": "",
+            }
+        )
         self.assertEqual(settings.ALLOWED_HOSTS, [])
         self.assertEqual(settings.CSRF_TRUSTED_ORIGINS, [])

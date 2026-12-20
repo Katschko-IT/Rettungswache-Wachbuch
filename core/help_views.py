@@ -93,15 +93,19 @@ def help_index(request: HttpRequest) -> HttpResponse:
         revision = manifest_revision()
     except HelpContentError:
         results, articles, revision = [], [], ""
-    return render(request, "core/help_index.html", {
-        "help_articles": articles,
-        "help_results": results,
-        "help_query": query,
-        "help_language": language,
-        "help_revision": revision,
-        "app_version": settings.APP_VERSION,
-        "build_commit": build_commit(),
-    })
+    return render(
+        request,
+        "core/help_index.html",
+        {
+            "help_articles": articles,
+            "help_results": results,
+            "help_query": query,
+            "help_language": language,
+            "help_revision": revision,
+            "app_version": settings.APP_VERSION,
+            "build_commit": build_commit(),
+        },
+    )
 
 
 @require_GET
@@ -116,42 +120,49 @@ def help_article(request: HttpRequest, slug: str) -> HttpResponse:
         article, revision = None, ""
     if article is None:
         raise Http404("Hilfeartikel nicht gefunden")
-    return render(request, "core/help_article.html", {
-        "article": article,
-        "help_language": language,
-        "help_revision": revision,
-        "app_version": settings.APP_VERSION,
-        "build_commit": build_commit(),
-    })
+    return render(
+        request,
+        "core/help_article.html",
+        {
+            "article": article,
+            "help_language": language,
+            "help_revision": revision,
+            "app_version": settings.APP_VERSION,
+            "build_commit": build_commit(),
+        },
+    )
 
 
 @require_GET
 @never_cache
 @membership_required({Membership.Role.ADMIN})
 def system_status(request: HttpRequest) -> HttpResponse:
-    from .host_health import host_health_visible, read_auth_health, read_host_health
-
     from .deadline_reminders import schedule_status
+    from .host_health import host_health_visible, read_auth_health, read_host_health
 
     # Server-Zustand (Host-Überwachung, Zeitplan des notify-workers) nur für
     # echte Wachen; nie in der öffentlichen Demo oder einer Demo-Wache.
     server_visible = host_health_visible(request.membership)  # type: ignore[attr-defined]  # @membership_required setzt request.membership
     host_health = read_host_health() if server_visible else None
     auth_health_problems = read_auth_health() if server_visible else ()
-    return render(request, "core/system_status.html", {
-        "host_health": host_health,
-        "auth_health_problems": auth_health_problems,
-        "reminder_schedule": schedule_status() if server_visible else None,
-        "host_health_stale": bool(host_health and host_health.is_stale()),
-        "app_version": settings.APP_VERSION,
-        "build_commit": build_commit(),
-        "database": _database_status(),
-        "migrations": _migration_status(),
-        "cache": _cache_status(),
-        "help_revision": manifest_revision(),
-        "release_hint": {
-            "version": settings.APP_VERSION,
-            "installation": "manuelle Installation durch die Betreiber",
-            "automatic_updates": False,
+    return render(
+        request,
+        "core/system_status.html",
+        {
+            "host_health": host_health,
+            "auth_health_problems": auth_health_problems,
+            "reminder_schedule": schedule_status() if server_visible else None,
+            "host_health_stale": bool(host_health and host_health.is_stale()),
+            "app_version": settings.APP_VERSION,
+            "build_commit": build_commit(),
+            "database": _database_status(),
+            "migrations": _migration_status(),
+            "cache": _cache_status(),
+            "help_revision": manifest_revision(),
+            "release_hint": {
+                "version": settings.APP_VERSION,
+                "installation": "manuelle Installation durch die Betreiber",
+                "automatic_updates": False,
+            },
         },
-    })
+    )

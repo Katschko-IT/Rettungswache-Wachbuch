@@ -3,13 +3,12 @@
 Die Skripte laufen gegen Attrappen (docker, curl, openssl, ssh, rsync, sshd,
 sudo, passwd, pg_dump) in einem Temp-Ordner; das System bleibt unberührt.
 """
+
 from __future__ import annotations
 
-from datetime import datetime, timedelta, UTC
 import fnmatch
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
@@ -17,6 +16,8 @@ import sys
 import tempfile
 import time
 import unittest
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from django.test import SimpleTestCase
 
@@ -32,10 +33,11 @@ PI = ROOT / "deploy" / "pi"
 WACHBUCH = ROOT / "scripts" / "wachbuch"
 PING = "https://hc-ping.example/uuid"
 # Die Skripte zielen auf Debian/Ubuntu (GNU date/find/stat, coreutils timeout).
-linux_only = unittest.skipUnless(sys.platform.startswith("linux") and shutil.which("timeout"),
-                                 "nur unter Linux mit GNU-Werkzeugen")
+linux_only = unittest.skipUnless(
+    sys.platform.startswith("linux") and shutil.which("timeout"), "nur unter Linux mit GNU-Werkzeugen"
+)
 
-FAKE_DOCKER = r'''
+FAKE_DOCKER = r"""
 import json, os, sys, time
 state_path = os.environ["FAKE_STATE"]
 with open(state_path, encoding="utf-8") as handle:
@@ -64,9 +66,9 @@ elif command == "exec":
 elif command == "compose":
     print(state.get("compose_output", "Restore-Test erfolgreich: /backups/rwsth-x.dump"))
     sys.exit(state.get("compose_rc", 0))
-'''
+"""
 
-FAKE_CURL = r'''
+FAKE_CURL = r"""
 import json, os, sys
 state_path = os.environ["FAKE_STATE"]
 with open(state_path, encoding="utf-8") as handle:
@@ -79,9 +81,9 @@ with open(state_path + ".order", "a", encoding="utf-8") as log:
     log.write("curl " + args[-1] + "\n")
 if "/healthz/" in args[-1]:
     sys.exit(state.get("healthz_rc", 0))
-'''
+"""
 
-FAKE_OPENSSL = r'''
+FAKE_OPENSSL = r"""
 import datetime, json, os, sys
 with open(os.environ["FAKE_STATE"] + ".openssl", "a", encoding="utf-8") as log:
     log.write(json.dumps(sys.argv[1:]) + "\n")
@@ -89,7 +91,7 @@ if sys.argv[1:2] == ["x509"]:
     sys.stdin.read()
     end = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=60)
     print("notAfter=" + end.strftime("%b %d %H:%M:%S %Y GMT"))
-'''
+"""
 
 
 def write_stub(directory: Path, name: str, body: str) -> None:
@@ -114,8 +116,15 @@ def log_stamp(delta: timedelta = timedelta()) -> str:
 
 
 SERVICES = [
-    ("db", "healthy"), ("redis", "healthy"), ("web", "healthy"), ("feed-worker", "healthy"),
-    ("notify-worker", "healthy"), ("push-worker", "healthy"), ("housekeeping", "healthy"), ("backup", "-"), ("caddy", "-"),
+    ("db", "healthy"),
+    ("redis", "healthy"),
+    ("web", "healthy"),
+    ("feed-worker", "healthy"),
+    ("notify-worker", "healthy"),
+    ("push-worker", "healthy"),
+    ("housekeeping", "healthy"),
+    ("backup", "-"),
+    ("caddy", "-"),
     ("demo-cleaner", "-"),
 ]
 
@@ -151,13 +160,16 @@ class HealthSandbox:
         (self.dir / "compose.yml").write_text(COMPOSE_026, encoding="utf-8")
         self.write_update_log(f"{log_stamp(timedelta(hours=3))} Alles aktuell (Version 0.26.0).")
         (self.backups / "rwsth-20261029T000000Z.dump").write_bytes(b"PGDMP")
-        self.settings = {"WACHWERK_DIR": str(self.dir), "PING_URL": PING,
-                         "DISK_MAX_PERCENT": "100", "FAILS_BEFORE_ALERT": "1"}
+        self.settings = {
+            "WACHWERK_DIR": str(self.dir),
+            "PING_URL": PING,
+            "DISK_MAX_PERCENT": "100",
+            "FAILS_BEFORE_ALERT": "1",
+        }
         self.state = {
             "backups_dir": str(self.backups),
-            "containers": [
-                {"id": f"id-{name}", "service": name, "health": health} for name, health in SERVICES
-            ] + [
+            "containers": [{"id": f"id-{name}", "service": name, "health": health} for name, health in SERVICES]
+            + [
                 {"id": "id-migrate", "service": "migrate", "restart": "no", "status": "exited"},
                 {"id": "id-backup-init", "service": "backup-init", "restart": "no", "status": "exited"},
             ],
@@ -179,13 +191,18 @@ class HealthSandbox:
         # Wie nach sudo: keine PING_URL & Co. in der Umgebung. Der Arbeitsordner
         # enthält Dateien, damit eine Dateinamen-Expansion im Skript auffiele.
         base = {
-            "PATH": f"{self.bin}:/usr/bin:/bin", "HOME": str(self.root), "LC_ALL": "C.UTF-8",
-            "WACHWERK_CONF_DIR": str(self.conf), "WACHWERK_STATE_DIR": str(self.state_dir),
-            "WACHWERK_HEALTH_STATUS_DIR": str(self.status_dir), "FAKE_STATE": str(self.state_path),
+            "PATH": f"{self.bin}:/usr/bin:/bin",
+            "HOME": str(self.root),
+            "LC_ALL": "C.UTF-8",
+            "WACHWERK_CONF_DIR": str(self.conf),
+            "WACHWERK_STATE_DIR": str(self.state_dir),
+            "WACHWERK_HEALTH_STATUS_DIR": str(self.status_dir),
+            "FAKE_STATE": str(self.state_path),
         }
         base.update(env or {})
-        return subprocess.run(["sh", str(HEALTH), *args], env=base, capture_output=True,
-                              text=True, timeout=timeout, cwd=self.root)
+        return subprocess.run(
+            ["sh", str(HEALTH), *args], env=base, capture_output=True, text=True, timeout=timeout, cwd=self.root
+        )
 
     def status(self) -> dict:
         return json.loads((self.status_dir / "status.json").read_text(encoding="utf-8"))
@@ -310,8 +327,10 @@ class HealthCheckTests(SimpleTestCase):
     def test_auto_update_messages_of_wachbuch_are_classified(self):
         """Vertrag mit scripts/wachbuch: jede auto_log-Meldung richtig einordnen."""
         text = WACHBUCH.read_text(encoding="utf-8")
-        messages = [re.sub(r"\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*", "0.26.0", m)
-                    for m in re.findall(r'(?:auto_log|note) "((?:[^"\\]|\\.)*)"', text)]
+        messages = [
+            re.sub(r"\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*", "0.26.0", m)
+            for m in re.findall(r'(?:auto_log|note) "((?:[^"\\]|\\.)*)"', text)
+        ]
         healthy = ("Update erfolgreich", "Alles aktuell", "Übersprungen", "Neue Hauptversion")
         self.assertTrue(any(m.startswith("Update erfolgreich") for m in messages), messages)
         self.assertTrue(any(m.startswith("Alles aktuell") for m in messages), messages)
@@ -320,8 +339,9 @@ class HealthCheckTests(SimpleTestCase):
             with self.subTest(message=message):
                 self.box.write_update_log(f"{log_stamp()} {message}")
                 result = self.box.run("--verbose")
-                lines = [line for line in (result.stdout + result.stderr).splitlines()
-                         if "automatisches Update (" in line]
+                lines = [
+                    line for line in (result.stdout + result.stderr).splitlines() if "automatisches Update (" in line
+                ]
                 self.assertEqual(len(lines), 1, result.stdout + result.stderr)
                 expected = "OK" if message.startswith(healthy) else "FEHLER"
                 self.assertTrue(lines[0].startswith(expected), lines[0])
@@ -548,7 +568,8 @@ class HealthStatusFileTests(SimpleTestCase):
         offsite.mkdir()
         (offsite / "rwsth-20261029T000000Z.dump.gpg").write_bytes(b"x")
         (self.box.conf / "offsite.env").write_text(
-            f"OFFSITE_DIR={offsite}\nOFFSITE_TARGET=u1@u1.your-storagebox.de:wachwerk/\n", encoding="utf-8")
+            f"OFFSITE_DIR={offsite}\nOFFSITE_TARGET=u1@u1.your-storagebox.de:wachwerk/\n", encoding="utf-8"
+        )
         self.box.state_dir.mkdir()
         (self.box.state_dir / "offsite-sync.ok").touch()
         (self.box.state_dir / "restore-test.status").write_text("ok\n", encoding="utf-8")
@@ -568,7 +589,8 @@ class HealthStatusFileTests(SimpleTestCase):
         self.box.settings["HEALTH_URL"] = "https://localhost/healthz/"
         self.box.set_services(PI_SERVICES)
         self.box.state["containers"] = [
-            c for c in self.box.state["containers"]
+            c
+            for c in self.box.state["containers"]
             if c["service"] not in ("feed-worker", "push-worker", "caddy", "demo-cleaner")
         ] + [{"id": "id-proxy", "service": "proxy"}]
         result = self.box.run("--verbose")
@@ -582,8 +604,7 @@ class HealthStatusFileTests(SimpleTestCase):
         self.assertIn({"area": "service", "issue": "missing", "param": "proxy"}, self.problems())
 
     def test_profiles_still_add_their_services_to_a_configured_list(self):
-        (self.box.dir / ".env").write_text("PI_TLS_DIR=/etc/wachbuch/tls\nCOMPOSE_PROFILES=signal\n",
-                                           encoding="utf-8")
+        (self.box.dir / ".env").write_text("PI_TLS_DIR=/etc/wachbuch/tls\nCOMPOSE_PROFILES=signal\n", encoding="utf-8")
         self.box.settings["HEALTH_URL"] = "https://localhost/healthz/"
         self.box.set_services(PI_SERVICES)
         self.box.state["containers"].append({"id": "id-proxy", "service": "proxy"})
@@ -720,11 +741,17 @@ class HardenHostTests(SimpleTestCase):
         self.bin.mkdir()
 
     def call(self, snippet: str, env: dict | None = None, **kwargs):
-        base = {"PATH": f"{self.bin}:/usr/bin:/bin", "HOME": str(self.root), "LC_ALL": "C",
-                "WACHWERK_HARDEN_LIB": "1", "HARDEN": str(HARDEN)}
+        base = {
+            "PATH": f"{self.bin}:/usr/bin:/bin",
+            "HOME": str(self.root),
+            "LC_ALL": "C",
+            "WACHWERK_HARDEN_LIB": "1",
+            "HARDEN": str(HARDEN),
+        }
         base.update(env or {})
-        return subprocess.run(["sh", "-c", f'. "$HARDEN"; {snippet}'], env=base,
-                              capture_output=True, text=True, timeout=30, **kwargs)
+        return subprocess.run(
+            ["sh", "-c", f'. "$HARDEN"; {snippet}'], env=base, capture_output=True, text=True, timeout=30, **kwargs
+        )
 
     def test_library_mode_runs_nothing(self):
         result = self.call("echo geladen")
@@ -752,9 +779,11 @@ class HardenHostTests(SimpleTestCase):
 
     def test_cloud_init_forced_command_is_no_login_key(self):
         keys = self.root / "authorized_keys"
-        cloud = ('no-port-forwarding,no-agent-forwarding,no-X11-forwarding,command="echo \'Please login '
-                 'as the user \\"debian\\" rather than the user \\"root\\".\';echo;sleep 10;exit 142" '
-                 "ssh-ed25519 AAAA root@cloud\n")
+        cloud = (
+            "no-port-forwarding,no-agent-forwarding,no-X11-forwarding,command=\"echo 'Please login "
+            'as the user \\"debian\\" rather than the user \\"root\\".\';echo;sleep 10;exit 142" '
+            "ssh-ed25519 AAAA root@cloud\n"
+        )
         keys.write_text(cloud)
         self.assertEqual(self.call(f'has_login_key "{keys}"').returncode, 1)
         keys.write_text("# Kommentar\n\n" + cloud + "ssh-ed25519 BBBB michael@laptop\n")
@@ -776,13 +805,14 @@ class HardenHostTests(SimpleTestCase):
 
     def test_no_terminal_means_no_password_prompt(self):
         # Ohne steuerndes Terminal ist /dev/tty lesbar, aber nicht zu öffnen.
-        result = self.call("if tty_usable; then echo frage; else echo still; fi",
-                           stdin=subprocess.DEVNULL, start_new_session=True)
+        result = self.call(
+            "if tty_usable; then echo frage; else echo still; fi", stdin=subprocess.DEVNULL, start_new_session=True
+        )
         self.assertEqual(result.stdout.strip(), "still", result.stderr)
 
     def test_ssh_is_hardened_only_after_sudo_works(self):
         script = HARDEN.read_text(encoding="utf-8")
-        self.assertIn("sudo_ready \"$ADMIN_USER\" \\\n    || die", script)
+        self.assertIn('sudo_ready "$ADMIN_USER" \\\n    || die', script)
         self.assertLess(script.index('sudo_ready "$ADMIN_USER"'), script.index("10-wachwerk.conf <<EOF"))
         self.assertIn("apt_install ca-certificates curl gnupg sudo ", script)
 
@@ -790,12 +820,21 @@ class HardenHostTests(SimpleTestCase):
         units = self.root / "units"
         units.mkdir()
         env_file = self.root / "health.env"
-        result = self.call(f'umask 077; write_units "{units}"; WACHWERK_DIR=/opt/wachbuch PING_URL={PING} '
-                           f'write_health_env "{env_file}"')
+        result = self.call(
+            f'umask 077; write_units "{units}"; WACHWERK_DIR=/opt/wachbuch PING_URL={PING} '
+            f'write_health_env "{env_file}"'
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         names = sorted(p.name for p in units.iterdir())
-        self.assertEqual(names, ["wachwerk-health.service", "wachwerk-health.timer",
-                                 "wachwerk-restore-test.service", "wachwerk-restore-test.timer"])
+        self.assertEqual(
+            names,
+            [
+                "wachwerk-health.service",
+                "wachwerk-health.timer",
+                "wachwerk-restore-test.service",
+                "wachwerk-restore-test.timer",
+            ],
+        )
         for path in units.iterdir():
             self.assertEqual(path.stat().st_mode & 0o777, 0o644, path.name)
         self.assertEqual(env_file.stat().st_mode & 0o777, 0o600)
@@ -817,10 +856,28 @@ class HardenHostTests(SimpleTestCase):
         block = script.split("Unattended-Upgrade::Origins-Pattern {", 1)[1].split("};", 1)[0]
         patterns = [p.replace("$CODENAME", "bookworm") for p in re.findall(r'"([^"]+)"', block)]
         # Release-Datei von download.docker.com: Origin, Label, Suite – kein Codename.
-        docker = {"o": "Docker", "l": "Docker CE", "a": "bookworm", "n": "", "c": "stable",
-                  "site": "download.docker.com"}
-        fields = {"origin": "o", "o": "o", "label": "l", "l": "l", "archive": "a", "a": "a",
-                  "suite": "a", "codename": "n", "n": "n", "component": "c", "c": "c", "site": "site"}
+        docker = {
+            "o": "Docker",
+            "l": "Docker CE",
+            "a": "bookworm",
+            "n": "",
+            "c": "stable",
+            "site": "download.docker.com",
+        }
+        fields = {
+            "origin": "o",
+            "o": "o",
+            "label": "l",
+            "l": "l",
+            "archive": "a",
+            "a": "a",
+            "suite": "a",
+            "codename": "n",
+            "n": "n",
+            "component": "c",
+            "c": "c",
+            "site": "site",
+        }
 
         def matches(pattern):
             for token in re.split(r"(?<!\\),", pattern):
@@ -850,7 +907,10 @@ class OffsiteSyncTests(SimpleTestCase):
         self.listing = self.root / "listing"
         self.listing.write_text("")
         write_sh_stub(self.bin, "rsync", f'echo "rsync $*" >>"{self.log}"')
-        write_stub(self.bin, "ssh", f'''
+        write_stub(
+            self.bin,
+            "ssh",
+            f'''
 import sys
 args = sys.argv[1:]
 host = next(i for i, a in enumerate(args) if "@" in a)
@@ -862,7 +922,8 @@ if remote[0] == "ls":
     if listing == "FAIL":
         sys.exit(1)
     sys.stdout.write(listing)
-''')
+''',
+        )
         (self.conf / "offsite.env").write_text(
             f"OFFSITE_DIR={self.local}\nOFFSITE_KEEP_DAYS=30\n"
             f"OFFSITE_TARGET=u1@u1.your-storagebox.de:wachwerk/\nOFFSITE_SSH_KEY={self.root}/key\n",
@@ -876,8 +937,12 @@ if remote[0] == "ls":
         return names
 
     def run_sync(self):
-        env = {"PATH": f"{self.bin}:/usr/bin:/bin", "HOME": str(self.root),
-               "WACHWERK_CONF_DIR": str(self.conf), "WACHWERK_STATE_DIR": str(self.root / "state")}
+        env = {
+            "PATH": f"{self.bin}:/usr/bin:/bin",
+            "HOME": str(self.root),
+            "WACHWERK_CONF_DIR": str(self.conf),
+            "WACHWERK_STATE_DIR": str(self.root / "state"),
+        }
         result = subprocess.run(["sh", str(OFFSITE_SYNC)], env=env, capture_output=True, text=True, timeout=30)
         calls = self.log.read_text().splitlines() if self.log.exists() else []
         removed = [c.split("/", 1)[1] for c in calls if c.startswith("ssh rm ")]
@@ -924,21 +989,51 @@ class BackupEncryptionTests(SimpleTestCase):
             home = cls.root / f"home-{name}"
             home.mkdir(mode=0o700)
             env = {**os.environ, "GNUPGHOME": str(home)}
-            subprocess.run(["gpg", "--batch", "--passphrase", "", *prefs, "--quick-generate-key",
-                            f"Wachwerk Backup {name} <{name}@example.org>", "future-default", "default", "never"],
-                           env=env, check=True, capture_output=True, timeout=60)
-            exported = subprocess.run(["gpg", "--batch", "--armor", "--export"], env=env, check=True,
-                                      capture_output=True, timeout=30).stdout
-            listing = subprocess.run(["gpg", "--batch", "--with-colons", "--list-keys"], env=env, check=True,
-                                     capture_output=True, text=True, timeout=30).stdout
+            subprocess.run(
+                [
+                    "gpg",
+                    "--batch",
+                    "--passphrase",
+                    "",
+                    *prefs,
+                    "--quick-generate-key",
+                    f"Wachwerk Backup {name} <{name}@example.org>",
+                    "future-default",
+                    "default",
+                    "never",
+                ],
+                env=env,
+                check=True,
+                capture_output=True,
+                timeout=60,
+            )
+            exported = subprocess.run(
+                ["gpg", "--batch", "--armor", "--export"], env=env, check=True, capture_output=True, timeout=30
+            ).stdout
+            listing = subprocess.run(
+                ["gpg", "--batch", "--with-colons", "--list-keys"],
+                env=env,
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=30,
+            ).stdout
             fpr = next(line.split(":")[9] for line in listing.splitlines() if line.startswith("fpr:"))
             key_dir = cls.root / f"keys-{name}"
             key_dir.mkdir()
             (key_dir / "backup.asc").write_bytes(exported)
-            packets = subprocess.run(["gpg", "--batch", "--list-packets", str(key_dir / "backup.asc")], env=env,
-                                     capture_output=True, text=True, timeout=30).stdout
-            cls.keys[name] = {"dir": key_dir, "fpr": fpr, "aead": bool(re.search(
-                r"\(features: [0-9A-Fa-f][2367ABEFabef]", packets))}
+            packets = subprocess.run(
+                ["gpg", "--batch", "--list-packets", str(key_dir / "backup.asc")],
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=30,
+            ).stdout
+            cls.keys[name] = {
+                "dir": key_dir,
+                "fpr": fpr,
+                "aead": bool(re.search(r"\(features: [0-9A-Fa-f][2367ABEFabef]", packets)),
+            }
             subprocess.run(["gpgconf", "--kill", "gpg-agent"], env=env, capture_output=True, timeout=30)
 
     @classmethod
@@ -953,13 +1048,19 @@ class BackupEncryptionTests(SimpleTestCase):
         write_sh_stub(bin_dir, "pg_dump", 'while [ $# -gt 0 ]; do [ "$1" = --file ] && printf PGDMP >"$2"; shift; done')
         (work / "offsite").mkdir()
         env = {
-            "PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(work), "PGHOST": "db", "PGUSER": "u",
-            "PGDATABASE": "d", "BACKUP_DIR": str(work / "backups"), "BACKUP_OFF_TARGET": f"file://{work}/offsite",
-            "BACKUP_ENCRYPT_REMOTE": "true", "BACKUP_GPG_RECIPIENT": key["fpr"],
-            "BACKUP_GPG_KEY_DIR": str(key["dir"]), "GNUPGHOME": str(work / "gnupg"),
+            "PATH": f"{bin_dir}:/usr/bin:/bin",
+            "HOME": str(work),
+            "PGHOST": "db",
+            "PGUSER": "u",
+            "PGDATABASE": "d",
+            "BACKUP_DIR": str(work / "backups"),
+            "BACKUP_OFF_TARGET": f"file://{work}/offsite",
+            "BACKUP_ENCRYPT_REMOTE": "true",
+            "BACKUP_GPG_RECIPIENT": key["fpr"],
+            "BACKUP_GPG_KEY_DIR": str(key["dir"]),
+            "GNUPGHOME": str(work / "gnupg"),
         }
-        result = subprocess.run(["sh", str(BACKUP_LOOP), "once"], env=env, capture_output=True, text=True,
-                                timeout=60)
+        result = subprocess.run(["sh", str(BACKUP_LOOP), "once"], env=env, capture_output=True, text=True, timeout=60)
         subprocess.run(["gpgconf", "--kill", "gpg-agent"], env=env, capture_output=True, timeout=30)
         encrypted = list((work / "offsite").glob("rwsth-*.dump.gpg"))
         return result, encrypted, env
@@ -969,8 +1070,9 @@ class BackupEncryptionTests(SimpleTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(len(encrypted), 1)
         self.assertNotIn("AEAD", result.stdout + result.stderr)
-        packets = subprocess.run(["gpg", "--batch", "--list-packets", str(encrypted[0])], env=env,
-                                 capture_output=True, text=True, timeout=30).stdout
+        packets = subprocess.run(
+            ["gpg", "--batch", "--list-packets", str(encrypted[0])], env=env, capture_output=True, text=True, timeout=30
+        ).stdout
         self.assertIn("encrypted data packet", packets)
         self.assertNotIn("aead encrypted packet", packets)
 
@@ -1009,8 +1111,12 @@ class ComposeNoNewPrivilegesTests(SimpleTestCase):
 @unittest.skipUnless(shutil.which("shellcheck"), "shellcheck nicht installiert")
 class HostScriptLintTests(SimpleTestCase):
     def test_shellcheck(self):
-        scripts = (sorted(HETZNER.glob("*.sh")) + sorted(LAN.glob("*.sh")) + sorted(PI.glob("*.sh"))
-                   + [BACKUP_LOOP, RESTORE_TEST])
+        scripts = (
+            sorted(HETZNER.glob("*.sh"))
+            + sorted(LAN.glob("*.sh"))
+            + sorted(PI.glob("*.sh"))
+            + [BACKUP_LOOP, RESTORE_TEST]
+        )
         self.assertIn(LAN / "setup-monitoring.sh", scripts)
         result = subprocess.run(["shellcheck", *map(str, scripts)], capture_output=True, text=True, timeout=120)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

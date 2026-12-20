@@ -13,11 +13,14 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "--days", type=int, default=PushOutbox.RETENTION_DAYS,
+            "--days",
+            type=int,
+            default=PushOutbox.RETENTION_DAYS,
             help="Aufbewahrung in Tagen (Standard: %(default)s).",
         )
         parser.add_argument(
-            "--dry-run", action="store_true",
+            "--dry-run",
+            action="store_true",
             help="Nur zaehlen, nicht loeschen.",
         )
 
@@ -37,11 +40,9 @@ class Command(BaseCommand):
         )
         if options["dry_run"]:
             count = qs.count()
-            self.stdout.write(self.style.WARNING(
-                f"cleanup_pushoutbox (dry-run): {count} Eintraege wuerden entfernt."
-            ))
+            self.stdout.write(self.style.WARNING(f"cleanup_pushoutbox (dry-run): {count} Eintraege wuerden entfernt."))
             return
         deleted, _ = qs.delete()
-        self.stdout.write(self.style.SUCCESS(
-            f"cleanup_pushoutbox: {deleted} Eintraege entfernt (aelter als {days} Tage)."
-        ))
+        self.stdout.write(
+            self.style.SUCCESS(f"cleanup_pushoutbox: {deleted} Eintraege entfernt (aelter als {days} Tage).")
+        )

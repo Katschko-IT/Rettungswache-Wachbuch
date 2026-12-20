@@ -16,7 +16,6 @@ from datetime import timedelta
 from io import BytesIO
 from urllib.parse import quote
 
-from PIL import Image, UnidentifiedImageError
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Sum
 from django.http import HttpResponse, JsonResponse
@@ -25,6 +24,7 @@ from django.utils.dateparse import parse_datetime
 from django.utils.text import get_valid_filename, slugify
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from PIL import Image, UnidentifiedImageError
 
 from core.access import CONTENT_ROLES
 from core.defect_refs import filter_defects_by_reference
@@ -32,9 +32,9 @@ from core.device_status import IN_SERVICE, asset_locked_by_device, asset_release
 from core.models import Checklist, HandoverEntry, Membership
 from core.services import acknowledge_handover, audit
 from core.wachalltag_models import (
+    DEFECT_WORKFLOW_ORDERING,
     AssetEvent,
     ChecklistSchedule,
-    DEFECT_WORKFLOW_ORDERING,
     Defect,
     DefectAttachment,
     DefectEvent,
@@ -70,7 +70,7 @@ def _payload(response):
         return {}
     try:
         decoded = json.loads(response.content.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError):
+    except UnicodeDecodeError, json.JSONDecodeError:
         return {}
     return decoded if isinstance(decoded, dict) else {}
 
@@ -238,7 +238,7 @@ def _image_is_decodable(data, content_type):
             if width <= 0 or height <= 0 or width * height > MAX_ATTACHMENT_PIXELS:
                 return False
             image.verify()
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+    except UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError:
         return False
     return True
 
@@ -330,8 +330,12 @@ def overview(request):
         now = timezone.now()
         data["wachalltag"] = {
             "open_defects": Defect.objects.filter(station_id=station_id).exclude(status=Defect.Status.DONE).count(),
-            "overdue_defects": Defect.objects.filter(station_id=station_id, due_at__lt=now).exclude(status=Defect.Status.DONE).count(),
-            "assets_not_ready": StationAsset.objects.filter(station_id=station_id).exclude(status=StationAsset.Status.READY).count(),
+            "overdue_defects": Defect.objects.filter(station_id=station_id, due_at__lt=now)
+            .exclude(status=Defect.Status.DONE)
+            .count(),
+            "assets_not_ready": StationAsset.objects.filter(station_id=station_id)
+            .exclude(status=StationAsset.Status.READY)
+            .count(),
         }
     return _json_response_from(response, data)
 
@@ -347,10 +351,7 @@ def checklists_api(request):
     if not isinstance(results, list):
         return _json_response_from(response, data)
     ids = [item.get("id") for item in results if isinstance(item, dict) and isinstance(item.get("id"), int)]
-    schedules = {
-        schedule.checklist_id: schedule
-        for schedule in ChecklistSchedule.objects.filter(checklist_id__in=ids)
-    }
+    schedules = {schedule.checklist_id: schedule for schedule in ChecklistSchedule.objects.filter(checklist_id__in=ids)}
     now = timezone.now()
     for item in results:
         if not isinstance(item, dict):
@@ -476,7 +477,7 @@ def checklist_complete_api(request, pk):
 def _int_param(request, name, *, default, minimum, maximum):
     try:
         value = int(request.GET.get(name, default))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return default
     return max(minimum, min(maximum, value))
 
@@ -521,14 +522,16 @@ def defects_list(request):
         limit = _int_param(request, "limit", default=100, minimum=1, maximum=200)
         offset = _int_param(request, "offset", default=0, minimum=0, maximum=10**6)
         total = qs.count()
-        results = [_defect_json(item) for item in qs[offset:offset + limit]]
-        return JsonResponse({
-            "ok": True,
-            "count": total,
-            "results": results,
-            "next": _page_link(request, offset + limit, limit) if offset + limit < total else None,
-            "previous": _page_link(request, max(0, offset - limit), limit) if offset > 0 else None,
-        })
+        results = [_defect_json(item) for item in qs[offset : offset + limit]]
+        return JsonResponse(
+            {
+                "ok": True,
+                "count": total,
+                "results": results,
+                "next": _page_link(request, offset + limit, limit) if offset + limit < total else None,
+                "previous": _page_link(request, max(0, offset - limit), limit) if offset > 0 else None,
+            }
+        )
 
     if (error := _scope(request, "write:handovers")) or (error := _content_role(request)):
         return error
@@ -575,7 +578,13 @@ def defects_list(request):
             actor=request.user,
             metadata={"fields": ["title", "description", "asset_ref", "priority", "owner", "due_at", "category"]},
         )
-        audit(request.user, station, "defect.created", item, {"fields": ["title", "priority", "category", "owner", "due_at"]})
+        audit(
+            request.user,
+            station,
+            "defect.created",
+            item,
+            {"fields": ["title", "priority", "category", "owner", "due_at"]},
+        )
     return JsonResponse({"ok": True, **_defect_json(item)}, status=201)
 
 
@@ -601,7 +610,9 @@ def defect_detail(request, pk):
             }
             for event in item.events.select_related("actor").all()[:100]
         ]
-        data["attachments"] = [_attachment_json(a) for a in item.attachments.select_related("uploaded_by").defer("data")]
+        data["attachments"] = [
+            _attachment_json(a) for a in item.attachments.select_related("uploaded_by").defer("data")
+        ]
         return JsonResponse({"ok": True, **data})
 
     if (error := _scope(request, "write:handovers")) or (error := _content_role(request)):
@@ -751,7 +762,8 @@ def asset_status(request, asset_id):
             return base._json_error(request, f"Geraet bleibt gesperrt: offene Maengel {numbers}.", status=409)
         if status != StationAsset.Status.OOB and asset_locked_by_device(item):
             return base._json_error(
-                request, "Geraet ist im Medizinproduktebuch gesperrt. Freigabe nur dort mit Funktionskontrolle.",
+                request,
+                "Geraet ist im Medizinproduktebuch gesperrt. Freigabe nur dort mit Funktionskontrolle.",
                 status=409,
             )
         previous = item.status
@@ -760,8 +772,16 @@ def asset_status(request, asset_id):
         item.updated_by = request.user
         item.save(update_fields=["status", "note", "updated_by", "updated_at"])
         if previous != status or note:
-            AssetEvent.objects.create(asset=item, station=station, from_status=previous, to_status=status, note=note, actor=request.user)
-            audit(request.user, station, "asset.status_changed", item, {"from": previous, "to": status, "note": bool(note)})
+            AssetEvent.objects.create(
+                asset=item, station=station, from_status=previous, to_status=status, note=note, actor=request.user
+            )
+            audit(
+                request.user,
+                station,
+                "asset.status_changed",
+                item,
+                {"from": previous, "to": status, "note": bool(note)},
+            )
     return JsonResponse({"ok": True, **_asset_json(item)})
 
 
@@ -824,7 +844,13 @@ def inventory_checkout(request, item_id):
             item.checked_out_at = timezone.now()
             item.updated_by = request.user
             item.save(update_fields=["holder", "checked_out_at", "updated_by", "updated_at"])
-            InventoryEvent.objects.create(item=item, station=station, action=InventoryEvent.Action.CHECKOUT, actor=request.user, holder=request.user)
+            InventoryEvent.objects.create(
+                item=item,
+                station=station,
+                action=InventoryEvent.Action.CHECKOUT,
+                actor=request.user,
+                holder=request.user,
+            )
             audit(request.user, station, "inventory.checkout", item, {"item_id": item.item_id})
     return JsonResponse({"ok": True, **_inventory_json(item)})
 
@@ -846,15 +872,31 @@ def inventory_checkin(request, item_id):
         if item is None:
             return base._json_error(request, "Inventar nicht gefunden.", status=404)
         previous_holder = item.holder
-        if previous_holder and previous_holder.id != request.user.id and request.membership.role not in base.WRITE_ROLES:
+        if (
+            previous_holder
+            and previous_holder.id != request.user.id
+            and request.membership.role not in base.WRITE_ROLES
+        ):
             return base._json_error(request, "Nur Ausleiher, Schichtleitung oder Admin darf zurueckgeben.", status=403)
         if previous_holder:
             item.holder = None
             item.checked_out_at = None
             item.updated_by = request.user
             item.save(update_fields=["holder", "checked_out_at", "updated_by", "updated_at"])
-            InventoryEvent.objects.create(item=item, station=station, action=InventoryEvent.Action.CHECKIN, actor=request.user, holder=previous_holder)
-            audit(request.user, station, "inventory.checkin", item, {"item_id": item.item_id, "previous_holder": previous_holder.username})
+            InventoryEvent.objects.create(
+                item=item,
+                station=station,
+                action=InventoryEvent.Action.CHECKIN,
+                actor=request.user,
+                holder=previous_holder,
+            )
+            audit(
+                request.user,
+                station,
+                "inventory.checkin",
+                item,
+                {"item_id": item.item_id, "previous_holder": previous_holder.username},
+            )
     return JsonResponse({"ok": True, **_inventory_json(item)})
 
 
@@ -923,7 +965,7 @@ def defect_attachments(request, pk):
         return base._json_error(request, "Bild darf maximal 5 MiB gross sein.", status=413)
     try:
         raw = base64.b64decode(encoded, validate=True)
-    except (binascii.Error, ValueError):
+    except binascii.Error, ValueError:
         return base._json_error(request, "Bilddaten sind kein gueltiges Base64.", status=422)
     if not raw or len(raw) > MAX_ATTACHMENT_BYTES:
         return base._json_error(request, "Bild darf maximal 5 MiB gross sein.", status=413)
@@ -1027,8 +1069,20 @@ def checklist_schedule(request, pk):
         checklist=checklist,
         defaults={"station": station, "interval": interval, "due_next": due_next},
     )
-    audit(request.user, station, "checklist.schedule_updated", checklist, {"interval": interval, "due_next": bool(due_next)})
-    return JsonResponse({"ok": True, "interval": schedule.interval, "due_next": schedule.due_next.isoformat() if schedule.due_next else None})
+    audit(
+        request.user,
+        station,
+        "checklist.schedule_updated",
+        checklist,
+        {"interval": interval, "due_next": bool(due_next)},
+    )
+    return JsonResponse(
+        {
+            "ok": True,
+            "interval": schedule.interval,
+            "due_next": schedule.due_next.isoformat() if schedule.due_next else None,
+        }
+    )
 
 
 @csrf_exempt
@@ -1065,7 +1119,11 @@ def reports(request):
             "unacknowledged_active_handovers": max(
                 0,
                 HandoverEntry.objects.filter(station=station).exclude(status=HandoverEntry.Status.DONE).count()
-                - HandoverAck.objects.filter(station=station, user=request.user, handover__status__in=[HandoverEntry.Status.OPEN, HandoverEntry.Status.IN_PROGRESS]).count(),
+                - HandoverAck.objects.filter(
+                    station=station,
+                    user=request.user,
+                    handover__status__in=[HandoverEntry.Status.OPEN, HandoverEntry.Status.IN_PROGRESS],
+                ).count(),
             ),
         }
     )

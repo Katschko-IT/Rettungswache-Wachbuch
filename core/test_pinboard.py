@@ -11,9 +11,7 @@ class PinboardBase(TestCase):
         self.station = Station.objects.create(name="Testwache", slug="testwache")
         self.other = Station.objects.create(name="Andere", slug="andere")
         self.member = User.objects.create_user("member@example.org", first_name="Mara")
-        self.membership = Membership.objects.create(
-            user=self.member, station=self.station, role=Membership.Role.MEMBER
-        )
+        self.membership = Membership.objects.create(user=self.member, station=self.station, role=Membership.Role.MEMBER)
         self.admin = User.objects.create_user("admin@example.org", first_name="Alex")
         self.admin_membership = Membership.objects.create(
             user=self.admin, station=self.station, role=Membership.Role.ADMIN
@@ -33,26 +31,30 @@ class PinboardBase(TestCase):
 class PinboardWebTests(PinboardBase):
     def test_member_can_create_note_and_audit_written(self):
         self.client.force_login(self.member)
-        response = self.client.post(reverse("pinboard_create"), {
-            "title": "Kaffee alle",
-            "body": "Bitte nachbestellen",
-            "category": PinboardNote.Category.INFO,
-        })
+        response = self.client.post(
+            reverse("pinboard_create"),
+            {
+                "title": "Kaffee alle",
+                "body": "Bitte nachbestellen",
+                "category": PinboardNote.Category.INFO,
+            },
+        )
         self.assertRedirects(response, reverse("pinboard"))
         note = PinboardNote.objects.get(title="Kaffee alle")
         self.assertEqual(note.station, self.station)
         self.assertEqual(note.author, self.member)
-        self.assertTrue(
-            AuditEvent.objects.filter(action="pinboard.note_created", object_id=str(note.pk)).exists()
-        )
+        self.assertTrue(AuditEvent.objects.filter(action="pinboard.note_created", object_id=str(note.pk)).exists())
 
     def test_audit_metadata_has_no_free_text_body(self):
         self.client.force_login(self.member)
-        self.client.post(reverse("pinboard_create"), {
-            "title": "Geheim-Titel",
-            "body": "Sensibler Freitext",
-            "category": PinboardNote.Category.INFO,
-        })
+        self.client.post(
+            reverse("pinboard_create"),
+            {
+                "title": "Geheim-Titel",
+                "body": "Sensibler Freitext",
+                "category": PinboardNote.Category.INFO,
+            },
+        )
         event = AuditEvent.objects.get(action="pinboard.note_created")
         self.assertNotIn("Sensibler Freitext", str(event.metadata))
         self.assertEqual(event.metadata.get("fields"), ["title", "category"])
@@ -78,16 +80,12 @@ class PinboardWebTests(PinboardBase):
     def test_cross_station_edit_returns_404(self):
         foreign = self._note(station=self.other, author=self.admin)
         self.client.force_login(self.admin)
-        self.assertEqual(
-            self.client.get(reverse("pinboard_edit", args=[foreign.pk])).status_code, 404
-        )
+        self.assertEqual(self.client.get(reverse("pinboard_edit", args=[foreign.pk])).status_code, 404)
 
     def test_member_cannot_pin(self):
         note = self._note()
         self.client.force_login(self.member)
-        self.assertEqual(
-            self.client.post(reverse("pinboard_pin", args=[note.pk])).status_code, 403
-        )
+        self.assertEqual(self.client.post(reverse("pinboard_pin", args=[note.pk])).status_code, 403)
         note.refresh_from_db()
         self.assertFalse(note.is_pinned)
 
@@ -111,15 +109,11 @@ class PinboardWebTests(PinboardBase):
     def test_member_cannot_archive_foreign_author_note(self):
         note = self._note(author=self.admin)
         self.client.force_login(self.member)
-        self.assertEqual(
-            self.client.post(reverse("pinboard_archive", args=[note.pk])).status_code, 403
-        )
+        self.assertEqual(self.client.post(reverse("pinboard_archive", args=[note.pk])).status_code, 403)
 
     def test_auditor_has_no_access(self):
         auditor_user = User.objects.create_user("auditor@example.org")
-        Membership.objects.create(
-            user=auditor_user, station=self.station, role=Membership.Role.AUDITOR
-        )
+        Membership.objects.create(user=auditor_user, station=self.station, role=Membership.Role.AUDITOR)
         self.client.force_login(auditor_user)
         self.assertEqual(self.client.get(reverse("pinboard")).status_code, 403)
 

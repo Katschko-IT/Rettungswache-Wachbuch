@@ -22,18 +22,18 @@ from django.utils import timezone
 
 from core.forms import EmployeeInviteForm
 from core.models import EmployeeActivation, Membership, Station
+from core.setup_views import (
+    DRAFT_SESSION_KEY,
+    SETUP_SESSION_AT,
+    SETUP_SESSION_KEY,
+    WEATHER_SESSION_KEY,
+)
 from core.setup_wizard import (
     SetupConflict,
     active_activations,
     create_activation,
     create_employee_invite,
     revoke_activation,
-)
-from core.setup_views import (
-    DRAFT_SESSION_KEY,
-    SETUP_SESSION_AT,
-    SETUP_SESSION_KEY,
-    WEATHER_SESSION_KEY,
 )
 
 BOOTSTRAP = "argon-remediation-bootstrap-token"
@@ -88,9 +88,7 @@ class ExpiredActivationReissueTests(TestCase):
 
     def test_expired_activation_is_revoked_before_reissue(self):
         old, _ = create_activation(user=self.user, station=self.station, created_by=None)
-        EmployeeActivation.objects.filter(pk=old.pk).update(
-            expires_at=timezone.now() - timedelta(minutes=1)
-        )
+        EmployeeActivation.objects.filter(pk=old.pk).update(expires_at=timezone.now() - timedelta(minutes=1))
 
         new, raw = create_activation(user=self.user, station=self.station, created_by=None)
 
@@ -108,8 +106,7 @@ class ExpiredActivationReissueTests(TestCase):
         # S1 relies on the database enforcing at most one open activation per
         # account even if two reissues race.
         constraint = next(
-            item for item in EmployeeActivation._meta.constraints
-            if item.name == "unique_open_activation_per_user"
+            item for item in EmployeeActivation._meta.constraints if item.name == "unique_open_activation_per_user"
         )
         self.assertEqual(set(constraint.fields), {"user"})
         self.assertEqual(
@@ -127,14 +124,10 @@ class ExpiredActivationReissueTests(TestCase):
             self.assertRegex(ddl, r'"?used_at"?\s+IS\s+NULL')
             self.assertRegex(ddl, r'"?revoked_at"?\s+IS\s+NULL')
         with connection.cursor() as cursor:
-            constraints = connection.introspection.get_constraints(
-                cursor, EmployeeActivation._meta.db_table
-            )
+            constraints = connection.introspection.get_constraints(cursor, EmployeeActivation._meta.db_table)
         self.assertTrue(
             any(
-                info.get("unique")
-                and info.get("columns") == ["user_id"]
-                and name == "unique_open_activation_per_user"
+                info.get("unique") and info.get("columns") == ["user_id"] and name == "unique_open_activation_per_user"
                 for name, info in constraints.items()
             ),
             "partieller Unique-Index auf EmployeeActivation.user fehlt",
@@ -142,9 +135,7 @@ class ExpiredActivationReissueTests(TestCase):
 
     def test_reissue_rolls_back_when_creation_fails(self):
         old, _ = create_activation(user=self.user, station=self.station, created_by=None)
-        EmployeeActivation.objects.filter(pk=old.pk).update(
-            expires_at=timezone.now() - timedelta(minutes=1)
-        )
+        EmployeeActivation.objects.filter(pk=old.pk).update(expires_at=timezone.now() - timedelta(minutes=1))
         with mock.patch(
             "core.setup_wizard.EmployeeActivation.objects.create",
             side_effect=IntegrityError,
@@ -188,9 +179,7 @@ class ReinstatePendingInviteTests(TestCase):
 
     def test_expired_invite_can_be_reissued_for_same_pending_user(self):
         user, activation, _ = self._invite()
-        EmployeeActivation.objects.filter(pk=activation.pk).update(
-            expires_at=timezone.now() - timedelta(minutes=1)
-        )
+        EmployeeActivation.objects.filter(pk=activation.pk).update(expires_at=timezone.now() - timedelta(minutes=1))
 
         again, new_activation, _ = self._invite()
 
@@ -218,9 +207,7 @@ class ReinstatePendingInviteTests(TestCase):
         activation = EmployeeActivation.objects.get(user__username="view-reinvite")
         client.post(reverse("team_invite_revoke", kwargs={"pk": activation.pk}))
 
-        second = client.post(
-            reverse("team_invite_create"), {"username": "view-reinvite", "role": "member"}
-        )
+        second = client.post(reverse("team_invite_create"), {"username": "view-reinvite", "role": "member"})
 
         self.assertEqual(second.status_code, 200)
         if "form" in second.context:
@@ -263,9 +250,7 @@ class ReinstatePendingInviteTests(TestCase):
     def test_ever_activated_account_is_not_reused(self):
         user = mkpending("was-active")
         activation, _ = create_activation(user=user, station=self.station, created_by=None)
-        EmployeeActivation.objects.filter(pk=activation.pk).update(
-            used_at=timezone.now()
-        )
+        EmployeeActivation.objects.filter(pk=activation.pk).update(used_at=timezone.now())
 
         form = EmployeeInviteForm(data={"username": "was-active", "role": "member"})
         self.assertFalse(form.is_valid())
@@ -275,9 +260,7 @@ class ReinstatePendingInviteTests(TestCase):
     def test_pending_user_of_foreign_station_is_not_reused(self):
         other = Station.objects.create(name="Wache Fremd", slug="wache-fremd")
         foreign = mkpending("foreign-pending")
-        Membership.objects.create(
-            user=foreign, station=other, role=Membership.Role.MEMBER, is_active=False
-        )
+        Membership.objects.create(user=foreign, station=other, role=Membership.Role.MEMBER, is_active=False)
 
         form = EmployeeInviteForm(data={"username": "foreign-pending", "role": "member"})
         self.assertFalse(form.is_valid())
@@ -300,12 +283,12 @@ class BootstrapSessionProofTests(TestCase):
 
     def test_rotated_token_invalidates_session_and_blocks_weather_call(self):
         location = {"latitude": 52.2787, "longitude": 8.0479, "label": "Osnabrück"}
-        forecast = SimpleNamespace(
-            days=[{"date": "2026-10-19"}], fetched_at_iso="x", stale=False, age_minutes=0
-        )
-        with override_settings(SETUP_BOOTSTRAP_TOKEN="rotated-secret"), \
-             mock.patch("core.weather.geocode", return_value=location) as geocode, \
-             mock.patch("core.weather.fetch_forecast", return_value=forecast):
+        forecast = SimpleNamespace(days=[{"date": "2026-10-19"}], fetched_at_iso="x", stale=False, age_minutes=0)
+        with (
+            override_settings(SETUP_BOOTSTRAP_TOKEN="rotated-secret"),
+            mock.patch("core.weather.geocode", return_value=location) as geocode,
+            mock.patch("core.weather.fetch_forecast", return_value=forecast),
+        ):
             response = self.client.post(
                 reverse("setup_weather_preview"),
                 setup_payload(weather_enabled="on", geo_consent="1"),
@@ -346,13 +329,13 @@ class WeatherAddressBindingTests(TestCase):
         self.client.post(reverse("setup_wizard"), {"bootstrap_token": BOOTSTRAP})
         self.osnabrueck = {"latitude": 52.2787, "longitude": 8.0479, "label": "Osnabrück"}
         self.berlin = {"latitude": 52.5200, "longitude": 13.4050, "label": "Berlin"}
-        self.forecast = SimpleNamespace(
-            days=[{"date": "2026-10-19"}], fetched_at_iso="x", stale=False, age_minutes=0
-        )
+        self.forecast = SimpleNamespace(days=[{"date": "2026-10-19"}], fetched_at_iso="x", stale=False, age_minutes=0)
 
     def _preview(self, location, **overrides):
-        with mock.patch("core.weather.geocode", return_value=location), \
-             mock.patch("core.weather.fetch_forecast", return_value=self.forecast):
+        with (
+            mock.patch("core.weather.geocode", return_value=location),
+            mock.patch("core.weather.fetch_forecast", return_value=self.forecast),
+        ):
             return self.client.post(
                 reverse("setup_weather_preview"),
                 setup_payload(weather_enabled="on", geo_consent="1", **overrides),
@@ -378,9 +361,7 @@ class WeatherAddressBindingTests(TestCase):
 
     def test_matching_address_stores_its_own_coordinates(self):
         self.assertEqual(
-            self._preview(
-                self.berlin, street="Hauptstr. 1", postal_code="10115", city="Berlin"
-            ).status_code,
+            self._preview(self.berlin, street="Hauptstr. 1", postal_code="10115", city="Berlin").status_code,
             302,
         )
         response = self.client.post(
@@ -423,11 +404,11 @@ class PartialWeatherPreviewTests(TestCase):
 
     def test_successful_preview_keeps_admin_values_for_next_step(self):
         location = {"latitude": 52.2787, "longitude": 8.0479, "label": "Osnabrück"}
-        forecast = SimpleNamespace(
-            days=[{"date": "2026-10-19"}], fetched_at_iso="x", stale=False, age_minutes=0
-        )
-        with mock.patch("core.weather.geocode", return_value=location), \
-             mock.patch("core.weather.fetch_forecast", return_value=forecast):
+        forecast = SimpleNamespace(days=[{"date": "2026-10-19"}], fetched_at_iso="x", stale=False, age_minutes=0)
+        with (
+            mock.patch("core.weather.geocode", return_value=location),
+            mock.patch("core.weather.fetch_forecast", return_value=forecast),
+        ):
             response = self.client.post(
                 reverse("setup_weather_preview"),
                 setup_payload(weather_enabled="on", geo_consent="1"),
@@ -465,9 +446,7 @@ class ActivationGetEligibilityTests(TestCase):
     def test_foreign_active_membership_returns_410_and_closes_link(self):
         other = Station.objects.create(name="Wache Andere", slug="wache-andere")
         Membership.objects.create(user=self.user, station=other, role=Membership.Role.MEMBER)
-        activation, raw = create_activation(
-            user=self.user, station=self.station, created_by=None
-        )
+        activation, raw = create_activation(user=self.user, station=self.station, created_by=None)
 
         response = self.client.get(reverse("activate_account", kwargs={"token": raw}))
 
@@ -494,9 +473,7 @@ class InviteUsernameRaceTests(TestCase):
         User.objects.create_user("raceuser", password=PASSWORD)
 
         with self.assertRaises(SetupConflict):
-            create_employee_invite(
-                station=self.station, created_by=self.admin, data=form.cleaned_data
-            )
+            create_employee_invite(station=self.station, created_by=self.admin, data=form.cleaned_data)
 
         self.assertEqual(User.objects.filter(username="raceuser").count(), 1)
         self.assertFalse(EmployeeActivation.objects.filter(user__username="raceuser").exists())

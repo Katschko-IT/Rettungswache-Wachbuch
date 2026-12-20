@@ -11,6 +11,7 @@
   Fahrzeuge; die App plant damit eine lokale Erinnerung zur Sperrzeit
 - ``POST|DELETE /api/v1/push/geraete/``                APNs-/FCM-Token an- und abmelden
 """
+
 from __future__ import annotations
 
 from django.utils import timezone
@@ -66,11 +67,13 @@ def notifications(request):
         qs = qs.filter(kind__in=kinds)
     unread = list(qs.filter(read_at__isnull=True)[:50])
     recent = list(qs.filter(read_at__isnull=False)[:20])
-    return base.JsonResponse({
-        "ok": True,
-        "unread_count": len(unread),
-        "results": [_notification_json(item) for item in unread + recent],
-    })
+    return base.JsonResponse(
+        {
+            "ok": True,
+            "unread_count": len(unread),
+            "results": [_notification_json(item) for item in unread + recent],
+        }
+    )
 
 
 @csrf_exempt
@@ -87,7 +90,10 @@ def notifications_read_kinds(request):
     if not kinds:
         return base._json_error(request, "kinds (bekannte Arten) ist erforderlich.", status=400)
     marked = UserNotification.objects.filter(
-        user=request.user, station=request.membership.station, kind__in=kinds, read_at__isnull=True,
+        user=request.user,
+        station=request.membership.station,
+        kind__in=kinds,
+        read_at__isnull=True,
     ).update(read_at=timezone.now())
     return base.JsonResponse({"ok": True, "kinds": kinds, "marked": marked})
 
@@ -101,7 +107,9 @@ def notification_read(request, pk):
     from ..notification_models import UserNotification
 
     item = UserNotification.objects.filter(
-        pk=pk, user=request.user, station=request.membership.station,
+        pk=pk,
+        user=request.user,
+        station=request.membership.station,
     ).first()
     if item is None:
         return base._json_error(request, "Benachrichtigung nicht gefunden.", status=404)

@@ -16,6 +16,7 @@ Eingaben unterschiedlich ein, prüfen und speichern sie aber hier:
 Kein Pfad ändert oder löscht Zeilen in ``core_checklistcompletion``; die
 Datenbankrolle der App darf das auch nicht (``grant_database_access``).
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -98,7 +99,7 @@ def parse_value(raw) -> tuple[Decimal | None, str]:
         return None, "invalid"
     try:
         number = Decimal(text)
-    except (InvalidOperation, ValueError):
+    except InvalidOperation, ValueError:
         return None, "invalid"
     if not number.is_finite():
         return None, "invalid"
@@ -236,7 +237,8 @@ def validate_results(items, raw, *, final: bool) -> tuple[dict[str, dict[str, An
             if problem == "invalid":
                 value_problem = True
                 input_errors.append(
-                    _("Ungültiger Messwert für „%(item)s“: %(value)s") % {"item": item.text, "value": str(raw_value)[:40]}
+                    _("Ungültiger Messwert für „%(item)s“: %(value)s")
+                    % {"item": item.text, "value": str(raw_value)[:40]}
                 )
             elif problem == "range":
                 value_problem = True
@@ -261,12 +263,7 @@ def validate_results(items, raw, *, final: bool) -> tuple[dict[str, dict[str, An
                 rule_errors.append(
                     _("Für entfallenen Punkt „%(item)s“ ist eine Begründung erforderlich.") % {"item": item.text}
                 )
-            elif (
-                item.has_measurement
-                and status in (STATUS_OK, STATUS_NOT_OK)
-                and value is None
-                and not value_problem
-            ):
+            elif item.has_measurement and status in (STATUS_OK, STATUS_NOT_OK) and value is None and not value_problem:
                 rule_errors.append(_("Messwert für „%(item)s“ fehlt.") % {"item": item.text})
         results[key] = _snapshot(item, status, value, reason)
     if final and items and not any(entry["status"] for entry in results.values()):
@@ -333,8 +330,12 @@ def save_draft(*, station, checklist, user, item_results, note, via: str) -> Che
             try:
                 with transaction.atomic():
                     draft = ChecklistDraft.objects.create(
-                        station=station, checklist=checklist, created_by=user, updated_by=user,
-                        item_results=item_results, note=note,
+                        station=station,
+                        checklist=checklist,
+                        created_by=user,
+                        updated_by=user,
+                        item_results=item_results,
+                        note=note,
                     )
             except IntegrityError:
                 # Gleichzeitig angelegt: den anderen Zwischenstand fortschreiben.
@@ -342,11 +343,17 @@ def save_draft(*, station, checklist, user, item_results, note, via: str) -> Che
                 draft = _update_draft(draft, user, item_results, note)
         else:
             draft = _update_draft(draft, user, item_results, note)
-        audit(user, station, "checklist.draft_saved", draft, {
-            "fields": ["checklist", "note", "item_results"],
-            "checklist_id": checklist.pk,
-            "via": via,
-        })
+        audit(
+            user,
+            station,
+            "checklist.draft_saved",
+            draft,
+            {
+                "fields": ["checklist", "note", "item_results"],
+                "checklist_id": checklist.pk,
+                "via": via,
+            },
+        )
     return draft
 
 
@@ -378,11 +385,14 @@ def _defect_texts(checklist, entry, run_time) -> tuple[str, str]:
     ]
     if entry.get("value") is not None:
         unit = f" {entry['unit']}" if entry.get("unit") else ""
-        lines.append(_("Messwert: %(value)s%(unit)s (Grenzwerte: %(bounds)s)") % {
-            "value": number_text(entry["value"]),
-            "unit": unit,
-            "bounds": bounds_text(entry.get("min"), entry.get("max")),
-        })
+        lines.append(
+            _("Messwert: %(value)s%(unit)s (Grenzwerte: %(bounds)s)")
+            % {
+                "value": number_text(entry["value"]),
+                "unit": unit,
+                "bounds": bounds_text(entry.get("min"), entry.get("max")),
+            }
+        )
     lines.append(_("Aus dem Checklisten-Lauf vom %(date)s.") % {"date": _local_text(run_time)})
     return title[:160], "\n".join(lines)
 
@@ -450,7 +460,10 @@ def finalize_run(
                 source_item_text=(entry.get("text") or "")[:200],
             )
             DefectEvent.objects.create(
-                defect=defect, station=station, actor=user, kind=DefectEvent.Kind.CREATED,
+                defect=defect,
+                station=station,
+                actor=user,
+                kind=DefectEvent.Kind.CREATED,
                 metadata={"note": defect.title},
             )
             entry["defect_id"] = defect.pk
@@ -469,15 +482,24 @@ def finalize_run(
             Defect.objects.filter(pk__in=[defect.pk for defect in created]).update(source_checklist_run=completion)
         for defect in created:
             defect.source_checklist_run = completion
-            audit(user, station, "defect.created", defect, {
-                "via": "checklist",
-                "checklist_id": checklist.pk,
-                "item_id": defect.source_item_id,
-                "checklist_run_id": completion.pk,
-            })
+            audit(
+                user,
+                station,
+                "defect.created",
+                defect,
+                {
+                    "via": "checklist",
+                    "checklist_id": checklist.pk,
+                    "item_id": defect.source_item_id,
+                    "checklist_run_id": completion.pk,
+                },
+            )
         for defect in linked:
             DefectEvent.objects.create(
-                defect=defect, station=station, actor=user, kind=DefectEvent.Kind.UPDATED,
+                defect=defect,
+                station=station,
+                actor=user,
+                kind=DefectEvent.Kind.UPDATED,
                 metadata={
                     "note": _("Erneut festgestellt im Checklisten-Lauf"),
                     "via": "checklist",
@@ -488,12 +510,18 @@ def finalize_run(
         fields = ["checklist", "note", "item_results"]
         if completion.is_paper_backfill:
             fields += ["is_paper_backfill", "occurred_at"]
-        audit(user, station, "checklist.completed", completion, {
-            "fields": fields,
-            "defects_created": [defect.pk for defect in created],
-            "defects_linked": [defect.pk for defect in linked],
-            "via": via,
-        })
+        audit(
+            user,
+            station,
+            "checklist.completed",
+            completion,
+            {
+                "fields": fields,
+                "defects_created": [defect.pk for defect in created],
+                "defects_linked": [defect.pk for defect in linked],
+                "via": via,
+            },
+        )
         advance_checklist_schedule(checklist.pk, done_at=occurred_at)
     return FinalizeResult(completion=completion, created_defects=created, linked_defects=linked)
 
@@ -542,33 +570,43 @@ def result_rows(item_results, items_by_id=None) -> list[dict[str, Any]]:
         item = items_by_id.get(int(key)) if str(key).isdigit() else None
         text = entry.get("text") or (item.text if item else _("Prüfpunkt %(id)s") % {"id": key})
         if "text" in entry:
-            unit, low, high, required = entry.get("unit") or "", entry.get("min"), entry.get("max"), entry.get("required")
+            unit, low, high, required = (
+                entry.get("unit") or "",
+                entry.get("min"),
+                entry.get("max"),
+                entry.get("required"),
+            )
         elif item is not None:
             unit, low, high, required = (
-                item.measurement_unit, _decimal_text(item.min_value), _decimal_text(item.max_value), item.is_required,
+                item.measurement_unit,
+                _decimal_text(item.min_value),
+                _decimal_text(item.max_value),
+                item.is_required,
             )
         else:
             unit, low, high, required = "", None, None, None
         raw_status = entry.get("status")
         status = raw_status if isinstance(raw_status, str) and raw_status in STATUSES else ""
         defect_id = entry.get("defect_id")
-        rows.append({
-            "key": str(key),
-            "text": text,
-            "status": status,
-            "status_label": status_label(status),
-            "value": entry.get("value"),
-            "value_text": number_text(entry.get("value")) if entry.get("value") is not None else "",
-            "unit": unit,
-            "min": low,
-            "max": high,
-            "has_limits": low is not None or high is not None,
-            "bounds": bounds_text(low, high),
-            "required": required,
-            "reason": entry.get("reason") or "",
-            "defect_id": defect_id if isinstance(defect_id, int) else None,
-            "defect_linked": bool(entry.get("defect_linked")),
-        })
+        rows.append(
+            {
+                "key": str(key),
+                "text": text,
+                "status": status,
+                "status_label": status_label(status),
+                "value": entry.get("value"),
+                "value_text": number_text(entry.get("value")) if entry.get("value") is not None else "",
+                "unit": unit,
+                "min": low,
+                "max": high,
+                "has_limits": low is not None or high is not None,
+                "bounds": bounds_text(low, high),
+                "required": required,
+                "reason": entry.get("reason") or "",
+                "defect_id": defect_id if isinstance(defect_id, int) else None,
+                "defect_linked": bool(entry.get("defect_linked")),
+            }
+        )
     return rows
 
 
@@ -618,9 +656,7 @@ def latest_runs(checklists) -> dict[int, ChecklistCompletion]:
         .order_by("-effective", "-pk")
         .values("pk")[:1]
     )
-    run_ids = dict(
-        Checklist.objects.filter(pk__in=ids).annotate(run_id=Subquery(newest)).values_list("pk", "run_id")
-    )
+    run_ids = dict(Checklist.objects.filter(pk__in=ids).annotate(run_id=Subquery(newest)).values_list("pk", "run_id"))
     runs = ChecklistCompletion.objects.select_related("completed_by").in_bulk(
         [run_id for run_id in run_ids.values() if run_id]
     )

@@ -3,6 +3,7 @@
 Prüfen und Speichern übernimmt ``core/checklists_service.py`` (gemeinsam mit
 der App). Jede Abfrage bleibt an ``request.membership.station`` gebunden.
 """
+
 from __future__ import annotations
 
 import csv
@@ -53,8 +54,7 @@ EXPORT_EARLIEST = date(2000, 1, 1)
 EXPORT_LATEST_DAYS_AHEAD = 366
 
 TERMINAL_EVIDENCE_MESSAGE = gettext_lazy(
-    "Checklisten mit Nachweischarakter sind am Wachenterminal gesperrt. "
-    "Bitte persönlich anmelden."
+    "Checklisten mit Nachweischarakter sind am Wachenterminal gesperrt. Bitte persönlich anmelden."
 )
 
 
@@ -86,11 +86,7 @@ def _last_run_panel(request, station):
         return None
     rows = [row for row in result_rows(run.item_results) if row["defect_id"]]
     defects = Defect.objects.filter(station=station).in_bulk([row["defect_id"] for row in rows])
-    entries = [
-        {"row": row, "defect": defects[row["defect_id"]]}
-        for row in rows
-        if row["defect_id"] in defects
-    ]
+    entries = [{"row": row, "defect": defects[row["defect_id"]]} for row in rows if row["defect_id"] in defects]
     if not entries:
         return None
     return {"run": run, "entries": entries}
@@ -99,9 +95,7 @@ def _last_run_panel(request, station):
 def _render_overview(request, *, rejected=None, status=200):
     station = request.membership.station
     terminal = _terminal_mode(request)
-    checklists_qs = list(
-        Checklist.objects.filter(station=station, is_active=True).prefetch_related("items")
-    )
+    checklists_qs = list(Checklist.objects.filter(station=station, is_active=True).prefetch_related("items"))
     latest = latest_runs(checklists_qs)
     drafts = {
         draft.checklist_id: draft
@@ -203,29 +197,48 @@ def checklist_complete(request, pk):
 
     if is_draft:
         save_draft(
-            station=station, checklist=checklist, user=request.user, item_results=item_results, note=note, via="web",
+            station=station,
+            checklist=checklist,
+            user=request.user,
+            item_results=item_results,
+            note=note,
+            via="web",
         )
         messages.success(request, _("Zwischenstand der Checkliste wurde gespeichert."))
         return redirect("checklists")
 
     result = finalize_run(
-        station=station, checklist=checklist, user=request.user, item_results=item_results, note=note,
-        is_paper_backfill=is_backfill, occurred_at=occurred_at, via="web",
+        station=station,
+        checklist=checklist,
+        user=request.user,
+        item_results=item_results,
+        note=note,
+        is_paper_backfill=is_backfill,
+        occurred_at=occurred_at,
+        via="web",
     )
     if result.created_defects:
-        messages.warning(request, ngettext(
-            "Checkliste abgeschlossen. %(count)d Mangel wurde angelegt.",
-            "Checkliste abgeschlossen. %(count)d Mängel wurden angelegt.",
-            len(result.created_defects),
-        ) % {"count": len(result.created_defects)})
+        messages.warning(
+            request,
+            ngettext(
+                "Checkliste abgeschlossen. %(count)d Mangel wurde angelegt.",
+                "Checkliste abgeschlossen. %(count)d Mängel wurden angelegt.",
+                len(result.created_defects),
+            )
+            % {"count": len(result.created_defects)},
+        )
     else:
         messages.success(request, _("Checkliste wurde als erledigt vermerkt."))
     if result.linked_defects:
-        messages.info(request, ngettext(
-            "%(count)d Prüfpunkt ist bereits als offener Mangel erfasst; es wurde kein weiterer Mangel angelegt.",
-            "%(count)d Prüfpunkte sind bereits als offene Mängel erfasst; es wurden keine weiteren Mängel angelegt.",
-            len(result.linked_defects),
-        ) % {"count": len(result.linked_defects)})
+        messages.info(
+            request,
+            ngettext(
+                "%(count)d Prüfpunkt ist bereits als offener Mangel erfasst; es wurde kein weiterer Mangel angelegt.",
+                "%(count)d Prüfpunkte sind bereits als offene Mängel erfasst; es wurden keine weiteren Mängel angelegt.",
+                len(result.linked_defects),
+            )
+            % {"count": len(result.linked_defects)},
+        )
     if result.defects:
         request.session[LAST_RUN_SESSION_KEY] = result.completion.pk
     return redirect("checklists")
@@ -255,15 +268,19 @@ def checklist_history(request, pk):
         run.summary = summarize(run.item_results)
         run.complete = has_result_per_item(run.item_results)
     today = timezone.localdate()
-    return render(request, "core/checklist_history.html", {
-        "checklist": checklist,
-        "page_obj": page,
-        "can_export": _is_lead(request.membership),
-        "export_from": (today - timedelta(days=EXPORT_DEFAULT_DAYS)).isoformat(),
-        "export_to": today.isoformat(),
-        "export_min": EXPORT_EARLIEST.isoformat(),
-        "export_max": (today + timedelta(days=EXPORT_LATEST_DAYS_AHEAD)).isoformat(),
-    })
+    return render(
+        request,
+        "core/checklist_history.html",
+        {
+            "checklist": checklist,
+            "page_obj": page,
+            "can_export": _is_lead(request.membership),
+            "export_from": (today - timedelta(days=EXPORT_DEFAULT_DAYS)).isoformat(),
+            "export_to": today.isoformat(),
+            "export_min": EXPORT_EARLIEST.isoformat(),
+            "export_max": (today + timedelta(days=EXPORT_LATEST_DAYS_AHEAD)).isoformat(),
+        },
+    )
 
 
 @membership_required(CONTENT_ROLES)
@@ -273,20 +290,26 @@ def checklist_run_detail(request, pk):
     """Ein Lauf mit Ergebnis, Messwert und Begründung je Prüfpunkt sowie Links zu den Mängeln."""
     station = request.membership.station
     run = get_object_or_404(
-        ChecklistCompletion.objects.select_related("checklist", "completed_by"), pk=pk, station=station,
+        ChecklistCompletion.objects.select_related("checklist", "completed_by"),
+        pk=pk,
+        station=station,
     )
     rows = result_rows(run.item_results, {item.pk: item for item in run.checklist.items.all()})
     defect_ids = {row["defect_id"] for row in rows if row["defect_id"]}
     defects = Defect.objects.filter(station=station).in_bulk(list(defect_ids))
     for row in rows:
         row["defect"] = defects.get(row["defect_id"])
-    return render(request, "core/checklist_run_detail.html", {
-        "run": run,
-        "checklist": run.checklist,
-        "rows": rows,
-        "summary": summarize(run.item_results),
-        "complete": has_result_per_item(run.item_results),
-    })
+    return render(
+        request,
+        "core/checklist_run_detail.html",
+        {
+            "run": run,
+            "checklist": run.checklist,
+            "rows": rows,
+            "summary": summarize(run.item_results),
+            "complete": has_result_per_item(run.item_results),
+        },
+    )
 
 
 def _csv_cell(value) -> str:
@@ -321,7 +344,9 @@ def checklist_runs_export(request, pk):
         messages.error(request, _("Den Export der Checklisten-Läufe erstellen Schichtleitung und Master-Admin."))
         return redirect("checklist_history", pk=checklist.pk)
     today = timezone.localdate()
-    start = _parse_day(request.GET.get("von")) if request.GET.get("von") else today - timedelta(days=EXPORT_DEFAULT_DAYS)
+    start = (
+        _parse_day(request.GET.get("von")) if request.GET.get("von") else today - timedelta(days=EXPORT_DEFAULT_DAYS)
+    )
     end = _parse_day(request.GET.get("bis")) if request.GET.get("bis") else today
     latest = today + timedelta(days=EXPORT_LATEST_DAYS_AHEAD)
     if start is None or end is None or start > end or start < EXPORT_EARLIEST or end > latest:
@@ -331,9 +356,7 @@ def checklist_runs_export(request, pk):
     zone = timezone.get_current_timezone()
     since = timezone.make_aware(datetime.combine(start, time.min), zone)
     until = timezone.make_aware(datetime.combine(end + timedelta(days=1), time.min), zone)
-    runs = list(
-        _runs(station, checklist).filter(effective__gte=since, effective__lt=until).order_by("effective", "pk")
-    )
+    runs = list(_runs(station, checklist).filter(effective__gte=since, effective__lt=until).order_by("effective", "pk"))
     items_by_id = {item.pk: item for item in checklist.items.all()}
 
     response = HttpResponse(content_type="text/csv; charset=utf-8")
@@ -342,11 +365,26 @@ def checklist_runs_export(request, pk):
     )
     response.write("﻿")
     writer = csv.writer(response, delimiter=";")
-    writer.writerow([
-        _("Checkliste"), _("Lauf"), _("Zeitpunkt"), _("Erfasst am"), _("Nachtrag vom Papierbogen"), _("Person"),
-        _("Prüfpunkt"), _("Pflichtpunkt"), _("Ergebnis"), _("Messwert"), _("Einheit"), _("Untergrenze"),
-        _("Obergrenze"), _("Begründung"), _("Mangel"), _("Notiz"),
-    ])
+    writer.writerow(
+        [
+            _("Checkliste"),
+            _("Lauf"),
+            _("Zeitpunkt"),
+            _("Erfasst am"),
+            _("Nachtrag vom Papierbogen"),
+            _("Person"),
+            _("Prüfpunkt"),
+            _("Pflichtpunkt"),
+            _("Ergebnis"),
+            _("Messwert"),
+            _("Einheit"),
+            _("Untergrenze"),
+            _("Obergrenze"),
+            _("Begründung"),
+            _("Mangel"),
+            _("Notiz"),
+        ]
+    )
     for run in runs:
         head = [
             _csv_cell(checklist.title),
@@ -361,21 +399,30 @@ def checklist_runs_export(request, pk):
             if row is None:
                 writer.writerow(head + ["", "", "", "", "", "", "", "", "", _csv_cell(run.note)])
                 continue
-            writer.writerow(head + [
-                _csv_cell(row["text"]),
-                "" if row["required"] is None else (_("ja") if row["required"] else _("nein")),
-                row["status_label"],
-                _decimal_cell(row["value"]),
-                _csv_cell(row["unit"]),
-                _decimal_cell(row["min"]),
-                _decimal_cell(row["max"]),
-                _csv_cell(row["reason"]),
-                row["defect_id"] or "",
-                _csv_cell(run.note),
-            ])
-    audit(request.user, station, "checklist.exported", checklist, {
-        "from": start.isoformat(),
-        "to": end.isoformat(),
-        "runs": len(runs),
-    })
+            writer.writerow(
+                head
+                + [
+                    _csv_cell(row["text"]),
+                    "" if row["required"] is None else (_("ja") if row["required"] else _("nein")),
+                    row["status_label"],
+                    _decimal_cell(row["value"]),
+                    _csv_cell(row["unit"]),
+                    _decimal_cell(row["min"]),
+                    _decimal_cell(row["max"]),
+                    _csv_cell(row["reason"]),
+                    row["defect_id"] or "",
+                    _csv_cell(run.note),
+                ]
+            )
+    audit(
+        request.user,
+        station,
+        "checklist.exported",
+        checklist,
+        {
+            "from": start.isoformat(),
+            "to": end.isoformat(),
+            "runs": len(runs),
+        },
+    )
     return response

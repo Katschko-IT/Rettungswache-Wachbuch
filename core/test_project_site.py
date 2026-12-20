@@ -1,6 +1,7 @@
 """Die Seitentests der Projektseite (site/tests/check_site.py) auch in der
 Django-Testsuite: pages.yml prüft erst nach dem Merge auf main, CI schon im
 Pull Request. Nach #123 war das Pages-Deployment so tagelang unbemerkt rot."""
+
 import importlib.util
 from pathlib import Path
 

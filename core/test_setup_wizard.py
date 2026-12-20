@@ -70,9 +70,7 @@ class SetupWizardTests(TestCase):
     @override_settings(SETUP_BOOTSTRAP_TOKEN="")
     def test_setup_is_404_without_configured_bootstrap_secret(self):
         self.assertEqual(self.client.get(reverse("setup_wizard")).status_code, 404)
-        self.assertEqual(
-            self.client.post(reverse("setup_wizard"), {"bootstrap_token": "x"}).status_code, 404
-        )
+        self.assertEqual(self.client.post(reverse("setup_wizard"), {"bootstrap_token": "x"}).status_code, 404)
 
     @override_settings(SETUP_BOOTSTRAP_TOKEN=BOOTSTRAP)
     def test_wrong_token_is_rejected_and_rate_limited(self):
@@ -117,9 +115,7 @@ class SetupWizardTests(TestCase):
         from core.setup_wizard import SetupAlreadyCompleted, complete_setup
 
         with self.assertRaises(SetupAlreadyCompleted):
-            complete_setup(
-                data={**setup_payload(), "slug": "zweite-wache"}, raw_token=BOOTSTRAP
-            )
+            complete_setup(data={**setup_payload(), "slug": "zweite-wache"}, raw_token=BOOTSTRAP)
 
     @override_settings(SETUP_BOOTSTRAP_TOKEN=BOOTSTRAP)
     def test_setup_route_is_gone_after_completion_even_with_token(self):
@@ -134,11 +130,11 @@ class SetupWizardTests(TestCase):
     @override_settings(SETUP_BOOTSTRAP_TOKEN=BOOTSTRAP)
     def test_completion_does_not_touch_network(self):
         self.client.post(reverse("setup_wizard"), {"bootstrap_token": BOOTSTRAP})
-        with mock.patch("core.weather.geocode", side_effect=AssertionError("network call")), \
-             mock.patch("core.weather.fetch_forecast", side_effect=AssertionError("network call")):
-            response = self.client.post(
-                reverse("setup_wizard"), setup_payload()
-            )
+        with (
+            mock.patch("core.weather.geocode", side_effect=AssertionError("network call")),
+            mock.patch("core.weather.fetch_forecast", side_effect=AssertionError("network call")),
+        ):
+            response = self.client.post(reverse("setup_wizard"), setup_payload())
         self.assertEqual(response.status_code, 302)
         self.assertFalse(Station.objects.get().weather_enabled)
         self.assertIsNone(Station.objects.get().latitude)
@@ -157,17 +153,13 @@ class ActivationTests(TestCase):
         self.employee.is_active = False
         self.employee.save(update_fields=["password", "is_active"])
         Membership.objects.create(user=self.employee, station=self.station, role=Membership.Role.MEMBER)
-        self.activation, self.raw = create_activation(
-            user=self.employee, station=self.station, created_by=self.admin
-        )
+        self.activation, self.raw = create_activation(user=self.employee, station=self.station, created_by=self.admin)
 
     def test_token_is_stored_only_as_hash(self):
         self.assertNotEqual(self.activation.token_hash, self.raw)
         self.assertEqual(self.activation.token_hash, hash_token(self.raw))
         self.assertNotIn(self.raw, str(self.activation.token_hash))
-        audit_text = " ".join(
-            str(event.metadata) for event in AuditEvent.objects.all()
-        )
+        audit_text = " ".join(str(event.metadata) for event in AuditEvent.objects.all())
         self.assertNotIn(self.raw, audit_text)
 
     def test_activation_sets_employee_password_and_activates_account(self):
@@ -220,9 +212,7 @@ class ActivationTests(TestCase):
         )
 
     def test_unknown_token_is_410(self):
-        self.assertEqual(
-            self.client.get("/aktivieren/voellig-unbekannt/").status_code, 410
-        )
+        self.assertEqual(self.client.get("/aktivieren/voellig-unbekannt/").status_code, 410)
 
     def test_csrf_is_required_for_activation(self):
         strict = Client(enforce_csrf_checks=True)
@@ -247,12 +237,8 @@ class ActivationTests(TestCase):
         )
         foreign.refresh_from_db()
         self.assertEqual(foreign.station, other)
-        self.assertTrue(
-            Membership.objects.filter(user=other_user, station=other).exists()
-        )
-        self.assertFalse(
-            Membership.objects.filter(user=other_user, station=self.station).exists()
-        )
+        self.assertTrue(Membership.objects.filter(user=other_user, station=other).exists())
+        self.assertFalse(Membership.objects.filter(user=other_user, station=self.station).exists())
 
     def test_admin_can_create_invite_without_password_and_qr_is_one_time(self):
         response = self.client.post(
@@ -296,9 +282,7 @@ class ActivationTests(TestCase):
         )
         fresh = Client()
         with mock.patch("core.auth_views.user_has_confirmed_mfa", return_value=True):
-            response = fresh.post(
-                reverse("login"), {"username": "neu1", "password": PASSWORD}
-            )
+            response = fresh.post(reverse("login"), {"username": "neu1", "password": PASSWORD})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response["Location"], reverse("mfa_verify"))
         self.assertNotIn("_auth_user_id", fresh.session)
@@ -369,17 +353,13 @@ class WeatherTests(TestCase):
             entry = cache.get(key)
             entry["fetched_at"] = (timezone.now() - timedelta(hours=2)).isoformat()
             cache.set(key, entry, weather.FORECAST_STALE_SECONDS)
-        with mock.patch(
-            "core.weather._fetch_json", side_effect=weather.WeatherUnavailable("offline")
-        ):
+        with mock.patch("core.weather._fetch_json", side_effect=weather.WeatherUnavailable("offline")):
             second = weather.fetch_forecast(52.2787, 8.0479)
         self.assertTrue(second.stale)
         self.assertEqual(second.days, first.days)
 
     def test_failure_without_cache_raises(self):
-        with mock.patch(
-            "core.weather._fetch_json", side_effect=weather.WeatherUnavailable("offline")
-        ):
+        with mock.patch("core.weather._fetch_json", side_effect=weather.WeatherUnavailable("offline")):
             with self.assertRaises(weather.WeatherUnavailable):
                 weather.fetch_forecast(52.2787, 8.0479)
 
@@ -417,9 +397,7 @@ class WeatherConsentTests(TestCase):
         geocode.assert_not_called()
 
     def test_weather_failure_does_not_block_setup(self):
-        with mock.patch(
-            "core.weather.geocode", side_effect=weather.WeatherUnavailable("offline")
-        ):
+        with mock.patch("core.weather.geocode", side_effect=weather.WeatherUnavailable("offline")):
             response = self.client.post(
                 reverse("setup_weather_preview"),
                 setup_payload(weather_enabled="on", geo_consent="1"),
@@ -446,8 +424,10 @@ class WeatherConsentTests(TestCase):
             fetched_at=timezone.now(),
             stale=False,
         )
-        with mock.patch("core.weather.geocode", return_value=location) as geocode, \
-             mock.patch("core.weather.fetch_forecast", return_value=forecast):
+        with (
+            mock.patch("core.weather.geocode", return_value=location) as geocode,
+            mock.patch("core.weather.fetch_forecast", return_value=forecast),
+        ):
             response = self.client.post(
                 reverse("setup_weather_preview"),
                 setup_payload(weather_enabled="on", geo_consent="1"),
@@ -474,18 +454,16 @@ class WanOutageTests(TestCase):
         def deny(*args, **kwargs):
             raise OSError("network disabled for WAN outage test")
 
-        return mock.patch.multiple(
-            socket, getaddrinfo=deny, create_connection=deny, socket=deny
-        )
+        return mock.patch.multiple(socket, getaddrinfo=deny, create_connection=deny, socket=deny)
 
     def test_full_setup_login_invite_activation_without_wan(self):
-        with mock.patch("socket.getaddrinfo", side_effect=OSError("no dns")), \
-             mock.patch("socket.create_connection", side_effect=OSError("no wan")), \
-             mock.patch("urllib.request.urlopen", side_effect=OSError("no wan")):
+        with (
+            mock.patch("socket.getaddrinfo", side_effect=OSError("no dns")),
+            mock.patch("socket.create_connection", side_effect=OSError("no wan")),
+            mock.patch("urllib.request.urlopen", side_effect=OSError("no wan")),
+        ):
             self.assertEqual(
-                self.client.post(
-                    reverse("setup_wizard"), {"bootstrap_token": BOOTSTRAP}
-                ).status_code,
+                self.client.post(reverse("setup_wizard"), {"bootstrap_token": BOOTSTRAP}).status_code,
                 302,
             )
             completed = self.client.post(reverse("setup_wizard"), setup_payload())
@@ -512,9 +490,7 @@ class WanOutageTests(TestCase):
 
         activation.revoked_at = timezone.now()
         activation.save(update_fields=["revoked_at"])
-        _, raw_token = create_activation(
-            user=activation.user, station=activation.station, created_by=None
-        )
+        _, raw_token = create_activation(user=activation.user, station=activation.station, created_by=None)
         page = employee_client.get(reverse("activate_account", kwargs={"token": raw_token}))
         self.assertEqual(page.status_code, 200)
         done = employee_client.post(

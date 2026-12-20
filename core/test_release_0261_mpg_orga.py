@@ -6,6 +6,7 @@
    zeigt bzw. exportiert Altbestände davon nicht mehr.
 3. Die API-Statistik verrät keine offenen Mängel je Person mehr.
 """
+
 import csv
 import io
 import re
@@ -155,11 +156,18 @@ class QuickPassOnlyForReadyDevicesTests(TestCase):
         self.client.force_login(self.user)
 
     def test_quick_pass_hidden_and_refused_unless_ready(self):
-        for status in (MedicalDevice.Status.LIMITED, MedicalDevice.Status.MAINTENANCE,
-                       MedicalDevice.Status.OOB, MedicalDevice.Status.DECOMMISSIONED):
+        for status in (
+            MedicalDevice.Status.LIMITED,
+            MedicalDevice.Status.MAINTENANCE,
+            MedicalDevice.Status.OOB,
+            MedicalDevice.Status.DECOMMISSIONED,
+        ):
             with self.subTest(status=status):
                 device = MedicalDevice.objects.create(
-                    station=self.station, slug=f"geraet-{status}", name=f"Gerät {status}", current_status=status,
+                    station=self.station,
+                    slug=f"geraet-{status}",
+                    name=f"Gerät {status}",
+                    current_status=status,
                 )
                 detail = self.client.get(reverse("mpg_device_detail", args=[device.slug])).content.decode()
                 self.assertNotIn('name="quick_pass"', detail)
@@ -186,8 +194,13 @@ class MaintenanceResultWithoutPreselectionTests(TestCase):
         self.device = MedicalDevice.objects.create(station=self.station, slug="defi-stk", name="Defi STK")
         self.client.force_login(self.lead)
         self.url = reverse("mpg_maintenance_create", args=[self.device.slug])
-        self.data = {"kind": MaintenanceLog.Kind.STK, "performed_at": timezone.localdate().isoformat(),
-                     "performed_by": "Medizintechnik GmbH", "next_due_date": "2028-10-01", "findings": ""}
+        self.data = {
+            "kind": MaintenanceLog.Kind.STK,
+            "performed_at": timezone.localdate().isoformat(),
+            "performed_by": "Medizintechnik GmbH",
+            "next_due_date": "2028-10-01",
+            "findings": "",
+        }
 
     def test_result_has_no_preselection(self):
         form = MaintenanceLogForm()
@@ -221,27 +234,45 @@ class SOPReceiptDataMinimisationTests(TestCase):
         # Vereinbarung („Namen nur nach Vereinbarung“); diese Tests prüfen die
         # Datensparsamkeit genau dieser Namensansicht.
         self.station = Station.objects.create(
-            name="RW Orga 0.26.1", slug="rw-0261-orga", orga_enabled=True, sop_receipt_names_agreed=True,
+            name="RW Orga 0.26.1",
+            slug="rw-0261-orga",
+            orga_enabled=True,
+            sop_receipt_names_agreed=True,
         )
         self.user = User.objects.create_user(
-            username="leserin", first_name="Lea", last_name="Leser", password="x-test-pass-123",
+            username="leserin",
+            first_name="Lea",
+            last_name="Leser",
+            password="x-test-pass-123",
         )
         Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.SHIFT_LEAD)
         self.colleague = User.objects.create_user(username="altbestand", password="x-test-pass-123")
         Membership.objects.create(user=self.colleague, station=self.station, role=Membership.Role.MEMBER)
         self.sop = SOPDocument.objects.create(
-            station=self.station, slug="sop-0261", doc_number="SOP-0261", title="Datensparsam",
-            status=SOPDocument.Status.ACTIVE, requires_acknowledgment=True, created_by=self.user,
+            station=self.station,
+            slug="sop-0261",
+            doc_number="SOP-0261",
+            title="Datensparsam",
+            status=SOPDocument.Status.ACTIVE,
+            requires_acknowledgment=True,
+            created_by=self.user,
         )
         self.revision = SOPRevision.objects.create(
-            sop=self.sop, version_label="1.0", content_markdown="Text", change_summary="Erstfassung",
+            sop=self.sop,
+            version_label="1.0",
+            content_markdown="Text",
+            change_summary="Erstfassung",
             approved_by=self.user,
         )
         # Altbestand aus der Zeit vor 0.26.1 – bleibt unverändert (append-only).
         self.legacy = SOPReceipt.objects.create(
-            station=self.station, sop=self.sop, revision=self.revision, user=self.colleague,
+            station=self.station,
+            sop=self.sop,
+            revision=self.revision,
+            user=self.colleague,
             acknowledged_at=timezone.now() - timedelta(days=3),
-            ip_address="198.51.100.77", user_agent="LegacyBrowser/9.9 (Altgeraet)",
+            ip_address="198.51.100.77",
+            user_agent="LegacyBrowser/9.9 (Altgeraet)",
         )
         self.client.force_login(self.user)
 
@@ -318,8 +349,12 @@ class ReportsWithoutPerPersonStatsTests(TestCase):
         Membership.objects.create(user=self.owner, station=self.station, role=Membership.Role.MEMBER)
         raw = "wb_test_release_0261_token_1234567890"
         ApiToken.objects.create(
-            user=self.user, label="Tests", token_prefix=raw[:11], token_hash=hash_api_token(raw),
-            scopes=["read:me", "read:handovers"], expires_at=timezone.now() + timedelta(days=1),
+            user=self.user,
+            label="Tests",
+            token_prefix=raw[:11],
+            token_hash=hash_api_token(raw),
+            scopes=["read:me", "read:handovers"],
+            expires_at=timezone.now() + timedelta(days=1),
         )
         self.auth = {"HTTP_AUTHORIZATION": f"Token {raw}"}
 

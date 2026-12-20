@@ -176,7 +176,7 @@ def create_article(
                 counter = attempt
                 while True:
                     suffix = f"-{counter}"
-                    candidate_slug = f"{base_slug[:80 - len(suffix)]}{suffix}"
+                    candidate_slug = f"{base_slug[: 80 - len(suffix)]}{suffix}"
                     if candidate_slug not in tried_slugs:
                         break
                     counter += 1
@@ -203,17 +203,13 @@ def create_article(
                 raise
             retry_same_slug = False
             if attempt == max_attempts:
-                raise WikiSlugConflict(
-                    "Artikel konnte wegen Slug-Konflikten nicht angelegt werden."
-                ) from exc
+                raise WikiSlugConflict("Artikel konnte wegen Slug-Konflikten nicht angelegt werden.") from exc
         except OperationalError as exc:
             if not _is_db_locked_error(exc):
                 raise
             retry_same_slug = True
             if attempt == max_attempts:
-                raise WikiWriteConflict(
-                    "Datenbank ist ausgelastet. Bitte versuchen Sie es erneut."
-                ) from exc
+                raise WikiWriteConflict("Datenbank ist ausgelastet. Bitte versuchen Sie es erneut.") from exc
             time.sleep(0.05)
 
     if article is None:

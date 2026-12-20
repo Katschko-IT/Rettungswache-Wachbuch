@@ -22,12 +22,15 @@ __all__ = [
     "reload",
 ]
 
+
 class HelpContentError(RuntimeError):
     """Fehler im Hilfsinhaltsformat."""
+
 
 class _Section(NamedTuple):
     heading: str
     body: str
+
 
 @dataclass(frozen=True, slots=True)
 class HelpArticle:
@@ -49,6 +52,7 @@ class HelpArticle:
             parts.append(sec.heading)
             parts.append(sec.body)
         return "\n".join(parts)
+
 
 def _validate_article(data: dict, seen: set[tuple[str, str]]) -> HelpArticle:
     slug = data.get("slug")
@@ -91,6 +95,7 @@ def _validate_article(data: dict, seen: set[tuple[str, str]]) -> HelpArticle:
         sections=tuple(sec_tuples),
     )
 
+
 def _load_data(path: Path | None = None) -> tuple[str, list[HelpArticle]]:
     if path is None:
         path = Path(__file__).parent / "help_data" / "articles.json"
@@ -119,14 +124,17 @@ def _load_data(path: Path | None = None) -> tuple[str, list[HelpArticle]]:
 
     return manifest_rev, validated
 
+
 _LANGUAGES = frozenset({"de", "en"})
 _SLUG_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,59}$")
 
 _override_path: Path | None = None
 
+
 @lru_cache(maxsize=1)
 def _get_data() -> tuple[str, list[HelpArticle]]:
     return _load_data(_override_path)
+
 
 def reload(path: Path | None = None) -> None:
     """Cache leeren und optional ein Testartefakt setzen (nur fuer Tests)."""
@@ -135,10 +143,12 @@ def reload(path: Path | None = None) -> None:
     _get_data.cache_clear()
     _get_data()
 
+
 def manifest_revision() -> str:
     """Manifest-Revision der Hilfsdaten."""
     rev, _ = _get_data()
     return rev
+
 
 def get_articles(language: str) -> list[HelpArticle]:
     """Alle Artikel in der angegebenen Sprache, sortiert nach Slug."""
@@ -146,6 +156,7 @@ def get_articles(language: str) -> list[HelpArticle]:
         return []
     _, articles = _get_data()
     return sorted((a for a in articles if a.language == language), key=lambda a: a.slug)
+
 
 def get_article(slug: str, language: str) -> HelpArticle | None:
     """Artikel mit dem gegebenen Slug und Sprache oder None."""
@@ -156,6 +167,7 @@ def get_article(slug: str, language: str) -> HelpArticle | None:
         if a.slug == slug and a.language == language:
             return a
     return None
+
 
 def search(query: str, language: str, limit: int = 20) -> list[HelpArticle]:
     """Artikel durchsuchen (Volltext, case-insensitive)."""

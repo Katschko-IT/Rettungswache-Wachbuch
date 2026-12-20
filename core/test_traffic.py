@@ -35,16 +35,12 @@ class AutobahnPeriodTests(TestCase):
         self.assertEqual(end, date(2026, 10, 20))
 
     def test_reads_window_across_midnight(self):
-        start, end = traffic.parse_autobahn_period(
-            ["20.10.26 19:00 bis 05:00 Uhr."]
-        )
+        start, end = traffic.parse_autobahn_period(["20.10.26 19:00 bis 05:00 Uhr."])
         self.assertEqual(start, date(2026, 10, 20))
         self.assertEqual(end, date(2026, 10, 21))
 
     def test_reads_range_with_explicit_end_date(self):
-        start, end = traffic.parse_autobahn_period(
-            ["20.10.26 19:00 bis zum 21.10.26 05:00 Uhr."]
-        )
+        start, end = traffic.parse_autobahn_period(["20.10.26 19:00 bis zum 21.10.26 05:00 Uhr."])
         self.assertEqual(start, date(2026, 10, 20))
         self.assertEqual(end, date(2026, 10, 21))
 
@@ -67,9 +63,7 @@ class GermanPeriodTests(TestCase):
         self.assertEqual(start, date(2025, 12, 28))
 
     def test_reads_weekday_formulation(self):
-        start, end = traffic.parse_german_period(
-            "vom 27.10. bis einschließlich Freitag dem 30.10.2026 nicht anfahrbar"
-        )
+        start, end = traffic.parse_german_period("vom 27.10. bis einschließlich Freitag dem 30.10.2026 nicht anfahrbar")
         self.assertEqual(start, date(2026, 10, 27))
         self.assertEqual(end, date(2026, 10, 30))
 
@@ -250,31 +244,37 @@ class TrafficPayloadTests(TestCase):
             title="Baustelle A2",
             distance_km=1.0,
         )
-        with mock.patch("core.traffic.fetch_autobahn", return_value=[open_item]), \
-             mock.patch("core.traffic.fetch_steinhagen", return_value=[closed]), \
-             mock.patch("core.traffic.fetch_kreis_guetersloh", return_value=[]), \
-             mock.patch("core.traffic.fetch_nina_warnings", return_value=[]):
+        with (
+            mock.patch("core.traffic.fetch_autobahn", return_value=[open_item]),
+            mock.patch("core.traffic.fetch_steinhagen", return_value=[closed]),
+            mock.patch("core.traffic.fetch_kreis_guetersloh", return_value=[]),
+            mock.patch("core.traffic.fetch_nina_warnings", return_value=[]),
+        ):
             payload = traffic.traffic_payload(self.station)
-        self.assertEqual([item["title"] for item in payload["items"]],
-                         ["Vollsperrung Kuhweg", "Baustelle A2"])
+        self.assertEqual([item["title"] for item in payload["items"]], ["Vollsperrung Kuhweg", "Baustelle A2"])
         self.assertEqual(payload["total"], 2)
 
     def test_failing_source_does_not_break_payload(self):
-        with mock.patch(
-            "core.traffic.fetch_autobahn",
-            side_effect=traffic.TrafficUnavailable("offline"),
-        ), mock.patch("core.traffic.fetch_steinhagen", return_value=[]), \
-           mock.patch("core.traffic.fetch_kreis_guetersloh", return_value=[]), \
-           mock.patch("core.traffic.fetch_nina_warnings", return_value=[]):
+        with (
+            mock.patch(
+                "core.traffic.fetch_autobahn",
+                side_effect=traffic.TrafficUnavailable("offline"),
+            ),
+            mock.patch("core.traffic.fetch_steinhagen", return_value=[]),
+            mock.patch("core.traffic.fetch_kreis_guetersloh", return_value=[]),
+            mock.patch("core.traffic.fetch_nina_warnings", return_value=[]),
+        ):
             payload = traffic.traffic_payload(self.station)
         self.assertEqual(payload["items"], [])
         self.assertEqual(payload["sources"], [])
 
     def test_payload_is_cached(self):
-        with mock.patch("core.traffic.fetch_autobahn", return_value=[]) as autobahn, \
-             mock.patch("core.traffic.fetch_steinhagen", return_value=[]), \
-             mock.patch("core.traffic.fetch_kreis_guetersloh", return_value=[]), \
-             mock.patch("core.traffic.fetch_nina_warnings", return_value=[]):
+        with (
+            mock.patch("core.traffic.fetch_autobahn", return_value=[]) as autobahn,
+            mock.patch("core.traffic.fetch_steinhagen", return_value=[]),
+            mock.patch("core.traffic.fetch_kreis_guetersloh", return_value=[]),
+            mock.patch("core.traffic.fetch_nina_warnings", return_value=[]),
+        ):
             traffic.traffic_payload(self.station)
             traffic.traffic_payload(self.station)
         self.assertEqual(autobahn.call_count, 1)

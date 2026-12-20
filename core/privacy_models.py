@@ -47,8 +47,7 @@ class DataProtectionOfficer(models.Model):
         default=True,
         verbose_name="Auf Datenschutzseite veröffentlichen",
         help_text=(
-            "Veröffentlicht nur die Kontaktfelder dieses Datensatzes. "
-            "Interne Notizen bleiben immer nichtöffentlich."
+            "Veröffentlicht nur die Kontaktfelder dieses Datensatzes. Interne Notizen bleiben immer nichtöffentlich."
         ),
     )
     internal_notes = models.TextField(
@@ -90,16 +89,10 @@ class DataProtectionOfficer(models.Model):
             if self.pk:
                 existing = existing.exclude(pk=self.pk)
             if existing.exists():
-                raise ValidationError(
-                    {"is_primary": "Pro Wache darf nur ein aktiver Hauptkontakt hinterlegt sein."}
-                )
+                raise ValidationError({"is_primary": "Pro Wache darf nur ein aktiver Hauptkontakt hinterlegt sein."})
         if self.publish_in_privacy_notice and not self.is_active:
             raise ValidationError(
-                {
-                    "publish_in_privacy_notice": (
-                        "Nur aktive Datenschutzkontakte können veröffentlicht werden."
-                    )
-                }
+                {"publish_in_privacy_notice": ("Nur aktive Datenschutzkontakte können veröffentlicht werden.")}
             )
 
     def save(self, *args, **kwargs):

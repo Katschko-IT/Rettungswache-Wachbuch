@@ -14,6 +14,7 @@ Abgedeckt (Paket P1 der 0.28-Prüfung):
   Mängel, Verlauf, Einzellauf, CSV-Export, Kennzahl, Nachtrag vom Papierbogen,
   Sperre am Wachenterminal, housekeeping und Datenmigration 0077.
 """
+
 from __future__ import annotations
 
 import csv
@@ -75,8 +76,7 @@ def completion_writes(queries) -> list[str]:
         rf'FROM\s+"?{table}"?.*FOR\s+UPDATE',
     )
     return [
-        query["sql"] for query in queries
-        if any(re.search(pattern, query["sql"].upper(), re.S) for pattern in patterns)
+        query["sql"] for query in queries if any(re.search(pattern, query["sql"].upper(), re.S) for pattern in patterns)
     ]
 
 
@@ -99,17 +99,30 @@ class ChecklistBase(TestCase):
         self.foreign_item = ChecklistItem.objects.create(checklist=other_list, text="Fremder Punkt")
 
         self.checklist = Checklist.objects.create(
-            station=self.station, title="Tägliche Kühlschrank- & Geräteprüfung", description="Morgendlicher Rundgang",
+            station=self.station,
+            title="Tägliche Kühlschrank- & Geräteprüfung",
+            description="Morgendlicher Rundgang",
         )
         self.item_temp = ChecklistItem.objects.create(
-            checklist=self.checklist, text="Medikamentenkühlschrank Temperatur", position=1, is_required=True,
-            measurement_unit="°C", min_value=Decimal("2.00"), max_value=Decimal("8.00"),
+            checklist=self.checklist,
+            text="Medikamentenkühlschrank Temperatur",
+            position=1,
+            is_required=True,
+            measurement_unit="°C",
+            min_value=Decimal("2.00"),
+            max_value=Decimal("8.00"),
         )
         self.item_seal = ChecklistItem.objects.create(
-            checklist=self.checklist, text="Notfallrucksack Plombe intakt", position=2, is_required=True,
+            checklist=self.checklist,
+            text="Notfallrucksack Plombe intakt",
+            position=2,
+            is_required=True,
         )
         self.item_opt = ChecklistItem.objects.create(
-            checklist=self.checklist, text="Sonderfahrzeug Zusatzheizung", position=3, is_required=False,
+            checklist=self.checklist,
+            text="Sonderfahrzeug Zusatzheizung",
+            position=3,
+            is_required=False,
         )
         self.url = reverse("checklist_complete", args=[self.checklist.id])
 
@@ -126,10 +139,16 @@ class ChecklistBase(TestCase):
         data.update(fields)
         return self.client.post(self.url, {key: value for key, value in data.items() if value is not None})
 
-    def token(self, user=None, raw="wb_test_028_checklist_token_1234567890", scopes=("read:checklists", "write:checklists")):
+    def token(
+        self, user=None, raw="wb_test_028_checklist_token_1234567890", scopes=("read:checklists", "write:checklists")
+    ):
         ApiToken.objects.create(
-            user=user or self.user, label="Test 028", token_prefix=raw[:11], token_hash=hash_api_token(raw),
-            scopes=list(scopes), expires_at=timezone.now() + timedelta(days=1),
+            user=user or self.user,
+            label="Test 028",
+            token_prefix=raw[:11],
+            token_hash=hash_api_token(raw),
+            scopes=list(scopes),
+            expires_at=timezone.now() + timedelta(days=1),
         )
         return {"HTTP_AUTHORIZATION": f"Token {raw}"}
 
@@ -139,9 +158,12 @@ class ChecklistBase(TestCase):
 
     def make_run(self, *, user=None, when=None, item_results=None, backfill_at=None):
         run = ChecklistCompletion.objects.create(
-            station=self.station, checklist=self.checklist, completed_by=user or self.user,
+            station=self.station,
+            checklist=self.checklist,
+            completed_by=user or self.user,
             item_results=item_results if item_results is not None else {},
-            is_paper_backfill=backfill_at is not None, occurred_at=backfill_at,
+            is_paper_backfill=backfill_at is not None,
+            occurred_at=backfill_at,
         )
         if when is not None:
             # Testdaten: Zeitpunkt in der Vergangenheit (nur hier, als Eigentümer der Testdatenbank).
@@ -157,19 +179,26 @@ class Checklist028Tests(ChecklistBase):
 
     def test_per_item_results_ok_and_na_requires_reason(self):
         # „entfällt“ ohne Grund: abgelehnt, die Seite zeigt die Eingaben erneut (früher: Umleitung, Eingaben weg).
-        resp = self.post_run(**{
-            f"result_{self.item_temp.id}": "ok", f"value_{self.item_temp.id}": "5.2",
-            f"result_{self.item_seal.id}": "na", f"reason_{self.item_seal.id}": "",
-        })
+        resp = self.post_run(
+            **{
+                f"result_{self.item_temp.id}": "ok",
+                f"value_{self.item_temp.id}": "5.2",
+                f"result_{self.item_seal.id}": "na",
+                f"reason_{self.item_seal.id}": "",
+            }
+        )
         self.assertEqual(resp.status_code, 400)
         self.assertEqual(ChecklistCompletion.objects.count(), 0)
         self.assertContains(resp, "Für entfallenen Punkt „Notfallrucksack Plombe intakt“", status_code=400)
 
-        resp = self.post_run(**{
-            f"result_{self.item_temp.id}": "ok", f"value_{self.item_temp.id}": "5.2",
-            f"result_{self.item_seal.id}": "na",
-            f"reason_{self.item_seal.id}": "Rucksack aktuell im Desinfektionsraum",
-        })
+        resp = self.post_run(
+            **{
+                f"result_{self.item_temp.id}": "ok",
+                f"value_{self.item_temp.id}": "5.2",
+                f"result_{self.item_seal.id}": "na",
+                f"reason_{self.item_seal.id}": "Rucksack aktuell im Desinfektionsraum",
+            }
+        )
         self.assertEqual(resp.status_code, 302)
         run = ChecklistCompletion.objects.get()
         self.assertEqual(run.item_results[str(self.item_temp.id)]["status"], "ok")
@@ -225,14 +254,17 @@ class Checklist028Tests(ChecklistBase):
         self.assertEqual(defect.source_checklist_run, run)
 
     def test_draft_save_resume_and_completion_inserts_a_new_run(self):
-        resp = self.client.post(self.url, {
-            f"result_{self.item_temp.id}": "not_ok",
-            f"value_{self.item_temp.id}": "1,2",
-            f"result_{self.item_seal.id}": "na",
-            f"reason_{self.item_seal.id}": "Rucksack in der Aufbereitung",
-            "note": "Unterbrochen durch Einsatz",
-            "action": "draft",
-        })
+        resp = self.client.post(
+            self.url,
+            {
+                f"result_{self.item_temp.id}": "not_ok",
+                f"value_{self.item_temp.id}": "1,2",
+                f"result_{self.item_seal.id}": "na",
+                f"reason_{self.item_seal.id}": "Rucksack in der Aufbereitung",
+                "note": "Unterbrochen durch Einsatz",
+                "action": "draft",
+            },
+        )
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(ChecklistCompletion.objects.count(), 0)
         draft = ChecklistDraft.objects.get(checklist=self.checklist)
@@ -254,13 +286,16 @@ class Checklist028Tests(ChecklistBase):
         Membership.objects.create(user=colleague, station=self.station, role=Membership.Role.MEMBER)
         self.client.force_login(colleague)
         started = timezone.now()
-        resp = self.client.post(self.url, {
-            f"result_{self.item_temp.id}": "not_ok",
-            f"value_{self.item_temp.id}": "1,2",
-            f"result_{self.item_seal.id}": "ok",
-            "note": "Nach Einsatz abgeschlossen",
-            "action": "complete",
-        })
+        resp = self.client.post(
+            self.url,
+            {
+                f"result_{self.item_temp.id}": "not_ok",
+                f"value_{self.item_temp.id}": "1,2",
+                f"result_{self.item_seal.id}": "ok",
+                "note": "Nach Einsatz abgeschlossen",
+                "action": "complete",
+            },
+        )
         self.assertEqual(resp.status_code, 302)
         run = ChecklistCompletion.objects.get()
         self.assertEqual(run.completed_by, colleague)
@@ -277,10 +312,15 @@ class Checklist028Tests(ChecklistBase):
 
     def test_draft_keeps_own_status_and_finalize_rechecks_the_limits(self):
         # Zwischenstand mit Messwert außerhalb der Grenzen: gespeichert wird die eigene Wahl.
-        self.client.post(self.url, {
-            f"result_{self.item_temp.id}": "ok", f"value_{self.item_temp.id}": "9,5",
-            f"result_{self.item_seal.id}": "ok", "action": "draft",
-        })
+        self.client.post(
+            self.url,
+            {
+                f"result_{self.item_temp.id}": "ok",
+                f"value_{self.item_temp.id}": "9,5",
+                f"result_{self.item_seal.id}": "ok",
+                "action": "draft",
+            },
+        )
         entry = ChecklistDraft.objects.get().item_results[str(self.item_temp.id)]
         self.assertEqual((entry["status"], entry["reason"]), ("ok", ""))
         page = self.client.get(reverse("checklists"))
@@ -295,10 +335,15 @@ class Checklist028Tests(ChecklistBase):
         self.assertFalse(Defect.objects.exists())
 
     def test_resumed_draft_still_out_of_limits_becomes_not_ok_on_finalize(self):
-        self.client.post(self.url, {
-            f"result_{self.item_temp.id}": "ok", f"value_{self.item_temp.id}": "9,5",
-            f"result_{self.item_seal.id}": "ok", "action": "draft",
-        })
+        self.client.post(
+            self.url,
+            {
+                f"result_{self.item_temp.id}": "ok",
+                f"value_{self.item_temp.id}": "9,5",
+                f"result_{self.item_seal.id}": "ok",
+                "action": "draft",
+            },
+        )
         self.post_run(**{f"value_{self.item_temp.id}": "9,5"})
         entry = ChecklistCompletion.objects.get().item_results[str(self.item_temp.id)]
         self.assertEqual(entry["status"], "not_ok")
@@ -306,12 +351,17 @@ class Checklist028Tests(ChecklistBase):
         self.assertEqual(Defect.objects.count(), 1)
 
     def test_validation_error_keeps_every_entered_value(self):
-        resp = self.post_run(**{
-            f"result_{self.item_temp.id}": "ok", f"value_{self.item_temp.id}": "",
-            f"result_{self.item_seal.id}": "not_ok", f"reason_{self.item_seal.id}": "Plombe gerissen",
-            f"result_{self.item_opt.id}": "na", f"reason_{self.item_opt.id}": "Nicht verbaut",
-            "note": "Bitte nachsehen",
-        })
+        resp = self.post_run(
+            **{
+                f"result_{self.item_temp.id}": "ok",
+                f"value_{self.item_temp.id}": "",
+                f"result_{self.item_seal.id}": "not_ok",
+                f"reason_{self.item_seal.id}": "Plombe gerissen",
+                f"result_{self.item_opt.id}": "na",
+                f"reason_{self.item_opt.id}": "Nicht verbaut",
+                "note": "Bitte nachsehen",
+            }
+        )
         self.assertEqual(resp.status_code, 400)
         self.assertContains(resp, "Messwert für „Medikamentenkühlschrank Temperatur“ fehlt.", status_code=400)
         self.assertContains(resp, f'name="result_{self.item_seal.id}" value="not_ok" checked', status_code=400)
@@ -340,10 +390,13 @@ class Checklist028Tests(ChecklistBase):
             with self.subTest(status=status):
                 resp = self.post_run(**{f"result_{self.item_temp.id}": status, f"value_{self.item_temp.id}": ""})
                 self.assertEqual(resp.status_code, 400)
-        resp = self.post_run(**{
-            f"result_{self.item_temp.id}": "na", f"value_{self.item_temp.id}": "abc",
-            f"reason_{self.item_temp.id}": "Thermometer defekt",
-        })
+        resp = self.post_run(
+            **{
+                f"result_{self.item_temp.id}": "na",
+                f"value_{self.item_temp.id}": "abc",
+                f"reason_{self.item_temp.id}": "Thermometer defekt",
+            }
+        )
         self.assertEqual(resp.status_code, 302)
         entry = ChecklistCompletion.objects.get().item_results[str(self.item_temp.id)]
         self.assertEqual((entry["status"], entry["value"]), ("na", None))
@@ -358,7 +411,11 @@ class Checklist028Tests(ChecklistBase):
 
     def test_limits_of_zero_are_real_limits(self):
         freezer = ChecklistItem.objects.create(
-            checklist=self.checklist, text="Gefrierfach", position=4, is_required=False, max_value=Decimal(0),
+            checklist=self.checklist,
+            text="Gefrierfach",
+            position=4,
+            is_required=False,
+            max_value=Decimal(0),
         )
         page = self.client.get(reverse("checklists"))
         self.assertContains(page, f'name="value_{freezer.id}"')
@@ -380,7 +437,13 @@ class Checklist028Tests(ChecklistBase):
         entry = run.item_results[str(self.item_temp.id)]
         self.assertEqual(
             {key: entry[key] for key in ("text", "unit", "min", "max", "required")},
-            {"text": "Medikamentenkühlschrank Temperatur", "unit": "°C", "min": "2.00", "max": "8.00", "required": True},
+            {
+                "text": "Medikamentenkühlschrank Temperatur",
+                "unit": "°C",
+                "min": "2.00",
+                "max": "8.00",
+                "required": True,
+            },
         )
         # Spätere Änderung am Prüfpunkt ändert den alten Lauf nicht.
         self.item_temp.text = "Kühlschrank (neu)"
@@ -427,9 +490,14 @@ class DefectLinkTests(ChecklistBase):
 
     def test_open_defect_of_another_checklist_or_station_is_not_reused(self):
         other_list = Checklist.objects.create(station=self.station, title="Andere Liste")
-        other_run = ChecklistCompletion.objects.create(station=self.station, checklist=other_list, completed_by=self.user)
+        other_run = ChecklistCompletion.objects.create(
+            station=self.station, checklist=other_list, completed_by=self.user
+        )
         Defect.objects.create(
-            station=self.station, title="Fremd", created_by=self.user, source_checklist_run=other_run,
+            station=self.station,
+            title="Fremd",
+            created_by=self.user,
+            source_checklist_run=other_run,
             source_item_id=self.item_seal.id,
         )
         self.not_ok_seal()
@@ -450,15 +518,21 @@ class DefectLinkTests(ChecklistBase):
 
     def test_defect_back_reference_must_stay_in_the_station(self):
         foreign_list = Checklist.objects.get(station=self.other_station)
-        foreign_run = ChecklistCompletion.objects.create(station=self.other_station, checklist=foreign_list, completed_by=self.user)
+        foreign_run = ChecklistCompletion.objects.create(
+            station=self.other_station, checklist=foreign_list, completed_by=self.user
+        )
         with self.assertRaises(ValidationError):
-            Defect.objects.create(station=self.station, title="x", created_by=self.user, source_checklist_run=foreign_run)
+            Defect.objects.create(
+                station=self.station, title="x", created_by=self.user, source_checklist_run=foreign_run
+            )
 
 
 class HistoryExportTests(ChecklistBase):
     def setUp(self):
         super().setUp()
-        self.lead = User.objects.create_user(username="leitung", password="test-password-123!", first_name="Lea", last_name="Leitung")
+        self.lead = User.objects.create_user(
+            username="leitung", password="test-password-123!", first_name="Lea", last_name="Leitung"
+        )
         Membership.objects.create(user=self.lead, station=self.station, role=Membership.Role.SHIFT_LEAD)
 
     def test_history_lists_runs_with_summary_and_paper_marker(self):
@@ -472,7 +546,9 @@ class HistoryExportTests(ChecklistBase):
 
     def test_history_detail_and_export_are_station_bound(self):
         foreign_list = Checklist.objects.get(station=self.other_station)
-        foreign_run = ChecklistCompletion.objects.create(station=self.other_station, checklist=foreign_list, completed_by=self.user)
+        foreign_run = ChecklistCompletion.objects.create(
+            station=self.other_station, checklist=foreign_list, completed_by=self.user
+        )
         self.client.force_login(self.lead)
         self.assertEqual(self.client.get(reverse("checklist_history", args=[foreign_list.pk])).status_code, 404)
         self.assertEqual(self.client.get(reverse("checklist_run_detail", args=[foreign_run.pk])).status_code, 404)
@@ -495,9 +571,11 @@ class HistoryExportTests(ChecklistBase):
         return list(csv.reader(io.StringIO(text), delimiter=";"))
 
     def test_export_for_leads_with_formula_hardening_and_date_range(self):
-        self.item_seal.text = "=HYPERLINK(\"x\")"
+        self.item_seal.text = '=HYPERLINK("x")'
         self.item_seal.save()
-        self.post_run(**{f"result_{self.item_seal.id}": "na", f"reason_{self.item_seal.id}": "+SUM(A1)", "note": "@note"})
+        self.post_run(
+            **{f"result_{self.item_seal.id}": "na", f"reason_{self.item_seal.id}": "+SUM(A1)", "note": "@note"}
+        )
         old = self.make_run(when=timezone.now() - timedelta(days=60))
         backfill = self.make_run(backfill_at=timezone.now() - timedelta(days=2), item_results={})
         self.client.force_login(self.lead)
@@ -509,7 +587,7 @@ class HistoryExportTests(ChecklistBase):
         self.assertEqual(header[:3], ["Checkliste", "Lauf", "Zeitpunkt"])
         self.assertNotIn(str(old.pk), [row[1] for row in body])
         seal = next(row for row in body if row[6].endswith('HYPERLINK("x")'))
-        self.assertEqual(seal[6], "'=HYPERLINK(\"x\")")
+        self.assertEqual(seal[6], '\'=HYPERLINK("x")')
         self.assertEqual(seal[13], "'+SUM(A1)")
         self.assertEqual(seal[15], "'@note")
         self.assertEqual(seal[5], "Alex")
@@ -518,7 +596,9 @@ class HistoryExportTests(ChecklistBase):
         paper = [row for row in body if row[1] == str(backfill.pk)]
         self.assertEqual(len(paper), 1)
         self.assertEqual(paper[0][4], "ja")
-        self.assertTrue(AuditEvent.objects.filter(action="checklist.exported", object_id=str(self.checklist.pk)).exists())
+        self.assertTrue(
+            AuditEvent.objects.filter(action="checklist.exported", object_id=str(self.checklist.pk)).exists()
+        )
         # Zeitraum mit dem alten Lauf.
         start = (timezone.localdate() - timedelta(days=61)).isoformat()
         end = (timezone.localdate() - timedelta(days=59)).isoformat()
@@ -526,7 +606,9 @@ class HistoryExportTests(ChecklistBase):
         self.assertEqual(ids, [str(old.pk)])
 
     def test_export_refused_for_members_auditors_and_bad_ranges(self):
-        self.assertRedirects(self.export(), reverse("checklist_history", args=[self.checklist.pk]), fetch_redirect_response=False)
+        self.assertRedirects(
+            self.export(), reverse("checklist_history", args=[self.checklist.pk]), fetch_redirect_response=False
+        )
         auditor = User.objects.create_user(username="pruefer", password="test-password-123!")
         Membership.objects.create(user=auditor, station=self.station, role=Membership.Role.AUDITOR)
         self.client.force_login(auditor)
@@ -546,7 +628,9 @@ class HistoryExportTests(ChecklistBase):
             with self.subTest(params=params):
                 response = self.export(**params)
                 self.assertRedirects(
-                    response, reverse("checklist_history", args=[self.checklist.pk]), fetch_redirect_response=False,
+                    response,
+                    reverse("checklist_history", args=[self.checklist.pk]),
+                    fetch_redirect_response=False,
                 )
         # Innerhalb der Grenzen bleibt der Export möglich, auch „bis Jahresende“.
         self.assertEqual(self.export(von="2000-01-01", bis=(today + timedelta(days=366)).isoformat()).status_code, 200)
@@ -593,7 +677,9 @@ class PaperBackfillTests(ChecklistBase):
 
     def test_last_done_and_schedule_use_the_event_time(self):
         schedule = ChecklistSchedule.objects.create(
-            checklist=self.checklist, station=self.station, interval=ChecklistSchedule.Interval.DAILY,
+            checklist=self.checklist,
+            station=self.station,
+            interval=ChecklistSchedule.Interval.DAILY,
             due_next=timezone.now() + timedelta(hours=6),
         )
         self.post_run()
@@ -615,10 +701,15 @@ class PaperBackfillTests(ChecklistBase):
         # Täglich, seit fünf Tagen überfällig; nachgetragen wird nur der Bogen des ersten Tages.
         due = timezone.now() - timedelta(days=5)
         schedule = ChecklistSchedule.objects.create(
-            checklist=self.checklist, station=self.station, interval=ChecklistSchedule.Interval.DAILY, due_next=due,
+            checklist=self.checklist,
+            station=self.station,
+            interval=ChecklistSchedule.Interval.DAILY,
+            due_next=due,
         )
         sheet = timezone.localtime(due - timedelta(hours=1))
-        self.assertEqual(self.post_run(is_paper_backfill="1", occurred_at=sheet.strftime("%Y-%m-%dT%H:%M")).status_code, 302)
+        self.assertEqual(
+            self.post_run(is_paper_backfill="1", occurred_at=sheet.strftime("%Y-%m-%dT%H:%M")).status_code, 302
+        )
         schedule.refresh_from_db()
         # Ein Zyklus weiter, von der Ereigniszeit aus; die vier Tage danach bleiben offen.
         self.assertEqual(schedule.due_next, due + timedelta(days=1))
@@ -637,7 +728,10 @@ class PaperBackfillTests(ChecklistBase):
     def test_backfill_inside_the_current_cycle_advances_once(self):
         due = timezone.now() + timedelta(hours=10)
         schedule = ChecklistSchedule.objects.create(
-            checklist=self.checklist, station=self.station, interval=ChecklistSchedule.Interval.DAILY, due_next=due,
+            checklist=self.checklist,
+            station=self.station,
+            interval=ChecklistSchedule.Interval.DAILY,
+            due_next=due,
         )
         sheet = timezone.localtime(timezone.now() - timedelta(hours=2))
         self.post_run(is_paper_backfill="1", occurred_at=sheet.strftime("%Y-%m-%dT%H:%M"))
@@ -647,16 +741,23 @@ class PaperBackfillTests(ChecklistBase):
     def test_api_backfill_of_an_overdue_schedule_reports_overdue(self):
         due = timezone.now() - timedelta(days=5)
         ChecklistSchedule.objects.create(
-            checklist=self.checklist, station=self.station, interval=ChecklistSchedule.Interval.DAILY, due_next=due,
+            checklist=self.checklist,
+            station=self.station,
+            interval=ChecklistSchedule.Interval.DAILY,
+            due_next=due,
         )
-        response = self.api_post(reverse("api_v1_checkliste_erledigt", args=[self.checklist.id]), {
-            "item_results": {
-                str(self.item_temp.id): {"status": "ok", "value": "4,5"},
-                str(self.item_seal.id): {"status": "ok"},
+        response = self.api_post(
+            reverse("api_v1_checkliste_erledigt", args=[self.checklist.id]),
+            {
+                "item_results": {
+                    str(self.item_temp.id): {"status": "ok", "value": "4,5"},
+                    str(self.item_seal.id): {"status": "ok"},
+                },
+                "is_paper_backfill": True,
+                "occurred_at": (due - timedelta(hours=1)).isoformat(),
             },
-            "is_paper_backfill": True,
-            "occurred_at": (due - timedelta(hours=1)).isoformat(),
-        }, self.token())
+            self.token(),
+        )
         self.assertEqual(response.status_code, 201, response.content)
         self.assertTrue(response.json()["overdue"])
         self.assertEqual(response.json()["due_next"], (due + timedelta(days=1)).isoformat())
@@ -686,19 +787,34 @@ class ApiTests(ChecklistBase):
         }
 
     def entry(self):
-        return next(row for row in self.client.get(self.list_url, **self.auth).json()["results"] if row["id"] == self.checklist.id)
+        return next(
+            row
+            for row in self.client.get(self.list_url, **self.auth).json()["results"]
+            if row["id"] == self.checklist.id
+        )
 
     def test_list_exposes_item_details_and_ignores_drafts_as_last_completion(self):
         self.checklist.requires_personal_login = True
         self.checklist.save()
-        self.api_post(self.draft_url, {"item_results": {str(self.item_seal.id): {"status": "na", "reason": "x"}}}, self.auth)
+        self.api_post(
+            self.draft_url, {"item_results": {str(self.item_seal.id): {"status": "na", "reason": "x"}}}, self.auth
+        )
         entry = self.entry()
         self.assertIsNone(entry["last_completed_at"])
         self.assertEqual(entry["items"], [self.item_temp.text, self.item_seal.text, self.item_opt.text])
-        self.assertEqual(entry["item_details"][0], {
-            "id": self.item_temp.id, "text": "Medikamentenkühlschrank Temperatur", "position": 1, "required": True,
-            "unit": "°C", "min": "2.00", "max": "8.00", "measurement": True,
-        })
+        self.assertEqual(
+            entry["item_details"][0],
+            {
+                "id": self.item_temp.id,
+                "text": "Medikamentenkühlschrank Temperatur",
+                "position": 1,
+                "required": True,
+                "unit": "°C",
+                "min": "2.00",
+                "max": "8.00",
+                "measurement": True,
+            },
+        )
         self.assertFalse(entry["item_details"][1]["measurement"])
         self.assertTrue(entry["requires_personal_login"])
         self.assertEqual(entry["draft"]["item_results"][str(self.item_seal.id)]["status"], "na")
@@ -709,7 +825,9 @@ class ApiTests(ChecklistBase):
         saved = self.api_post(self.draft_url, {"item_results": partial, "note": "Halbzeit"}, self.auth)
         self.assertEqual(saved.status_code, 200)
         self.assertTrue(saved.json()["is_draft"])
-        again = self.api_post(self.done_url, {"is_draft": True, "item_results": self.full, "note": "fast fertig"}, self.auth)
+        again = self.api_post(
+            self.done_url, {"is_draft": True, "item_results": self.full, "note": "fast fertig"}, self.auth
+        )
         self.assertEqual(again.status_code, 200)
         self.assertEqual(ChecklistDraft.objects.count(), 1)
         resumed = self.client.get(self.draft_url, **self.auth).json()["draft"]
@@ -734,8 +852,13 @@ class ApiTests(ChecklistBase):
         self.assertFalse(Defect.objects.exists())
 
     def test_final_run_without_results_is_a_400(self):
-        for payload in ({}, {"note": "x"}, {"item_results": {}}, {"item_results": None},
-                        {"item_results": {str(self.item_opt.id): {"status": ""}}}):
+        for payload in (
+            {},
+            {"note": "x"},
+            {"item_results": {}},
+            {"item_results": None},
+            {"item_results": {str(self.item_opt.id): {"status": ""}}},
+        ):
             with self.subTest(payload=payload):
                 response = self.api_post(self.done_url, payload, self.auth)
                 self.assertEqual(response.status_code, 400)
@@ -756,7 +879,7 @@ class ApiTests(ChecklistBase):
             {"item_results": {**self.full, str(self.item_seal.id): {"status": "bogus"}}},
             {"item_results": {**self.full, str(self.item_temp.id): {"status": "ok", "value": True}}},
             {"item_results": {**self.full, str(self.item_temp.id): {"status": "ok", "value": "nan"}}},
-            {"item_results": {**self.full, str(self.item_temp.id): {"status": "ok", "value": 10 ** 400}}},
+            {"item_results": {**self.full, str(self.item_temp.id): {"status": "ok", "value": 10**400}}},
             {"item_results": self.full, "is_draft": "maybe"},
             {"item_results": self.full, "is_draft": 2},
             {"item_results": self.full, "is_draft": ""},
@@ -766,10 +889,13 @@ class ApiTests(ChecklistBase):
         for payload in cases:
             with self.subTest(payload=payload):
                 self.assertEqual(self.api_post(self.done_url, payload, self.auth).status_code, 400)
-        for raw in ('{"item_results": {"%d": {"status": "ok", "value": NaN}}}' % self.item_temp.id,
-                    '{"item_results": {"%d": {"status": "ok", "value": 1e999}}}' % self.item_temp.id,
-                    '{"item_results": {"%d": {"status": "ok", "value": -Infinity}}}' % self.item_temp.id,
-                    "[1, 2]", "kaputt"):
+        for raw in (
+            '{"item_results": {"%d": {"status": "ok", "value": NaN}}}' % self.item_temp.id,
+            '{"item_results": {"%d": {"status": "ok", "value": 1e999}}}' % self.item_temp.id,
+            '{"item_results": {"%d": {"status": "ok", "value": -Infinity}}}' % self.item_temp.id,
+            "[1, 2]",
+            "kaputt",
+        ):
             with self.subTest(raw=raw):
                 self.assertEqual(self.api_post(self.done_url, None, self.auth, raw_body=raw).status_code, 400)
         self.assertEqual(ChecklistCompletion.objects.count(), 0)
@@ -789,21 +915,35 @@ class ApiTests(ChecklistBase):
 
     def test_api_paper_backfill(self):
         when = timezone.now() - timedelta(days=1)
-        response = self.api_post(self.done_url, {
-            "item_results": self.full, "is_paper_backfill": True, "occurred_at": when.isoformat(),
-        }, self.auth)
+        response = self.api_post(
+            self.done_url,
+            {
+                "item_results": self.full,
+                "is_paper_backfill": True,
+                "occurred_at": when.isoformat(),
+            },
+            self.auth,
+        )
         self.assertEqual(response.status_code, 201)
         self.assertTrue(response.json()["is_paper_backfill"])
         run = ChecklistCompletion.objects.get()
         self.assertEqual(run.occurred_at.replace(microsecond=0), when.replace(microsecond=0))
-        future = self.api_post(self.done_url, {
-            "item_results": self.full, "is_paper_backfill": True, "occurred_at": (timezone.now() + timedelta(days=1)).isoformat(),
-        }, self.auth)
+        future = self.api_post(
+            self.done_url,
+            {
+                "item_results": self.full,
+                "is_paper_backfill": True,
+                "occurred_at": (timezone.now() + timedelta(days=1)).isoformat(),
+            },
+            self.auth,
+        )
         self.assertEqual(future.status_code, 400)
 
     def test_schedule_is_advanced_once_in_the_same_transaction(self):
         schedule = ChecklistSchedule.objects.create(
-            checklist=self.checklist, station=self.station, interval=ChecklistSchedule.Interval.WEEKLY,
+            checklist=self.checklist,
+            station=self.station,
+            interval=ChecklistSchedule.Interval.WEEKLY,
             due_next=timezone.now() + timedelta(days=1),
         )
         expected = schedule.due_next + timedelta(days=7)
@@ -830,15 +970,22 @@ class AppendOnlyQueryTests(PostgresLockAssertions, ChecklistBase):
     def test_web_and_api_draft_resume_and_finalize_only_insert(self):
         auth = self.token()
         draft_form = {
-            f"result_{self.item_seal.id}": "not_ok", f"reason_{self.item_seal.id}": "gerissen",
-            f"value_{self.item_temp.id}": "4", "action": "draft",
+            f"result_{self.item_seal.id}": "not_ok",
+            f"reason_{self.item_seal.id}": "gerissen",
+            f"value_{self.item_temp.id}": "4",
+            "action": "draft",
         }
         self.post_run()  # ein endgültiger Lauf existiert schon
         with CaptureQueriesContext(connection) as web, record_row_locks() as locks:
             self.assertEqual(self.client.post(self.url, draft_form).status_code, 302)
             self.assertEqual(self.client.post(self.url, {**draft_form, "note": "zweimal"}).status_code, 302)
             self.assertEqual(self.client.get(reverse("checklists")).status_code, 200)
-            self.assertEqual(self.post_run(**{f"result_{self.item_seal.id}": "not_ok", f"reason_{self.item_seal.id}": "gerissen"}).status_code, 302)
+            self.assertEqual(
+                self.post_run(
+                    **{f"result_{self.item_seal.id}": "not_ok", f"reason_{self.item_seal.id}": "gerissen"}
+                ).status_code,
+                302,
+            )
             self.assertEqual(self.client.get(reverse("checklists")).status_code, 200)
         self.assertEqual(completion_writes(web.captured_queries), [])
         self.assertEqual(completion_inserts(web.captured_queries), 1)
@@ -846,7 +993,10 @@ class AppendOnlyQueryTests(PostgresLockAssertions, ChecklistBase):
 
         done_url = reverse("api_v1_checkliste_erledigt", args=[self.checklist.id])
         draft_url = reverse("api_v1_checkliste_zwischenstand", args=[self.checklist.id])
-        full = {str(self.item_temp.id): {"status": "ok", "value": 5}, str(self.item_seal.id): {"status": "not_ok", "reason": "x"}}
+        full = {
+            str(self.item_temp.id): {"status": "ok", "value": 5},
+            str(self.item_seal.id): {"status": "not_ok", "reason": "x"},
+        }
         with CaptureQueriesContext(connection) as api, record_row_locks() as locks:
             self.assertEqual(self.api_post(draft_url, {"item_results": full}, auth).status_code, 200)
             self.assertEqual(self.api_post(done_url, {"item_results": full, "is_draft": True}, auth).status_code, 200)
@@ -865,13 +1015,18 @@ class AppendOnlyQueryTests(PostgresLockAssertions, ChecklistBase):
         self.assertNotIn("core_checklistdraft", tables)
 
     def test_query_check_recognises_writes(self):
-        for sql in ('UPDATE "core_checklistcompletion" SET "note" = %s WHERE "id" = %s',
-                    'DELETE FROM "core_checklistcompletion" WHERE "id" IN (%s)',
-                    'SELECT "id" FROM "core_checklistcompletion" WHERE "id" = %s FOR UPDATE'):
+        for sql in (
+            'UPDATE "core_checklistcompletion" SET "note" = %s WHERE "id" = %s',
+            'DELETE FROM "core_checklistcompletion" WHERE "id" IN (%s)',
+            'SELECT "id" FROM "core_checklistcompletion" WHERE "id" = %s FOR UPDATE',
+        ):
             with self.subTest(sql=sql):
                 self.assertEqual(completion_writes([{"sql": sql}]), [sql])
-        harmless = ('UPDATE "core_checklistdraft" SET "note" = %s', 'SELECT 1 FROM "core_checklist" FOR UPDATE',
-                    'INSERT INTO "core_checklistcompletion" ("note") VALUES (%s)')
+        harmless = (
+            'UPDATE "core_checklistdraft" SET "note" = %s',
+            'SELECT 1 FROM "core_checklist" FOR UPDATE',
+            'INSERT INTO "core_checklistcompletion" ("note") VALUES (%s)',
+        )
         self.assertEqual(completion_writes([{"sql": sql} for sql in harmless]), [])
 
 
@@ -906,7 +1061,10 @@ class AppRolePostgresTests(ChecklistBase):
         self.grant()
         auth = self.token()
         done_url = reverse("api_v1_checkliste_erledigt", args=[self.checklist.id])
-        full = {str(self.item_temp.id): {"status": "ok", "value": 5}, str(self.item_seal.id): {"status": "not_ok", "reason": "x"}}
+        full = {
+            str(self.item_temp.id): {"status": "ok", "value": 5},
+            str(self.item_seal.id): {"status": "not_ok", "reason": "x"},
+        }
         with transaction.atomic():
             with connection.cursor() as cursor:
                 cursor.execute(f"SET ROLE {self.ROLES['APP_DB_USER']}")
@@ -916,7 +1074,9 @@ class AppRolePostgresTests(ChecklistBase):
                 self.assertEqual(self.client.post(self.url, {**draft, "note": "zweiter Stand"}).status_code, 302)
                 self.assertEqual(self.client.get(reverse("checklists")).status_code, 200)
                 self.assertEqual(self.post_run().status_code, 302)
-                self.assertEqual(self.api_post(done_url, {"item_results": full, "is_draft": True}, auth).status_code, 200)
+                self.assertEqual(
+                    self.api_post(done_url, {"item_results": full, "is_draft": True}, auth).status_code, 200
+                )
                 self.assertEqual(self.api_post(done_url, {"item_results": full}, auth).status_code, 201)
                 # Die Rolle darf Läufe wirklich nicht ändern oder löschen.
                 with self.assertRaises(DatabaseError), transaction.atomic():
@@ -943,7 +1103,10 @@ class TerminalTests(ChecklistBase):
         Membership.objects.create(user=self.admin, station=self.station, role=Membership.Role.ADMIN)
         self.raw = "terminal-secret-token-value"
         StationTerminal.objects.create(
-            station=self.station, label="Fahrzeughalle", token_hash=hash_secret(self.raw), created_by=self.admin,
+            station=self.station,
+            label="Fahrzeughalle",
+            token_hash=hash_secret(self.raw),
+            created_by=self.admin,
         )
         self.code_record = set_station_code(self.station, TERMINAL_CODE, set_by=self.admin)
         self.checklist.requires_personal_login = True
@@ -976,7 +1139,11 @@ class TerminalTests(ChecklistBase):
         self.assertEqual(self.api_post(draft, {"item_results": full}, auth).status_code, 403)
         self.checklist.requires_personal_login = False
         self.checklist.save()
-        backfill = {"item_results": full, "is_paper_backfill": True, "occurred_at": (timezone.now() - timedelta(days=1)).isoformat()}
+        backfill = {
+            "item_results": full,
+            "is_paper_backfill": True,
+            "occurred_at": (timezone.now() - timedelta(days=1)).isoformat(),
+        }
         self.assertEqual(self.api_post(done, backfill, auth).status_code, 403)
         self.assertFalse(ChecklistCompletion.objects.exists())
 
@@ -991,9 +1158,11 @@ class TerminalTests(ChecklistBase):
         self.assertEqual(self.post_run().status_code, 302)
         run = ChecklistCompletion.objects.get()
         self.assertFalse(run.is_paper_backfill)
-        for url in (reverse("checklist_history", args=[self.checklist.pk]),
-                    reverse("checklist_run_detail", args=[run.pk]),
-                    reverse("checklist_runs_export", args=[self.checklist.pk])):
+        for url in (
+            reverse("checklist_history", args=[self.checklist.pk]),
+            reverse("checklist_run_detail", args=[run.pk]),
+            reverse("checklist_runs_export", args=[self.checklist.pk]),
+        ):
             with self.subTest(url=url):
                 self.assertRedirects(self.client.get(url), reverse("terminal_menu"), fetch_redirect_response=False)
 
@@ -1001,8 +1170,12 @@ class TerminalTests(ChecklistBase):
 class HousekeepingTests(ChecklistBase):
     def test_drafts_untouched_for_30_days_are_deleted(self):
         other = Checklist.objects.create(station=self.station, title="Zweite")
-        stale = ChecklistDraft.objects.create(station=self.station, checklist=self.checklist, created_by=self.user, updated_by=self.user)
-        fresh = ChecklistDraft.objects.create(station=self.station, checklist=other, created_by=self.user, updated_by=self.user)
+        stale = ChecklistDraft.objects.create(
+            station=self.station, checklist=self.checklist, created_by=self.user, updated_by=self.user
+        )
+        fresh = ChecklistDraft.objects.create(
+            station=self.station, checklist=other, created_by=self.user, updated_by=self.user
+        )
         ChecklistDraft.objects.filter(pk=stale.pk).update(updated_at=timezone.now() - timedelta(days=31))
         ChecklistDraft.objects.filter(pk=fresh.pk).update(updated_at=timezone.now() - timedelta(days=29))
         counts, failed = run_housekeeping()
@@ -1013,9 +1186,13 @@ class HousekeepingTests(ChecklistBase):
     def test_one_draft_per_checklist_and_station(self):
         from django.db import IntegrityError
 
-        ChecklistDraft.objects.create(station=self.station, checklist=self.checklist, created_by=self.user, updated_by=self.user)
+        ChecklistDraft.objects.create(
+            station=self.station, checklist=self.checklist, created_by=self.user, updated_by=self.user
+        )
         with self.assertRaises(IntegrityError), transaction.atomic():
-            ChecklistDraft.objects.create(station=self.station, checklist=self.checklist, created_by=self.user, updated_by=self.user)
+            ChecklistDraft.objects.create(
+                station=self.station, checklist=self.checklist, created_by=self.user, updated_by=self.user
+            )
 
 
 class QuickActionScriptTests(ChecklistBase):
@@ -1104,8 +1281,14 @@ class DraftMigrationTests(TransactionTestCase):
         now = timezone.now()
 
         def row(checklist, user, is_draft, age, note):
-            obj = OldCompletion.objects.create(station=station, checklist=checklist, completed_by=user, note=note,
-                                               is_draft=is_draft, item_results={"1": {"status": "ok"}})
+            obj = OldCompletion.objects.create(
+                station=station,
+                checklist=checklist,
+                completed_by=user,
+                note=note,
+                is_draft=is_draft,
+                item_results={"1": {"status": "ok"}},
+            )
             OldCompletion.objects.filter(pk=obj.pk).update(created_at=now - timedelta(days=age))
             return obj
 

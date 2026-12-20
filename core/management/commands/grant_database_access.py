@@ -27,10 +27,7 @@ class Command(BaseCommand):
             (backup_role, "BACKUP_DB_PASSWORD"),
             (push_role, "PUSH_DB_PASSWORD"),
         )
-        statements = [
-            ensure_role_statement(role, os.getenv(password_env, ""))
-            for role, password_env in role_passwords
-        ]
+        statements = [ensure_role_statement(role, os.getenv(password_env, "")) for role, password_env in role_passwords]
         statements += [
             "REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC",
             "REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC",
@@ -68,8 +65,7 @@ class Command(BaseCommand):
             f"GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO {app_role}",
             f"ALTER DEFAULT PRIVILEGES FOR ROLE {owner} IN SCHEMA public "
             f"GRANT USAGE, SELECT ON SEQUENCES TO {app_role}",
-            f"ALTER DEFAULT PRIVILEGES FOR ROLE {owner} IN SCHEMA public "
-            f"GRANT SELECT ON TABLES TO {backup_role}",
+            f"ALTER DEFAULT PRIVILEGES FOR ROLE {owner} IN SCHEMA public GRANT SELECT ON TABLES TO {backup_role}",
             f"ALTER DEFAULT PRIVILEGES FOR ROLE {owner} IN SCHEMA public "
             f"GRANT USAGE, SELECT ON SEQUENCES TO {backup_role}",
         ]

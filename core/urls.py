@@ -31,7 +31,6 @@ from . import (
     warehouse_views,
 )
 
-
 urlpatterns = [
     path("", views.landing, name="landing"),
     path("vorfuehrung/", views.vorfuehrung, name="vorfuehrung"),
@@ -77,7 +76,11 @@ urlpatterns = [
     path("einstellungen/display/", display_views.display_tokens, name="display_tokens"),
     path("einstellungen/display/neu/", display_views.create_display_token, name="display_token_create"),
     path("einstellungen/display/<int:pk>/widerrufen/", display_views.revoke_display_token, name="display_token_revoke"),
-    path("einstellungen/display/<int:pk>/konfiguration/", display_views.configure_display_token, name="display_token_configure"),
+    path(
+        "einstellungen/display/<int:pk>/konfiguration/",
+        display_views.configure_display_token,
+        name="display_token_configure",
+    ),
     path("display/", display_views.display_home, name="display_home"),
     path("display/data/", display_views.display_data, name="display_data"),
     path("display/stream/", display_views.display_stream, name="display_stream"),
@@ -85,13 +88,25 @@ urlpatterns = [
     path("mpg/", mpg_views.mpg_dashboard, name="mpg_dashboard"),
     path("mpg/geraete/neu/", mpg_views.mpg_device_create, name="mpg_device_create"),
     path("mpg/geraetepass/", mpg_views.mpg_geraetepass, name="mpg_geraetepass"),
-    path("mpg/export/bestandsverzeichnis/", mpg_views.mpg_export_bestandsverzeichnis, name="mpg_export_bestandsverzeichnis"),
+    path(
+        "mpg/export/bestandsverzeichnis/",
+        mpg_views.mpg_export_bestandsverzeichnis,
+        name="mpg_export_bestandsverzeichnis",
+    ),
     path("mpg/ausser-betrieb/", retire_views.mpg_retired_list, name="mpg_retired_list"),
     path("mpg/d/<slug:slug>/", mpg_views.mpg_device_detail, name="mpg_device_detail"),
     path("mpg/d/<slug:slug>/bearbeiten/", mpg_views.mpg_device_edit, name="mpg_device_edit"),
     path("mpg/d/<slug:slug>/check/", mpg_views.mpg_routine_check, name="mpg_routine_check"),
-    path("mpg/d/<slug:slug>/check/<int:check_id>/storno/", mpg_views.mpg_routine_check_storno, name="mpg_routine_check_storno"),
-    path("mpg/<int:pk>/sichtpruefung/<int:check_id>/storno/", mpg_views.mpg_routine_check_storno, name="mpg_routine_check_storno_by_pk"),
+    path(
+        "mpg/d/<slug:slug>/check/<int:check_id>/storno/",
+        mpg_views.mpg_routine_check_storno,
+        name="mpg_routine_check_storno",
+    ),
+    path(
+        "mpg/<int:pk>/sichtpruefung/<int:check_id>/storno/",
+        mpg_views.mpg_routine_check_storno,
+        name="mpg_routine_check_storno_by_pk",
+    ),
     path("mpg/d/<slug:slug>/wartung/", mpg_views.mpg_maintenance_create, name="mpg_maintenance_create"),
     path("mpg/d/<slug:slug>/schulung/", mpg_views.mpg_training_create, name="mpg_training_create"),
     path("mpg/d/<slug:slug>/mangel/", mpg_views.mpg_device_defect, name="mpg_device_defect"),
@@ -111,19 +126,35 @@ urlpatterns = [
     path("lager/express-transfer/", warehouse_views.warehouse_express_transfer, name="warehouse_express_transfer"),
     path("lager/export/fefo/", warehouse_views.export_fefo_csv, name="warehouse_export_fefo"),
     path("fuhrpark/", fleet_views.fleet_dashboard, name="fleet_dashboard"),
-    path("fuhrpark/desinfektionsstufen/", fleet_views.disinfection_levels_manage, name="fleet_disinfection_levels_manage"),
-    path("fuhrpark/desinfektionsstufen/<int:pk>/bestaetigen/", fleet_views.disinfection_level_confirm, name="fleet_disinfection_level_confirm"),
+    path(
+        "fuhrpark/desinfektionsstufen/", fleet_views.disinfection_levels_manage, name="fleet_disinfection_levels_manage"
+    ),
+    path(
+        "fuhrpark/desinfektionsstufen/<int:pk>/bestaetigen/",
+        fleet_views.disinfection_level_confirm,
+        name="fleet_disinfection_level_confirm",
+    ),
     path("fuhrpark/fahrzeuge/neu/", fleet_views.vehicle_create, name="fleet_vehicle_create"),
     path("fuhrpark/export/", fleet_views.export_fleet_csv, name="fleet_export_csv"),
     path("fuhrpark/ausser-betrieb/", retire_views.fleet_retired_list, name="fleet_retired_list"),
     path("fuhrpark/v/<slug:slug>/", fleet_views.vehicle_detail, name="fleet_vehicle_detail"),
     path("fuhrpark/v/<slug:slug>/bearbeiten/", fleet_views.vehicle_edit, name="fleet_vehicle_edit"),
     path("fuhrpark/v/<slug:slug>/status/", fleet_views.vehicle_status_change, name="fleet_vehicle_status_change"),
-    path("fuhrpark/v/<slug:slug>/desinfektion/", fleet_views.vehicle_disinfection_create, name="fleet_vehicle_disinfection_create"),
-    path("fuhrpark/v/<slug:slug>/uebernahme/", fleet_views.vehicle_handover_create, name="fleet_vehicle_handover_create"),
+    path(
+        "fuhrpark/v/<slug:slug>/desinfektion/",
+        fleet_views.vehicle_disinfection_create,
+        name="fleet_vehicle_disinfection_create",
+    ),
+    path(
+        "fuhrpark/v/<slug:slug>/uebernahme/", fleet_views.vehicle_handover_create, name="fleet_vehicle_handover_create"
+    ),
     path("fuhrpark/v/<slug:slug>/mangel/", fleet_views.vehicle_defect_report, name="fleet_vehicle_defect_report"),
     path("fuhrpark/v/<slug:slug>/ausser-betrieb/", retire_views.fleet_vehicle_retire, name="fleet_vehicle_retire"),
-    path("fuhrpark/v/<slug:slug>/wieder-in-betrieb/", retire_views.fleet_vehicle_reactivate, name="fleet_vehicle_reactivate"),
+    path(
+        "fuhrpark/v/<slug:slug>/wieder-in-betrieb/",
+        retire_views.fleet_vehicle_reactivate,
+        name="fleet_vehicle_reactivate",
+    ),
     path("fuhrpark/v/<slug:slug>/qr.png", fleet_views.vehicle_qr, name="fleet_vehicle_qr"),
     path("arbeitssicherheit/", include("safety.urls")),
     path("orga/", orga_views.orga_dashboard, name="orga_dashboard"),
@@ -172,7 +203,9 @@ urlpatterns = [
     path("kaffeekasse/kasse/", coffee_views.coffee_cash, name="coffee_cash"),
     path("kaffeekasse/kasse/einkauf/", coffee_views.coffee_purchase, name="coffee_purchase"),
     path("kaffeekasse/kasse/bewegung/", coffee_views.coffee_movement, name="coffee_movement"),
-    path("kaffeekasse/kasse/<int:pk>/korrigieren/", coffee_views.coffee_movement_correct, name="coffee_movement_correct"),
+    path(
+        "kaffeekasse/kasse/<int:pk>/korrigieren/", coffee_views.coffee_movement_correct, name="coffee_movement_correct"
+    ),
     path("kaffeekasse/kassensturz/", coffee_views.coffee_count, name="coffee_count"),
     path("kaffeekasse/export.csv", coffee_views.coffee_export, name="coffee_export"),
     path("lage/", views.feeds, name="feeds"),
@@ -186,7 +219,9 @@ urlpatterns = [
     path("checklisten/<int:pk>/erledigt/", views.checklist_complete, name="checklist_complete"),
     # Verlauf, Lauf und Export: am Wachenterminal gesperrt (core/terminal.py, OPEN_MODE_BLOCKED).
     path("checklisten/verlauf/<int:pk>/", checklists_views.checklist_history, name="checklist_history"),
-    path("checklisten/verlauf/<int:pk>/export.csv", checklists_views.checklist_runs_export, name="checklist_runs_export"),
+    path(
+        "checklisten/verlauf/<int:pk>/export.csv", checklists_views.checklist_runs_export, name="checklist_runs_export"
+    ),
     path("checklisten/verlauf/lauf/<int:pk>/", checklists_views.checklist_run_detail, name="checklist_run_detail"),
     path("pinnwand/", views.pinboard, name="pinboard"),
     path("pinnwand/neu/", views.pinboard_create, name="pinboard_create"),

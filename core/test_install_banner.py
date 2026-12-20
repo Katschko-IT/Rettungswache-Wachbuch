@@ -5,6 +5,7 @@ muss sich dauerhaft schließen lassen. Zusätzlich darf das hidden-Attribut nich
 durch eine Layout-Regel überstimmt werden – genau das machte das Banner zuvor
 unschließbar sichtbar.
 """
+
 from pathlib import Path
 
 from django.conf import settings
@@ -18,9 +19,7 @@ class InstallBannerTests(TestCase):
     def setUp(self):
         self.station = Station.objects.create(name="Banner", slug="banner")
         self.user = User.objects.create_user("banner-user", password="Banner-Test-12345")
-        Membership.objects.create(
-            user=self.user, station=self.station, role=Membership.Role.MEMBER
-        )
+        Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.MEMBER)
 
     def test_banner_is_rendered_hidden(self):
         self.client.force_login(self.user)

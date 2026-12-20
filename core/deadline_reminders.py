@@ -45,15 +45,16 @@ Ruhezeit von 22:00 bis 06:00 Ortszeit läuft keins von beiden: Die Schwellen
 wechseln um Mitternacht, die neuen Erinnerungen kommen mit dem ersten Lauf ab
 06:00 und nicht nachts per Push, Signal oder E-Mail.
 """
+
 from __future__ import annotations
 
 import calendar
 import logging
 import time as monotonic_clock
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from typing import Any
-from collections.abc import Iterable
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -61,7 +62,8 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone, translation
-from django.utils.translation import gettext as _, gettext_lazy, ngettext
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy, ngettext
 
 from .crew_notifications import _enqueue_channels
 from .models import Membership, Station, StationTask
@@ -105,17 +107,44 @@ class Category:
 
 
 CATEGORIES = (
-    Category(FLEET, gettext_lazy("Fahrzeuge"), "remind_fleet", ("is_fleet_lead", "is_safety_lead"),
-             gettext_lazy("HU, SP, UVV-Prüfung, Wartung Tragentisch und Mängel an Fahrzeugen. "
-                          "Sicherheit / Arbeitsschutz erhält hier nur die UVV-Prüfung.")),
-    Category(MPG, gettext_lazy("Medizinprodukte"), "remind_mpg", ("is_mpg_lead",),
-             gettext_lazy("STK, MTK, DGUV V3 und Mängel an Medizingeräten.")),
-    Category(MATERIAL, gettext_lazy("Material"), "remind_material", ("is_material_lead",),
-             gettext_lazy("Verfall von Chargen mit Bestand und Material-Mängel.")),
-    Category(SOP, gettext_lazy("Dienstanweisungen"), "remind_sop", (),
-             gettext_lazy("Lesefristen (Quote) und QM-Überprüfung. Nur Schichtleitung und Master-Admin.")),
-    Category(TASKS, gettext_lazy("Aufgaben und Prüfungen"), "remind_tasks", ("is_safety_lead",),
-             gettext_lazy("Wachaufgaben mit Fälligkeitsdatum, Prüfintervalle von Checklisten und übrige Mängel.")),
+    Category(
+        FLEET,
+        gettext_lazy("Fahrzeuge"),
+        "remind_fleet",
+        ("is_fleet_lead", "is_safety_lead"),
+        gettext_lazy(
+            "HU, SP, UVV-Prüfung, Wartung Tragentisch und Mängel an Fahrzeugen. "
+            "Sicherheit / Arbeitsschutz erhält hier nur die UVV-Prüfung."
+        ),
+    ),
+    Category(
+        MPG,
+        gettext_lazy("Medizinprodukte"),
+        "remind_mpg",
+        ("is_mpg_lead",),
+        gettext_lazy("STK, MTK, DGUV V3 und Mängel an Medizingeräten."),
+    ),
+    Category(
+        MATERIAL,
+        gettext_lazy("Material"),
+        "remind_material",
+        ("is_material_lead",),
+        gettext_lazy("Verfall von Chargen mit Bestand und Material-Mängel."),
+    ),
+    Category(
+        SOP,
+        gettext_lazy("Dienstanweisungen"),
+        "remind_sop",
+        (),
+        gettext_lazy("Lesefristen (Quote) und QM-Überprüfung. Nur Schichtleitung und Master-Admin."),
+    ),
+    Category(
+        TASKS,
+        gettext_lazy("Aufgaben und Prüfungen"),
+        "remind_tasks",
+        ("is_safety_lead",),
+        gettext_lazy("Wachaufgaben mit Fälligkeitsdatum, Prüfintervalle von Checklisten und übrige Mängel."),
+    ),
 )
 CATEGORY_BY_CODE = {category.code: category for category in CATEGORIES}
 
@@ -186,7 +215,10 @@ def reminder_memberships(station: Station) -> list[Membership]:
 
     return list(
         Membership.objects.filter(
-            station=station, is_active=True, user__is_active=True, role__in=CONTENT_ROLES,
+            station=station,
+            is_active=True,
+            user__is_active=True,
+            role__in=CONTENT_ROLES,
         )
         .exclude(user_id__in=_service_user_ids())
         .select_related("user")
@@ -202,10 +234,7 @@ def eligible_categories(membership: Membership) -> list[Category]:
     """Bereiche, die eine Person abonnieren kann: Leitung alle, sonst nach Funktion."""
     if is_lead(membership):
         return list(CATEGORIES)
-    return [
-        category for category in CATEGORIES
-        if any(getattr(membership, flag, False) for flag in category.functions)
-    ]
+    return [category for category in CATEGORIES if any(getattr(membership, flag, False) for flag in category.functions)]
 
 
 def is_subscribed(membership: Membership, category: Category) -> bool:
@@ -227,7 +256,8 @@ class StationRecipients:
     def eligible(self, functions: Iterable[str]) -> list[Membership]:
         functions = tuple(functions)
         return [
-            membership for membership in self.memberships
+            membership
+            for membership in self.memberships
             if is_lead(membership) or any(getattr(membership, flag, False) for flag in functions)
         ]
 
@@ -300,36 +330,85 @@ def _sources(station: Station, until: date, sop_cache: dict | None = None) -> li
             url = reverse("mpg_device_detail", args=[device.slug])
             stk = get_stk_due_date(device)
             if stk and stk <= until:
-                rows.append(Source(
-                    station, "stk", device.pk, MPG, ("is_mpg_lead",), _("STK"), device.name, stk, url,
-                    _("Sicherheitstechnische Kontrolle (Monatsende: %(date)s) für „%(name)s“.")
-                    % {"date": _date(stk), "name": device.name},
-                ))
+                rows.append(
+                    Source(
+                        station,
+                        "stk",
+                        device.pk,
+                        MPG,
+                        ("is_mpg_lead",),
+                        _("STK"),
+                        device.name,
+                        stk,
+                        url,
+                        _("Sicherheitstechnische Kontrolle (Monatsende: %(date)s) für „%(name)s“.")
+                        % {"date": _date(stk), "name": device.name},
+                    )
+                )
             mtk = get_mtk_due_date(device)
             if mtk and mtk <= until:
-                rows.append(Source(
-                    station, "mtk", device.pk, MPG, ("is_mpg_lead",), _("MTK"), device.name, mtk, url,
-                    _("Messtechnische Kontrolle (Jahresende: %(date)s) für „%(name)s“.")
-                    % {"date": _date(mtk), "name": device.name},
-                ))
+                rows.append(
+                    Source(
+                        station,
+                        "mtk",
+                        device.pk,
+                        MPG,
+                        ("is_mpg_lead",),
+                        _("MTK"),
+                        device.name,
+                        mtk,
+                        url,
+                        _("Messtechnische Kontrolle (Jahresende: %(date)s) für „%(name)s“.")
+                        % {"date": _date(mtk), "name": device.name},
+                    )
+                )
             if device.next_dguv_date and device.next_dguv_date <= until:
-                rows.append(Source(
-                    station, "dguv", device.pk, MPG, ("is_mpg_lead",), _("DGUV-V3-Prüfung"), device.name,
-                    device.next_dguv_date, url,
-                    _("Elektrische Prüfung DGUV Vorschrift 3 für „%(name)s“ fällig am %(date)s.")
-                    % {"name": device.name, "date": _date(device.next_dguv_date)},
-                ))
+                rows.append(
+                    Source(
+                        station,
+                        "dguv",
+                        device.pk,
+                        MPG,
+                        ("is_mpg_lead",),
+                        _("DGUV-V3-Prüfung"),
+                        device.name,
+                        device.next_dguv_date,
+                        url,
+                        _("Elektrische Prüfung DGUV Vorschrift 3 für „%(name)s“ fällig am %(date)s.")
+                        % {"name": device.name, "date": _date(device.next_dguv_date)},
+                    )
+                )
 
     if station.fleet_enabled:
         vehicle_checks = (
-            ("hu", "next_hu_date", _("HU"), ("is_fleet_lead",),
-             _("Hauptuntersuchung (§ 29 StVZO) für %(call_sign)s (%(plate)s) fällig am %(date)s.")),
-            ("sp", "next_sp_date", _("SP"), ("is_fleet_lead",),
-             _("Sicherheitsprüfung (SP) für %(call_sign)s (%(plate)s) fällig am %(date)s.")),
-            ("uvv", "next_uvv_date", _("UVV-Prüfung"), ("is_fleet_lead", "is_safety_lead"),
-             _("UVV-Prüfung (DGUV Vorschrift 70) für %(call_sign)s (%(plate)s) fällig am %(date)s.")),
-            ("stretcher", "next_stretcher_service_date", _("Wartung Tragentisch"), ("is_fleet_lead",),
-             _("Wartung des Tragentischs für %(call_sign)s (%(plate)s) fällig am %(date)s.")),
+            (
+                "hu",
+                "next_hu_date",
+                _("HU"),
+                ("is_fleet_lead",),
+                _("Hauptuntersuchung (§ 29 StVZO) für %(call_sign)s (%(plate)s) fällig am %(date)s."),
+            ),
+            (
+                "sp",
+                "next_sp_date",
+                _("SP"),
+                ("is_fleet_lead",),
+                _("Sicherheitsprüfung (SP) für %(call_sign)s (%(plate)s) fällig am %(date)s."),
+            ),
+            (
+                "uvv",
+                "next_uvv_date",
+                _("UVV-Prüfung"),
+                ("is_fleet_lead", "is_safety_lead"),
+                _("UVV-Prüfung (DGUV Vorschrift 70) für %(call_sign)s (%(plate)s) fällig am %(date)s."),
+            ),
+            (
+                "stretcher",
+                "next_stretcher_service_date",
+                _("Wartung Tragentisch"),
+                ("is_fleet_lead",),
+                _("Wartung des Tragentischs für %(call_sign)s (%(plate)s) fällig am %(date)s."),
+            ),
         )
         query = Q()
         for _code, field_name, _what, _functions, _body in vehicle_checks:
@@ -339,10 +418,20 @@ def _sources(station: Station, until: date, sop_cache: dict | None = None) -> li
             for code, field_name, what, functions, body in vehicle_checks:
                 due = getattr(vehicle, field_name)
                 if due and due <= until:
-                    rows.append(Source(
-                        station, code, vehicle.pk, FLEET, functions, what, vehicle.call_sign, due, url,
-                        body % {"call_sign": vehicle.call_sign, "plate": vehicle.license_plate, "date": _date(due)},
-                    ))
+                    rows.append(
+                        Source(
+                            station,
+                            code,
+                            vehicle.pk,
+                            FLEET,
+                            functions,
+                            what,
+                            vehicle.call_sign,
+                            due,
+                            url,
+                            body % {"call_sign": vehicle.call_sign, "plate": vehicle.license_plate, "date": _date(due)},
+                        )
+                    )
 
     if station.warehouse_enabled:
         from .warehouse_models import ItemBatch
@@ -358,20 +447,27 @@ def _sources(station: Station, until: date, sop_cache: dict | None = None) -> li
         )
         for batch in batches:
             due = batch.effective_date
-            rows.append(Source(
-                station, "batch", batch.pk, MATERIAL, ("is_material_lead",), _("Verfall"),
-                f"{batch.item.name} ({batch.batch_number})", due,
-                reverse("warehouse_item_detail", args=[batch.item.slug]),
-                _("Charge %(lot)s von „%(item)s“ verfällt am %(date)s.")
-                % {"lot": batch.batch_number, "item": batch.item.name, "date": _date(due)},
-            ))
+            rows.append(
+                Source(
+                    station,
+                    "batch",
+                    batch.pk,
+                    MATERIAL,
+                    ("is_material_lead",),
+                    _("Verfall"),
+                    f"{batch.item.name} ({batch.batch_number})",
+                    due,
+                    reverse("warehouse_item_detail", args=[batch.item.slug]),
+                    _("Charge %(lot)s von „%(item)s“ verfällt am %(date)s.")
+                    % {"lot": batch.batch_number, "item": batch.item.name, "date": _date(due)},
+                )
+            )
 
     from .wachalltag_models import Defect
 
     until_end = timezone.make_aware(datetime.combine(until + timedelta(days=1), time.min))
-    defects = (
-        Defect.objects.filter(station=station, due_at__isnull=False, due_at__lt=until_end)
-        .exclude(status=Defect.Status.DONE)
+    defects = Defect.objects.filter(station=station, due_at__isnull=False, due_at__lt=until_end).exclude(
+        status=Defect.Status.DONE
     )
     for defect in defects:
         due = defect.due_date
@@ -385,12 +481,21 @@ def _sources(station: Station, until: date, sop_cache: dict | None = None) -> li
             category, functions = MATERIAL, ("is_material_lead",)
         else:
             category, functions = TASKS, ("is_safety_lead",)
-        rows.append(Source(
-            station, "defect", defect.pk, category, functions, _("Mangel-Frist"), defect.title, due,
-            reverse("defect_detail_web", args=[defect.pk]),
-            _("Mangel „%(title)s“ hat Fälligkeit am %(date)s.") % {"title": defect.title, "date": _date(due)},
-            owner_id=defect.owner_id,
-        ))
+        rows.append(
+            Source(
+                station,
+                "defect",
+                defect.pk,
+                category,
+                functions,
+                _("Mangel-Frist"),
+                defect.title,
+                due,
+                reverse("defect_detail_web", args=[defect.pk]),
+                _("Mangel „%(title)s“ hat Fälligkeit am %(date)s.") % {"title": defect.title, "date": _date(due)},
+                owner_id=defect.owner_id,
+            )
+        )
 
     if station.orga_enabled:
         from .orga_models import SOPDocument
@@ -404,24 +509,48 @@ def _sources(station: Station, until: date, sop_cache: dict | None = None) -> li
             if sop.requires_acknowledgment and sop.ack_due_date and sop.ack_due_date <= until and latest:
                 unacked, progress = _sop_open(sop, sop_cache)
                 if unacked:
-                    rows.append(Source(
-                        station, "sop_lead", sop.pk, SOP, (), _("Lesefrist Dienstanweisung"), sop.doc_number,
-                        sop.ack_due_date, url,
-                        _("Dienstanweisung „%(title)s“ (Frist: %(date)s). Aktuelle Lesequote: "
-                          "%(ack)d / %(total)d (%(pct)d %%).") % {
-                            "title": sop.title, "date": _date(sop.ack_due_date),
-                            "ack": progress["acknowledged_count"], "total": progress["target_count"],
-                            "pct": progress["percent"],
-                        },
-                        key_extra=f"r{latest.pk}", sop=sop,
-                    ))
+                    rows.append(
+                        Source(
+                            station,
+                            "sop_lead",
+                            sop.pk,
+                            SOP,
+                            (),
+                            _("Lesefrist Dienstanweisung"),
+                            sop.doc_number,
+                            sop.ack_due_date,
+                            url,
+                            _(
+                                "Dienstanweisung „%(title)s“ (Frist: %(date)s). Aktuelle Lesequote: "
+                                "%(ack)d / %(total)d (%(pct)d %%)."
+                            )
+                            % {
+                                "title": sop.title,
+                                "date": _date(sop.ack_due_date),
+                                "ack": progress["acknowledged_count"],
+                                "total": progress["target_count"],
+                                "pct": progress["percent"],
+                            },
+                            key_extra=f"r{latest.pk}",
+                            sop=sop,
+                        )
+                    )
             if sop.review_due_date and sop.review_due_date <= until:
-                rows.append(Source(
-                    station, "sop_review", sop.pk, SOP, (), _("QM-Überprüfung"), sop.doc_number,
-                    sop.review_due_date, url,
-                    _("Regelmäßige Überprüfung für Dienstanweisung „%(title)s“ fällig am %(date)s.")
-                    % {"title": sop.title, "date": _date(sop.review_due_date)},
-                ))
+                rows.append(
+                    Source(
+                        station,
+                        "sop_review",
+                        sop.pk,
+                        SOP,
+                        (),
+                        _("QM-Überprüfung"),
+                        sop.doc_number,
+                        sop.review_due_date,
+                        url,
+                        _("Regelmäßige Überprüfung für Dienstanweisung „%(title)s“ fällig am %(date)s.")
+                        % {"title": sop.title, "date": _date(sop.review_due_date)},
+                    )
+                )
 
     if station.tasks_enabled:
         url = reverse("tasks_today")
@@ -429,11 +558,21 @@ def _sources(station: Station, until: date, sop_cache: dict | None = None) -> li
             due = task.due_date
             if due is None:
                 continue
-            rows.append(Source(
-                station, "task", task.pk, TASKS, ("is_safety_lead",), _("Aufgabe"), task.title, due, url,
-                _("Aufgabe / Prüfung „%(title)s“ ist am %(date)s fällig.")
-                % {"title": task.title, "date": _date(due)},
-            ))
+            rows.append(
+                Source(
+                    station,
+                    "task",
+                    task.pk,
+                    TASKS,
+                    ("is_safety_lead",),
+                    _("Aufgabe"),
+                    task.title,
+                    due,
+                    url,
+                    _("Aufgabe / Prüfung „%(title)s“ ist am %(date)s fällig.")
+                    % {"title": task.title, "date": _date(due)},
+                )
+            )
 
     if station.checklists_enabled:
         rows.extend(_checklist_sources(station, until))
@@ -454,27 +593,33 @@ def _checklist_sources(station: Station, until: date) -> list[Source]:
 
     rows = []
     url = reverse("checklists")
-    schedules = (
-        ChecklistSchedule.objects.filter(
-            station=station,
-            checklist__is_active=True,
-            due_next__isnull=False,
-            interval__in=tuple(CHECKLIST_INTERVAL_DAYS),
-        )
-        .select_related("checklist")
-    )
+    schedules = ChecklistSchedule.objects.filter(
+        station=station,
+        checklist__is_active=True,
+        due_next__isnull=False,
+        interval__in=tuple(CHECKLIST_INTERVAL_DAYS),
+    ).select_related("checklist")
     for schedule in schedules:
         due = timezone.localtime(schedule.due_next).date()
         if due > until:
             continue
         span = CHECKLIST_INTERVAL_DAYS[schedule.interval]
-        rows.append(Source(
-            station, "checklist", schedule.pk, TASKS, ("is_safety_lead",), _("Checkliste"),
-            schedule.checklist.title, due, url,
-            _("Prüfintervall der Checkliste „%(title)s“: fällig am %(date)s.")
-            % {"title": schedule.checklist.title, "date": _date(due)},
-            thresholds=tuple(threshold for threshold in DEFAULT_THRESHOLDS if threshold < span),
-        ))
+        rows.append(
+            Source(
+                station,
+                "checklist",
+                schedule.pk,
+                TASKS,
+                ("is_safety_lead",),
+                _("Checkliste"),
+                schedule.checklist.title,
+                due,
+                url,
+                _("Prüfintervall der Checkliste „%(title)s“: fällig am %(date)s.")
+                % {"title": schedule.checklist.title, "date": _date(due)},
+                thresholds=tuple(threshold for threshold in DEFAULT_THRESHOLDS if threshold < span),
+            )
+        )
     return rows
 
 
@@ -531,8 +676,10 @@ def collect_deadline_items(
         sop_cache: dict = {}
         for source in _sources(st, until, sop_cache):
             days = (source.due - today).days
-            allowed = thresholds if source.thresholds is None else tuple(
-                value for value in thresholds if value in source.thresholds
+            allowed = (
+                thresholds
+                if source.thresholds is None
+                else tuple(value for value in thresholds if value in source.thresholds)
             )
             threshold = pick_threshold(days, allowed)
             if threshold is None:
@@ -543,31 +690,67 @@ def collect_deadline_items(
                 # Wer einen Mangel bearbeitet, erfährt von seiner Frist immer.
                 owner = recipients.by_user[source.owner_id].user
                 users = list(dict.fromkeys(users + [owner]))
-            items.append(DeadlineItem(
-                station=st, category=source.code, item_pk=source.pk, item_name=source.name,
-                due_date=source.due, days_remaining=days, threshold=threshold,
-                title=_title(source.what, source.name, days), body=source.body[:BODY_LIMIT], url=source.url,
-                recipients=users, area=source.category, key_extra=source.key_extra,
-            ))
+            items.append(
+                DeadlineItem(
+                    station=st,
+                    category=source.code,
+                    item_pk=source.pk,
+                    item_name=source.name,
+                    due_date=source.due,
+                    days_remaining=days,
+                    threshold=threshold,
+                    title=_title(source.what, source.name, days),
+                    body=source.body[:BODY_LIMIT],
+                    url=source.url,
+                    recipients=users,
+                    area=source.category,
+                    key_extra=source.key_extra,
+                )
+            )
             if source.code == "sop_lead":
                 # Persönliche Erinnerung an die offenen Personen der Zielgruppe
                 # (kein Abo: Die Lesepflicht gilt für die Person selbst).
                 unacked, _progress = _sop_open(source.sop, sop_cache)
                 sop = source.sop
-                items.append(DeadlineItem(
-                    station=st, category="sop", item_pk=sop.pk, item_name=sop.doc_number,
-                    due_date=source.due, days_remaining=days, threshold=threshold,
-                    title=_title(_("Lesefrist Dienstanweisung"), sop.doc_number, days),
-                    body=(_("Bitte nimm die Dienstanweisung „%(title)s“ (Frist: %(date)s) zur Kenntnis und "
-                            "bestätige sie.") % {"title": sop.title, "date": _date(source.due)})[:BODY_LIMIT],
-                    url=source.url, recipients=unacked, kind=UserNotification.Kind.SOP_DUE,
-                    is_user_specific=True, area=SOP, key_extra=source.key_extra,
-                ))
+                items.append(
+                    DeadlineItem(
+                        station=st,
+                        category="sop",
+                        item_pk=sop.pk,
+                        item_name=sop.doc_number,
+                        due_date=source.due,
+                        days_remaining=days,
+                        threshold=threshold,
+                        title=_title(_("Lesefrist Dienstanweisung"), sop.doc_number, days),
+                        body=(
+                            _(
+                                "Bitte nimm die Dienstanweisung „%(title)s“ (Frist: %(date)s) zur Kenntnis und "
+                                "bestätige sie."
+                            )
+                            % {"title": sop.title, "date": _date(source.due)}
+                        )[:BODY_LIMIT],
+                        url=source.url,
+                        recipients=unacked,
+                        kind=UserNotification.Kind.SOP_DUE,
+                        is_user_specific=True,
+                        area=SOP,
+                        key_extra=source.key_extra,
+                    )
+                )
     return items
 
 
-def create_notification(user: User, station: Station, dedupe_key: str, kind: str, title: str, body: str,
-                        url: str, *, include_signal: bool = True) -> UserNotification | None:
+def create_notification(
+    user: User,
+    station: Station,
+    dedupe_key: str,
+    kind: str,
+    title: str,
+    body: str,
+    url: str,
+    *,
+    include_signal: bool = True,
+) -> UserNotification | None:
     """Eine Nachricht je Person und Schlüssel; neue gehen in Push (und optional Signal)."""
     try:
         with transaction.atomic():
@@ -583,12 +766,16 @@ def create_notification(user: User, station: Station, dedupe_key: str, kind: str
                 },
             )
             if created:
-                _enqueue_channels(note, {
-                    "title": note.title,
-                    "body": note.body,
-                    "url": note.url,
-                    "notification_id": note.pk,
-                }, include_signal=include_signal)
+                _enqueue_channels(
+                    note,
+                    {
+                        "title": note.title,
+                        "body": note.body,
+                        "url": note.url,
+                        "notification_id": note.pk,
+                    },
+                    include_signal=include_signal,
+                )
     except IntegrityError:
         # Ein paralleler Lauf war schneller; die Nachricht existiert schon.
         return None
@@ -609,14 +796,16 @@ def send_deadline_reminders(
             if not keys:
                 continue
             existing = set(
-                UserNotification.objects.filter(user_id__in=keys, dedupe_key__in=set(keys.values()))
-                .values_list("user_id", "dedupe_key")
+                UserNotification.objects.filter(user_id__in=keys, dedupe_key__in=set(keys.values())).values_list(
+                    "user_id", "dedupe_key"
+                )
             )
             for user in item.recipients:
                 if (user.pk, keys[user.pk]) in existing:
                     continue
-                note = create_notification(user, item.station, keys[user.pk], item.kind, item.title, item.body,
-                                           item.url)
+                note = create_notification(
+                    user, item.station, keys[user.pk], item.kind, item.title, item.body, item.url
+                )
                 if note is not None:
                     created.setdefault(user.pk, []).append(note)
         send_reminder_emails(created)
@@ -640,7 +829,9 @@ class DigestRow:
     subject: str
 
     def line(self, today: date) -> str:
-        subject = self.subject if len(self.subject) <= DIGEST_MAX_SUBJECT else self.subject[: DIGEST_MAX_SUBJECT - 1] + "…"
+        subject = (
+            self.subject if len(self.subject) <= DIGEST_MAX_SUBJECT else self.subject[: DIGEST_MAX_SUBJECT - 1] + "…"
+        )
         values = {"date": self.due.strftime("%d.%m."), "what": self.what, "subject": subject}
         if self.due < today:
             return _("• %(date)s überfällig – %(what)s: %(subject)s") % values
@@ -736,8 +927,13 @@ def send_weekly_digest(station: Station | None = None, today: date | None = None
                     len(mine),
                 ) % {"week": week_number, "count": len(mine)}
                 note = create_notification(
-                    membership.user, st, key, UserNotification.Kind.DEADLINE_DUE, title,
-                    fit_digest_lines(lines), url,
+                    membership.user,
+                    st,
+                    key,
+                    UserNotification.Kind.DEADLINE_DUE,
+                    title,
+                    fit_digest_lines(lines),
+                    url,
                 )
                 if note is not None:
                     # Die E-Mail bekommt die vollständige Liste.
@@ -774,7 +970,9 @@ def send_reminder_emails(
     opted_in = {
         membership.user_id: membership
         for membership in Membership.objects.filter(
-            user_id__in=list(created), is_active=True, reminder_email=True,
+            user_id__in=list(created),
+            is_active=True,
+            reminder_email=True,
         ).select_related("user", "station")
     }
     outbox = []
@@ -790,7 +988,9 @@ def send_reminder_emails(
             subject = notes[0].title
         else:
             subject = ngettext(
-                "%(app)s: %(count)d Fristen-Erinnerung", "%(app)s: %(count)d Fristen-Erinnerungen", len(notes),
+                "%(app)s: %(count)d Fristen-Erinnerung",
+                "%(app)s: %(count)d Fristen-Erinnerungen",
+                len(notes),
             ) % {"app": settings.APP_NAME, "count": len(notes)}
         parts = []
         for note in notes:
@@ -842,16 +1042,23 @@ def _state(name: str) -> WorkerJobState:
 def _claim_interval(name: str, now: datetime, gap: timedelta) -> bool:
     """Atomarer Anspruch auf den nächsten Lauf: höchstens einer je Abstand, auch bei mehreren Prozessen."""
     _state(name)
-    return WorkerJobState.objects.filter(name=name).filter(
-        Q(last_started_at__isnull=True) | Q(last_started_at__lte=now - gap)
-    ).update(last_started_at=now) == 1
+    return (
+        WorkerJobState.objects.filter(name=name)
+        .filter(Q(last_started_at__isnull=True) | Q(last_started_at__lte=now - gap))
+        .update(last_started_at=now)
+        == 1
+    )
 
 
 def _claim_period(name: str, period: str, now: datetime) -> bool:
     _state(name)
-    return WorkerJobState.objects.filter(name=name).exclude(last_period=period).filter(
-        Q(last_failed_at__isnull=True) | Q(last_failed_at__lte=now - RETRY_AFTER)
-    ).update(last_period=period, last_started_at=now) == 1
+    return (
+        WorkerJobState.objects.filter(name=name)
+        .exclude(last_period=period)
+        .filter(Q(last_failed_at__isnull=True) | Q(last_failed_at__lte=now - RETRY_AFTER))
+        .update(last_period=period, last_started_at=now)
+        == 1
+    )
 
 
 def digest_week_due(now: datetime) -> str | None:
@@ -894,7 +1101,8 @@ def run_scheduled_reminders(now: datetime | None = None) -> int:
         except Exception:
             logger.exception("Fristen-Erinnerungen fehlgeschlagen")
             WorkerJobState.objects.filter(name=JOB_REMINDERS).update(
-                last_failed_at=now, last_started_at=now - REMINDER_INTERVAL + RETRY_AFTER,
+                last_failed_at=now,
+                last_started_at=now - REMINDER_INTERVAL + RETRY_AFTER,
             )
         else:
             WorkerJobState.objects.filter(name=JOB_REMINDERS).update(last_finished_at=finished_at(), last_count=count)
@@ -929,7 +1137,9 @@ def _job_status(state: WorkerJobState | None) -> JobStatus:
     if state is None:
         return JobStatus()
     success = state.last_finished_at
-    error = state.last_failed_at if state.last_failed_at and (success is None or state.last_failed_at > success) else None
+    error = (
+        state.last_failed_at if state.last_failed_at and (success is None or state.last_failed_at > success) else None
+    )
     # Die Übersicht einer Woche läuft immer in dieser Woche (ab Montag 06:00,
     # nie in der Ruhezeit), deshalb ergibt das Ende des Laufs die Woche.
     week = iso_week_key(timezone.localtime(success).date()) if success else ""

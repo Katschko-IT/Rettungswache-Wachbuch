@@ -13,6 +13,7 @@ Katalog einer Wache mit den dort aktiven Modulen und eingestellten Fristen
 Der Befehl liest nur Metadaten und Einstellungen und schreibt nichts in die
 Datenbank; er ist deshalb auch im laufenden Betrieb unbedenklich.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -36,9 +37,7 @@ def resolve_station(value: str):
     if value == "auto":
         found = list(stations.order_by("pk")[:2])
         if len(found) != 1:
-            raise CommandError(
-                "Keine eindeutige Wache gefunden. Bitte den Kurznamen angeben: --station <kurzname>"
-            )
+            raise CommandError("Keine eindeutige Wache gefunden. Bitte den Kurznamen angeben: --station <kurzname>")
         return found[0]
     station = stations.filter(slug=value).first()
     if station is None:

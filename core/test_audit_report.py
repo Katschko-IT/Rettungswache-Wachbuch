@@ -1,4 +1,5 @@
 """Prüfbericht 0.30 – Zugriff, sichtbare Daten, Zeitraum und reproduzierbarer Druck."""
+
 import hashlib
 import json
 from datetime import UTC, date, datetime, timedelta
@@ -30,16 +31,28 @@ class AuditReportTests(TestCase):
         cls.admin = cls.users[Membership.Role.ADMIN]
         cls.reader = cls.users[Membership.Role.MEMBER]
         cls.device = MedicalDevice.objects.create(
-            station=cls.station, slug="geraet", name="Gerät <B>", location="Schrank-XY", inventory_number="INV-172",
-            next_stk_date=date(2026, 3, 5), notes="Vertraulicher Befund",
+            station=cls.station,
+            slug="geraet",
+            name="Gerät <B>",
+            location="Schrank-XY",
+            inventory_number="INV-172",
+            next_stk_date=date(2026, 3, 5),
+            notes="Vertraulicher Befund",
         )
         cls.vehicle = Vehicle.objects.create(
-            station=cls.station, slug="auto", call_sign="RTW-XYZ", next_hu_date=date(2026, 3, 1),
+            station=cls.station,
+            slug="auto",
+            call_sign="RTW-XYZ",
+            next_hu_date=date(2026, 3, 1),
         )
         cls.agent = DisinfectantMaster.objects.create(station=cls.station, name="Mittel-XY")
         cls.level = DisinfectionLevel.objects.create(station=cls.station, name="Stufe-XY", disinfectant=cls.agent)
         cls.doc = SOPDocument.objects.create(
-            station=cls.station, slug="pflicht", title="Interner Titel", doc_number="DA-XY", created_by=cls.admin,
+            station=cls.station,
+            slug="pflicht",
+            title="Interner Titel",
+            doc_number="DA-XY",
+            created_by=cls.admin,
             review_due_date=date(2026, 3, 31),
         )
         cls.revision = SOPRevision.objects.create(sop=cls.doc, content_markdown="Vertraulicher Inhalt")
@@ -56,7 +69,9 @@ class AuditReportTests(TestCase):
 
     def test_only_admin_and_auditor_can_print(self):
         self.client.logout()
-        self.assertRedirects(self.client.get(self.url), f"{reverse('login')}?next={self.url}", fetch_redirect_response=False)
+        self.assertRedirects(
+            self.client.get(self.url), f"{reverse('login')}?next={self.url}", fetch_redirect_response=False
+        )
         for role, user in self.users.items():
             with self.subTest(role=role):
                 self.client.force_login(user)
@@ -87,28 +102,57 @@ class AuditReportTests(TestCase):
         start = datetime(2026, 2, 28, 23, tzinfo=UTC)
         end = datetime(2026, 3, 31, 22, tzinfo=UTC)
         check = DeviceRoutineCheck.objects.create(
-            station=self.station, device=self.device, performed_by=self.reader,
-            is_paper_backfill=True, occurred_at=start,
+            station=self.station,
+            device=self.device,
+            performed_by=self.reader,
+            is_paper_backfill=True,
+            occurred_at=start,
         )
         DeviceRoutineCheck.objects.create(
-            station=self.station, device=self.device, performed_by=self.reader, is_cancellation=True, cancels_check=check,
+            station=self.station,
+            device=self.device,
+            performed_by=self.reader,
+            is_cancellation=True,
+            cancels_check=check,
         )
         for event in (start - timedelta(seconds=1), end - timedelta(seconds=1), end):
             DisinfectionProtocol.objects.create(
-                station=self.station, vehicle=self.vehicle, disinfectant=self.agent, performed_by=self.reader,
-                started_at=end + timedelta(hours=1), occurred_at=event, is_paper_backfill=True, lock_timer_applied=False,
+                station=self.station,
+                vehicle=self.vehicle,
+                disinfectant=self.agent,
+                performed_by=self.reader,
+                started_at=end + timedelta(hours=1),
+                occurred_at=event,
+                is_paper_backfill=True,
+                lock_timer_applied=False,
             )
         DeviceTrainingRecord.objects.create(
-            station=self.station, device=self.device, trainee=self.reader, trained_at=date(2026, 3, 31),
+            station=self.station,
+            device=self.device,
+            trainee=self.reader,
+            trained_at=date(2026, 3, 31),
         )
         for day in (date(2026, 2, 28), date(2026, 3, 1), date(2026, 4, 1)):
             MaintenanceLog.objects.create(
-                station=self.station, device=self.device, created_by=self.admin, performed_at=day,
-                kind=MaintenanceLog.Kind.REPAIR, passed=False, findings="Privater Befund",
+                station=self.station,
+                device=self.device,
+                created_by=self.admin,
+                performed_at=day,
+                kind=MaintenanceLog.Kind.REPAIR,
+                passed=False,
+                findings="Privater Befund",
             )
         response = self.report()
-        for label in ("MP-Buch", "Bestandsverzeichnis", "Desinfektionsnachweise", "Fristen",
-                      "Lesequote der Dienstanweisungen", "Storniert", "Einweisung", "2026-03-31T23:59:59+02:00"):
+        for label in (
+            "MP-Buch",
+            "Bestandsverzeichnis",
+            "Desinfektionsnachweise",
+            "Fristen",
+            "Lesequote der Dienstanweisungen",
+            "Storniert",
+            "Einweisung",
+            "2026-03-31T23:59:59+02:00",
+        ):
             self.assertContains(response, label)
         self.assertContains(response, "Nachtrag vom Papierbogen", count=2)
         self.assertContains(response, "Instandsetzung", count=1)
@@ -117,8 +161,13 @@ class AuditReportTests(TestCase):
 
     def test_auditor_gets_no_operational_free_text_or_disinfection_details(self):
         DisinfectionProtocol.objects.create(
-            station=self.station, vehicle=self.vehicle, disinfectant=self.agent, level=self.level,
-            exposure_minutes=47, started_at=datetime(2026, 3, 4, tzinfo=UTC), performed_by=self.reader,
+            station=self.station,
+            vehicle=self.vehicle,
+            disinfectant=self.agent,
+            level=self.level,
+            exposure_minutes=47,
+            started_at=datetime(2026, 3, 4, tzinfo=UTC),
+            performed_by=self.reader,
         )
         response = self.report()
         self.assertContains(response, "Gerät &lt;B&gt;")
@@ -126,8 +175,19 @@ class AuditReportTests(TestCase):
         self.assertContains(response, "<td>47</td>")
         self.client.force_login(self.users[Membership.Role.AUDITOR])
         response = self.report()
-        for hidden in ("Gerät &lt;B&gt;", "INV-172", "Schrank-XY", "RTW-XYZ", "Mittel-XY", "Stufe-XY",
-                       "Einwirkzeit", "<td>47</td>", "Vertraulicher", "Interner Titel", "DA-XY"):
+        for hidden in (
+            "Gerät &lt;B&gt;",
+            "INV-172",
+            "Schrank-XY",
+            "RTW-XYZ",
+            "Mittel-XY",
+            "Stufe-XY",
+            "Einwirkzeit",
+            "<td>47</td>",
+            "Vertraulicher",
+            "Interner Titel",
+            "DA-XY",
+        ):
             self.assertNotContains(response, hidden)
         self.assertContains(response, f"<td>#{self.device.pk}</td>")
         self.assertContains(response, "STK")
@@ -145,7 +205,9 @@ class AuditReportTests(TestCase):
     def test_reading_counts_only_target_current_revision_and_station_in_period(self):
         Station.objects.filter(pk=self.station.pk).update(sop_receipt_names_agreed=True)
         other_reader = User.objects.create_user(username="nicht-im-bericht", first_name="Lesername")
-        Membership.objects.create(station=self.station, user=other_reader, role=Membership.Role.MEMBER, is_fleet_lead=True)
+        Membership.objects.create(
+            station=self.station, user=other_reader, role=Membership.Role.MEMBER, is_fleet_lead=True
+        )
         Membership.objects.filter(user=self.reader).update(is_fleet_lead=True)
         self.doc.target_role = Membership.Role.MEMBER
         self.doc.target_function = "fleet"
@@ -153,12 +215,16 @@ class AuditReportTests(TestCase):
         latest = SOPRevision.objects.create(sop=self.doc, version_label="2.0", content_markdown="Zweite Fassung")
         inside = datetime(2026, 3, 3, tzinfo=UTC)
         for user, revision, station, when in (
-            (self.reader, latest, self.station, inside), (self.admin, latest, self.station, inside),
-            (other_reader, self.revision, self.station, inside), (other_reader, latest, self.other, inside),
+            (self.reader, latest, self.station, inside),
+            (self.admin, latest, self.station, inside),
+            (other_reader, self.revision, self.station, inside),
+            (other_reader, latest, self.other, inside),
         ):
             SOPReceipt.objects.create(station=station, sop=self.doc, revision=revision, user=user, acknowledged_at=when)
         response = self.report()
-        self.assertEqual(response.context["report"]["tables"][-1].rows, [("DA-XY · Interner Titel", "2.0", "1", "2", "50 %")])
+        self.assertEqual(
+            response.context["report"]["tables"][-1].rows, [("DA-XY · Interner Titel", "2.0", "1", "2", "50 %")]
+        )
         for hidden in ("Lesername", "nicht-im-bericht", "konto-member", "Zweite Fassung", "Fremdwache"):
             self.assertNotContains(response, hidden)
         response = self.client.get(self.url, {"von": "2026-03-04", "bis": "2026-03-31"})
@@ -167,11 +233,15 @@ class AuditReportTests(TestCase):
     def test_retired_devices_keep_their_history_without_open_deadlines(self):
         Station.objects.filter(pk=self.station.pk).update(orga_enabled=False, fleet_enabled=False)
         MedicalDevice.objects.filter(pk=self.device.pk).update(
-            current_status=MedicalDevice.Status.DECOMMISSIONED, decommissioned_at=date(2026, 3, 10),
+            current_status=MedicalDevice.Status.DECOMMISSIONED,
+            decommissioned_at=date(2026, 3, 10),
         )
         MaintenanceLog.objects.create(
-            station=self.station, device=self.device, created_by=self.admin,
-            performed_at=date(2026, 3, 3), kind=MaintenanceLog.Kind.INSPECTION,
+            station=self.station,
+            device=self.device,
+            created_by=self.admin,
+            performed_at=date(2026, 3, 3),
+            kind=MaintenanceLog.Kind.INSPECTION,
         )
         response = self.report()
         self.assertContains(response, "Herstellerwartung")

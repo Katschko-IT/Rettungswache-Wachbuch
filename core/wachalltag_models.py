@@ -123,7 +123,9 @@ class Defect(models.Model):
         verbose_name="Aus Checklisten-Lauf",
     )
     source_item_id = models.PositiveIntegerField("Prüfpunkt (Kennung)", null=True, blank=True)
-    source_item_text = models.CharField("Prüfpunkt (Text zum Zeitpunkt des Laufs)", max_length=200, blank=True, default="")
+    source_item_text = models.CharField(
+        "Prüfpunkt (Text zum Zeitpunkt des Laufs)", max_length=200, blank=True, default=""
+    )
 
     class Meta:
         ordering = DEFECT_WORKFLOW_ORDERING
@@ -320,10 +322,7 @@ class HandoverResponse(models.Model):
         ]
         constraints = [
             models.CheckConstraint(
-                condition=(
-                    (Q(kind="understood") & Q(note=""))
-                    | (Q(kind="question") & ~Q(note=""))
-                ),
+                condition=((Q(kind="understood") & Q(note="")) | (Q(kind="question") & ~Q(note=""))),
                 name="handover_response_note_matches_kind",
             ),
         ]

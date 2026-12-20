@@ -4,6 +4,7 @@ Bilder und Nachweise: ``core/lockscreen_credits.json`` (freie Lizenzen von
 Wikimedia Commons), erzeugt mit ``scripts/build_lockscreen_backgrounds.py``.
 Alle Terminals einer Wache zeigen am selben Tag dasselbe Bild.
 """
+
 from __future__ import annotations
 
 import json
@@ -18,7 +19,7 @@ CREDITS_FILE = Path(__file__).resolve().parent / "lockscreen_credits.json"
 def backgrounds() -> tuple[dict, ...]:
     try:
         return tuple(json.loads(CREDITS_FILE.read_text(encoding="utf-8")))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return ()
 
 

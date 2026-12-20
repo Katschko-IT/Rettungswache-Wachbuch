@@ -10,6 +10,7 @@ Schichtgrenzen zeigt es nicht: Die Wache speichert keine Schichtzeiten.
 Alle Positionen sind Minuten seit Mitternacht in der Zeitzone der Anwendung
 (0 bis 1440); das Template setzt sie als SVG-Attribute.
 """
+
 from __future__ import annotations
 
 from datetime import datetime, time, timedelta
@@ -67,9 +68,7 @@ class PreviousShiftOpenItems(TypedDict):
     has_items: bool
 
 
-def previous_shift_open_items(
-    station, *, exclude_handover_id: int | None = None, now=None
-) -> PreviousShiftOpenItems:
+def previous_shift_open_items(station, *, exclude_handover_id: int | None = None, now=None) -> PreviousShiftOpenItems:
     """Offene Punkte der Vorschicht: markierte Übergaben und Mängel aus der Fahrzeugübernahme.
 
     Fahrzeugmängel stammen aus dem Zeitfenster der letzten Schicht (``CREW_WINDOW``,
@@ -177,14 +176,16 @@ def vehicle_readiness(vehicles) -> list[dict]:
             rank, tone, label = 1, "warning", vehicle.get_tactical_status_display()
         else:
             rank, tone, label = 0, "locked", vehicle.get_tactical_status_display()
-        rows.append({
-            "rank": rank,
-            "name": vehicle.call_sign,
-            "href": reverse("fleet_vehicle_detail", args=[vehicle.slug]),
-            "tone": tone,
-            "label": label,
-            "note": note,
-        })
+        rows.append(
+            {
+                "rank": rank,
+                "name": vehicle.call_sign,
+                "href": reverse("fleet_vehicle_detail", args=[vehicle.slug]),
+                "tone": tone,
+                "label": label,
+                "note": note,
+            }
+        )
     rows.sort(key=lambda row: (row["rank"], row["name"]))
     return rows[:MAX_READINESS]
 
@@ -208,18 +209,29 @@ def dashboard_band(station, now=None, vehicles=None) -> dict:
 
     # Geschriebene Einträge: Übergaben des Tages. Nachträge vom Papierbogen
     # zählen nicht – sie wurden nicht heute geschrieben.
-    entries = HandoverEntry.objects.filter(
-        station=station, created_at__gte=start, created_at__lt=end, is_paper_backfill=False,
-    ).order_by("created_at").values_list("created_at", "priority")[:MAX_ENTRIES]
+    entries = (
+        HandoverEntry.objects.filter(
+            station=station,
+            created_at__gte=start,
+            created_at__lt=end,
+            is_paper_backfill=False,
+        )
+        .order_by("created_at")
+        .values_list("created_at", "priority")[:MAX_ENTRIES]
+    )
     for created_at, priority in entries:
-        band["entries"].append({
-            "x": _minute(created_at, start),
-            "urgent": priority == HandoverEntry.Priority.URGENT,
-        })
+        band["entries"].append(
+            {
+                "x": _minute(created_at, start),
+                "urgent": priority == HandoverEntry.Priority.URGENT,
+            }
+        )
 
     if station.calendar_enabled:
         events = CalendarEvent.objects.filter(
-            station=station, starts_at__lt=end, ends_at__gte=start,
+            station=station,
+            starts_at__lt=end,
+            ends_at__gte=start,
         ).order_by("starts_at")[:12]
         for event in events:
             # Ganztägige Termine haben keine Stelle auf der Leiste.
@@ -227,36 +239,47 @@ def dashboard_band(station, now=None, vehicles=None) -> dict:
                 continue
             band["events"].append(_span(max(event.starts_at, start), min(event.ends_at, end), start))
             if event.starts_at >= start:
-                legend.append({
-                    "minute": _minute(event.starts_at, start),
-                    "time": _clock(event.starts_at),
-                    "iso": timezone.localtime(event.starts_at).isoformat(timespec="minutes"),
-                    "tone": "neutral",
-                    "label": _("Termin"),
-                    "text": event.title,
-                    "note": "",
-                    "href": reverse("calendar"),
-                })
+                legend.append(
+                    {
+                        "minute": _minute(event.starts_at, start),
+                        "time": _clock(event.starts_at),
+                        "iso": timezone.localtime(event.starts_at).isoformat(timespec="minutes"),
+                        "tone": "neutral",
+                        "label": _("Termin"),
+                        "text": event.title,
+                        "note": "",
+                        "href": reverse("calendar"),
+                    }
+                )
 
     if station.checklists_enabled:
         from .wachalltag_models import ChecklistSchedule
 
-        schedules = ChecklistSchedule.objects.filter(
-            station=station, checklist__is_active=True, due_next__gte=start, due_next__lt=end,
-        ).select_related("checklist").order_by("due_next")[:12]
+        schedules = (
+            ChecklistSchedule.objects.filter(
+                station=station,
+                checklist__is_active=True,
+                due_next__gte=start,
+                due_next__lt=end,
+            )
+            .select_related("checklist")
+            .order_by("due_next")[:12]
+        )
         for schedule in schedules:
             minute = _minute(schedule.due_next, start)
             band["due"].append({"x": minute})
-            legend.append({
-                "minute": minute,
-                "time": _clock(schedule.due_next),
-                "iso": timezone.localtime(schedule.due_next).isoformat(timespec="minutes"),
-                "tone": "warning",
-                "label": _("Checkliste"),
-                "text": schedule.checklist.title,
-                "note": _("überfällig") if schedule.due_next < now else "",
-                "href": reverse("checklists"),
-            })
+            legend.append(
+                {
+                    "minute": minute,
+                    "time": _clock(schedule.due_next),
+                    "iso": timezone.localtime(schedule.due_next).isoformat(timespec="minutes"),
+                    "tone": "warning",
+                    "label": _("Checkliste"),
+                    "text": schedule.checklist.title,
+                    "note": _("überfällig") if schedule.due_next < now else "",
+                    "href": reverse("checklists"),
+                }
+            )
 
     if station.fleet_enabled:
         from .fleet_models import Vehicle
@@ -272,16 +295,18 @@ def dashboard_band(station, now=None, vehicles=None) -> dict:
                 continue
             band["locks"].append(_span(max(begin, start), min(until, end), start))
             if until > now:
-                legend.append({
-                    "minute": _minute(min(until, end), start),
-                    "time": _clock(until),
-                    "iso": timezone.localtime(until).isoformat(timespec="minutes"),
-                    "tone": "locked",
-                    "label": str(Vehicle.TacticalStatus.DISINFECTION.label),
-                    "text": vehicle.call_sign,
-                    "note": _("Einwirkzeit läuft bis %(time)s Uhr") % {"time": _clock(until)},
-                    "href": reverse("fleet_vehicle_detail", args=[vehicle.slug]),
-                })
+                legend.append(
+                    {
+                        "minute": _minute(min(until, end), start),
+                        "time": _clock(until),
+                        "iso": timezone.localtime(until).isoformat(timespec="minutes"),
+                        "tone": "locked",
+                        "label": str(Vehicle.TacticalStatus.DISINFECTION.label),
+                        "text": vehicle.call_sign,
+                        "note": _("Einwirkzeit läuft bis %(time)s Uhr") % {"time": _clock(until)},
+                        "href": reverse("fleet_vehicle_detail", args=[vehicle.slug]),
+                    }
+                )
 
     legend.sort(key=lambda item: item["minute"])
     # Was noch kommt, zuerst; Vergangenes fällt bei Platzmangel weg.

@@ -1,4 +1,5 @@
 """Wachenterminal: Gerätebindung, gemeinsamer Wachen-Code, Alltagsmodus und Handy-Kopplung."""
+
 from __future__ import annotations
 
 import json
@@ -138,8 +139,17 @@ class TerminalOpenModeTests(TerminalTestCase):
 
     def test_management_and_personal_areas_are_blocked(self):
         for path in (
-            "/konto/", "/team/", "/einstellungen/", "/chat/", "/uebersicht/", "/fuhrpark/", "/mpg/",
-            "/aufgaben/verwaltung/", "/kalender/abo/", "/terminal/handy/", "/konto/api/",
+            "/konto/",
+            "/team/",
+            "/einstellungen/",
+            "/chat/",
+            "/uebersicht/",
+            "/fuhrpark/",
+            "/mpg/",
+            "/aufgaben/verwaltung/",
+            "/kalender/abo/",
+            "/terminal/handy/",
+            "/konto/api/",
         ):
             response = self.client.get(path)
             self.assertRedirects(response, reverse("terminal_menu"), fetch_redirect_response=False, msg_prefix=path)
@@ -152,8 +162,12 @@ class TerminalOpenModeTests(TerminalTestCase):
         Station.objects.filter(pk=self.station.pk).update(mpg_enabled=True, fleet_enabled=True)
         device = MedicalDevice.objects.create(station=self.station, slug="defi-t", name="Defi")
         vehicle = Vehicle.objects.create(station=self.station, slug="rtw-t", call_sign="RTW T", license_plate="T-1")
-        for name, slug in (("mpg_device_retire", device.slug), ("mpg_device_reactivate", device.slug),
-                           ("fleet_vehicle_retire", vehicle.slug), ("fleet_vehicle_reactivate", vehicle.slug)):
+        for name, slug in (
+            ("mpg_device_retire", device.slug),
+            ("mpg_device_reactivate", device.slug),
+            ("fleet_vehicle_retire", vehicle.slug),
+            ("fleet_vehicle_reactivate", vehicle.slug),
+        ):
             response = self.client.post(reverse(name, args=[slug]))
             self.assertRedirects(response, reverse("terminal_menu"), fetch_redirect_response=False, msg_prefix=name)
         for name in ("mpg_retired_list", "fleet_retired_list"):
@@ -206,8 +220,12 @@ class TerminalOpenModeTests(TerminalTestCase):
 
     def test_terminal_shows_open_handovers(self):
         HandoverEntry.objects.create(
-            station=self.station, category=HandoverEntry.Category.MATERIAL, title="Kühlschrank leer",
-            details="bitte auffüllen", priority=HandoverEntry.Priority.URGENT, author=self.user,
+            station=self.station,
+            category=HandoverEntry.Category.MATERIAL,
+            title="Kühlschrank leer",
+            details="bitte auffüllen",
+            priority=HandoverEntry.Priority.URGENT,
+            author=self.user,
         )
         self.assertContains(self.client.get(reverse("terminal_menu")), "Kühlschrank leer")
 
@@ -245,9 +263,7 @@ class TerminalAdminTests(TerminalTestCase):
         service = StationTerminalCode.objects.get(station=self.station).service_user
         membership = Membership.objects.get(user=service)
         self.client.force_login(self.admin)
-        self.client.post(
-            reverse("membership_update", args=[membership.pk]), data={"role": "admin", "is_active": "on"}
-        )
+        self.client.post(reverse("membership_update", args=[membership.pk]), data={"role": "admin", "is_active": "on"})
         membership.refresh_from_db()
         self.assertEqual(membership.role, Membership.Role.MEMBER)
 
@@ -336,8 +352,11 @@ class MonthTasksTests(TestCase):
     def test_monthly_task_appears_on_its_day(self):
         station = Station.objects.create(name="RW Monat", slug="rw-monat")
         StationTask.objects.create(
-            station=station, title="Sauerstoff bestellen", band=StationTask.Band.EXTRA,
-            repeat=StationTask.Repeat.MONTHLY, month_day=31,
+            station=station,
+            title="Sauerstoff bestellen",
+            band=StationTask.Band.EXTRA,
+            repeat=StationTask.Repeat.MONTHLY,
+            month_day=31,
         )
         items = month_tasks(station, date(2026, 2, 10))
         self.assertEqual(
@@ -351,7 +370,7 @@ class TerminalWifiQrTests(TerminalTestCase):
         from core.terminal import wifi_qr_payload
 
         with self.settings(TERMINAL_WIFI_SSID='RW;1 "Nord"', TERMINAL_WIFI_PASSWORD="a:b,c\\d"):
-            self.assertEqual(wifi_qr_payload(), r'WIFI:T:WPA;S:RW\;1 \"Nord\";P:a\:b\,c\\d;;')
+            self.assertEqual(wifi_qr_payload(), r"WIFI:T:WPA;S:RW\;1 \"Nord\";P:a\:b\,c\\d;;")
         with self.settings(TERMINAL_WIFI_SSID="Offen", TERMINAL_WIFI_PASSWORD=""):
             self.assertEqual(wifi_qr_payload(), "WIFI:T:nopass;S:Offen;;")
         with self.settings(TERMINAL_WIFI_SSID="", TERMINAL_WIFI_PASSWORD="geheim"):

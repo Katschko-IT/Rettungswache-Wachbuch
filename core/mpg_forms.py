@@ -1,4 +1,5 @@
 """Formulare für das Medizinproduktebuch (MPG / MPBetreibV)."""
+
 from __future__ import annotations
 
 from django import forms
@@ -206,12 +207,12 @@ class DeviceTrainingRecordForm(forms.ModelForm):
     def __init__(self, *args, station=None, **kwargs):
         super().__init__(*args, **kwargs)
         if station:
-            station_user_ids = Membership.objects.filter(
-                station=station, is_active=True
-            ).values_list("user_id", flat=True)
-            self.fields["trainee"].queryset = User.objects.filter(
-                id__in=station_user_ids
-            ).order_by("last_name", "first_name")
+            station_user_ids = Membership.objects.filter(station=station, is_active=True).values_list(
+                "user_id", flat=True
+            )
+            self.fields["trainee"].queryset = User.objects.filter(id__in=station_user_ids).order_by(
+                "last_name", "first_name"
+            )
 
 
 class GroupTrainingForm(forms.Form):
@@ -244,9 +245,9 @@ class GroupTrainingForm(forms.Form):
     def __init__(self, *args, station=None, **kwargs):
         super().__init__(*args, **kwargs)
         if station:
-            station_user_ids = Membership.objects.filter(
-                station=station, is_active=True
-            ).values_list("user_id", flat=True)
-            self.fields["trainees"].queryset = User.objects.filter(
-                id__in=station_user_ids
-            ).order_by("last_name", "first_name")
+            station_user_ids = Membership.objects.filter(station=station, is_active=True).values_list(
+                "user_id", flat=True
+            )
+            self.fields["trainees"].queryset = User.objects.filter(id__in=station_user_ids).order_by(
+                "last_name", "first_name"
+            )

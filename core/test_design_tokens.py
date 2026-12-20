@@ -3,6 +3,7 @@
 Auslöser war das Audit vom 2026-11-03: ``--text-muted`` und ``--text-dim`` wurden
 verwendet, aber nie definiert und fielen still auf Browser-Standards zurück.
 """
+
 from __future__ import annotations
 
 import re

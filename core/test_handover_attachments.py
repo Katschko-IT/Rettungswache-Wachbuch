@@ -1,4 +1,5 @@
 """Anhänge bei Übergaben: Bilder und PDFs, wachengebunden und unveränderlich."""
+
 from io import BytesIO
 
 from django.contrib.auth.models import User
@@ -36,10 +37,13 @@ class HandoverAttachmentTests(TestCase):
         self.url = f"/uebergaben/{self.handover.pk}/"
 
     def upload(self, name, content, content_type):
-        return self.client.post(self.url, {
-            "action": "upload",
-            "attachment": SimpleUploadedFile(name, content, content_type=content_type),
-        })
+        return self.client.post(
+            self.url,
+            {
+                "action": "upload",
+                "attachment": SimpleUploadedFile(name, content, content_type=content_type),
+            },
+        )
 
     def test_pdf_upload_is_stored(self):
         response = self.upload("bericht.pdf", PDF, "application/pdf")
@@ -77,13 +81,16 @@ class HandoverAttachmentTests(TestCase):
 
     def test_upload_while_creating_handover(self):
         upload = SimpleUploadedFile("anlage.pdf", PDF, content_type="application/pdf")
-        response = self.client.post("/uebergaben/neu/", {
-            "category": HandoverEntry.Category.STATION,
-            "priority": HandoverEntry.Priority.NORMAL,
-            "title": "Mit Anhang",
-            "details": "Bitte PDF beachten.",
-            "attachments": upload,
-        })
+        response = self.client.post(
+            "/uebergaben/neu/",
+            {
+                "category": HandoverEntry.Category.STATION,
+                "priority": HandoverEntry.Priority.NORMAL,
+                "title": "Mit Anhang",
+                "details": "Bitte PDF beachten.",
+                "attachments": upload,
+            },
+        )
         self.assertEqual(response.status_code, 302)
         handover = HandoverEntry.objects.get(title="Mit Anhang")
         self.assertEqual(handover.attachments.count(), 1)
@@ -93,13 +100,16 @@ class HandoverAttachmentTests(TestCase):
         from core.wachalltag_models import Defect
 
         upload = SimpleUploadedFile("mangel.pdf", PDF, content_type="application/pdf")
-        response = self.client.post("/maengel/neu/", {
-            "title": "Tür defekt",
-            "description": "Schließt nicht",
-            "priority": Defect.Priority.NORMAL,
-            "category": Defect.Category.FACILITY,
-            "attachments": upload,
-        })
+        response = self.client.post(
+            "/maengel/neu/",
+            {
+                "title": "Tür defekt",
+                "description": "Schließt nicht",
+                "priority": Defect.Priority.NORMAL,
+                "category": Defect.Category.FACILITY,
+                "attachments": upload,
+            },
+        )
         self.assertEqual(response.status_code, 302)
         item = Defect.objects.get(title="Tür defekt")
         self.assertEqual(item.attachments.count(), 1)
@@ -108,12 +118,16 @@ class HandoverAttachmentTests(TestCase):
         from core.models import PinboardNote
 
         upload = SimpleUploadedFile("aushang.pdf", PDF, content_type="application/pdf")
-        response = self.client.post("/pinnwand/neu/", {
-            "title": "Aushang mit Anhang",
-            "body": "Bitte beachten",
-            "category": PinboardNote.Category.INFO,
-            "attachments": upload,
-        }, follow=True)
+        response = self.client.post(
+            "/pinnwand/neu/",
+            {
+                "title": "Aushang mit Anhang",
+                "body": "Bitte beachten",
+                "category": PinboardNote.Category.INFO,
+                "attachments": upload,
+            },
+            follow=True,
+        )
         self.assertIn(response.status_code, (200, 302))
         note = PinboardNote.objects.filter(title="Aushang mit Anhang").first()
         if note is not None:

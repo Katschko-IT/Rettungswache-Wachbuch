@@ -9,8 +9,8 @@ from __future__ import annotations
 import logging
 import re
 import uuid
-from typing import Any
 from collections.abc import Mapping
+from typing import Any
 
 from django.http import JsonResponse
 from django.utils.translation import gettext_lazy as _
@@ -23,9 +23,7 @@ CORRELATION_ID_PATTERN = re.compile(r"^[A-Za-z0-9_\-]{1,128}$")
 # One-time activation tokens must never reach any log sink. The trailing slash
 # is optional: a request without it is redirected later, but may still be
 # logged by error handling or by a different middleware order.
-_ACTIVATION_PATH = re.compile(
-    r"(/aktivieren/)(?!\[redacted\])[^/\s?#\"'<>,\;)\]}]+([,;)\]}]?)"
-)
+_ACTIVATION_PATH = re.compile(r"(/aktivieren/)(?!\[redacted\])[^/\s?#\"'<>,\;)\]}]+([,;)\]}]?)")
 
 
 def redact_request_path(path: str) -> str:
@@ -33,9 +31,7 @@ def redact_request_path(path: str) -> str:
 
     Trailing punctuation is preserved so surrounding log text stays readable.
     """
-    return _ACTIVATION_PATH.sub(
-        lambda match: f"{match.group(1)}[redacted]{match.group(2)}", path or ""
-    )
+    return _ACTIVATION_PATH.sub(lambda match: f"{match.group(1)}[redacted]{match.group(2)}", path or "")
 
 
 REQUEST_ATTR_CORRELATION_ID = "correlation_id"
@@ -63,7 +59,10 @@ ERROR_CODES: dict[str, dict[str, Any]] = {
     ERROR_CODE_RATE_LIMIT: {"status": 429, "label": _("Zu viele Anfragen.")},
     ERROR_CODE_SERVER_ERROR: {"status": 500, "label": _("Serverfehler.")},
     ERROR_CODE_MFA_REQUIRED: {"status": 403, "label": _("Zwei-Faktor-Anmeldung erforderlich.")},
-    ERROR_CODE_MFA_SETUP_REQUIRED: {"status": 403, "label": _("Zwei-Faktor-Anmeldung muss zuerst eingerichtet werden.")},
+    ERROR_CODE_MFA_SETUP_REQUIRED: {
+        "status": 403,
+        "label": _("Zwei-Faktor-Anmeldung muss zuerst eingerichtet werden."),
+    },
     ERROR_CODE_CONFLICT: {"status": 409, "label": _("Konflikt mit dem aktuellen Stand.")},
     ERROR_CODE_PAYLOAD_TOO_LARGE: {"status": 413, "label": _("Datei oder Anfrage ist zu groß.")},
     ERROR_CODE_UNSUPPORTED_MEDIA_TYPE: {"status": 415, "label": _("Dateityp wird nicht unterstützt.")},
@@ -162,9 +161,7 @@ def json_error(
 
 def log_exception(request, *, exc=None, message: str = "unhandled_exception") -> str:
     correlation_id = correlation_id_for_request(request)
-    path = redact_request_path(
-        (getattr(request, "path", "") if request is not None else "") or ""
-    )
+    path = redact_request_path((getattr(request, "path", "") if request is not None else "") or "")
     method = (getattr(request, "method", "") if request is not None else "") or ""
     logger.error(
         "unhandled_exception message=%s method=%s path=%s correlation_id=%s",

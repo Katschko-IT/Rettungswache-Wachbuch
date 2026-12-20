@@ -1,12 +1,13 @@
 """Release contract for explicitly passed, opt-in Docker setup/QR settings."""
+
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULTS = {
@@ -23,9 +24,7 @@ def compose_command():
     if standalone:
         return [standalone]
     docker = shutil.which("docker")
-    if docker and subprocess.run(
-        [docker, "compose", "version"], capture_output=True, timeout=15
-    ).returncode == 0:
+    if docker and subprocess.run([docker, "compose", "version"], capture_output=True, timeout=15).returncode == 0:
         return [docker, "compose"]
     fallback = Path("/opt/data/bin/docker-compose")
     return [str(fallback)] if fallback.is_file() else None
@@ -57,9 +56,12 @@ class ReleaseComposeContractTests(unittest.TestCase):
             env = {"PATH": os.environ.get("PATH", os.defpath), "HOME": home}
             env.update(extra)
             result = subprocess.run(
-                command + ["--env-file", os.devnull, "-f", str(ROOT / "docker-compose.yml"),
-                           "config", "--format", "json"],
-                env=env, capture_output=True, text=True, timeout=45,
+                command
+                + ["--env-file", os.devnull, "-f", str(ROOT / "docker-compose.yml"), "config", "--format", "json"],
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=45,
             )
             self.assertEqual(result.returncode, 0, "Synthetic Compose rendering failed")
             return json.loads(result.stdout)["services"]
@@ -73,9 +75,14 @@ class ReleaseComposeContractTests(unittest.TestCase):
         self.assertEqual(web["MFA_ENABLED"], "true")
 
     def test_real_compose_opt_in_reaches_only_web(self):
-        values = dict(DEFAULTS, SETUP_BOOTSTRAP_TOKEN="synthetic-review-bootstrap-only-0123456789",
-                      QR_LOGIN_ENABLED="true", QR_LOGIN_TTL_SECONDS="90",
-                      SITE_URL="https://wache.example", TRUSTED_PROXY="true")
+        values = dict(
+            DEFAULTS,
+            SETUP_BOOTSTRAP_TOKEN="synthetic-review-bootstrap-only-0123456789",
+            QR_LOGIN_ENABLED="true",
+            QR_LOGIN_TTL_SECONDS="90",
+            SITE_URL="https://wache.example",
+            TRUSTED_PROXY="true",
+        )
         services = self.render(dict(values, UNRELATED_SECRET_SENTINEL="not-for-web"))
         web = services["web"]["environment"]
         for key, value in values.items():

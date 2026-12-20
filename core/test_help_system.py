@@ -60,6 +60,7 @@ class HelpAccessTests(HelpSystemBase):
         b = self._client(self.foreign).get(reverse("help_index"))
         self.assertEqual(a.status_code, 200)
         self.assertEqual(b.status_code, 200)
+
         def main_region(response):
             body = response.content.decode()
             return body.split('<main id="inhalt"', 1)[1].split("</main>", 1)[0]
@@ -221,8 +222,10 @@ class SystemStatusTests(HelpSystemBase):
 
     def test_no_external_network_calls(self):
         client = self._client(self.admin)
-        with mock.patch("socket.create_connection", side_effect=AssertionError("network")), \
-             mock.patch("urllib.request.urlopen", side_effect=AssertionError("network")):
+        with (
+            mock.patch("socket.create_connection", side_effect=AssertionError("network")),
+            mock.patch("urllib.request.urlopen", side_effect=AssertionError("network")),
+        ):
             self.assertEqual(client.get(reverse("system_status")).status_code, 200)
             self.assertEqual(client.get(reverse("help_index")).status_code, 200)
 

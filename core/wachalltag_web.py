@@ -176,14 +176,18 @@ def defect_create(request):
             "description": (request.POST.get("description") or "").strip(),
             "due_at": request.POST.get("due_at") or "",
             "priority": request.POST.get("priority") or request.POST.get("priority_select") or Defect.Priority.NORMAL,
-            "category": request.POST.get("category") or request.POST.get("category_select")
+            "category": request.POST.get("category")
+            or request.POST.get("category_select")
             or (selected.category if selected else DEFECT_FALLBACK_CATEGORY),
             "owner_self": request.POST.get("owner_self") == "1",
         }
     else:
         requested = (
-            request.GET.get("asset") or request.GET.get("asset_ref")
-            or initial.get("asset_ref") or initial.get("asset") or ""
+            request.GET.get("asset")
+            or request.GET.get("asset_ref")
+            or initial.get("asset_ref")
+            or initial.get("asset")
+            or ""
         ).strip()
         selected = resolve_reference(options, requested)
         custom_text = "" if selected else requested
@@ -201,9 +205,7 @@ def defect_create(request):
         if values["priority"] not in Defect.Priority.values or values["category"] not in Defect.Category.values:
             errors["form"] = _("Priorität oder Kategorie ist ungültig.")
         raw_files = (
-            request.FILES.getlist("attachments")
-            + request.FILES.getlist("photo")
-            + request.FILES.getlist("camera")
+            request.FILES.getlist("attachments") + request.FILES.getlist("photo") + request.FILES.getlist("camera")
         )
         uploads, upload_error = read_uploads(raw_files, limit=MAX_ATTACHMENTS_PER_DEFECT)
         if not upload_error and sum(upload.size for upload in uploads) > MAX_ATTACHMENT_TOTAL_BYTES:
@@ -256,20 +258,34 @@ def defect_create(request):
                         station=station,
                         kind=DefectEvent.Kind.ATTACHMENT,
                         actor=request.user,
-                        metadata={"attachment_id": attachment.pk, "size": attachment.size, "size_bytes": attachment.size},
+                        metadata={
+                            "attachment_id": attachment.pk,
+                            "size": attachment.size,
+                            "size_bytes": attachment.size,
+                        },
                     )
                 if item.medical_device_id:
                     device, newly_locked = _lock_device_for_defect(item.medical_device, item, request.user, station)
-                audit(request.user, station, "defect.created", item, {
-                    "via": "web",
-                    "reference": selected.kind if selected else ("text" if reference_text else ""),
-                })
+                audit(
+                    request.user,
+                    station,
+                    "defect.created",
+                    item,
+                    {
+                        "via": "web",
+                        "reference": selected.kind if selected else ("text" if reference_text else ""),
+                    },
+                )
             messages.success(request, _("Mangel wurde angelegt."))
             if device is not None:
-                messages.warning(request, _(
-                    "„%(device)s“ ist gesperrt, bis der Mangel erledigt ist und die Schichtleitung "
-                    "das Gerät im Medizinproduktebuch freigibt."
-                ) % {"device": device.name})
+                messages.warning(
+                    request,
+                    _(
+                        "„%(device)s“ ist gesperrt, bis der Mangel erledigt ist und die Schichtleitung "
+                        "das Gerät im Medizinproduktebuch freigibt."
+                    )
+                    % {"device": device.name},
+                )
             return redirect("defect_detail_web", pk=item.pk)
 
     already_reported = duplicates_for(selected, open_defects, text=custom_text, options=options)
@@ -301,7 +317,9 @@ def defect_create(request):
 def defect_detail(request, pk):
     station = request.membership.station
     item = get_object_or_404(
-        Defect.objects.select_related("owner", "created_by", "source_checklist_run__checklist"), pk=pk, station=station,
+        Defect.objects.select_related("owner", "created_by", "source_checklist_run__checklist"),
+        pk=pk,
+        station=station,
     )
     if request.method == "POST":
         action = request.POST.get("action")
@@ -327,7 +345,13 @@ def defect_detail(request, pk):
                             to_status=status,
                             actor=request.user,
                         )
-                        audit(request.user, station, "defect.status_changed", locked, {"from": previous, "to": status, "via": "web"})
+                        audit(
+                            request.user,
+                            station,
+                            "defect.status_changed",
+                            locked,
+                            {"from": previous, "to": status, "via": "web"},
+                        )
                 messages.success(request, "Status aktualisiert.")
                 device = item.medical_device
                 if status == Defect.Status.DONE and device is not None and device.current_status == "oob":
@@ -361,9 +385,19 @@ def defect_detail(request, pk):
                         station=station,
                         kind=DefectEvent.Kind.ATTACHMENT,
                         actor=request.user,
-                        metadata={"attachment_id": attachment.pk, "size": attachment.size, "size_bytes": attachment.size},
+                        metadata={
+                            "attachment_id": attachment.pk,
+                            "size": attachment.size,
+                            "size_bytes": attachment.size,
+                        },
                     )
-                    audit(request.user, station, "defect.attachment_added", item, {"attachment_id": attachment.pk, "via": "web"})
+                    audit(
+                        request.user,
+                        station,
+                        "defect.attachment_added",
+                        item,
+                        {"attachment_id": attachment.pk, "via": "web"},
+                    )
                 messages.success(request, "Foto wurde angehängt.")
                 return redirect("defect_detail_web", pk=item.pk)
     return render(
@@ -418,18 +452,30 @@ def assets_inventory(request):
                 numbers = ", ".join(f"#{item.pk}" for item in blockers)
                 messages.error(request, f"Gerät bleibt gesperrt: offene Mängel {numbers}.")
             elif status != StationAsset.Status.OOB and asset_locked_by_device(asset):
-                messages.error(request, _(
-                    "Das Gerät ist im Medizinproduktebuch gesperrt oder außer Betrieb genommen. "
-                    "Freigeben kann die Schichtleitung es nur dort, mit einer Funktionskontrolle."
-                ))
+                messages.error(
+                    request,
+                    _(
+                        "Das Gerät ist im Medizinproduktebuch gesperrt oder außer Betrieb genommen. "
+                        "Freigeben kann die Schichtleitung es nur dort, mit einer Funktionskontrolle."
+                    ),
+                )
             else:
                 previous = asset.status
                 asset.status = status
                 asset.note = (request.POST.get("note") or "")[:300]
                 asset.updated_by = request.user
                 asset.save()
-                AssetEvent.objects.create(asset=asset, station=station, from_status=previous, to_status=status, note=asset.note, actor=request.user)
-                audit(request.user, station, "asset.status_changed", asset, {"from": previous, "to": status, "via": "web"})
+                AssetEvent.objects.create(
+                    asset=asset,
+                    station=station,
+                    from_status=previous,
+                    to_status=status,
+                    note=asset.note,
+                    actor=request.user,
+                )
+                audit(
+                    request.user, station, "asset.status_changed", asset, {"from": previous, "to": status, "via": "web"}
+                )
                 messages.success(request, "Asset-Status aktualisiert.")
         elif action == "inventory-create":
             label = (request.POST.get("label") or "").strip()
@@ -457,7 +503,8 @@ def assets_inventory(request):
                 # verweigert FOR UPDATE auf der nullbaren Seite (wie in der API).
                 inv = get_object_or_404(
                     InventoryItem.objects.select_for_update(of=("self",)).select_related("holder"),
-                    station=station, item_id=item_id,
+                    station=station,
+                    item_id=item_id,
                 )
                 if action == "checkout":
                     if inv.holder_id and inv.holder_id != request.user.id:
@@ -467,7 +514,13 @@ def assets_inventory(request):
                         inv.checked_out_at = timezone.now()
                         inv.updated_by = request.user
                         inv.save()
-                        InventoryEvent.objects.create(item=inv, station=station, action=InventoryEvent.Action.CHECKOUT, actor=request.user, holder=request.user)
+                        InventoryEvent.objects.create(
+                            item=inv,
+                            station=station,
+                            action=InventoryEvent.Action.CHECKOUT,
+                            actor=request.user,
+                            holder=request.user,
+                        )
                         audit(request.user, station, "inventory.checkout", inv, {"via": "web"})
                         messages.success(request, "Ausgabe gebucht.")
                 else:
@@ -479,7 +532,13 @@ def assets_inventory(request):
                         inv.checked_out_at = None
                         inv.updated_by = request.user
                         inv.save()
-                        InventoryEvent.objects.create(item=inv, station=station, action=InventoryEvent.Action.CHECKIN, actor=request.user, holder=previous)
+                        InventoryEvent.objects.create(
+                            item=inv,
+                            station=station,
+                            action=InventoryEvent.Action.CHECKIN,
+                            actor=request.user,
+                            holder=previous,
+                        )
                         audit(request.user, station, "inventory.checkin", inv, {"via": "web"})
                         messages.success(request, "Rückgabe gebucht.")
         return redirect("assets_inventory_web")
@@ -526,11 +585,19 @@ def checklist_schedules(request):
         messages.success(request, "Prüfintervall aktualisiert.")
         return redirect("checklist_schedules_web")
     schedules = {s.checklist_id: s for s in ChecklistSchedule.objects.filter(station=station)}
-    rows = [(checklist, schedules.get(checklist.pk)) for checklist in Checklist.objects.filter(station=station, is_active=True)]
+    rows = [
+        (checklist, schedules.get(checklist.pk))
+        for checklist in Checklist.objects.filter(station=station, is_active=True)
+    ]
     return render(
         request,
         "core/checklist_schedules.html",
-        {"rows": rows, "intervals": ChecklistSchedule.Interval.choices, "can_manage": _is_adminish(request.membership), "now": timezone.now()},
+        {
+            "rows": rows,
+            "intervals": ChecklistSchedule.Interval.choices,
+            "can_manage": _is_adminish(request.membership),
+            "now": timezone.now(),
+        },
     )
 
 

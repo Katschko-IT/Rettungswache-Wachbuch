@@ -1,4 +1,5 @@
 """Geführter Einrichtungsassistent: Schritte, Fortschritt und der Schritt „Anbindungen“."""
+
 from __future__ import annotations
 
 import re
@@ -18,8 +19,12 @@ NO_ENV = {"EMAIL_HOST": "", "DEMO_SANDBOX": False}
 
 def smtp_payload(**overrides):
     data = setup_payload(
-        smtp_host="smtp.wache.example", smtp_port="587", smtp_security="starttls",
-        smtp_user="wachbuch", smtp_password="geheim-und-lang", smtp_from="wachbuch@wache.example",
+        smtp_host="smtp.wache.example",
+        smtp_port="587",
+        smtp_security="starttls",
+        smtp_user="wachbuch",
+        smtp_password="geheim-und-lang",
+        smtp_from="wachbuch@wache.example",
     )
     data.update(overrides)
     return data
@@ -82,8 +87,9 @@ class WizardIntegrationStepTests(TestCase):
         response = self.client.post(self.url, smtp_payload())
         self.assertRedirects(response, reverse("setup_done"), fetch_redirect_response=False)
         config = integrations.email_config()
-        self.assertEqual((config.host, config.username, config.password),
-                         ("smtp.wache.example", "wachbuch", "geheim-und-lang"))
+        self.assertEqual(
+            (config.host, config.username, config.password), ("smtp.wache.example", "wachbuch", "geheim-und-lang")
+        )
         self.assertNotIn("geheim", IntegrationConfig.load().email_password)
         event = AuditEvent.objects.get(action="integration.email_updated")
         self.assertEqual(event.metadata.get("via"), "setup")

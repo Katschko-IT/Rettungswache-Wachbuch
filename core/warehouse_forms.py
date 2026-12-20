@@ -1,4 +1,5 @@
 """Formulare für Lager- und Materialwirtschaft (FEFO, Chargen, Bestände)."""
+
 from __future__ import annotations
 
 from django import forms
@@ -77,9 +78,7 @@ class ItemBatchForm(forms.ModelForm):
     def __init__(self, *args, station=None, **kwargs):
         super().__init__(*args, **kwargs)
         if station:
-            self.fields["initial_location"].queryset = StorageLocation.objects.filter(
-                station=station
-            ).order_by("name")
+            self.fields["initial_location"].queryset = StorageLocation.objects.filter(station=station).order_by("name")
 
 
 class StorageLocationForm(forms.ModelForm):
@@ -94,9 +93,7 @@ class StorageLocationForm(forms.ModelForm):
         self.station = station
         super().__init__(*args, **kwargs)
         if station:
-            self.fields["parent"].queryset = StorageLocation.objects.filter(
-                station=station
-            ).order_by("name")
+            self.fields["parent"].queryset = StorageLocation.objects.filter(station=station).order_by("name")
 
     def clean(self):
         cleaned_data = super().clean()
@@ -136,12 +133,8 @@ class StockTransferForm(forms.Form):
     def __init__(self, *args, station=None, **kwargs):
         super().__init__(*args, **kwargs)
         if station:
-            self.fields["source_location"].queryset = StorageLocation.objects.filter(
-                station=station
-            ).order_by("name")
-            self.fields["target_location"].queryset = StorageLocation.objects.filter(
-                station=station
-            ).order_by("name")
+            self.fields["source_location"].queryset = StorageLocation.objects.filter(station=station).order_by("name")
+            self.fields["target_location"].queryset = StorageLocation.objects.filter(station=station).order_by("name")
 
 
 class BatchRecallForm(forms.Form):

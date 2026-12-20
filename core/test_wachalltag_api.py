@@ -3,10 +3,10 @@ import json
 from datetime import timedelta
 from io import BytesIO
 
-from PIL import Image
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.utils import timezone
+from PIL import Image
 
 from core.api.views import hash_api_token
 from core.errors import build_error_payload
@@ -265,17 +265,25 @@ class WachalltagApiTests(_WachalltagApiCase):
     def test_defect_pdf_attachment_is_accepted_and_spoofed_pdf_rejected(self):
         defect = Defect.objects.create(station=self.station, title="PDF-Test", created_by=self.user)
         pdf = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
-        upload = self._json("post", f"/api/v1/defects/{defect.pk}/attachments/", {
-            "filename": "pruefbericht.pdf",
-            "content_type": "application/pdf",
-            "data_base64": base64.b64encode(pdf).decode("ascii"),
-        })
+        upload = self._json(
+            "post",
+            f"/api/v1/defects/{defect.pk}/attachments/",
+            {
+                "filename": "pruefbericht.pdf",
+                "content_type": "application/pdf",
+                "data_base64": base64.b64encode(pdf).decode("ascii"),
+            },
+        )
         self.assertEqual(upload.status_code, 201)
-        spoofed = self._json("post", f"/api/v1/defects/{defect.pk}/attachments/", {
-            "filename": "fake.pdf",
-            "content_type": "application/pdf",
-            "data_base64": base64.b64encode(b"<html>kein pdf</html>").decode("ascii"),
-        })
+        spoofed = self._json(
+            "post",
+            f"/api/v1/defects/{defect.pk}/attachments/",
+            {
+                "filename": "fake.pdf",
+                "content_type": "application/pdf",
+                "data_base64": base64.b64encode(b"<html>kein pdf</html>").decode("ascii"),
+            },
+        )
         self.assertEqual(spoofed.status_code, 415)
         self.assertEqual(spoofed.json()["error"]["code"], "unsupported_media_type")
 
@@ -288,9 +296,15 @@ class WachalltagApiTests(_WachalltagApiCase):
         self.assertEqual(self.client.delete("/api/v1/token/", **self.auth).status_code, 401)
 
     def test_reports_aggregate_real_station_state(self):
-        Defect.objects.create(station=self.station, title="Offen", created_by=self.user, due_at=timezone.now() - timedelta(days=1))
-        StationAsset.objects.create(station=self.station, asset_id="rtw-1", label="RTW 1", kind="vehicle", status="ready")
-        StationAsset.objects.create(station=self.station, asset_id="rtw-2", label="RTW 2", kind="vehicle", status="limited")
+        Defect.objects.create(
+            station=self.station, title="Offen", created_by=self.user, due_at=timezone.now() - timedelta(days=1)
+        )
+        StationAsset.objects.create(
+            station=self.station, asset_id="rtw-1", label="RTW 1", kind="vehicle", status="ready"
+        )
+        StationAsset.objects.create(
+            station=self.station, asset_id="rtw-2", label="RTW 2", kind="vehicle", status="limited"
+        )
         InventoryItem.objects.create(station=self.station, item_id="key-1", label="Schlüssel 1", kind="key")
         response = self.client.get("/api/v1/reports/", **self.auth)
         self.assertEqual(response.status_code, 200)
@@ -312,8 +326,11 @@ class WachalltagWorkflowTests(_WachalltagApiCase):
         path = f"/api/v1/defects/{defect.pk}/"
         due = timezone.now() + timedelta(days=2)
         changes = {
-            "description": "Scharnier prüfen", "asset_ref": "Schrank 2",
-            "owner": self.user.username, "due_at": due.isoformat(), "priority": "urgent",
+            "description": "Scharnier prüfen",
+            "asset_ref": "Schrank 2",
+            "owner": self.user.username,
+            "due_at": due.isoformat(),
+            "priority": "urgent",
         }
         response = self._json("patch", path, changes)
         self.assertEqual(response.status_code, 200)
@@ -341,7 +358,8 @@ class WachalltagWorkflowTests(_WachalltagApiCase):
         Membership.objects.create(station=other, user=foreign)
         defect = Defect.objects.create(station=self.station, title="Tür", created_by=self.user)
         for body, status in (
-            (["kein Objekt"], 400), ({"status": "done"}, 422),
+            (["kein Objekt"], 400),
+            ({"status": "done"}, 422),
             ({"description": "neu", "owner": foreign.username}, 422),
             ({"description": "neu", "due_at": "morgen"}, 422),
             ({"description": "neu", "priority": "unbekannt"}, 422),
@@ -377,8 +395,13 @@ class WachalltagWorkflowTests(_WachalltagApiCase):
         item = InventoryItem.objects.create(station=self.station, item_id="bund", label="Intern")
         checklist = Checklist.objects.create(station=self.station, title="Intern")
         paths = (
-            "defects/", f"defects/{defect.pk}/", f"defects/{defect.pk}/attachments/",
-            "assets/", "inventory/", "reports/", f"checklisten/{checklist.pk}/schedule/",
+            "defects/",
+            f"defects/{defect.pk}/",
+            f"defects/{defect.pk}/attachments/",
+            "assets/",
+            "inventory/",
+            "reports/",
+            f"checklisten/{checklist.pk}/schedule/",
         )
         for path in paths:
             with self.subTest(path=path):
@@ -404,8 +427,9 @@ class WachalltagWorkflowTests(_WachalltagApiCase):
     def test_member_cannot_take_over_or_return_another_members_key(self):
         holder = User.objects.create_user(username="ausleiher")
         Membership.objects.create(station=self.station, user=holder)
-        item = InventoryItem.objects.create(station=self.station, item_id="bund", label="Bund", kind="key",
-                                            holder=holder, checked_out_at=timezone.now())
+        item = InventoryItem.objects.create(
+            station=self.station, item_id="bund", label="Bund", kind="key", holder=holder, checked_out_at=timezone.now()
+        )
         membership = Membership.objects.filter(user=self.user)
         membership.update(role=Membership.Role.MEMBER)
         path = "/api/v1/inventory/bund/"
@@ -440,8 +464,9 @@ class WachalltagWorkflowTests(_WachalltagApiCase):
         membership.update(role=Membership.Role.SHIFT_LEAD)
         self.assertEqual(self._json("delete", path).status_code, 200)
         self.assertFalse(ChecklistSchedule.objects.filter(checklist=checklist).exists())
-        self.assertEqual(self.client.get(path, **self.auth).json(),
-                         {"ok": True, "interval": "", "due_next": None, "overdue": False})
+        self.assertEqual(
+            self.client.get(path, **self.auth).json(), {"ok": True, "interval": "", "due_next": None, "overdue": False}
+        )
         self.assertTrue(AuditEvent.objects.filter(action="checklist.schedule_removed", actor=self.user).exists())
 
     def test_member_can_borrow_but_cannot_manage_inventory_or_device_status(self):
@@ -475,8 +500,9 @@ class WachalltagWorkflowTests(_WachalltagApiCase):
             ("Normal", "open", yesterday, "normal"),
             ("Wartend", "waiting", yesterday, "urgent"),
         ):
-            Defect.objects.create(station=self.station, created_by=self.user, title=title,
-                                  status=status, due_at=due, priority=priority)
+            Defect.objects.create(
+                station=self.station, created_by=self.user, title=title, status=status, due_at=due, priority=priority
+            )
         filters = {"overdue": "1", "priority": "urgent"}
         result = self.client.get("/api/v1/defects/", filters, **self.auth).json()
         self.assertCountEqual([row["title"] for row in result["results"]], ["Offen", "Wartend"])

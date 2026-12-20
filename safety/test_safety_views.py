@@ -1,4 +1,5 @@
 """Arbeitssicherheit: Unterweisungen in der Oberfläche (Liste, Formular, Termin, Stand)."""
+
 from datetime import date, datetime, timedelta
 from unittest import mock
 from zoneinfo import ZoneInfo
@@ -44,18 +45,28 @@ class SafetyViewBase(TestCase):
         self.form = self.training("Brandschutz")
 
     def person(self, name, role, station=None, **extra):
-        user = User.objects.create_user(name, password=PASSWORD, **{k: v for k, v in extra.items() if k.endswith("name")})
+        user = User.objects.create_user(
+            name, password=PASSWORD, **{k: v for k, v in extra.items() if k.endswith("name")}
+        )
         Membership.objects.create(
-            user=user, station=station or self.station, role=role,
+            user=user,
+            station=station or self.station,
+            role=role,
             **{k: v for k, v in extra.items() if not k.endswith("name")},
         )
         return user
 
     def training(self, title, fields=None, station=None, status=SafetyForm.Status.ACTIVE, **extra):
         station = station or self.station
-        owner = self.admin if station == self.station else self.person(f"owner-{station.pk}-{title}", Membership.Role.ADMIN, station)
+        owner = (
+            self.admin
+            if station == self.station
+            else self.person(f"owner-{station.pk}-{title}", Membership.Role.ADMIN, station)
+        )
         form = SafetyForm.objects.create(station=station, title=title, status=status, created_by=owner, **extra)
-        publish_revision(form, content="Zeile eins\nZeile zwei", fields=FIELDS if fields is None else fields, user=owner)
+        publish_revision(
+            form, content="Zeile eins\nZeile zwei", fields=FIELDS if fields is None else fields, user=owner
+        )
         return form
 
     def url(self, name, pk=None):
@@ -145,13 +156,19 @@ class ConfirmTests(SafetyViewBase):
         oral = self.training("Hygiene mündlich", fields=[], requires_oral_part=True)
         self.login(self.member)
         detail = self.client.get(self.url("safety_training_detail", oral.pk))
-        self.assertContains(detail, "Diese Unterweisung findet mündlich statt. Bestätigen kannst du sie nach einem Termin.")
+        self.assertContains(
+            detail, "Diese Unterweisung findet mündlich statt. Bestätigen kannst du sie nach einem Termin."
+        )
         url = self.url("safety_training_confirm", oral.pk)
         self.client.post(url, {})
         self.assertEqual(SafetyRecord.objects.count(), 0)
         session = SafetySession.objects.create(
-            station=self.station, form=oral, revision=oral.latest_revision, held_on=TODAY,
-            instructor=self.admin, created_by=self.admin,
+            station=self.station,
+            form=oral,
+            revision=oral.latest_revision,
+            held_on=TODAY,
+            instructor=self.admin,
+            created_by=self.admin,
         )
         detail = self.client.get(self.url("safety_training_detail", oral.pk))
         self.assertContains(detail, 'name="session"')
@@ -163,11 +180,17 @@ class ConfirmTests(SafetyViewBase):
     def test_closed_session_is_rejected(self):
         oral = self.training("Hygiene mündlich", fields=[], requires_oral_part=True)
         session = SafetySession.objects.create(
-            station=self.station, form=oral, revision=oral.latest_revision, held_on=TODAY - timedelta(days=15),
-            instructor=self.admin, created_by=self.admin,
+            station=self.station,
+            form=oral,
+            revision=oral.latest_revision,
+            held_on=TODAY - timedelta(days=15),
+            instructor=self.admin,
+            created_by=self.admin,
         )
         self.login(self.member)
-        response = self.client.post(self.url("safety_training_confirm", oral.pk), {"session": str(session.pk)}, follow=True)
+        response = self.client.post(
+            self.url("safety_training_confirm", oral.pk), {"session": str(session.pk)}, follow=True
+        )
         self.assertContains(response, "Dieser Termin ist nicht mehr offen.")
         self.assertEqual(SafetyRecord.objects.count(), 0)
 
@@ -185,7 +208,9 @@ class ConfirmTests(SafetyViewBase):
 
     def test_text_answer_is_escaped(self):
         self.login(self.member)
-        self.client.post(self.url("safety_training_confirm", self.form.pk), self.data(self.form, f1="on", f2="<script>x</script>"))
+        self.client.post(
+            self.url("safety_training_confirm", self.form.pk), self.data(self.form, f1="on", f2="<script>x</script>")
+        )
         page = self.client.get(self.url("safety_training_detail", self.form.pk))
         self.assertContains(page, "&lt;script&gt;x&lt;/script&gt;")
         self.assertNotContains(page, "<script>x</script>")
@@ -234,14 +259,20 @@ class AccessTests(SafetyViewBase):
             self.login(user)
             for method, name, pk in self.routes(foreign.pk):
                 with self.subTest(user=user.username, route=name):
-                    response = getattr(self.client, method)(self.url(name, pk), {"f1": "on"} if method == "post" else None)
+                    response = getattr(self.client, method)(
+                        self.url(name, pk), {"f1": "on"} if method == "post" else None
+                    )
                     self.assertEqual(response.status_code, 404)
         self.assertEqual(SafetyRecord.objects.count(), 0)
 
     def test_member_cannot_manage(self):
         session = SafetySession.objects.create(
-            station=self.station, form=self.form, revision=self.form.latest_revision,
-            held_on=TODAY, instructor=self.admin, created_by=self.admin,
+            station=self.station,
+            form=self.form,
+            revision=self.form.latest_revision,
+            held_on=TODAY,
+            instructor=self.admin,
+            created_by=self.admin,
         )
         cashier = self.person("kasse", Membership.Role.CASHIER)
         for user in (self.member, cashier):
@@ -279,9 +310,7 @@ class AccessTests(SafetyViewBase):
         ):
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 200)
-        response = self.client.post(
-            self.url("safety_training_confirm", self.form.pk), self.data(self.form, f1="on")
-        )
+        response = self.client.post(self.url("safety_training_confirm", self.form.pk), self.data(self.form, f1="on"))
         self.assertRedirects(response, self.url("safety_training_detail", self.form.pk), fetch_redirect_response=False)
         self.assertTrue(SafetyRecord.objects.filter(form=self.form, user=cashier).exists())
 
@@ -303,12 +332,22 @@ class AccessTests(SafetyViewBase):
     def test_trainings_404_when_subarea_off(self):
         Station.objects.filter(pk=self.station.pk).update(safety_trainings_enabled=False)
         self.login(self.admin)
-        for name, pk in [("safety_trainings", None), ("safety_form_create", None), ("safety_training_detail", self.form.pk),
-                         ("safety_training_confirm", self.form.pk), ("safety_form_edit", self.form.pk),
-                         ("safety_session_create", self.form.pk), ("safety_training_status", self.form.pk)]:
+        for name, pk in [
+            ("safety_trainings", None),
+            ("safety_form_create", None),
+            ("safety_training_detail", self.form.pk),
+            ("safety_training_confirm", self.form.pk),
+            ("safety_form_edit", self.form.pk),
+            ("safety_session_create", self.form.pk),
+            ("safety_training_status", self.form.pk),
+        ]:
             with self.subTest(name):
-                self.assertEqual(self.client.get(self.url(name, pk)).status_code if name != "safety_training_confirm"
-                                 else self.client.post(self.url(name, pk)).status_code, 404)
+                self.assertEqual(
+                    self.client.get(self.url(name, pk)).status_code
+                    if name != "safety_training_confirm"
+                    else self.client.post(self.url(name, pk)).status_code,
+                    404,
+                )
 
     def test_auditor_is_refused(self):
         auditor = self.person("pruefer", Membership.Role.AUDITOR)
@@ -373,8 +412,13 @@ class FormEditTests(SafetyViewBase):
         ]
 
         def edit(**kw):
-            data = {"title": kw.pop("title", "Brandschutz"), "legal_basis": "", "interval_months": "",
-                    "status": "active", "content": kw.pop("content", "Zeile eins\nZeile zwei")}
+            data = {
+                "title": kw.pop("title", "Brandschutz"),
+                "legal_basis": "",
+                "interval_months": "",
+                "status": "active",
+                "content": kw.pop("content", "Zeile eins\nZeile zwei"),
+            }
             data.update(formset_data(initial, "form"))
             data["form-INITIAL_FORMS"] = "2"
             for i, row in enumerate(initial):
@@ -394,8 +438,13 @@ class FormEditTests(SafetyViewBase):
 
     def test_edit_fields_creates_new_revision(self):
         self.login(self.admin)
-        data = {"title": "Brandschutz", "legal_basis": "", "interval_months": "", "status": "active",
-                "content": "Zeile eins\nZeile zwei"}
+        data = {
+            "title": "Brandschutz",
+            "legal_basis": "",
+            "interval_months": "",
+            "status": "active",
+            "content": "Zeile eins\nZeile zwei",
+        }
         data.update(formset_data([{"label": "Nur noch eins", "type": "text"}]))
         data["form-INITIAL_FORMS"] = "2"
         data["form-TOTAL_FORMS"] = "2"
@@ -475,7 +524,9 @@ class SessionAndStatusTests(SafetyViewBase):
     def test_instructor_must_belong_to_station(self):
         foreign = self.person("fremd", Membership.Role.MEMBER, station=self.other)
         self.login(self.admin)
-        self.client.post(self.url("safety_session_create", self.form.pk), {"held_on": TODAY.isoformat(), "instructor": foreign.pk})
+        self.client.post(
+            self.url("safety_session_create", self.form.pk), {"held_on": TODAY.isoformat(), "instructor": foreign.pk}
+        )
         self.assertEqual(SafetySession.objects.count(), 0)
 
     def test_session_needs_active_form(self):
@@ -511,22 +562,30 @@ class ReviewFixTests(SafetyViewBase):
         oral = self.training("Mündlich", fields=[], requires_oral_part=True, station=station)
         owner = oral.created_by
         return oral, SafetySession.objects.create(
-            station=station, form=oral, revision=oral.latest_revision, held_on=TODAY,
-            instructor=owner, created_by=owner,
+            station=station,
+            form=oral,
+            revision=oral.latest_revision,
+            held_on=TODAY,
+            instructor=owner,
+            created_by=owner,
         )
 
     def test_foreign_station_session_id_is_404(self):
         _foreign_form, foreign_session = self.oral_session(station=self.other)
         own_oral, _own_session = self.oral_session()
         self.login(self.member)
-        response = self.client.post(self.url("safety_training_confirm", own_oral.pk), {"session": str(foreign_session.pk)})
+        response = self.client.post(
+            self.url("safety_training_confirm", own_oral.pk), {"session": str(foreign_session.pk)}
+        )
         self.assertEqual(response.status_code, 404)
         self.assertEqual(SafetyRecord.objects.count(), 0)
 
     def test_session_of_another_form_is_404(self):
         _oral, session = self.oral_session()
         self.login(self.member)
-        response = self.client.post(self.url("safety_training_confirm", self.form.pk), {"session": str(session.pk), "f1": "on"})
+        response = self.client.post(
+            self.url("safety_training_confirm", self.form.pk), {"session": str(session.pk), "f1": "on"}
+        )
         self.assertEqual(response.status_code, 404)
         self.assertEqual(SafetyRecord.objects.count(), 0)
 
@@ -544,7 +603,9 @@ class ReviewFixTests(SafetyViewBase):
 
     def test_non_ascii_digit_session_is_404(self):
         self.login(self.member)
-        response = self.client.post(self.url("safety_training_confirm", self.form.pk), {"session": "\u00b2", "f1": "on"})
+        response = self.client.post(
+            self.url("safety_training_confirm", self.form.pk), {"session": "\u00b2", "f1": "on"}
+        )
         self.assertEqual(response.status_code, 404)
         self.assertEqual(SafetyRecord.objects.count(), 0)
 
@@ -581,9 +642,7 @@ class AuditEventTests(SafetyViewBase):
         FormEditTests.post_form(self, title="Geheimer Titel", content="Geheimer Inhalt", rows=rows, status="active")
         form = SafetyForm.objects.get(title="Geheimer Titel")
         self.assertEqual(self.payload("safety.revision_published"), {"form_id": form.pk, "version": 1})
-        self.assertEqual(
-            self.payload("safety.form_status_changed"), {"form_id": form.pk, "from": "", "to": "active"}
-        )
+        self.assertEqual(self.payload("safety.form_status_changed"), {"form_id": form.pk, "from": "", "to": "active"})
         for event in AuditEvent.objects.filter(action__startswith="safety."):
             self.assertNotIn("Geheim", str(event.metadata))
 
@@ -592,8 +651,13 @@ class AuditEventTests(SafetyViewBase):
         initial = [{"label": "Verstanden", "type": "confirm", "required": "on"}, {"label": "Anmerkung", "type": "text"}]
 
         def edit(status, content="Zeile eins\nZeile zwei"):
-            data = {"title": "Brandschutz", "legal_basis": "", "interval_months": "", "status": status,
-                    "content": content}
+            data = {
+                "title": "Brandschutz",
+                "legal_basis": "",
+                "interval_months": "",
+                "status": status,
+                "content": content,
+            }
             data.update(formset_data(initial))
             data["form-INITIAL_FORMS"] = "2"
             return self.client.post(self.url("safety_form_edit", self.form.pk), data)
@@ -633,8 +697,12 @@ class SessionRowTests(SafetyViewBase):
     def session(self, form=None, revision=None):
         form = form or self.oral
         return SafetySession.objects.create(
-            station=self.station, form=form, revision=revision or form.latest_revision, held_on=TODAY,
-            instructor=self.admin, created_by=self.admin,
+            station=self.station,
+            form=form,
+            revision=revision or form.latest_revision,
+            held_on=TODAY,
+            instructor=self.admin,
+            created_by=self.admin,
         )
 
     def test_session_of_latest_version_has_no_note(self):
@@ -670,8 +738,12 @@ class SignListTests(SafetyViewBase):
         self.form.legal_basis = "§ 12 ArbSchG"
         self.form.save()
         self.session = SafetySession.objects.create(
-            station=self.station, form=self.form, revision=self.form.latest_revision, held_on=TODAY,
-            instructor=self.admin, created_by=self.admin,
+            station=self.station,
+            form=self.form,
+            revision=self.form.latest_revision,
+            held_on=TODAY,
+            instructor=self.admin,
+            created_by=self.admin,
         )
 
     def link(self, form=None, session=None):
@@ -734,22 +806,31 @@ class SignListTests(SafetyViewBase):
     def test_foreign_station_is_404(self):
         foreign = self.training("Fremd", station=self.other)
         foreign_session = SafetySession.objects.create(
-            station=self.other, form=foreign, revision=foreign.latest_revision, held_on=TODAY,
-            instructor=foreign.created_by, created_by=foreign.created_by,
+            station=self.other,
+            form=foreign,
+            revision=foreign.latest_revision,
+            held_on=TODAY,
+            instructor=foreign.created_by,
+            created_by=foreign.created_by,
         )
         for user in (self.admin, self.member):
             self.login(user)
             self.assertEqual(self.client.get(self.link(foreign, foreign_session)).status_code, 404)
         self.login(self.admin)
         self.assertEqual(
-            self.client.get(reverse("safety_session_signlist", args=[self.form.pk, foreign_session.pk])).status_code, 404
+            self.client.get(reverse("safety_session_signlist", args=[self.form.pk, foreign_session.pk])).status_code,
+            404,
         )
 
     def test_session_of_another_form_is_404(self):
         other_form = self.training("Anderes")
         other_session = SafetySession.objects.create(
-            station=self.station, form=other_form, revision=other_form.latest_revision, held_on=TODAY,
-            instructor=self.admin, created_by=self.admin,
+            station=self.station,
+            form=other_form,
+            revision=other_form.latest_revision,
+            held_on=TODAY,
+            instructor=self.admin,
+            created_by=self.admin,
         )
         self.login(self.admin)
         self.assertEqual(

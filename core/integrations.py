@@ -7,6 +7,7 @@ Alle Versandwege fragen nur hier, ob und womit sie senden. Reihenfolge:
    gesperrt.
 3. Sonst der Wert aus ``IntegrationConfig`` (Einstellungen → Anbindungen).
 """
+
 from __future__ import annotations
 
 import logging
@@ -37,7 +38,7 @@ def _stored():
 
     try:
         return IntegrationConfig.objects.filter(pk=1).first()
-    except (OperationalError, ProgrammingError):  # vor der Migration
+    except OperationalError, ProgrammingError:  # vor der Migration
         return None
 
 
@@ -50,11 +51,14 @@ def email_config() -> EmailConfig | None:
         return None
     if email_from_env():
         return EmailConfig(
-            host=settings.EMAIL_HOST, port=int(getattr(settings, "EMAIL_PORT", 587) or 587),
-            username=getattr(settings, "EMAIL_HOST_USER", ""), password=getattr(settings, "EMAIL_HOST_PASSWORD", ""),
+            host=settings.EMAIL_HOST,
+            port=int(getattr(settings, "EMAIL_PORT", 587) or 587),
+            username=getattr(settings, "EMAIL_HOST_USER", ""),
+            password=getattr(settings, "EMAIL_HOST_PASSWORD", ""),
             use_tls=bool(getattr(settings, "EMAIL_USE_TLS", False)),
             use_ssl=bool(getattr(settings, "EMAIL_USE_SSL", False)),
-            from_email=getattr(settings, "DEFAULT_FROM_EMAIL", ""), source="env",
+            from_email=getattr(settings, "DEFAULT_FROM_EMAIL", ""),
+            source="env",
         )
     stored = _stored()
     if stored is None or not stored.email_host:
@@ -67,9 +71,14 @@ def email_config() -> EmailConfig | None:
         return None
     use_ssl = stored.email_security == stored.Security.SSL
     return EmailConfig(
-        host=stored.email_host, port=stored.email_port, username=stored.email_user, password=password,
-        use_tls=not use_ssl, use_ssl=use_ssl,
-        from_email=stored.email_from or stored.email_user, source="db",
+        host=stored.email_host,
+        port=stored.email_port,
+        username=stored.email_user,
+        password=password,
+        use_tls=not use_ssl,
+        use_ssl=use_ssl,
+        from_email=stored.email_from or stored.email_user,
+        source="db",
     )
 
 

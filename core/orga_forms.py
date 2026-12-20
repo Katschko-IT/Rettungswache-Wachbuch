@@ -1,4 +1,5 @@
 """Formulare für Organisation, SOPs & Dienstanweisungen und Stations-Telefonbuch."""
+
 from __future__ import annotations
 
 from django import forms
@@ -38,7 +39,12 @@ class SOPDocumentForm(forms.ModelForm):
         help_text=_("Optional zusätzlich zur Rolle, z. B. nur Hygiene / Desinfektor:in."),
     )
     initial_content = forms.CharField(
-        widget=forms.Textarea(attrs={"rows": 10, "placeholder": "# Indikation / Anwendungsbereich\n\n## 1. Handlungsalgorithmus\n\n## 2. Medikamentendosierung\n\n## 3. Dokumentation & Übergabe"}),
+        widget=forms.Textarea(
+            attrs={
+                "rows": 10,
+                "placeholder": "# Indikation / Anwendungsbereich\n\n## 1. Handlungsalgorithmus\n\n## 2. Medikamentendosierung\n\n## 3. Dokumentation & Übergabe",
+            }
+        ),
         label="Inhalt / Volltext der Dienstanweisung (Markdown)",
         required=False,
     )
@@ -113,7 +119,9 @@ class SOPRevisionForm(forms.ModelForm):
         widgets = {
             "effective_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "version_label": forms.TextInput(attrs={"placeholder": "z. B. 1.1 oder 2.0"}),
-            "change_summary": forms.TextInput(attrs={"placeholder": "z. B. Dosisanpassung Rocuronium gem. S3-Leitlinie"}),
+            "change_summary": forms.TextInput(
+                attrs={"placeholder": "z. B. Dosisanpassung Rocuronium gem. S3-Leitlinie"}
+            ),
             "content_markdown": forms.Textarea(attrs={"rows": 12}),
         }
 

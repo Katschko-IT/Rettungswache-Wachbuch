@@ -1,4 +1,5 @@
 """Push nur an aktive Mitglieder; Avatare mit begrenzter Pixelzahl."""
+
 from __future__ import annotations
 
 from io import BytesIO
@@ -26,14 +27,22 @@ class PushRecipientsTests(TestCase):
         self.author = User.objects.create_user("autor", password="x-test-pass-123")
         Membership.objects.create(user=self.author, station=self.station, role=Membership.Role.MEMBER)
         self.handover = HandoverEntry.objects.create(
-            station=self.station, author=self.author, title="Dringend", details="Text", category=HandoverEntry.Category.STATION,
+            station=self.station,
+            author=self.author,
+            title="Dringend",
+            details="Text",
+            category=HandoverEntry.Category.STATION,
         )
 
     def subscriber(self, name, **membership):
         user = User.objects.create_user(name, password="x-test-pass-123")
         Membership.objects.create(user=user, station=self.station, role=Membership.Role.MEMBER, **membership)
         PushSubscription.objects.create(
-            user=user, station=self.station, endpoint=f"https://push.example/{name}", p256dh="k", auth="a",
+            user=user,
+            station=self.station,
+            endpoint=f"https://push.example/{name}",
+            p256dh="k",
+            auth="a",
         )
         return user
 

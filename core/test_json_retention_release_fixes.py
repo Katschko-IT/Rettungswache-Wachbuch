@@ -68,9 +68,7 @@ class RetentionParityBase(TestCase):
             station=self.station if station is _STATION_DEFAULT else station,
         )
         if age_days:
-            ErrorEvent.objects.filter(pk=event.pk).update(
-                occurred_at=timezone.now() - timedelta(days=age_days)
-            )
+            ErrorEvent.objects.filter(pk=event.pk).update(occurred_at=timezone.now() - timedelta(days=age_days))
             event.refresh_from_db()
         return event
 
@@ -210,10 +208,7 @@ class JsI18nPayloadTests(TestCase):
     def test_extractor_sees_identical_msgids_and_catalogs_cover_them(self):
         module = pathlib.Path(__file__).with_name("templatetags") / "js_i18n.py"
         extracted = {
-            msgid
-            for _context, msgid, _plural, _line in extract_python(
-                module, module.read_text(encoding="utf-8")
-            )
+            msgid for _context, msgid, _plural, _line in extract_python(module, module.read_text(encoding="utf-8"))
         }
         with translation.override("de"):
             msgids = set(js_i18n_data().values())
@@ -221,9 +216,7 @@ class JsI18nPayloadTests(TestCase):
         self.assertEqual(extracted, msgids)
 
         for language in ("de", "en"):
-            po_path = (
-                pathlib.Path(settings.BASE_DIR) / "locale" / language / "LC_MESSAGES" / "django.po"
-            )
+            po_path = pathlib.Path(settings.BASE_DIR) / "locale" / language / "LC_MESSAGES" / "django.po"
             catalog = {entry["msgid"]: entry for entry in parse_po(po_path)}
             for msgid in msgids:
                 with self.subTest(language=language, msgid=msgid):

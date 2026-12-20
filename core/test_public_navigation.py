@@ -1,4 +1,5 @@
 """Die Produktvorführung gehoert auf die oeffentliche Seite, nicht in die App."""
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 
@@ -9,9 +10,7 @@ class PublicNavTests(TestCase):
     def setUp(self):
         self.station = Station.objects.create(name="Nav", slug="nav")
         self.user = User.objects.create_user("nav-user", password="Nav-Test-12345")
-        Membership.objects.create(
-            user=self.user, station=self.station, role=Membership.Role.MEMBER
-        )
+        Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.MEMBER)
 
     def test_guest_sees_demo_link(self):
         response = self.client.get("/")

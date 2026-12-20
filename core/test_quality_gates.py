@@ -4,6 +4,7 @@ Ruff mit Sicherheits- und Django-Regeln, mypy mit schrumpfendem Altbestand,
 Mindestwert der Testabdeckung und CodeQL. Die Workflows laufen nur auf GitHub;
 geprüft werden hier die Verträge in den Dateien (als Text, ohne YAML-Bibliothek).
 """
+
 import configparser
 import re
 import tomllib
@@ -46,7 +47,21 @@ class RuffGateTests(unittest.TestCase):
 
     def test_ci_takes_rules_only_from_ruff_toml(self):
         lines = [line for line in CI.read_text(encoding="utf-8").splitlines() if "ruff check" in line]
-        self.assertEqual(lines, ["        run: ruff check config core wiki safety scripts .github/scripts manage.py --output-format=concise"])
+        self.assertEqual(
+            lines,
+            [
+                "        run: ruff check config core wiki safety scripts .github/scripts manage.py --output-format=concise"
+            ],
+        )
+
+    def test_format_and_import_sorting_are_enforced(self):
+        select = set(self.config["lint"]["select"])
+        self.assertIn("I", select)
+        self.assertIn(
+            "        run: ruff format --check config core wiki safety scripts .github/scripts manage.py",
+            CI.read_text(encoding="utf-8").splitlines(),
+        )
+        self.assertIn("id: ruff-format", (ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8"))
 
     def test_pre_commit_uses_the_ci_version_without_legacy_linters(self):
         pinned = re.search(r"^ruff==(\S+)$", (ROOT / "requirements-ci.in").read_text(encoding="utf-8"), re.M)
@@ -62,8 +77,11 @@ class MypyGateTests(unittest.TestCase):
         self.config = ini(ROOT / "mypy.ini")
 
     def legacy(self):
-        return [name[len("mypy-"):] for name in self.config.sections()
-                if name.startswith("mypy-") and self.config[name].getboolean("ignore_errors", fallback=False)]
+        return [
+            name[len("mypy-") :]
+            for name in self.config.sections()
+            if name.startswith("mypy-") and self.config[name].getboolean("ignore_errors", fallback=False)
+        ]
 
     def test_ci_runs_mypy_with_django_stubs(self):
         self.assertIn("run: mypy config core wiki safety", CI.read_text(encoding="utf-8"))

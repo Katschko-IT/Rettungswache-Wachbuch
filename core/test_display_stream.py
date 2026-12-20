@@ -61,8 +61,7 @@ class DisplayStreamTests(TestCase):
         self.membership.save(update_fields=["is_active"])
         # Uhr vorspulen, damit der nächste Poll sofort fällig ist.
         clock = itertools.count(int(time.time()) + 60, 31)
-        with mock.patch("time.time", side_effect=lambda: next(clock)), \
-                mock.patch("time.sleep"):
+        with mock.patch("time.time", side_effect=lambda: next(clock)), mock.patch("time.sleep"):
             rest = b"".join(iterator)
         self.assertIn(b"event: revoked", rest)
         self.assertNotIn(b"event: update", rest)
@@ -72,8 +71,7 @@ class DisplayStreamTests(TestCase):
 
         resp = self.client.get(reverse("display_stream"))
         clock = itertools.count(int(time.time()), 7)
-        with mock.patch("time.time", side_effect=lambda: next(clock)), \
-                mock.patch("time.sleep"):
+        with mock.patch("time.time", side_effect=lambda: next(clock)), mock.patch("time.sleep"):
             chunks = list(resp.streaming_content)
         # Endet von selbst statt eine Stunde lang einen Worker-Thread zu belegen.
         self.assertLess(len(chunks), 200)

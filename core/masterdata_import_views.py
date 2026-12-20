@@ -7,6 +7,7 @@ mit der SHA-256-Prüfsumme und einem signierten Token (Wache, Person, Art,
 Prüfsumme; eine Stunde gültig). Beim Bestätigen wird alles erneut geprüft.
 Antworten auf POST sind ``no-store``. Normaler CSRF-Schutz gilt unverändert.
 """
+
 from __future__ import annotations
 
 import base64
@@ -65,10 +66,7 @@ def _limits() -> dict:
 @require_GET
 def masterdata_import(request):
     station = request.membership.station
-    kinds = [
-        {"kind": kind, "existing": kind.handler_cls.existing_count(station)}
-        for kind in available_kinds(station)
-    ]
+    kinds = [{"kind": kind, "existing": kind.handler_cls.existing_count(station)} for kind in available_kinds(station)]
     return render(request, "core/masterdata_import.html", {"kinds": kinds, **_limits()})
 
 
@@ -82,15 +80,18 @@ def masterdata_import_template(request, kind: str):
 
 
 def _kind_page(request, kind, *, form=None, file_error="", status=200):
-    response = render(request, "core/masterdata_import_kind.html", {
-        "import_kind": kind,
-        "columns": [
-            {"column": column, "allowed": column.allowed_values()} for column in kind.columns
-        ],
-        "form": form or ImportUploadForm(),
-        "file_error": file_error,
-        **_limits(),
-    }, status=status)
+    response = render(
+        request,
+        "core/masterdata_import_kind.html",
+        {
+            "import_kind": kind,
+            "columns": [{"column": column, "allowed": column.allowed_values()} for column in kind.columns],
+            "form": form or ImportUploadForm(),
+            "file_error": file_error,
+            **_limits(),
+        },
+        status=status,
+    )
     return response
 
 
@@ -118,9 +119,13 @@ def _check(request, kind):
     upload = form.cleaned_data["file"]
     if upload.size > MAX_FILE_BYTES:
         upload.close()
-        return _kind_page(request, kind, status=400, file_error=_(
-            "Die Datei ist größer als %(max)s MB. Bitte auf mehrere Dateien aufteilen."
-        ) % {"max": MAX_FILE_BYTES // 1_048_576})
+        return _kind_page(
+            request,
+            kind,
+            status=400,
+            file_error=_("Die Datei ist größer als %(max)s MB. Bitte auf mehrere Dateien aufteilen.")
+            % {"max": MAX_FILE_BYTES // 1_048_576},
+        )
     raw = upload.read(MAX_FILE_BYTES + 1)
     upload.close()
     report = run_import(kind, station=request.membership.station, actor=request.user, raw=raw, commit=False)
@@ -134,15 +139,18 @@ def _commit(request, kind):
     if form.is_valid():
         try:
             raw = base64.b64decode(form.cleaned_data["payload"], validate=True)
-        except (binascii.Error, ValueError):
+        except binascii.Error, ValueError:
             raw = None
     digest = form.cleaned_data.get("digest") if form.is_valid() else None
     if raw is not None and len(raw) <= MAX_FILE_BYTES and hashlib.sha256(raw).hexdigest() == digest:
         plan = token_plan(form.cleaned_data["token"], station, request.user, kind.slug, digest)
     if plan is None:
-        return _kind_page(request, kind, status=400, file_error=_(
-            "Die Vorschau ist abgelaufen oder die Datei wurde verändert. Bitte erneut prüfen."
-        ))
+        return _kind_page(
+            request,
+            kind,
+            status=400,
+            file_error=_("Die Vorschau ist abgelaufen oder die Datei wurde verändert. Bitte erneut prüfen."),
+        )
     report = run_import(kind, station=station, actor=request.user, raw=raw, commit=True, expected_plan=plan)
     if not report.committed:
         return _preview(request, kind, report, raw)
@@ -150,17 +158,20 @@ def _commit(request, kind):
     # „Zum Lager“ auf einer Wache ohne Lagerorte legte drei Beispiel-Lagerorte an
     # (warehouse_dashboard), die sich nicht löschen lassen. Dann zuerst Lagerorte.
     locations_missing = (
-        kind.next_url_name == "warehouse_dashboard"
-        and not StorageLocation.objects.filter(station=station).exists()
+        kind.next_url_name == "warehouse_dashboard" and not StorageLocation.objects.filter(station=station).exists()
     )
-    return render(request, "core/masterdata_import_done.html", {
-        "import_kind": kind,
-        "report": report,
-        "counts": report.counts,
-        "next_kind": following,
-        "locations_missing": locations_missing,
-        "locations_kind": get_kind("lagerorte", station) if locations_missing else None,
-    })
+    return render(
+        request,
+        "core/masterdata_import_done.html",
+        {
+            "import_kind": kind,
+            "report": report,
+            "counts": report.counts,
+            "next_kind": following,
+            "locations_missing": locations_missing,
+            "locations_kind": get_kind("lagerorte", station) if locations_missing else None,
+        },
+    )
 
 
 @membership_required(allowed_roles=ADMIN_ONLY)
@@ -170,9 +181,6 @@ def masterdata_import_run(request, kind: str):
     import_kind = _kind_or_404(request, kind)
     if request.method == "GET":
         return _kind_page(request, import_kind)
-    if request.POST.get("step") == "commit":
-        response = _commit(request, import_kind)
-    else:
-        response = _check(request, import_kind)
+    response = _commit(request, import_kind) if request.POST.get("step") == "commit" else _check(request, import_kind)
     add_never_cache_headers(response)
     return response

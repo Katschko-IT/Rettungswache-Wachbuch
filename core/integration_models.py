@@ -5,6 +5,7 @@ Eine Installation ist genau eine Wache; die Werte gelten für alle Dienste
 ``.env`` (``core/integrations.py``). Das SMTP-Passwort liegt nur verschlüsselt
 in der Datenbank (``core/crypto_at_rest.py``) und wird nie wieder angezeigt.
 """
+
 from __future__ import annotations
 
 from django.conf import settings
@@ -26,20 +27,30 @@ class IntegrationConfig(models.Model):
     email_host = models.CharField(_("SMTP-Server"), max_length=253, blank=True, default="")
     email_port = models.PositiveIntegerField(_("SMTP-Port"), default=587)
     email_security = models.CharField(
-        _("Verschlüsselung"), max_length=10, choices=Security.choices, default=Security.STARTTLS,
+        _("Verschlüsselung"),
+        max_length=10,
+        choices=Security.choices,
+        default=Security.STARTTLS,
     )
     email_user = models.CharField(_("Benutzername"), max_length=254, blank=True, default="")
     email_password = models.TextField(blank=True, default="", editable=False)
     email_from = models.EmailField(_("Absenderadresse"), blank=True, default="")
 
     health_alert_email = models.CharField(
-        _("Weitere Empfänger für Störungsmeldungen"), max_length=600, blank=True, default="",
+        _("Weitere Empfänger für Störungsmeldungen"),
+        max_length=600,
+        blank=True,
+        default="",
     )
     signal_number = models.CharField(_("Signal-Absendernummer"), max_length=20, blank=True, default="")
 
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
     )
 
     class Meta:

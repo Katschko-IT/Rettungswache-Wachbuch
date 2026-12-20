@@ -10,6 +10,7 @@ verknüpftes Gerät eines Signal-Kontos der Wache läuft (wie Signal Desktop).
 - Versand läuft über ``SignalOutbox`` im notify-worker (Wiederholung bei
   Fehlern); gesendete Zeilen werden nach ``OUTBOX_RETENTION_DAYS`` gelöscht.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -87,9 +88,15 @@ def _request(method: str, path: str, payload=None, *, raw=False):
 def send(recipients: list[str], message: str) -> None:
     if not signal_enabled():
         raise SignalError("Signal ist nicht eingerichtet.")
-    _request("POST", "/v2/send", {
-        "message": message, "number": sender_number(), "recipients": recipients,
-    })
+    _request(
+        "POST",
+        "/v2/send",
+        {
+            "message": message,
+            "number": sender_number(),
+            "recipients": recipients,
+        },
+    )
 
 
 def linked_accounts() -> list[str]:
@@ -108,10 +115,14 @@ def groups() -> list[dict]:
     result = []
     for group in _request("GET", f"/v1/groups/{number}") or []:
         if group.get("id") and not group.get("blocked"):
-            result.append({
-                "id": group["id"], "name": group.get("name") or group["id"],
-                "invite_link": group.get("invite_link") or "", "members": len(group.get("members") or []),
-            })
+            result.append(
+                {
+                    "id": group["id"],
+                    "name": group.get("name") or group["id"],
+                    "invite_link": group.get("invite_link") or "",
+                    "members": len(group.get("members") or []),
+                }
+            )
     return sorted(result, key=lambda g: g["name"].casefold())
 
 
@@ -121,6 +132,7 @@ def link_qr_png(device_name: str = "Staffeta") -> bytes:
 
 
 # --- Postausgang -----------------------------------------------------------
+
 
 def message_text(title: str, body: str = "", url: str = "") -> str:
     lines = [title.strip()]
@@ -140,8 +152,9 @@ def enqueue(station, recipient: str, message: str, dedupe_key: str = "") -> bool
         return False
     try:
         with transaction.atomic():
-            SignalOutbox.objects.create(station=station, recipient=recipient, message=message[:2000],
-                                        dedupe_key=dedupe_key)
+            SignalOutbox.objects.create(
+                station=station, recipient=recipient, message=message[:2000], dedupe_key=dedupe_key
+            )
     except IntegrityError:
         return False
     return True
@@ -153,8 +166,11 @@ def enqueue_for_user(notification, payload: dict) -> bool:
     contact = SignalContact.objects.filter(user=notification.user, verified_at__isnull=False).first()
     if not contact:
         return False
-    return enqueue(notification.station, contact.number,
-                   message_text(payload.get("title", ""), payload.get("body", ""), payload.get("url", "")))
+    return enqueue(
+        notification.station,
+        contact.number,
+        message_text(payload.get("title", ""), payload.get("body", ""), payload.get("url", "")),
+    )
 
 
 def enqueue_for_group(station, message: str, dedupe_key: str = "") -> bool:
@@ -179,7 +195,7 @@ def deliver_outbox(limit: int = 20, now=None) -> int:
         except SignalError as exc:
             item.attempts += 1
             item.last_error = str(exc)[:300]
-            item.next_attempt_at = now + timedelta(minutes=2 ** item.attempts)
+            item.next_attempt_at = now + timedelta(minutes=2**item.attempts)
             item.save(update_fields=["attempts", "last_error", "next_attempt_at"])
             logger.warning("Signal-Versand fehlgeschlagen (%s/%s): %s", item.attempts, MAX_ATTEMPTS, exc)
             continue
@@ -193,6 +209,7 @@ def deliver_outbox(limit: int = 20, now=None) -> int:
 
 # --- Bestätigungscode für die eigene Nummer --------------------------------
 
+
 def _code_hash(user_id: int, number: str, code: str) -> str:
     key = settings.SECRET_KEY.encode("utf-8")
     return hmac.new(key, f"signal:{user_id}:{number}:{code}".encode(), hashlib.sha256).hexdigest()
@@ -202,13 +219,22 @@ def start_verification(user, number: str):
     """Speichert die Nummer unbestätigt und schickt einen sechsstelligen Code (sofort, nicht über den Postausgang)."""
     from .notification_models import SignalContact
 
-    code = f"{secrets.randbelow(10 ** 6):06d}"
-    send([number], f"Staffeta: Dein Bestätigungscode für Signal-Benachrichtigungen lautet {code}. "
-                   "Hast du das nicht angefordert, ignoriere diese Nachricht.")
-    contact, _ = SignalContact.objects.update_or_create(user=user, defaults={
-        "number": number, "verified_at": None, "code_hash": _code_hash(user.pk, number, code),
-        "code_expires_at": timezone.now() + CODE_TTL, "code_attempts": 0,
-    })
+    code = f"{secrets.randbelow(10**6):06d}"
+    send(
+        [number],
+        f"Staffeta: Dein Bestätigungscode für Signal-Benachrichtigungen lautet {code}. "
+        "Hast du das nicht angefordert, ignoriere diese Nachricht.",
+    )
+    contact, _ = SignalContact.objects.update_or_create(
+        user=user,
+        defaults={
+            "number": number,
+            "verified_at": None,
+            "code_hash": _code_hash(user.pk, number, code),
+            "code_expires_at": timezone.now() + CODE_TTL,
+            "code_attempts": 0,
+        },
+    )
     return contact
 
 

@@ -164,7 +164,6 @@ class TokenEndpointAddressLimitTests(TestCase):
 
     def test_ipv6_counts_per_64_network(self):
         codes = [
-            self._post(f"konto-{n}", ip=f"2001:db8:1:2::{n + 1:x}").status_code
-            for n in range(TOKEN_ADDRESS_LIMIT + 1)
+            self._post(f"konto-{n}", ip=f"2001:db8:1:2::{n + 1:x}").status_code for n in range(TOKEN_ADDRESS_LIMIT + 1)
         ]
         self.assertEqual(codes[-1], 429)

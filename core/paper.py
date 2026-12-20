@@ -14,6 +14,7 @@ sind, und inaktive Checklisten. Der Fahrzeugzustand (auch „Außer Dienst“ od
 „Werkstatt“) ändert daran nichts: Das Fahrzeug bleibt im Bestand und bekommt
 seine Blätter. Stufen des Desinfektionsplans stehen auf keinem Blatt.
 """
+
 from __future__ import annotations
 
 import re
@@ -200,9 +201,15 @@ def collect_deadlines(station, until: date) -> list[Deadline]:
 
     if station.orga_enabled:
         for sop in active_sops(station).filter(review_due_date__lte=until):
-            rows.append(Deadline(
-                sop.review_due_date, _("Dienstanweisung"), _("Überprüfung"), sop.title, sop.doc_number,
-            ))
+            rows.append(
+                Deadline(
+                    sop.review_due_date,
+                    _("Dienstanweisung"),
+                    _("Überprüfung"),
+                    sop.title,
+                    sop.doc_number,
+                )
+            )
 
     if station.warehouse_enabled:
         from .warehouse_models import ItemBatch, StockItem
@@ -214,15 +221,17 @@ def collect_deadlines(station, until: date) -> list[Deadline]:
                 | Q(calculated_exp_date__isnull=True, manufacturer_exp_date__lte=until)
             )
             .select_related("item")
-            .prefetch_related(Prefetch(
-                "stock_items",
-                queryset=(
-                    StockItem.objects.filter(station=station, quantity__gt=0)
-                    .select_related("location__parent")
-                    .order_by("location__name")
-                ),
-                to_attr="in_stock",
-            ))
+            .prefetch_related(
+                Prefetch(
+                    "stock_items",
+                    queryset=(
+                        StockItem.objects.filter(station=station, quantity__gt=0)
+                        .select_related("location__parent")
+                        .order_by("location__name")
+                    ),
+                    to_attr="in_stock",
+                )
+            )
             .distinct()
         )
         for batch in batches:

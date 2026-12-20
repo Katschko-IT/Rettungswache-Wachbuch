@@ -8,6 +8,7 @@ Antworten. Termin, Version und Nachweis sind append-only.
 
 Nicht gespeichert werden Testpunkte, Verweildauer und Gründe fehlender Teilnahme.
 """
+
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -150,9 +151,7 @@ class SafetyRecord(models.Model):
     form = models.ForeignKey(SafetyForm, on_delete=models.PROTECT, related_name="records")
     revision = models.ForeignKey(SafetyFormRevision, on_delete=models.PROTECT, related_name="records")
     user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="safety_records")
-    session = models.ForeignKey(
-        SafetySession, on_delete=models.PROTECT, null=True, blank=True, related_name="records"
-    )
+    session = models.ForeignKey(SafetySession, on_delete=models.PROTECT, null=True, blank=True, related_name="records")
     answers = models.JSONField(default=list)
     confirmed_at = models.DateTimeField(default=timezone.now)
 

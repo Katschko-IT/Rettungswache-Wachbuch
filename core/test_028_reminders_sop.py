@@ -4,11 +4,12 @@
 - Dienstanweisungen-Lesepflicht mit Frist (ack_due_date), Zielgruppe (target_role),
   aggregierter Lesequote (ack_progress) und gezielter Erinnerung nur an Offene (sop_remind).
 """
+
 from __future__ import annotations
 
 import io
-from unittest import mock
 from datetime import date, datetime, time, timedelta
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
@@ -105,7 +106,9 @@ class DeadlineRemindersTests(TestCase):
             ).exists()
         )
         self.assertTrue(
-            UserNotification.objects.filter(user=self.mpg_lead, title__icontains="STK seit 24 Tagen überfällig").exists()
+            UserNotification.objects.filter(
+                user=self.mpg_lead, title__icontains="STK seit 24 Tagen überfällig"
+            ).exists()
         )
 
     def test_thresholds_30_7_0_and_deduplication_across_all_sources(self):
@@ -438,8 +441,12 @@ def _notify_crew_one_watch_pass(**options):
     """Ein Durchlauf von ``notify_crew --watch``; SIGTERM beim ersten Warten beendet ihn."""
     import signal as signal_module
 
-    with mock.patch(f"{NOTIFY}.close_old_connections"), mock.patch(f"{NOTIFY}.signal.signal") as register, \
-            mock.patch(f"{NOTIFY}.time.sleep") as sleep:
+    with (
+        mock.patch(f"{NOTIFY}.close_old_connections"),
+        mock.patch(f"{NOTIFY}.signal.signal") as register,
+        mock.patch(f"{NOTIFY}.time.sleep") as sleep,
+    ):
+
         def stop_on_first_sleep(_seconds):
             handlers = {call.args[0]: call.args[1] for call in register.call_args_list}
             handlers[signal_module.SIGTERM](signal_module.SIGTERM, None)
@@ -452,8 +459,14 @@ class _StationMixin:
     """Wache mit Leitung, Funktionsträgern, Auditor und Wachenterminal."""
 
     def make_station(self, slug="rw-p2", **flags):
-        defaults = {"mpg_enabled": True, "fleet_enabled": True, "warehouse_enabled": True, "orga_enabled": True,
-                        "tasks_enabled": True, "checklists_enabled": True}
+        defaults = {
+            "mpg_enabled": True,
+            "fleet_enabled": True,
+            "warehouse_enabled": True,
+            "orga_enabled": True,
+            "tasks_enabled": True,
+            "checklists_enabled": True,
+        }
         defaults.update(flags)
         return Station.objects.create(name=f"Wache {slug}", slug=slug, **defaults)
 
@@ -475,8 +488,9 @@ class WindowSemanticsTests(_StationMixin, TestCase):
         self.today = date(2026, 11, 2)
 
     def vehicle(self, **dates):
-        return Vehicle.objects.create(station=self.station, slug=f"v-{Vehicle.objects.count()}", call_sign="RTW 1",
-                                      license_plate="RW-1", **dates)
+        return Vehicle.objects.create(
+            station=self.station, slug=f"v-{Vehicle.objects.count()}", call_sign="RTW 1", license_plate="RW-1", **dates
+        )
 
     def titles(self):
         return list(self.notes_for(self.lead).values_list("title", flat=True))
@@ -495,7 +509,9 @@ class WindowSemanticsTests(_StationMixin, TestCase):
         self.assertEqual(send_deadline_reminders(station=self.station, today=self.today), 1)
         self.assertEqual(self.titles(), ["HU fällig in 5 Tagen: RTW 1"])
         for offset in (1, 2, 3, 4):
-            self.assertEqual(send_deadline_reminders(station=self.station, today=self.today + timedelta(days=offset)), 0)
+            self.assertEqual(
+                send_deadline_reminders(station=self.station, today=self.today + timedelta(days=offset)), 0
+            )
         self.assertEqual(send_deadline_reminders(station=self.station, today=self.today + timedelta(days=5)), 1)
         self.assertEqual(len(self.titles()), 2)
         self.assertIn("HU heute fällig: RTW 1", self.titles())
@@ -552,23 +568,29 @@ class FunctionRoutingAndSubscriptionTests(_StationMixin, TestCase):
         self.soon = self.today + timedelta(days=7)
 
     def recipients(self, title_part):
-        return set(
-            UserNotification.objects.filter(title__contains=title_part).values_list("user__username", flat=True)
-        )
+        return set(UserNotification.objects.filter(title__contains=title_part).values_list("user__username", flat=True))
 
     def test_fleet_items_go_to_leads_fleet_and_safety_only_for_uvv(self):
-        Vehicle.objects.create(station=self.station, slug="rtw", call_sign="RTW 7", license_plate="RW-7",
-                               next_hu_date=self.soon, next_uvv_date=self.soon)
+        Vehicle.objects.create(
+            station=self.station,
+            slug="rtw",
+            call_sign="RTW 7",
+            license_plate="RW-7",
+            next_hu_date=self.soon,
+            next_uvv_date=self.soon,
+        )
         send_deadline_reminders(station=self.station, today=self.today)
         self.assertEqual(self.recipients("HU fällig"), {"r-admin", "r-fleet"})
         self.assertEqual(self.recipients("UVV-Prüfung fällig"), {"r-admin", "r-fleet", "r-safety"})
 
     def test_mpg_material_and_task_routing(self):
-        MedicalDevice.objects.create(station=self.station, slug="defi", name="Defi", is_anlage_1=True,
-                                     next_stk_date=date(2026, 11, 5))
+        MedicalDevice.objects.create(
+            station=self.station, slug="defi", name="Defi", is_anlage_1=True, next_stk_date=date(2026, 11, 5)
+        )
         item = MedicalItem.objects.create(station=self.station, slug="nacl", name="NaCl")
-        batch = ItemBatch.objects.create(station=self.station, item=item, batch_number="L1",
-                                         manufacturer_exp_date=self.soon)
+        batch = ItemBatch.objects.create(
+            station=self.station, item=item, batch_number="L1", manufacturer_exp_date=self.soon
+        )
         location = StorageLocation.objects.create(station=self.station, slug="l", name="Lager")
         StockItem.objects.create(station=self.station, item=item, batch=batch, location=location, quantity=1)
         StationTask.objects.create(station=self.station, title="Rauchmelder prüfen", due_date=self.soon)
@@ -580,12 +602,25 @@ class FunctionRoutingAndSubscriptionTests(_StationMixin, TestCase):
     def test_defects_follow_the_area_of_the_defect(self):
         device = MedicalDevice.objects.create(station=self.station, slug="pumpe", name="Pumpe")
         due = timezone.make_aware(datetime.combine(self.soon, time(12)))
-        Defect.objects.create(station=self.station, title="Display defekt", created_by=self.admin,
-                              medical_device=device, due_at=due)
-        Defect.objects.create(station=self.station, title="Spiegel lose", created_by=self.admin,
-                              category=Defect.Category.VEHICLE, due_at=due, owner=self.plain)
-        Defect.objects.create(station=self.station, title="Tür klemmt", created_by=self.admin,
-                              category=Defect.Category.FACILITY, due_at=due, owner=self.auditor)
+        Defect.objects.create(
+            station=self.station, title="Display defekt", created_by=self.admin, medical_device=device, due_at=due
+        )
+        Defect.objects.create(
+            station=self.station,
+            title="Spiegel lose",
+            created_by=self.admin,
+            category=Defect.Category.VEHICLE,
+            due_at=due,
+            owner=self.plain,
+        )
+        Defect.objects.create(
+            station=self.station,
+            title="Tür klemmt",
+            created_by=self.admin,
+            category=Defect.Category.FACILITY,
+            due_at=due,
+            owner=self.auditor,
+        )
         send_deadline_reminders(station=self.station, today=self.today)
         self.assertEqual(self.recipients("Display defekt"), {"r-admin", "r-mpg"})
         # Wer den Mangel bearbeitet, erfährt die Frist immer.
@@ -594,8 +629,9 @@ class FunctionRoutingAndSubscriptionTests(_StationMixin, TestCase):
         self.assertEqual(self.recipients("Tür klemmt"), {"r-admin", "r-safety"})
 
     def test_never_auditor_terminal_inactive_user_or_membership(self):
-        Vehicle.objects.create(station=self.station, slug="rtw", call_sign="RTW 7", license_plate="RW-7",
-                               next_hu_date=self.soon)
+        Vehicle.objects.create(
+            station=self.station, slug="rtw", call_sign="RTW 7", license_plate="RW-7", next_hu_date=self.soon
+        )
         MedicalDevice.objects.create(station=self.station, slug="defi", name="Defi", next_dguv_date=self.soon)
         send_deadline_reminders(station=self.station, today=self.today)
         for user in (self.auditor, self.terminal_user, self.inactive_user, self.inactive_membership, self.plain):
@@ -603,22 +639,25 @@ class FunctionRoutingAndSubscriptionTests(_StationMixin, TestCase):
 
     def test_unsubscribed_function_holder_gets_nothing(self):
         Membership.objects.filter(user=self.fleet).update(remind_fleet=False)
-        Vehicle.objects.create(station=self.station, slug="rtw", call_sign="RTW 7", license_plate="RW-7",
-                               next_hu_date=self.soon)
+        Vehicle.objects.create(
+            station=self.station, slug="rtw", call_sign="RTW 7", license_plate="RW-7", next_hu_date=self.soon
+        )
         send_deadline_reminders(station=self.station, today=self.today)
         self.assertEqual(self.recipients("HU fällig"), {"r-admin"})
 
     def test_leads_get_items_nobody_subscribed(self):
         Membership.objects.filter(user__in=[self.fleet, self.admin]).update(remind_fleet=False)
-        Vehicle.objects.create(station=self.station, slug="rtw", call_sign="RTW 7", license_plate="RW-7",
-                               next_hu_date=self.soon)
+        Vehicle.objects.create(
+            station=self.station, slug="rtw", call_sign="RTW 7", license_plate="RW-7", next_hu_date=self.soon
+        )
         send_deadline_reminders(station=self.station, today=self.today)
         self.assertEqual(self.recipients("HU fällig"), {"r-admin"})
 
     def test_lead_can_unsubscribe_when_a_function_holder_covers_the_area(self):
         Membership.objects.filter(user=self.admin).update(remind_fleet=False)
-        Vehicle.objects.create(station=self.station, slug="rtw", call_sign="RTW 7", license_plate="RW-7",
-                               next_hu_date=self.soon)
+        Vehicle.objects.create(
+            station=self.station, slug="rtw", call_sign="RTW 7", license_plate="RW-7", next_hu_date=self.soon
+        )
         send_deadline_reminders(station=self.station, today=self.today)
         self.assertEqual(self.recipients("HU fällig"), {"r-fleet"})
 
@@ -635,8 +674,9 @@ class FunctionRoutingAndSubscriptionTests(_StationMixin, TestCase):
         other = self.make_station(slug="rw-other")
         wanderer = User.objects.create_user("wanderer", password="pw-123456789")
         Membership.objects.create(user=wanderer, station=self.station, role=Membership.Role.MEMBER)
-        Membership.objects.create(user=wanderer, station=other, role=Membership.Role.ADMIN, is_mpg_lead=True,
-                                  is_active=False)
+        Membership.objects.create(
+            user=wanderer, station=other, role=Membership.Role.ADMIN, is_mpg_lead=True, is_active=False
+        )
         names = {user.username for user in dr.get_mpg_leads(self.station)}
         self.assertNotIn("wanderer", names)
         self.assertEqual(names, {"r-admin", "r-mpg"})
@@ -652,10 +692,21 @@ class SourceExclusionTests(_StationMixin, TestCase):
         self.soon = self.today + timedelta(days=7)
 
     def test_retired_and_empty_sources_send_nothing(self):
-        MedicalDevice.objects.create(station=self.station, slug="alt", name="Alt", next_dguv_date=self.soon,
-                                     current_status=MedicalDevice.Status.DECOMMISSIONED)
-        Vehicle.objects.create(station=self.station, slug="alt", call_sign="Alt", license_plate="A-1",
-                               next_hu_date=self.soon, is_active=False)
+        MedicalDevice.objects.create(
+            station=self.station,
+            slug="alt",
+            name="Alt",
+            next_dguv_date=self.soon,
+            current_status=MedicalDevice.Status.DECOMMISSIONED,
+        )
+        Vehicle.objects.create(
+            station=self.station,
+            slug="alt",
+            call_sign="Alt",
+            license_plate="A-1",
+            next_hu_date=self.soon,
+            is_active=False,
+        )
         item = MedicalItem.objects.create(station=self.station, slug="leer", name="Leer")
         ItemBatch.objects.create(station=self.station, item=item, batch_number="L0", manufacturer_exp_date=self.soon)
         StationTask.objects.create(station=self.station, title="Abgeschaltet", due_date=self.soon, is_active=False)
@@ -663,8 +714,14 @@ class SourceExclusionTests(_StationMixin, TestCase):
         self.assertEqual(send_weekly_digest(station=self.station, today=self.today), 0)
 
     def test_sp_and_stretcher_service_are_reminded_for_the_fleet(self):
-        Vehicle.objects.create(station=self.station, slug="rtw", call_sign="RTW 2", license_plate="RW-2",
-                               next_sp_date=self.soon, next_stretcher_service_date=self.soon)
+        Vehicle.objects.create(
+            station=self.station,
+            slug="rtw",
+            call_sign="RTW 2",
+            license_plate="RW-2",
+            next_sp_date=self.soon,
+            next_stretcher_service_date=self.soon,
+        )
         self.assertEqual(send_deadline_reminders(station=self.station, today=self.today), 2)
         titles = set(self.notes_for(self.lead).values_list("title", flat=True))
         self.assertEqual(titles, {"SP fällig in 7 Tagen: RTW 2", "Wartung Tragentisch fällig in 7 Tagen: RTW 2"})
@@ -674,17 +731,23 @@ class SourceExclusionTests(_StationMixin, TestCase):
         weekly = Checklist.objects.create(station=self.station, title="Wochencheck")
         daily = Checklist.objects.create(station=self.station, title="Tagescheck")
         off = Checklist.objects.create(station=self.station, title="Abgeschaltet", is_active=False)
-        ChecklistSchedule.objects.create(checklist=monthly, station=self.station, interval="monthly",
-                                         due_next=_at(self.today + timedelta(days=5)))
-        ChecklistSchedule.objects.create(checklist=weekly, station=self.station, interval="weekly",
-                                         due_next=_at(self.today + timedelta(days=3)))
-        ChecklistSchedule.objects.create(checklist=daily, station=self.station, interval="daily",
-                                         due_next=_at(self.today))
-        ChecklistSchedule.objects.create(checklist=off, station=self.station, interval="monthly",
-                                         due_next=_at(self.today))
+        ChecklistSchedule.objects.create(
+            checklist=monthly, station=self.station, interval="monthly", due_next=_at(self.today + timedelta(days=5))
+        )
+        ChecklistSchedule.objects.create(
+            checklist=weekly, station=self.station, interval="weekly", due_next=_at(self.today + timedelta(days=3))
+        )
+        ChecklistSchedule.objects.create(
+            checklist=daily, station=self.station, interval="daily", due_next=_at(self.today)
+        )
+        ChecklistSchedule.objects.create(
+            checklist=off, station=self.station, interval="monthly", due_next=_at(self.today)
+        )
         self.assertEqual(send_deadline_reminders(station=self.station, today=self.today), 1)
-        self.assertEqual(list(self.notes_for(self.lead).values_list("title", flat=True)),
-                         ["Checkliste fällig in 5 Tagen: Monatscheck"])
+        self.assertEqual(
+            list(self.notes_for(self.lead).values_list("title", flat=True)),
+            ["Checkliste fällig in 5 Tagen: Monatscheck"],
+        )
         # Die wöchentliche Checkliste erinnert erst am Fälligkeitstag.
         self.assertEqual(send_deadline_reminders(station=self.station, today=self.today + timedelta(days=3)), 1)
         self.assertTrue(self.notes_for(self.lead, title="Checkliste heute fällig: Wochencheck").exists())
@@ -693,8 +756,9 @@ class SourceExclusionTests(_StationMixin, TestCase):
         Station.objects.filter(pk=self.station.pk).update(checklists_enabled=False)
         self.station.refresh_from_db()
         checklist = Checklist.objects.create(station=self.station, title="Monatscheck")
-        ChecklistSchedule.objects.create(checklist=checklist, station=self.station, interval="monthly",
-                                         due_next=_at(self.today))
+        ChecklistSchedule.objects.create(
+            checklist=checklist, station=self.station, interval="monthly", due_next=_at(self.today)
+        )
         self.assertEqual(send_deadline_reminders(station=self.station, today=self.today), 0)
 
 
@@ -712,13 +776,20 @@ class WeeklyDigestTests(_StationMixin, TestCase):
         return self.notes_for(user, dedupe_key__startswith="deadline_weekly_digest:").first()
 
     def test_digest_is_per_person_and_lists_overdue_items_with_month_end_stk(self):
-        Vehicle.objects.create(station=self.station, slug="rtw", call_sign="RTW 9", license_plate="RW-9",
-                               next_hu_date=self.today - timedelta(days=2))
+        Vehicle.objects.create(
+            station=self.station,
+            slug="rtw",
+            call_sign="RTW 9",
+            license_plate="RW-9",
+            next_hu_date=self.today - timedelta(days=2),
+        )
         # STK roh am 01.11., fällig zum Monatsende 30.11.: nicht in dieser Woche.
-        MedicalDevice.objects.create(station=self.station, slug="defi", name="Defi", is_anlage_1=True,
-                                     next_stk_date=date(2026, 11, 1))
-        MedicalDevice.objects.create(station=self.station, slug="beatmung", name="Beatmung",
-                                     next_dguv_date=self.today + timedelta(days=4))
+        MedicalDevice.objects.create(
+            station=self.station, slug="defi", name="Defi", is_anlage_1=True, next_stk_date=date(2026, 11, 1)
+        )
+        MedicalDevice.objects.create(
+            station=self.station, slug="beatmung", name="Beatmung", next_dguv_date=self.today + timedelta(days=4)
+        )
         self.assertEqual(send_weekly_digest(station=self.station, today=self.today), 3)
         lead_note = self.digest(self.lead)
         self.assertEqual(lead_note.title, "Wochenübersicht KW 45: 2 Fristen")
@@ -733,8 +804,11 @@ class WeeklyDigestTests(_StationMixin, TestCase):
 
     def test_digest_never_cuts_a_line(self):
         for n in range(15):
-            StationTask.objects.create(station=self.station, title=f"Prüfung mit langem Namen Nummer {n:02d}",
-                                       due_date=self.today + timedelta(days=n % 7))
+            StationTask.objects.create(
+                station=self.station,
+                title=f"Prüfung mit langem Namen Nummer {n:02d}",
+                due_date=self.today + timedelta(days=n % 7),
+            )
         send_weekly_digest(station=self.station, today=self.today)
         body = self.digest(self.lead).body
         self.assertLessEqual(len(body), 300)
@@ -757,8 +831,13 @@ class WeeklyDigestTests(_StationMixin, TestCase):
 
     def test_unsubscribed_area_goes_to_leads_anyway(self):
         Membership.objects.filter(user__in=[self.lead, self.fleet]).update(remind_fleet=False)
-        Vehicle.objects.create(station=self.station, slug="rtw", call_sign="RTW 9", license_plate="RW-9",
-                               next_hu_date=self.today + timedelta(days=1))
+        Vehicle.objects.create(
+            station=self.station,
+            slug="rtw",
+            call_sign="RTW 9",
+            license_plate="RW-9",
+            next_hu_date=self.today + timedelta(days=1),
+        )
         send_weekly_digest(station=self.station, today=self.today)
         self.assertIn("RTW 9", self.digest(self.lead).body)
         self.assertIsNone(self.digest(self.fleet))
@@ -769,10 +848,15 @@ class WeeklyDigestTests(_StationMixin, TestCase):
         lead = self.person(station, "s-lead", Membership.Role.SHIFT_LEAD, remind_fleet=False)
         admin = self.person(station, "s-admin", Membership.Role.ADMIN, remind_fleet=False)
         safety = self.person(station, "s-safety", is_safety_lead=True)
-        Vehicle.objects.create(station=station, slug="rtw", call_sign="RTW 3", license_plate="RW-3",
-                               next_hu_date=self.today + timedelta(days=3),
-                               next_sp_date=self.today - timedelta(days=1),
-                               next_uvv_date=self.today + timedelta(days=4))
+        Vehicle.objects.create(
+            station=station,
+            slug="rtw",
+            call_sign="RTW 3",
+            license_plate="RW-3",
+            next_hu_date=self.today + timedelta(days=3),
+            next_sp_date=self.today - timedelta(days=1),
+            next_uvv_date=self.today + timedelta(days=4),
+        )
         send_weekly_digest(station=station, today=self.today)
         lead_body = self.digest(lead).body
         self.assertIn("HU: RTW 3", lead_body)
@@ -797,8 +881,13 @@ class ScheduledWorkerStepTests(_StationMixin, TestCase):
         self.station = self.make_station()
         self.lead = self.person(self.station, "w-lead", Membership.Role.SHIFT_LEAD)
         self.monday = date(2026, 11, 9)  # Montag, KW 46
-        Vehicle.objects.create(station=self.station, slug="rtw", call_sign="RTW 5", license_plate="RW-5",
-                               next_hu_date=self.monday + timedelta(days=3))
+        Vehicle.objects.create(
+            station=self.station,
+            slug="rtw",
+            call_sign="RTW 5",
+            license_plate="RW-5",
+            next_hu_date=self.monday + timedelta(days=3),
+        )
 
     def digests(self):
         return self.notes_for(self.lead, dedupe_key__startswith="deadline_weekly_digest:")
@@ -818,8 +907,10 @@ class ScheduledWorkerStepTests(_StationMixin, TestCase):
         # Der Zeitplan hält keinen Zustand im Prozess, nur in der Datenbank: Ein
         # neu gestarteter Dienst sieht denselben Stand und läuft nicht sofort.
         self.assertEqual(WorkerJobState.objects.filter(last_started_at__isnull=False).count(), 2)
-        with mock.patch.object(dr, "send_deadline_reminders", return_value=0) as send, \
-                mock.patch.object(dr, "send_weekly_digest", return_value=0) as digest:
+        with (
+            mock.patch.object(dr, "send_deadline_reminders", return_value=0) as send,
+            mock.patch.object(dr, "send_weekly_digest", return_value=0) as digest,
+        ):
             dr.run_scheduled_reminders(now=_at(self.monday, 7, 20))
         send.assert_not_called()
         digest.assert_not_called()
@@ -847,8 +938,10 @@ class ScheduledWorkerStepTests(_StationMixin, TestCase):
 
     def test_failure_is_logged_and_retried_after_ten_minutes(self):
         now = _at(self.monday, 8)
-        with mock.patch.object(dr, "send_deadline_reminders", side_effect=RuntimeError("kaputt")) as send, \
-                self.assertLogs("core.deadline_reminders", level="ERROR"):
+        with (
+            mock.patch.object(dr, "send_deadline_reminders", side_effect=RuntimeError("kaputt")) as send,
+            self.assertLogs("core.deadline_reminders", level="ERROR"),
+        ):
             dr.run_scheduled_reminders(now=now)
             dr.run_scheduled_reminders(now=now + timedelta(minutes=5))
             self.assertEqual(send.call_count, 1)
@@ -860,8 +953,10 @@ class ScheduledWorkerStepTests(_StationMixin, TestCase):
         # Zeitpunkt fest (Montag 07:00), damit der Test nicht in die Ruhezeit fällt.
         with tempfile.TemporaryDirectory() as tmp:
             heartbeat = Path(tmp) / "alive"
-            with mock.patch(f"{NOTIFY}.run_scheduled_reminders",
-                            side_effect=lambda: dr.run_scheduled_reminders(now=_at(self.monday, 7))) as step:
+            with mock.patch(
+                f"{NOTIFY}.run_scheduled_reminders",
+                side_effect=lambda: dr.run_scheduled_reminders(now=_at(self.monday, 7)),
+            ) as step:
                 _notify_crew_one_watch_pass(heartbeat_file=str(heartbeat))
             step.assert_called_once()
             lines = heartbeat.read_text().splitlines()
@@ -870,8 +965,10 @@ class ScheduledWorkerStepTests(_StationMixin, TestCase):
         self.assertTrue(self.notes_for(self.lead).exists())
 
     def test_reminder_failure_does_not_stop_notify_crew(self):
-        with mock.patch(f"{NOTIFY}.run_scheduled_reminders", side_effect=RuntimeError("x")), \
-                self.assertLogs(NOTIFY, level="ERROR"):
+        with (
+            mock.patch(f"{NOTIFY}.run_scheduled_reminders", side_effect=RuntimeError("x")),
+            self.assertLogs(NOTIFY, level="ERROR"),
+        ):
             _notify_crew_one_watch_pass()
 
     def test_signal_goes_out_before_the_reminders_and_one_shot_runs_none(self):
@@ -882,8 +979,10 @@ class ScheduledWorkerStepTests(_StationMixin, TestCase):
             order.append("reminders")
             return 0
 
-        with mock.patch(f"{NOTIFY}.deliver_signal", side_effect=lambda: order.append("signal")), \
-                mock.patch(f"{NOTIFY}.run_scheduled_reminders", side_effect=reminders):
+        with (
+            mock.patch(f"{NOTIFY}.deliver_signal", side_effect=lambda: order.append("signal")),
+            mock.patch(f"{NOTIFY}.run_scheduled_reminders", side_effect=reminders),
+        ):
             _notify_crew_one_watch_pass()
             self.assertEqual(order, ["signal", "reminders"])
             order.clear()
@@ -896,10 +995,17 @@ class ScheduledWorkerStepTests(_StationMixin, TestCase):
         """Die Schwellen wechseln um Mitternacht; die Erinnerung kommt erst ab 06:00."""
         tuesday = self.monday + timedelta(days=1)
         # Die 7-Tage-Schwelle dieser HU wird am Dienstag um Mitternacht erreicht.
-        Vehicle.objects.create(station=self.station, slug="ktw", call_sign="KTW 2", license_plate="RW-2",
-                               next_hu_date=tuesday + timedelta(days=7))
-        with mock.patch.object(dr, "send_deadline_reminders", wraps=dr.send_deadline_reminders) as send, \
-                mock.patch.object(dr, "send_weekly_digest", wraps=dr.send_weekly_digest) as digest:
+        Vehicle.objects.create(
+            station=self.station,
+            slug="ktw",
+            call_sign="KTW 2",
+            license_plate="RW-2",
+            next_hu_date=tuesday + timedelta(days=7),
+        )
+        with (
+            mock.patch.object(dr, "send_deadline_reminders", wraps=dr.send_deadline_reminders) as send,
+            mock.patch.object(dr, "send_weekly_digest", wraps=dr.send_weekly_digest) as digest,
+        ):
             for hour, minute in ((0, 30), (5, 59), (22, 0), (23, 59)):
                 self.assertEqual(dr.run_scheduled_reminders(now=_at(tuesday, hour, minute)), 0)
             send.assert_not_called()
@@ -918,9 +1024,11 @@ class ScheduledWorkerStepTests(_StationMixin, TestCase):
         admin = self.person(self.station, "w-admin", Membership.Role.ADMIN)
         dr.run_scheduled_reminders(now=_at(self.monday, 7))
         next_monday = self.monday + timedelta(days=7)
-        with mock.patch.object(dr, "send_weekly_digest", side_effect=RuntimeError("smtp")), \
-                mock.patch.object(dr, "send_deadline_reminders", side_effect=RuntimeError("db")), \
-                self.assertLogs("core.deadline_reminders", level="ERROR"):
+        with (
+            mock.patch.object(dr, "send_weekly_digest", side_effect=RuntimeError("smtp")),
+            mock.patch.object(dr, "send_deadline_reminders", side_effect=RuntimeError("db")),
+            self.assertLogs("core.deadline_reminders", level="ERROR"),
+        ):
             dr.run_scheduled_reminders(now=_at(next_monday, 7))
         status = dr.schedule_status()
         self.assertEqual(status["digest"].week, "2026-W46")
@@ -976,8 +1084,11 @@ class ScheduledWorkerStepTests(_StationMixin, TestCase):
         self.assertContains(page, "2026-W46")
 
 
-@override_settings(EMAIL_HOST="smtp.example.org", EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
-                   SITE_URL="https://wache.example")
+@override_settings(
+    EMAIL_HOST="smtp.example.org",
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    SITE_URL="https://wache.example",
+)
 class ReminderEmailTests(_StationMixin, TestCase):
     """Entscheidung 6: E-Mail nur eingerichtet und nur nach eigener Wahl."""
 
@@ -986,8 +1097,14 @@ class ReminderEmailTests(_StationMixin, TestCase):
         self.lead = self.person(self.station, "m-lead", Membership.Role.SHIFT_LEAD)
         self.other = self.person(self.station, "m-other", Membership.Role.ADMIN)
         self.today = date(2026, 11, 2)
-        Vehicle.objects.create(station=self.station, slug="rtw", call_sign="RTW 3", license_plate="RW-3",
-                               next_hu_date=self.today + timedelta(days=7), next_uvv_date=self.today)
+        Vehicle.objects.create(
+            station=self.station,
+            slug="rtw",
+            call_sign="RTW 3",
+            license_plate="RW-3",
+            next_hu_date=self.today + timedelta(days=7),
+            next_uvv_date=self.today,
+        )
 
     def test_opted_in_person_gets_one_mail_with_all_new_reminders(self):
         Membership.objects.filter(user=self.lead).update(reminder_email=True)
@@ -1018,8 +1135,9 @@ class ReminderEmailTests(_StationMixin, TestCase):
     def test_digest_mail_contains_the_full_list(self):
         Membership.objects.filter(user=self.lead).update(reminder_email=True)
         for n in range(12):
-            StationTask.objects.create(station=self.station, title=f"Aufgabe {n:02d}",
-                                       due_date=self.today + timedelta(days=2))
+            StationTask.objects.create(
+                station=self.station, title=f"Aufgabe {n:02d}", due_date=self.today + timedelta(days=2)
+            )
         send_weekly_digest(station=self.station, today=self.today)
         self.assertEqual(len(mail.outbox), 1)
         for n in range(12):
@@ -1027,8 +1145,10 @@ class ReminderEmailTests(_StationMixin, TestCase):
 
     def test_smtp_failure_keeps_the_inbox_entry(self):
         Membership.objects.filter(user=self.lead).update(reminder_email=True)
-        with mock.patch("django.core.mail.backends.locmem.EmailBackend.send_messages", side_effect=OSError("smtp")), \
-                self.assertLogs("core.deadline_reminders", level="ERROR"):
+        with (
+            mock.patch("django.core.mail.backends.locmem.EmailBackend.send_messages", side_effect=OSError("smtp")),
+            self.assertLogs("core.deadline_reminders", level="ERROR"),
+        ):
             self.assertEqual(send_deadline_reminders(station=self.station, today=self.today), 4)
         self.assertEqual(self.notes_for(self.lead).count(), 2)
 
@@ -1049,11 +1169,17 @@ class SopAudienceTests(_StationMixin, TestCase):
         self.terminal_user = set_station_code(self.station, "1234", set_by=self.lead).service_user
         self.due = timezone.localdate() + timedelta(days=7)
         self.sop = SOPDocument.objects.create(
-            station=self.station, slug="da-1", doc_number="DA-1", title="Händedesinfektion",
-            requires_acknowledgment=True, ack_due_date=self.due, created_by=self.lead,
+            station=self.station,
+            slug="da-1",
+            doc_number="DA-1",
+            title="Händedesinfektion",
+            requires_acknowledgment=True,
+            ack_due_date=self.due,
+            created_by=self.lead,
         )
-        self.rev = SOPRevision.objects.create(sop=self.sop, version_label="1.0", content_markdown="Text",
-                                              approved_by=self.lead)
+        self.rev = SOPRevision.objects.create(
+            sop=self.sop, version_label="1.0", content_markdown="Text", approved_by=self.lead
+        )
 
     def test_quota_and_open_people_exclude_terminal_auditor_and_inactive(self):
         self.assertEqual(self.sop.ack_progress()["target_count"], 3)
@@ -1094,7 +1220,9 @@ class SopAudienceTests(_StationMixin, TestCase):
         self.assertTrue(SOPReceipt.objects.filter(sop=self.sop, user=self.member).exists())
         self.assertEqual(self.sop.ack_progress(), {"acknowledged_count": 0, "target_count": 1, "percent": 0})
         self.client.force_login(self.hygiene)
-        self.assertContains(self.client.get(reverse("sop_detail", args=[self.sop.slug])), "Pflichtquittierung ausstehend")
+        self.assertContains(
+            self.client.get(reverse("sop_detail", args=[self.sop.slug])), "Pflichtquittierung ausstehend"
+        )
 
     def test_for_you_card_and_list_apply_the_target_group(self):
         from core.module_overview import module_attention_cards
@@ -1140,8 +1268,9 @@ class SopAudienceTests(_StationMixin, TestCase):
         self.assertFalse(SOPReceipt.objects.exists())
         # In Kraft: dieselbe Person wird aufgefordert.
         SOPDocument.objects.filter(pk=self.sop.pk).update(status=SOPDocument.Status.ACTIVE)
-        self.assertContains(self.client.get(reverse("sop_detail", args=[self.sop.slug])),
-                            "Pflichtquittierung ausstehend")
+        self.assertContains(
+            self.client.get(reverse("sop_detail", args=[self.sop.slug])), "Pflichtquittierung ausstehend"
+        )
 
     def test_terminal_service_account_cannot_acknowledge(self):
         from core.orga_models import acknowledgement_refusal
@@ -1181,14 +1310,17 @@ class SopNamesAgreementTests(_StationMixin, TestCase):
         self.station = self.make_station(slug="rw-names")
         self.admin = self.person(self.station, "n-admin", Membership.Role.ADMIN)
         self.lead = self.person(self.station, "n-lead", Membership.Role.SHIFT_LEAD)
-        self.member = User.objects.create_user("n-member", password="pw-123456789", first_name="Mara",
-                                               last_name="Muster")
+        self.member = User.objects.create_user(
+            "n-member", password="pw-123456789", first_name="Mara", last_name="Muster"
+        )
         Membership.objects.create(user=self.member, station=self.station, role=Membership.Role.MEMBER)
         self.open_member = self.person(self.station, "n-open")
-        self.sop = SOPDocument.objects.create(station=self.station, slug="da-2", doc_number="DA-2", title="Funk",
-                                              created_by=self.lead)
-        self.rev = SOPRevision.objects.create(sop=self.sop, version_label="1.0", content_markdown="Text",
-                                              approved_by=self.lead)
+        self.sop = SOPDocument.objects.create(
+            station=self.station, slug="da-2", doc_number="DA-2", title="Funk", created_by=self.lead
+        )
+        self.rev = SOPRevision.objects.create(
+            sop=self.sop, version_label="1.0", content_markdown="Text", approved_by=self.lead
+        )
         SOPReceipt.objects.create(station=self.station, sop=self.sop, revision=self.rev, user=self.member)
         self.client.force_login(self.lead)
 
@@ -1224,12 +1356,17 @@ class SopNamesAgreementTests(_StationMixin, TestCase):
         page = self.client.get(reverse("station_settings"))
         self.assertContains(page, "Beschäftigtenvertretung")
         data = {
-            "name": self.station.name, "organization_profile": self.station.organization_profile,
-            "holiday_state": self.station.holiday_state, "orga_enabled": "on", "sop_receipt_names_agreed": "on",
+            "name": self.station.name,
+            "organization_profile": self.station.organization_profile,
+            "holiday_state": self.station.holiday_state,
+            "orga_enabled": "on",
+            "sop_receipt_names_agreed": "on",
             "traffic_radius_km": 25,
         }
         response = self.client.post(reverse("station_settings"), data)
-        self.assertEqual(response.status_code, 302, getattr(response, "context", None) and response.context["form"].errors)
+        self.assertEqual(
+            response.status_code, 302, getattr(response, "context", None) and response.context["form"].errors
+        )
         self.station.refresh_from_db()
         self.assertTrue(self.station.sop_receipt_names_agreed)
         event = AuditEvent.objects.filter(action="station.settings_updated").latest("pk")
@@ -1247,9 +1384,15 @@ class TerminalFunctionGuardTests(_StationMixin, TestCase):
 
     def test_membership_update_rejects_functions(self):
         self.client.force_login(self.admin)
-        response = self.client.post(reverse("membership_update", args=[self.membership.pk]), {
-            "role": Membership.Role.MEMBER, "is_active": "on", "is_hygiene_lead": "on", "is_mpg_lead": "on",
-        })
+        response = self.client.post(
+            reverse("membership_update", args=[self.membership.pk]),
+            {
+                "role": Membership.Role.MEMBER,
+                "is_active": "on",
+                "is_hygiene_lead": "on",
+                "is_mpg_lead": "on",
+            },
+        )
         self.assertIn(response.status_code, (200, 302))
         self.membership.refresh_from_db()
         self.assertFalse(self.membership.is_hygiene_lead)
@@ -1336,23 +1479,45 @@ class SopAppApiTests(_StationMixin, TestCase):
         self.member = self.person(self.station, "a-member")
         self.auth = self.token(self.member)
         self.due = timezone.localdate() + timedelta(days=3)
-        self.sop = SOPDocument.objects.create(station=self.station, slug="da-3", doc_number="DA-3", title="Funk",
-                                              ack_due_date=self.due, created_by=self.lead)
+        self.sop = SOPDocument.objects.create(
+            station=self.station,
+            slug="da-3",
+            doc_number="DA-3",
+            title="Funk",
+            ack_due_date=self.due,
+            created_by=self.lead,
+        )
         self.rev = SOPRevision.objects.create(sop=self.sop, version_label="1.0", content_markdown="Text")
-        self.lead_only = SOPDocument.objects.create(station=self.station, slug="da-4", doc_number="DA-4",
-                                                    title="Leitung", target_role=Membership.Role.SHIFT_LEAD,
-                                                    created_by=self.lead)
+        self.lead_only = SOPDocument.objects.create(
+            station=self.station,
+            slug="da-4",
+            doc_number="DA-4",
+            title="Leitung",
+            target_role=Membership.Role.SHIFT_LEAD,
+            created_by=self.lead,
+        )
         SOPRevision.objects.create(sop=self.lead_only, version_label="1.0", content_markdown="Text")
-        draft = SOPDocument.objects.create(station=self.station, slug="da-5", doc_number="DA-5", title="Entwurf",
-                                           status=SOPDocument.Status.DRAFT, created_by=self.lead)
+        draft = SOPDocument.objects.create(
+            station=self.station,
+            slug="da-5",
+            doc_number="DA-5",
+            title="Entwurf",
+            status=SOPDocument.Status.DRAFT,
+            created_by=self.lead,
+        )
         SOPRevision.objects.create(sop=draft, version_label="1.0", content_markdown="Text")
         self.draft = draft
 
     def token(self, user, scopes=None):
         raw = f"wb_test_p2_{user.username}_token_1234567890"
-        ApiToken.objects.create(user=user, label="t", token_prefix=raw[:11], token_hash=hash_api_token(raw),
-                                scopes=list(scopes or DEFAULT_MOBILE_SCOPES),
-                                expires_at=timezone.now() + timedelta(days=1))
+        ApiToken.objects.create(
+            user=user,
+            label="t",
+            token_prefix=raw[:11],
+            token_hash=hash_api_token(raw),
+            scopes=list(scopes or DEFAULT_MOBILE_SCOPES),
+            expires_at=timezone.now() + timedelta(days=1),
+        )
         return {"HTTP_AUTHORIZATION": f"Token {raw}"}
 
     def test_list_shows_only_own_obligations_without_names(self):
@@ -1367,9 +1532,14 @@ class SopAppApiTests(_StationMixin, TestCase):
         self.assertNotIn("a-lead", json.dumps(data))
 
     def test_acknowledge_like_the_web(self):
-        response = self.client.post(f"/api/v1/dienstanweisungen/{self.sop.pk}/quittieren/",
-                                    data=json.dumps({"revision": self.rev.pk}), content_type="application/json",
-                                    REMOTE_ADDR="203.0.113.5", HTTP_USER_AGENT="App/1.0", **self.auth)
+        response = self.client.post(
+            f"/api/v1/dienstanweisungen/{self.sop.pk}/quittieren/",
+            data=json.dumps({"revision": self.rev.pk}),
+            content_type="application/json",
+            REMOTE_ADDR="203.0.113.5",
+            HTTP_USER_AGENT="App/1.0",
+            **self.auth,
+        )
         self.assertEqual(response.status_code, 201)
         self.assertTrue(response.json()["acknowledged"])
         receipt = SOPReceipt.objects.get(sop=self.sop, user=self.member)
@@ -1385,31 +1555,45 @@ class SopAppApiTests(_StationMixin, TestCase):
         self.assertIsNotNone(full["results"][0]["acknowledged_at"])
 
     def test_outdated_revision_draft_and_foreign_station_are_refused(self):
-        stale = self.client.post(f"/api/v1/dienstanweisungen/{self.sop.pk}/quittieren/",
-                                 data=json.dumps({"revision": self.rev.pk + 999}), content_type="application/json",
-                                 **self.auth)
+        stale = self.client.post(
+            f"/api/v1/dienstanweisungen/{self.sop.pk}/quittieren/",
+            data=json.dumps({"revision": self.rev.pk + 999}),
+            content_type="application/json",
+            **self.auth,
+        )
         self.assertEqual(stale.status_code, 409)
         draft = self.client.post(f"/api/v1/dienstanweisungen/{self.draft.pk}/quittieren/", **self.auth)
         self.assertEqual(draft.status_code, 409)
         other = self.make_station(slug="rw-api-other")
         foreign = SOPDocument.objects.create(station=other, slug="x", doc_number="X", title="X", created_by=self.lead)
         SOPRevision.objects.create(sop=foreign, version_label="1.0", content_markdown="Text")
-        self.assertEqual(self.client.post(f"/api/v1/dienstanweisungen/{foreign.pk}/quittieren/",
-                                          **self.auth).status_code, 404)
+        self.assertEqual(
+            self.client.post(f"/api/v1/dienstanweisungen/{foreign.pk}/quittieren/", **self.auth).status_code, 404
+        )
         self.assertFalse(SOPReceipt.objects.exists())
 
     def test_revision_must_be_a_whole_number(self):
         url = f"/api/v1/dienstanweisungen/{self.sop.pk}/quittieren/"
-        for raw in ('{"revision": 1e999}', '{"revision": Infinity}', '{"revision": -Infinity}',
-                    '{"revision": NaN}', '{"revision": 1.5}', '{"revision": true}', '{"revision": "abc"}',
-                    '{"revision": "١٢"}', '{"revision": [1]}', '{"revision": "99999999999999999999999"}'):
+        for raw in (
+            '{"revision": 1e999}',
+            '{"revision": Infinity}',
+            '{"revision": -Infinity}',
+            '{"revision": NaN}',
+            '{"revision": 1.5}',
+            '{"revision": true}',
+            '{"revision": "abc"}',
+            '{"revision": "١٢"}',
+            '{"revision": [1]}',
+            '{"revision": "99999999999999999999999"}',
+        ):
             with self.subTest(body=raw), self.assertLogs("django.request", "WARNING"):
                 response = self.client.post(url, data=raw, content_type="application/json", **self.auth)
                 self.assertEqual(response.status_code, 400, response.content)
                 self.assertEqual(response.json()["error"]["code"], "validation_error")
         self.assertFalse(SOPReceipt.objects.exists())
-        text_id = self.client.post(url, data=json.dumps({"revision": f" {self.rev.pk} "}),
-                                   content_type="application/json", **self.auth)
+        text_id = self.client.post(
+            url, data=json.dumps({"revision": f" {self.rev.pk} "}), content_type="application/json", **self.auth
+        )
         self.assertEqual(text_id.status_code, 201)
 
     def test_auditor_is_refused(self):
@@ -1417,8 +1601,9 @@ class SopAppApiTests(_StationMixin, TestCase):
         auth = self.token(auditor)
         with self.assertLogs("django.request", "WARNING"):
             self.assertEqual(self.client.get("/api/v1/dienstanweisungen/", **auth).status_code, 403)
-            self.assertEqual(self.client.post(f"/api/v1/dienstanweisungen/{self.sop.pk}/quittieren/",
-                                              **auth).status_code, 403)
+            self.assertEqual(
+                self.client.post(f"/api/v1/dienstanweisungen/{self.sop.pk}/quittieren/", **auth).status_code, 403
+            )
 
     def test_scope_read_me_is_required(self):
         auth = self.token(self.lead, scopes=["read:handovers"])
@@ -1427,14 +1612,18 @@ class SopAppApiTests(_StationMixin, TestCase):
 
     def test_notifications_kinds_filter_and_mark_read(self):
         for kind, key in (("vehicle_ready", "a"), ("deadline_due", "b"), ("sop_due", "c")):
-            UserNotification.objects.create(station=self.station, user=self.member, kind=kind, title=kind,
-                                            dedupe_key=key)
+            UserNotification.objects.create(
+                station=self.station, user=self.member, kind=kind, title=kind, dedupe_key=key
+            )
         data = self.client.get("/api/v1/benachrichtigungen/?kinds=vehicle_ready,unbekannt", **self.auth).json()
         self.assertEqual([item["kind"] for item in data["results"]], ["vehicle_ready"])
         self.assertEqual(data["unread_count"], 1)
-        marked = self.client.post("/api/v1/benachrichtigungen/gelesen/",
-                                  data=json.dumps({"kinds": ["deadline_due", "sop_due"]}),
-                                  content_type="application/json", **self.auth)
+        marked = self.client.post(
+            "/api/v1/benachrichtigungen/gelesen/",
+            data=json.dumps({"kinds": ["deadline_due", "sop_due"]}),
+            content_type="application/json",
+            **self.auth,
+        )
         self.assertEqual(marked.json()["marked"], 2)
         self.assertEqual(self.client.get("/api/v1/benachrichtigungen/", **self.auth).json()["unread_count"], 1)
         with self.assertLogs("django.request", "WARNING"):
@@ -1450,9 +1639,12 @@ class FunctionLabelTests(_StationMixin, TestCase):
         station = self.make_station(slug="rw-labels")
         user = self.person(station, "l-user", is_mpg_lead=True, is_safety_lead=True)
         membership = Membership.objects.get(user=user)
-        with mock.patch("core.models.Membership.FUNCTIONS", (
-            ("mpg", "is_mpg_lead", "MPG officer"),
-            ("safety", "is_safety_lead", "Safety"),
-        )):
+        with mock.patch(
+            "core.models.Membership.FUNCTIONS",
+            (
+                ("mpg", "is_mpg_lead", "MPG officer"),
+                ("safety", "is_safety_lead", "Safety"),
+            ),
+        ):
             self.assertEqual(list(membership.function_labels), ["MPG officer", "Safety"])
         self.assertEqual(list(membership.function_labels), ["MPG-Beauftragte/r", "Sicherheit / Arbeitsschutz"])

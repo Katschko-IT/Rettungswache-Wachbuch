@@ -5,6 +5,7 @@ Objekts entfernen (Negativtests für alle Nachweis-Tabellen).“ Das Verzeichnis
 ``core/evidence.py`` listet die Nachweis-Tabellen; die Tests hier lesen es aus,
 statt eine eigene Liste zu führen.
 """
+
 from __future__ import annotations
 
 import io
@@ -126,9 +127,18 @@ class EvidenceRegistryTests(SimpleTestCase):
         self.assertIs(field.remote_field.on_delete, models.PROTECT)
 
     def test_mpg_and_fleet_evidence_is_listed(self):
-        for label in ("core.MaintenanceLog", "core.DeviceRoutineCheck", "core.DeviceTrainingRecord",
-                      "core.VehicleHandover", "core.DisinfectionProtocol", "core.SOPRevision", "core.SOPReceipt",
-                      "core.Defect", "core.HandoverRevision", "wiki.WikiRevision"):
+        for label in (
+            "core.MaintenanceLog",
+            "core.DeviceRoutineCheck",
+            "core.DeviceTrainingRecord",
+            "core.VehicleHandover",
+            "core.DisinfectionProtocol",
+            "core.SOPRevision",
+            "core.SOPReceipt",
+            "core.Defect",
+            "core.HandoverRevision",
+            "wiki.WikiRevision",
+        ):
             self.assertIn(label, EVIDENCE_MODELS)
 
 
@@ -144,11 +154,18 @@ class EvidenceRows:
 
         def attachment(model, **parent):
             return model.objects.create(
-                station=s, filename="bild.png", content_type="image/png", data=PNG, size=len(PNG),
-                uploaded_by=u, **parent,
+                station=s,
+                filename="bild.png",
+                content_type="image/png",
+                data=PNG,
+                size=len(PNG),
+                uploaded_by=u,
+                **parent,
             )
 
-        handover = HandoverEntry.objects.create(station=s, category="station", title="Übergabe", details="Text", author=u)
+        handover = HandoverEntry.objects.create(
+            station=s, category="station", title="Übergabe", details="Text", author=u
+        )
         checklist = Checklist.objects.create(station=s, title="Fahrzeugcheck")
         post = NewsPost.objects.create(station=s, title="Neu", body="Text", created_by=u)
         note = PinboardNote.objects.create(station=s, title="Aushang", body="Text", author=u)
@@ -157,7 +174,10 @@ class EvidenceRows:
         inventory = InventoryItem.objects.create(station=s, item_id="schluessel", label="Schlüssel")
         item = MedicalItem.objects.create(station=s, slug="kanuele", name="Venenkanüle")
         batch = ItemBatch.objects.create(
-            item=item, station=s, batch_number="L1", manufacturer_exp_date=timezone.localdate() + timedelta(days=365),
+            item=item,
+            station=s,
+            batch_number="L1",
+            manufacturer_exp_date=timezone.localdate() + timedelta(days=365),
         )
         source = StorageLocation.objects.create(station=s, slug="lager", name="Lager")
         target = StorageLocation.objects.create(station=s, slug="rtw", name="RTW")
@@ -165,16 +185,29 @@ class EvidenceRows:
         agent = DisinfectantMaster.objects.create(station=s, name="Wischtücher")
         level = DisinfectionLevel.objects.create(station=s, name="Routine-Wischdesinfektion", disinfectant=agent)
         device = MedicalDevice.objects.create(station=s, slug="defi-1", name="Defi")
-        sop = SOPDocument.objects.create(station=s, slug="da-1", doc_number="DA-1", title="Dienstanweisung", created_by=u)
+        sop = SOPDocument.objects.create(
+            station=s, slug="da-1", doc_number="DA-1", title="Dienstanweisung", created_by=u
+        )
         coffee = CoffeeEntry.objects.create(station=s, member=u, amount_cents=100, reason="Einzahlung", created_by=u)
         cash = CoffeeCashMovement.objects.create(
-            station=s, kind=CoffeeCashMovement.Kind.PURCHASE, amount_cents=-300, reason="Milch", created_by=u,
+            station=s,
+            kind=CoffeeCashMovement.Kind.PURCHASE,
+            amount_cents=-300,
+            reason="Milch",
+            created_by=u,
         )
         # Ein Mangel aus einem Checklisten-Lauf zeigt per PROTECT auf den Lauf (0.28).
         checklist_run = ChecklistCompletion.objects.create(station=s, checklist=checklist, completed_by=u)
         defect = Defect.objects.create(
-            station=s, title="Mangel", created_by=u, owner=o, medical_device=device, vehicle=vehicle,
-            source_checklist_run=checklist_run, source_item_id=1, source_item_text="Plombe",
+            station=s,
+            title="Mangel",
+            created_by=u,
+            owner=o,
+            medical_device=device,
+            vehicle=vehicle,
+            source_checklist_run=checklist_run,
+            source_item_id=1,
+            source_item_text="Plombe",
         )
         revision = SOPRevision.objects.create(sop=sop, version_label="1.0", content_markdown="Text", approved_by=u)
         routine_check_original = DeviceRoutineCheck.objects.create(station=s, device=device, performed_by=u)
@@ -182,43 +215,69 @@ class EvidenceRows:
             "core.AuditEvent": AuditEvent.objects.create(actor=u, station=s, action="test.done", object_type="Station"),
             "core.HandoverEntry": handover,
             "core.HandoverRevision": HandoverRevision.objects.create(
-                handover=handover, version=99, snapshot={"title": "x"}, changed_by=u),
+                handover=handover, version=99, snapshot={"title": "x"}, changed_by=u
+            ),
             "core.HandoverAck": HandoverAck.objects.create(station=s, handover=handover, user=o),
             "core.HandoverResponse": HandoverResponse.objects.create(
-                station=s, handover=handover, user=o,
-                kind=HandoverResponse.Kind.QUESTION, note="Rückfrage",
+                station=s,
+                handover=handover,
+                user=o,
+                kind=HandoverResponse.Kind.QUESTION,
+                note="Rückfrage",
             ),
             "core.HandoverAttachment": attachment(HandoverAttachment, handover=handover),
             "core.NewsAttachment": attachment(NewsAttachment, post=post),
             "core.PinboardAttachment": attachment(PinboardAttachment, note=note),
             "core.ChecklistCompletion": checklist_run,
             "core.CoffeeEntry": CoffeeEntry.objects.create(
-                station=s, member=u, amount_cents=-100, reason="Korrektur", created_by=o, correction_of=coffee),
+                station=s, member=u, amount_cents=-100, reason="Korrektur", created_by=o, correction_of=coffee
+            ),
             "core.CoffeeCashMovement": CoffeeCashMovement.objects.create(
-                station=s, kind=CoffeeCashMovement.Kind.PURCHASE, amount_cents=300, reason="Korrektur",
-                witness=o, created_by=u, correction_of=cash),
+                station=s,
+                kind=CoffeeCashMovement.Kind.PURCHASE,
+                amount_cents=300,
+                reason="Korrektur",
+                witness=o,
+                created_by=u,
+                correction_of=cash,
+            ),
             "core.Defect": defect,
             "core.DefectEvent": DefectEvent.objects.create(
-                defect=defect, station=s, kind=DefectEvent.Kind.CREATED, actor=u),
+                defect=defect, station=s, kind=DefectEvent.Kind.CREATED, actor=u
+            ),
             "core.DefectAttachment": attachment(DefectAttachment, defect=defect),
             "core.AssetEvent": AssetEvent.objects.create(asset=asset, station=s, to_status="oob", actor=u),
             "core.InventoryEvent": InventoryEvent.objects.create(
-                item=inventory, station=s, action=InventoryEvent.Action.CHECKOUT, actor=u, holder=o),
+                item=inventory, station=s, action=InventoryEvent.Action.CHECKOUT, actor=u, holder=o
+            ),
             "core.StockMovement": StockMovement.objects.create(
-                station=s, item=item, batch=batch, source_location=source, target_location=target, quantity=1,
-                kind=StockMovement.Kind.TRANSFER, actor=u),
+                station=s,
+                item=item,
+                batch=batch,
+                source_location=source,
+                target_location=target,
+                quantity=1,
+                kind=StockMovement.Kind.TRANSFER,
+                actor=u,
+            ),
             "wiki.WikiRevision": WikiRevision.objects.create(
-                article=article, number=99, title="Wiki", body="Text", edited_by=u, app_version="t"),
+                article=article, number=99, title="Wiki", body="Text", edited_by=u, app_version="t"
+            ),
             "core.VehicleHandover": VehicleHandover.objects.create(
-                station=s, vehicle=vehicle, crew_member=u, mileage=10000),
+                station=s, vehicle=vehicle, crew_member=u, mileage=10000
+            ),
             "core.DisinfectionProtocol": DisinfectionProtocol.objects.create(
-                station=s, vehicle=vehicle, performed_by=u, disinfectant=agent, level=level),
+                station=s, vehicle=vehicle, performed_by=u, disinfectant=agent, level=level
+            ),
             "core.MaintenanceLog": MaintenanceLog.objects.create(
-                device=device, station=s, kind=MaintenanceLog.Kind.STK, performed_by="Service", created_by=u),
+                device=device, station=s, kind=MaintenanceLog.Kind.STK, performed_by="Service", created_by=u
+            ),
             "core.DeviceRoutineCheck": DeviceRoutineCheck.objects.create(
-                station=s, device=device, performed_by=u, cancels_check=routine_check_original, is_cancellation=True),
+                station=s, device=device, performed_by=u, cancels_check=routine_check_original, is_cancellation=True
+            ),
             "core.DeviceTrainingRecord": DeviceTrainingRecord.objects.create(
-                station=s, device=device, trainee=o, instructor="Nora"),
+                station=s, device=device, trainee=o, instructor="Nora"
+            ),
             "core.SOPRevision": revision,
             "core.SOPReceipt": SOPReceipt.objects.create(station=s, sop=sop, revision=revision, user=o),
             **self.safety_rows(s, u, o),
@@ -229,13 +288,19 @@ class EvidenceRows:
         form = SafetyForm.objects.create(station=station, title="Nachweis-Vorlage", created_by=admin)
         safety_revision = publish_revision(form, content="Text", fields=[], user=admin)
         session = SafetySession.objects.create(
-            station=station, form=form, revision=safety_revision, held_on=date(2026, 1, 1),
-            instructor=admin, created_by=admin)
+            station=station,
+            form=form,
+            revision=safety_revision,
+            held_on=date(2026, 1, 1),
+            instructor=admin,
+            created_by=admin,
+        )
         return {
             "safety.SafetyFormRevision": safety_revision,
             "safety.SafetySession": session,
             "safety.SafetyRecord": SafetyRecord.objects.create(
-                station=station, form=form, revision=safety_revision, user=member, session=session),
+                station=station, form=form, revision=safety_revision, user=member, session=session
+            ),
         }
 
 
@@ -268,8 +333,16 @@ class ObjectDeletionNegativeTests(EvidenceRows, TestCase):
                     self.assertTrue(type(target)._base_manager.filter(pk=target.pk).exists())
 
     def test_instance_delete_of_objects_is_blocked(self):
-        for label in ("core.Vehicle", "core.MedicalDevice", "core.SOPDocument", "core.DisinfectantMaster",
-                      "core.DisinfectionLevel", "core.HandoverEntry", "wiki.WikiArticle", "safety.SafetyForm"):
+        for label in (
+            "core.Vehicle",
+            "core.MedicalDevice",
+            "core.SOPDocument",
+            "core.DisinfectantMaster",
+            "core.DisinfectionLevel",
+            "core.HandoverEntry",
+            "wiki.WikiArticle",
+            "safety.SafetyForm",
+        ):
             model = apps.get_model(label)
             obj = model.objects.get(station=self.station)
             with self.subTest(model=label), self.assertRaises(ProtectedError):
@@ -284,8 +357,13 @@ class ObjectDeletionNegativeTests(EvidenceRows, TestCase):
         # Übergeordneter Lagerort: Unterorte hängen per CASCADE, die Buchung am Unterort.
         parent = StorageLocation.objects.create(station=self.station, slug="halle", name="Fahrzeughalle")
         StorageLocation.objects.filter(pk=movement.target_location_id).update(parent=parent)
-        StockItem.objects.create(station=self.station, item=movement.item, batch=movement.batch,
-                                 location=movement.target_location, quantity=1)
+        StockItem.objects.create(
+            station=self.station,
+            item=movement.item,
+            batch=movement.batch,
+            location=movement.target_location,
+            quantity=1,
+        )
         with self.assertRaises(ProtectedError):
             StorageLocation.objects.filter(pk=parent.pk).delete()
         self.assertTrue(StockMovement.objects.filter(pk=movement.pk).exists())
@@ -318,13 +396,15 @@ class DemoPurgeStillRemovesEvidenceTests(TestCase):
         created = [
             level,
             DeviceRoutineCheck.objects.create(station=station, device=device, performed_by=admin),
-            MaintenanceLog.objects.create(device=device, station=station, kind=MaintenanceLog.Kind.DGUV,
-                                          performed_by="Service", created_by=admin),
+            MaintenanceLog.objects.create(
+                device=device, station=station, kind=MaintenanceLog.Kind.DGUV, performed_by="Service", created_by=admin
+            ),
             DeviceTrainingRecord.objects.create(station=station, device=device, trainee=admin, instructor="Nora"),
             Defect.objects.create(station=station, title="Gerätemangel", created_by=admin, medical_device=device),
             VehicleHandover.objects.create(station=station, vehicle=vehicle, crew_member=admin, mileage=99999),
-            DisinfectionProtocol.objects.create(station=station, vehicle=vehicle, performed_by=admin, disinfectant=agent,
-                                                level=level),
+            DisinfectionProtocol.objects.create(
+                station=station, vehicle=vehicle, performed_by=admin, disinfectant=agent, level=level
+            ),
         ]
         revision = SOPRevision.objects.create(sop=sop, version_label="9.9", content_markdown="Neu", approved_by=admin)
         created += [revision, SOPReceipt.objects.create(station=station, sop=sop, revision=revision, user=admin)]
@@ -357,8 +437,9 @@ class SharedDemoResetWithProtectTests(TestCase):
         station = Station.get_default()
         device = MedicalDevice.objects.filter(station=station, slug__startswith="demo-").first()
         reporter = User.objects.create_user("echte-person", password=PW)
-        defect = Defect.objects.create(station=station, title="Echter Mangel", created_by=reporter,
-                                       medical_device=device)
+        defect = Defect.objects.create(
+            station=station, title="Echter Mangel", created_by=reporter, medical_device=device
+        )
         reset_module_demo(station)
         self.assertFalse(MedicalDevice.objects.filter(station=station, slug__startswith="demo-").exists())
         defect.refresh_from_db()
@@ -374,9 +455,9 @@ class SharedDemoResetWithProtectTests(TestCase):
             reset_module_demo(station)
         tables = ("core_maintenancelog", "core_deviceroutinecheck", "core_stockmovement")
         writes = [
-            q["sql"] for q in ctx.captured_queries
-            if any(table in q["sql"] for table in tables)
-            and q["sql"].lstrip().upper().startswith(("DELETE", "UPDATE"))
+            q["sql"]
+            for q in ctx.captured_queries
+            if any(table in q["sql"] for table in tables) and q["sql"].lstrip().upper().startswith(("DELETE", "UPDATE"))
         ]
         self.assertEqual(writes, [])
 
@@ -386,14 +467,25 @@ class DatabaseRevokeTests(TestCase):
         from core.test_review_final_core import app_role_read_only_tables
 
         read_only = app_role_read_only_tables()
-        self.assertLessEqual({
-            "core_maintenancelog", "core_deviceroutinecheck", "core_coffeeentry",
-            "core_stockmovement", "core_auditevent",
-            "core_vehiclehandover", "core_disinfectionprotocol",
-            "core_handoverrevision", "core_handoverresponse",
-            "core_sopreceipt", "core_soprevision",
-            "core_safetyformrevision", "core_safetysession", "core_safetyrecord",
-        }, read_only)
+        self.assertLessEqual(
+            {
+                "core_maintenancelog",
+                "core_deviceroutinecheck",
+                "core_coffeeentry",
+                "core_stockmovement",
+                "core_auditevent",
+                "core_vehiclehandover",
+                "core_disinfectionprotocol",
+                "core_handoverrevision",
+                "core_handoverresponse",
+                "core_sopreceipt",
+                "core_soprevision",
+                "core_safetyformrevision",
+                "core_safetysession",
+                "core_safetyrecord",
+            },
+            read_only,
+        )
 
     def test_safety_evidence_is_append_only_in_the_catalog(self):
         from core import data_catalog as dc
@@ -413,8 +505,9 @@ class DisinfectantAdminTests(TestCase):
     def test_admin_offers_no_delete(self):
         response = self.client.get(reverse("admin:core_disinfectantmaster_delete", args=[self.agent.pk]))
         self.assertEqual(response.status_code, 403)
-        response = self.client.post(reverse("admin:core_disinfectantmaster_delete", args=[self.agent.pk]),
-                                    {"post": "yes"})
+        response = self.client.post(
+            reverse("admin:core_disinfectantmaster_delete", args=[self.agent.pk]), {"post": "yes"}
+        )
         self.assertEqual(response.status_code, 403)
         self.assertTrue(DisinfectantMaster.objects.filter(pk=self.agent.pk).exists())
         changelist = self.client.get(reverse("admin:core_disinfectantmaster_changelist"))
@@ -425,9 +518,13 @@ class DisinfectantAdminTests(TestCase):
         from core.admin import DisinfectantMasterAdminForm
 
         data = {
-            "station": agent.station_id, "name": agent.name, "manufacturer": agent.manufacturer,
-            "spectrum": agent.spectrum, "default_exposure_minutes": agent.default_exposure_minutes,
-            "is_vah_listed": "on" if agent.is_vah_listed else "", "is_active": "on" if agent.is_active else "",
+            "station": agent.station_id,
+            "name": agent.name,
+            "manufacturer": agent.manufacturer,
+            "spectrum": agent.spectrum,
+            "default_exposure_minutes": agent.default_exposure_minutes,
+            "is_vah_listed": "on" if agent.is_vah_listed else "",
+            "is_active": "on" if agent.is_active else "",
         }
         data.update(changes)
         return DisinfectantMasterAdminForm(data=data, instance=agent)

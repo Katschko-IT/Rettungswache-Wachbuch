@@ -42,7 +42,7 @@ def _json_body(request):
     try:
         data = json.loads(request.body.decode("utf-8") or "{}")
         return data if isinstance(data, dict) else None
-    except (UnicodeDecodeError, json.JSONDecodeError):
+    except UnicodeDecodeError, json.JSONDecodeError:
         return None
 
 
@@ -67,7 +67,7 @@ def crypto_setup(request):
                 return JsonResponse({"ok": False, "error": "KDF-Iterationen ungültig."}, status=400)
             try:
                 iterations = int(raw_iterations)
-            except (TypeError, ValueError, OverflowError):
+            except TypeError, ValueError, OverflowError:
                 return JsonResponse({"ok": False, "error": "KDF-Iterationen ungültig."}, status=400)
         public_jwk = body.get("public_jwk")
         wrapped = body.get("wrapped_private_jwk")
@@ -115,11 +115,15 @@ def crypto_setup(request):
         return JsonResponse({"ok": True})
     from .messaging import key_fingerprint
 
-    return render(request, "core/crypto_setup.html", {
-        "identity": identity,
-        "has_keys": identity is not None,
-        "fingerprint": key_fingerprint(identity.public_jwk) if identity else None,
-    })
+    return render(
+        request,
+        "core/crypto_setup.html",
+        {
+            "identity": identity,
+            "has_keys": identity is not None,
+            "fingerprint": key_fingerprint(identity.public_jwk) if identity else None,
+        },
+    )
 
 
 @require_GET
@@ -129,15 +133,17 @@ def crypto_bundle(request):
     identity = _require_crypto(request.user)
     if not identity:
         return JsonResponse({"ok": False, "configured": False})
-    return JsonResponse({
-        "ok": True,
-        "configured": True,
-        "user_id": request.user.id,
-        "public_jwk": identity.public_jwk,
-        "wrapped_private_jwk": identity.wrapped_private_jwk,
-        "kdf_salt": identity.kdf_salt,
-        "kdf_iterations": identity.kdf_iterations,
-    })
+    return JsonResponse(
+        {
+            "ok": True,
+            "configured": True,
+            "user_id": request.user.id,
+            "public_jwk": identity.public_jwk,
+            "wrapped_private_jwk": identity.wrapped_private_jwk,
+            "kdf_salt": identity.kdf_salt,
+            "kdf_iterations": identity.kdf_iterations,
+        }
+    )
 
 
 @membership_required(CONTENT_ROLES)
@@ -145,10 +151,12 @@ def crypto_bundle(request):
 @require_GET
 def station_member_keys(request):
     users = station_content_users(request.membership.station)
-    return JsonResponse({
-        "ok": True,
-        "members": public_keys_for_users(users),
-    })
+    return JsonResponse(
+        {
+            "ok": True,
+            "members": public_keys_for_users(users),
+        }
+    )
 
 
 @membership_required(CONTENT_ROLES)
@@ -166,29 +174,33 @@ def private_chat_home(request):
     peers = []
     for item in conversations:
         other = item.other_user(request.user)
-        peers.append({
-            "id": item.pk,
-            "other_id": other.id,
-            "other_name": other.first_name or other.username,
-            "initials": initials_for(other),
-            "updated_at": item.updated_at,
-        })
+        peers.append(
+            {
+                "id": item.pk,
+                "other_id": other.id,
+                "other_name": other.first_name or other.username,
+                "initials": initials_for(other),
+                "updated_at": item.updated_at,
+            }
+        )
     colleagues = []
     keyed = {
         row["user_id"]: row["has_keys"]
         for row in public_keys_for_users(station_content_users(station).exclude(pk=request.user.pk))
     }
     for user in station_content_users(station).exclude(pk=request.user.pk):
-        colleagues.append({
-            "id": user.id,
-            "label": user.first_name or user.username,
-            "has_keys": keyed.get(user.id, False),
-        })
+        colleagues.append(
+            {
+                "id": user.id,
+                "label": user.first_name or user.username,
+                "has_keys": keyed.get(user.id, False),
+            }
+        )
     if request.method == "POST":
         data = (_json_body(request) or {}) if request.content_type == "application/json" else request.POST
         try:
             peer_id = int(data.get("peer_id"))
-        except (TypeError, ValueError, OverflowError):
+        except TypeError, ValueError, OverflowError:
             messages.error(request, "Bitte einen Kollegen wählen.")
             return redirect("private_chat_home")
         peer = get_object_or_404(
@@ -206,11 +218,15 @@ def private_chat_home(request):
             user_high_id=high,
         )
         return redirect("private_chat_thread", pk=conversation.pk)
-    return render(request, "core/private_chat_home.html", {
-        "peers": peers,
-        "colleagues": colleagues,
-        "has_keys": identity is not None,
-    })
+    return render(
+        request,
+        "core/private_chat_home.html",
+        {
+            "peers": peers,
+            "colleagues": colleagues,
+            "has_keys": identity is not None,
+        },
+    )
 
 
 @membership_required(CONTENT_ROLES)
@@ -246,31 +262,38 @@ def private_chat_thread(request, pk):
         )
         conversation.updated_at = timezone.now()
         conversation.save(update_fields=["updated_at"])
-        audit(request.user, station, "private_chat.message_created", message, {
-            "fields": ["ciphertext"],
-        })
+        audit(
+            request.user,
+            station,
+            "private_chat.message_created",
+            message,
+            {
+                "fields": ["ciphertext"],
+            },
+        )
         return JsonResponse({"ok": True, "id": message.pk})
 
-    rows = list(
-        PrivateMessage.objects.filter(conversation=conversation, is_hidden=False)
-        .select_related("author")[:80]
-    )
+    rows = list(PrivateMessage.objects.filter(conversation=conversation, is_hidden=False).select_related("author")[:80])
     rows.reverse()
     feed = [serialize_message_for_client(item, request.user.id) for item in rows]
     for index, item in enumerate(rows):
         feed[index]["author_name"] = item.author.first_name or item.author.username
         feed[index]["is_own"] = item.author_id == request.user.id
     peer_keys = public_keys_for_users([request.user, other])
-    return render(request, "core/private_chat_thread.html", {
-        "conversation": conversation,
-        "other": other,
-        "other_initials": initials_for(other),
-        "feed": feed,
-        "feed_json": json.dumps(feed),
-        "peer_keys_json": json.dumps(peer_keys),
-        "has_keys": identity is not None,
-        "viewer_id": request.user.id,
-    })
+    return render(
+        request,
+        "core/private_chat_thread.html",
+        {
+            "conversation": conversation,
+            "other": other,
+            "other_initials": initials_for(other),
+            "feed": feed,
+            "feed_json": json.dumps(feed),
+            "peer_keys_json": json.dumps(peer_keys),
+            "has_keys": identity is not None,
+            "viewer_id": request.user.id,
+        },
+    )
 
 
 @membership_required(CONTENT_ROLES)
@@ -297,7 +320,7 @@ def secure_mail_inbox(request):
             return JsonResponse({"ok": False, "error": "Bitte Empfänger wählen."}, status=400)
         try:
             recipient_ids = sorted(parse_user_ids(recipient_ids))
-        except (TypeError, ValueError, OverflowError):
+        except TypeError, ValueError, OverflowError:
             return JsonResponse({"ok": False, "error": "Empfänger ungültig."}, status=400)
         if request.user.id in recipient_ids:
             return JsonResponse({"ok": False, "error": "Eigenversand ist nicht vorgesehen."}, status=400)
@@ -318,22 +341,32 @@ def secure_mail_inbox(request):
                 key_wraps=payload["key_wraps"],
                 algo=payload["algo"],
             )
-            SecureMailRecipient.objects.bulk_create([
-                SecureMailRecipient(mail=mail, user_id=user_id) for user_id in recipient_ids
-            ])
-            audit(request.user, station, "secure_mail.created", mail, {
-                "fields": ["ciphertext", "recipients"],
-                "recipient_count": len(recipient_ids),
-            })
+            SecureMailRecipient.objects.bulk_create(
+                [SecureMailRecipient(mail=mail, user_id=user_id) for user_id in recipient_ids]
+            )
+            audit(
+                request.user,
+                station,
+                "secure_mail.created",
+                mail,
+                {
+                    "fields": ["ciphertext", "recipients"],
+                    "recipient_count": len(recipient_ids),
+                },
+            )
         return JsonResponse({"ok": True, "id": mail.pk, "redirect": reverse("secure_mail_detail", args=[mail.pk])})
 
-    return render(request, "core/secure_mail_inbox.html", {
-        "received": received,
-        "sent": sent,
-        "colleagues_json": json.dumps(colleagues),
-        "has_keys": identity is not None,
-        "viewer_id": request.user.id,
-    })
+    return render(
+        request,
+        "core/secure_mail_inbox.html",
+        {
+            "received": received,
+            "sent": sent,
+            "colleagues_json": json.dumps(colleagues),
+            "has_keys": identity is not None,
+            "viewer_id": request.user.id,
+        },
+    )
 
 
 @membership_required(CONTENT_ROLES)
@@ -347,17 +380,19 @@ def secure_mail_detail(request, pk):
         # Master-Admin and others must not read foreign mail.
         raise Http404
     if is_recipient:
-        SecureMailRecipient.objects.filter(
-            mail=mail, user=request.user, read_at__isnull=True
-        ).update(read_at=timezone.now())
+        SecureMailRecipient.objects.filter(mail=mail, user=request.user, read_at__isnull=True).update(
+            read_at=timezone.now()
+        )
     envelope = serialize_message_for_client(mail, request.user.id)
-    recipients = list(
-        SecureMailRecipient.objects.filter(mail=mail).select_related("user")
+    recipients = list(SecureMailRecipient.objects.filter(mail=mail).select_related("user"))
+    return render(
+        request,
+        "core/secure_mail_detail.html",
+        {
+            "mail": mail,
+            "envelope_json": json.dumps(envelope),
+            "recipients": recipients,
+            "has_keys": _require_crypto(request.user) is not None,
+            "viewer_id": request.user.id,
+        },
     )
-    return render(request, "core/secure_mail_detail.html", {
-        "mail": mail,
-        "envelope_json": json.dumps(envelope),
-        "recipients": recipients,
-        "has_keys": _require_crypto(request.user) is not None,
-        "viewer_id": request.user.id,
-    })

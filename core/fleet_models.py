@@ -4,17 +4,19 @@ Erfüllt StVZO (§ 29 HU jährlich für RTW/KTW), DGUV Vorschrift 70 (UVV),
 DIN EN 1789 (Tragentisch-Wartung) und den RKI/VAH-Rahmenhygieneplan mit
 revisionssicherem Desinfektionsprotokoll und automatischem Einwirkzeit-Sperrtimer.
 """
+
 from __future__ import annotations
 
 import re
 from datetime import timedelta
+
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.utils import timezone
-from django.conf import settings
-from django.utils import translation
-from django.utils.translation import gettext, gettext_lazy as _
+from django.utils import timezone, translation
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 
 from .models import Membership, Station
 from .paper_backfill import PaperBackfillRecord, backfill_constraint
@@ -54,7 +56,10 @@ class Vehicle(models.Model):
 
     # Von Hand wählbar. „Desinfektion“ setzt nur das Desinfektionsprotokoll.
     SELECTABLE_STATUSES = (
-        TacticalStatus.READY, TacticalStatus.LIMITED, TacticalStatus.WORKSHOP, TacticalStatus.OUT_OF_SERVICE,
+        TacticalStatus.READY,
+        TacticalStatus.LIMITED,
+        TacticalStatus.WORKSHOP,
+        TacticalStatus.OUT_OF_SERVICE,
     )
     # Fahrbereit (auch mit Einschränkung): während der Einwirkzeit nicht wählbar.
     AVAILABLE_STATUSES = (TacticalStatus.READY, TacticalStatus.LIMITED)
@@ -68,13 +73,19 @@ class Vehicle(models.Model):
     vehicle_type = models.CharField(max_length=20, choices=VehicleType.choices, default=VehicleType.RTW)
 
     # Fahrzeugtechnik & Aufbau
-    chassis_manufacturer = models.CharField(max_length=120, blank=True, default="Mercedes-Benz Sprinter", verbose_name="Fahrgestell")
-    body_manufacturer = models.CharField(max_length=120, blank=True, default="Fahrtec Systeme", verbose_name="Kofferaufbau")
+    chassis_manufacturer = models.CharField(
+        max_length=120, blank=True, default="Mercedes-Benz Sprinter", verbose_name="Fahrgestell"
+    )
+    body_manufacturer = models.CharField(
+        max_length=120, blank=True, default="Fahrtec Systeme", verbose_name="Kofferaufbau"
+    )
     year_of_manufacture = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name="Baujahr")
 
     # Fahrzeugzustand & Füllstände (Feldname aus historischen Gründen)
     tactical_status = models.CharField(
-        max_length=20, choices=TacticalStatus.choices, default=TacticalStatus.READY,
+        max_length=20,
+        choices=TacticalStatus.choices,
+        default=TacticalStatus.READY,
         verbose_name=_("Fahrzeugzustand"),
     )
     status_note = models.CharField(max_length=255, blank=True, default="", verbose_name="Status-Bemerkung")
@@ -92,7 +103,9 @@ class Vehicle(models.Model):
     next_hu_date = models.DateField(null=True, blank=True, verbose_name="Nächste Hauptuntersuchung (§ 29 StVZO)")
     next_sp_date = models.DateField(null=True, blank=True, verbose_name="Nächste Sicherheitsprüfung (SP)")
     next_uvv_date = models.DateField(null=True, blank=True, verbose_name="Nächste UVV-Prüfung (DGUV V70)")
-    next_stretcher_service_date = models.DateField(null=True, blank=True, verbose_name="Tragentisch-Wartung (10g / DIN EN 1789)")
+    next_stretcher_service_date = models.DateField(
+        null=True, blank=True, verbose_name="Tragentisch-Wartung (10g / DIN EN 1789)"
+    )
 
     # Hygiene & Desinfektions-Sperrtimer
     last_disinfection = models.DateTimeField(null=True, blank=True, verbose_name="Letzte Desinfektion")
@@ -282,8 +295,12 @@ class DisinfectantMaster(models.Model):
     station = models.ForeignKey(Station, on_delete=models.PROTECT, related_name="disinfectants")
     name = models.CharField(max_length=120, verbose_name="Handelsname")
     manufacturer = models.CharField(max_length=120, blank=True, default="", verbose_name="Hersteller")
-    spectrum = models.CharField(max_length=120, default="Bakterizid, Levurozid, begrenzt viruzid", verbose_name="Wirkspektrum")
-    default_exposure_minutes = models.PositiveSmallIntegerField(default=15, verbose_name="Standard-Einwirkzeit (Minuten)")
+    spectrum = models.CharField(
+        max_length=120, default="Bakterizid, Levurozid, begrenzt viruzid", verbose_name="Wirkspektrum"
+    )
+    default_exposure_minutes = models.PositiveSmallIntegerField(
+        default=15, verbose_name="Standard-Einwirkzeit (Minuten)"
+    )
     is_vah_listed = models.BooleanField(default=True, verbose_name="VAH-gelistet")
     # Nicht löschen, sondern aus dem Gebrauch nehmen: Protokolle verweisen per
     # PROTECT auf das Mittel (core/evidence.py).
@@ -322,17 +339,29 @@ class DisinfectionLevel(models.Model):
     station = models.ForeignKey(Station, on_delete=models.PROTECT, related_name="disinfection_levels")
     name = models.CharField(max_length=80, verbose_name=_("Stufe"))
     disinfectant = models.ForeignKey(
-        DisinfectantMaster, on_delete=models.PROTECT, null=True, blank=True, related_name="levels",
+        DisinfectantMaster,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="levels",
         verbose_name=_("Desinfektionsmittel"),
     )
     release_rule = models.CharField(
-        max_length=12, choices=ReleaseRule.choices, default=ReleaseRule.AFTER_EXPOSURE, verbose_name=_("Freigabe"),
+        max_length=12,
+        choices=ReleaseRule.choices,
+        default=ReleaseRule.AFTER_EXPOSURE,
+        verbose_name=_("Freigabe"),
     )
     exposure_minutes = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name=_("Einwirkzeit (Minuten)"))
     is_active = models.BooleanField(default=True, verbose_name=_("In Verwendung"))
     rule_confirmed_at = models.DateTimeField(null=True, blank=True, verbose_name=_("Bestätigt am"))
     rule_confirmed_by = models.ForeignKey(
-        User, on_delete=models.PROTECT, null=True, blank=True, related_name="+", verbose_name=_("Bestätigt von"),
+        User,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("Bestätigt von"),
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -348,7 +377,8 @@ class DisinfectionLevel(models.Model):
             # Eine bestätigte Regel ist vollständig: Mittel und, bei „Nach
             # Einwirkzeit“, die Minuten.
             models.CheckConstraint(
-                condition=models.Q(rule_confirmed_at__isnull=True) | (
+                condition=models.Q(rule_confirmed_at__isnull=True)
+                | (
                     models.Q(disinfectant__isnull=False)
                     & (models.Q(release_rule="dry") | models.Q(exposure_minutes__isnull=False))
                 ),
@@ -421,7 +451,11 @@ class DisinfectionProtocol(PaperBackfillRecord, models.Model):
     # verlangt das Formular eine Stufe; Migration 0069 hat allen
     # Altprotokollen eine zugeordnet.
     level = models.ForeignKey(
-        DisinfectionLevel, on_delete=models.PROTECT, null=True, blank=True, related_name="protocols",
+        DisinfectionLevel,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="protocols",
         verbose_name=_("Stufe"),
     )
     started_at = models.DateTimeField(default=timezone.now, verbose_name="Beginn Desinfektion")
@@ -468,7 +502,15 @@ class DisinfectionProtocol(PaperBackfillRecord, models.Model):
         if self.lock_timer_applied and self.exposure_minutes > 0:
             lock_until = self.started_at + timedelta(minutes=self.exposure_minutes)
             self._lock_vehicle(lock_until)
-        self.vehicle.save(update_fields=["last_disinfection", "disinfection_locked_until", "tactical_status", "status_note", "updated_at"])
+        self.vehicle.save(
+            update_fields=[
+                "last_disinfection",
+                "disinfection_locked_until",
+                "tactical_status",
+                "status_note",
+                "updated_at",
+            ]
+        )
 
     def _lock_vehicle(self, lock_until) -> None:
         self.vehicle.disinfection_locked_until = lock_until
@@ -584,7 +626,15 @@ class VehicleHandover(PaperBackfillRecord, models.Model):
         else:
             self.vehicle.adblue_level_percent = 0
         self.vehicle.o2_pressure_bar = self.o2_pressure_bar
-        self.vehicle.save(update_fields=["current_mileage", "fuel_level_percent", "adblue_level_percent", "o2_pressure_bar", "updated_at"])
+        self.vehicle.save(
+            update_fields=[
+                "current_mileage",
+                "fuel_level_percent",
+                "adblue_level_percent",
+                "o2_pressure_bar",
+                "updated_at",
+            ]
+        )
 
     def _newer_handover_exists(self) -> bool:
         from .paper_backfill import event_time

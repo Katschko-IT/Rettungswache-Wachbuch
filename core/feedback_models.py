@@ -1,4 +1,5 @@
 """Rückmeldungen über die öffentliche Feedback-Seite (docs/FEEDBACK.md)."""
+
 from __future__ import annotations
 
 from django.db import models

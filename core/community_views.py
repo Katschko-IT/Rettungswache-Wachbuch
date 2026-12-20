@@ -47,9 +47,7 @@ def _can_view_avatar(viewer, target_user):
     viewer_membership = get_membership(viewer)
     target_membership = get_membership(target_user)
     return bool(
-        viewer_membership
-        and target_membership
-        and viewer_membership.station_id == target_membership.station_id
+        viewer_membership and target_membership and viewer_membership.station_id == target_membership.station_id
     )
 
 
@@ -76,9 +74,15 @@ def register(request):
                 preferred_station=form.cleaned_data["preferred_station"],
                 note=form.cleaned_data.get("note") or "",
             )
-            audit(user, form.cleaned_data["preferred_station"], "registration.submitted", user, {
-                "fields": ["username", "preferred_station"],
-            })
+            audit(
+                user,
+                form.cleaned_data["preferred_station"],
+                "registration.submitted",
+                user,
+                {
+                    "fields": ["username", "preferred_station"],
+                },
+            )
         messages.success(
             request,
             "Konto angelegt. Nach der Anmeldung freigibt der Master-Admin den Wachenzugang.",
@@ -111,10 +115,16 @@ def account_home(request):
             revoked = revoke_api_tokens_for_user(user)
             update_session_auth_hash(request, user)
             if revoked:
-                audit(user, membership.station if membership else None, "api.tokens_revoked_password", user, {
-                    "fields": ["is_active"],
-                    "count": revoked,
-                })
+                audit(
+                    user,
+                    membership.station if membership else None,
+                    "api.tokens_revoked_password",
+                    user,
+                    {
+                        "fields": ["is_active"],
+                        "count": revoked,
+                    },
+                )
                 messages.success(
                     request,
                     "Passwort wurde geändert. Alle App-Tokens wurden widerrufen – bitte neu erzeugen.",
@@ -132,32 +142,48 @@ def account_home(request):
                 profile.avatar_content_type = ""
                 profile.avatar_updated_at = None
                 profile.save(update_fields=["avatar", "avatar_content_type", "avatar_updated_at", "updated_at"])
-                audit(request.user, membership.station if membership else None, "profile.avatar_cleared", request.user, {
-                    "fields": ["avatar"],
-                })
+                audit(
+                    request.user,
+                    membership.station if membership else None,
+                    "profile.avatar_cleared",
+                    request.user,
+                    {
+                        "fields": ["avatar"],
+                    },
+                )
                 messages.success(request, "Profilbild wurde entfernt.")
             else:
                 profile.avatar = avatar_form.cleaned_data["avatar_bytes"]
                 profile.avatar_content_type = avatar_form.cleaned_data["avatar_content_type"]
                 profile.avatar_updated_at = timezone.now()
                 profile.save(update_fields=["avatar", "avatar_content_type", "avatar_updated_at", "updated_at"])
-                audit(request.user, membership.station if membership else None, "profile.avatar_updated", request.user, {
-                    "fields": ["avatar"],
-                })
+                audit(
+                    request.user,
+                    membership.station if membership else None,
+                    "profile.avatar_updated",
+                    request.user,
+                    {
+                        "fields": ["avatar"],
+                    },
+                )
                 messages.success(request, "Profilbild wurde gespeichert.")
             return redirect("account_home")
     else:
         profile_form = ProfileForm(instance=request.user, prefix="profile")
         password_form = PasswordChangeForm(request.user, prefix="password")
-    return render(request, "core/account.html", {
-        "profile_form": profile_form,
-        "password_form": password_form,
-        "avatar_form": avatar_form,
-        "profile": profile,
-        "initials": initials_for(request.user),
-        "membership": membership,
-        "registration": registration,
-    })
+    return render(
+        request,
+        "core/account.html",
+        {
+            "profile_form": profile_form,
+            "password_form": password_form,
+            "avatar_form": avatar_form,
+            "profile": profile,
+            "initials": initials_for(request.user),
+            "membership": membership,
+            "registration": registration,
+        },
+    )
 
 
 @require_GET
@@ -201,7 +227,12 @@ def chat_signal_qr(request):
 def chat(request):
     import json
 
-    from .messaging import public_keys_for_users, serialize_message_for_client, station_content_users, validate_encrypted_payload
+    from .messaging import (
+        public_keys_for_users,
+        serialize_message_for_client,
+        station_content_users,
+        validate_encrypted_payload,
+    )
     from .models import UserCryptoIdentity
 
     station = request.membership.station
@@ -209,22 +240,26 @@ def chat(request):
     # in der App nicht mehr dargestellt oder gespeichert; die JSON-Schnittstelle
     # bleibt für bestehende Clients unverändert.
     if request.method == "GET":
-        return render(request, "core/chat_signal.html", {
-            "signal_url": station.signal_group_url,
-            "can_configure": request.membership.role == "admin",
-        })
+        return render(
+            request,
+            "core/chat_signal.html",
+            {
+                "signal_url": station.signal_group_url,
+                "can_configure": request.membership.role == "admin",
+            },
+        )
     identity = UserCryptoIdentity.objects.filter(user=request.user).first()
     if request.method == "POST" and request.headers.get("Content-Type", "").startswith("application/json"):
         if not identity:
-            return JsonResponse({"ok": False, "error": "Bitte zuerst Schlüssel unter Mein Konto einrichten."}, status=400)
+            return JsonResponse(
+                {"ok": False, "error": "Bitte zuerst Schlüssel unter Mein Konto einrichten."}, status=400
+            )
         try:
             body = json.loads(request.body.decode("utf-8") or "{}")
-        except (UnicodeDecodeError, json.JSONDecodeError):
+        except UnicodeDecodeError, json.JSONDecodeError:
             return JsonResponse({"ok": False, "error": "Ungültige Anfrage."}, status=400)
         members = list(station_content_users(station))
-        keyed_ids = set(
-            UserCryptoIdentity.objects.filter(user__in=members).values_list("user_id", flat=True)
-        )
+        keyed_ids = set(UserCryptoIdentity.objects.filter(user__in=members).values_list("user_id", flat=True))
         # Encrypt for everyone who already has keys, always including author.
         required = set(keyed_ids) | {request.user.id}
         if request.user.id not in keyed_ids:
@@ -245,10 +280,16 @@ def chat(request):
             algo=payload["algo"],
             is_encrypted=True,
         )
-        audit(request.user, station, "chat.message_created", message, {
-            "fields": ["ciphertext"],
-            "encrypted": True,
-        })
+        audit(
+            request.user,
+            station,
+            "chat.message_created",
+            message,
+            {
+                "fields": ["ciphertext"],
+                "encrypted": True,
+            },
+        )
         return JsonResponse({"ok": True, "id": message.pk})
 
     # Legacy plaintext form path disabled for new posts when crypto is expected.
@@ -260,10 +301,7 @@ def chat(request):
         )
         return redirect("chat")
 
-    page = (
-        ChatMessage.objects.filter(station=station, is_hidden=False)
-        .select_related("author")[:80]
-    )
+    page = ChatMessage.objects.filter(station=station, is_hidden=False).select_related("author")[:80]
     thread = list(reversed(list(page)))
     profile_map = {
         profile.user_id: profile
@@ -273,33 +311,42 @@ def chat(request):
     client_feed = []
     for item in thread:
         profile = profile_map.get(item.author_id)
-        feed.append({
-            "message": item,
-            "initials": initials_for(item.author),
-            "has_avatar": bool(profile and profile.has_avatar),
-            "is_own": item.author_id == request.user.id,
-            "envelope": serialize_message_for_client(item, request.user.id),
-        })
-        client_feed.append({
-            **serialize_message_for_client(item, request.user.id),
-            "author_name": item.author.first_name or item.author.username,
-            "initials": initials_for(item.author),
-            "has_avatar": bool(profile and profile.has_avatar),
-            "is_own": item.author_id == request.user.id,
-        })
+        feed.append(
+            {
+                "message": item,
+                "initials": initials_for(item.author),
+                "has_avatar": bool(profile and profile.has_avatar),
+                "is_own": item.author_id == request.user.id,
+                "envelope": serialize_message_for_client(item, request.user.id),
+            }
+        )
+        client_feed.append(
+            {
+                **serialize_message_for_client(item, request.user.id),
+                "author_name": item.author.first_name or item.author.username,
+                "initials": initials_for(item.author),
+                "has_avatar": bool(profile and profile.has_avatar),
+                "is_own": item.author_id == request.user.id,
+            }
+        )
     members = public_keys_for_users(station_content_users(station))
-    return render(request, "core/chat.html", {
-        "form": form,
-        "feed": feed,
-        "feed_json": json.dumps(client_feed),
-        "members_json": json.dumps(members),
-        "has_keys": identity is not None,
-        "viewer_id": request.user.id,
-        "can_moderate": request.membership.role in {
-            Membership.Role.SHIFT_LEAD,
-            Membership.Role.ADMIN,
+    return render(
+        request,
+        "core/chat.html",
+        {
+            "form": form,
+            "feed": feed,
+            "feed_json": json.dumps(client_feed),
+            "members_json": json.dumps(members),
+            "has_keys": identity is not None,
+            "viewer_id": request.user.id,
+            "can_moderate": request.membership.role
+            in {
+                Membership.Role.SHIFT_LEAD,
+                Membership.Role.ADMIN,
+            },
         },
-    })
+    )
 
 
 @membership_required({Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN})
@@ -310,10 +357,16 @@ def chat_hide(request, pk):
     if not message.is_hidden:
         message.is_hidden = True
         message.save(update_fields=["is_hidden"])
-        audit(request.user, request.membership.station, "chat.message_hidden", message, {
-            "fields": ["is_hidden"],
-            "changes": {"is_hidden": {"from": False, "to": True}},
-        })
+        audit(
+            request.user,
+            request.membership.station,
+            "chat.message_hidden",
+            message,
+            {
+                "fields": ["is_hidden"],
+                "changes": {"is_hidden": {"from": False, "to": True}},
+            },
+        )
         messages.success(request, "Nachricht wurde ausgeblendet.")
     return redirect("chat")
 
@@ -333,8 +386,14 @@ def registration_reject(request, pk):
     item.save(update_fields=["status", "reviewed_at", "reviewed_by"])
     item.user.is_active = False
     item.user.save(update_fields=["is_active"])
-    audit(request.user, request.membership.station, "registration.rejected", item.user, {
-        "fields": ["status"],
-    })
+    audit(
+        request.user,
+        request.membership.station,
+        "registration.rejected",
+        item.user,
+        {
+            "fields": ["status"],
+        },
+    )
     messages.success(request, "Registrierung wurde abgelehnt.")
     return redirect("team")

@@ -89,7 +89,6 @@ def apply_login_language(request: Any, user: Any, response: Any) -> Any:
     return response
 
 
-
 # Beschriftung leerer Auswahlfelder. Django 6.1 nutzt „- Select an option -“
 # und erlaubt ausdrücklich, das in AppConfig.ready() zu ersetzen (core/apps.py).
 BLANK_CHOICE_LABEL = gettext_lazy("– Bitte auswählen –")
