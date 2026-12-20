@@ -9,6 +9,7 @@ nie eine Stufe.
 from __future__ import annotations
 
 import json
+import re
 from datetime import timedelta
 
 from django.contrib.auth.models import User
@@ -26,6 +27,16 @@ from core.test_release_0261_fleet import PATHOGENS
 
 LEVEL = "Schlussdesinfektion (viruzid)"
 NOTE = "Trage zusätzlich gewischt"
+
+_CSRF_TOKEN_RE = re.compile(
+    r'(<meta\s+name="csrf-token"\s+content=")[^"]+(")|'
+    r'(<input\b[^>]*\bname="csrfmiddlewaretoken"[^>]*\bvalue=")[^"]+(")',
+    re.IGNORECASE,
+)
+
+
+def _without_csrf_tokens(text: str) -> str:
+    return _CSRF_TOKEN_RE.sub(lambda m: f"{m.group(1) or m.group(3)}{m.group(2) or m.group(4)}", text)
 
 
 class DisinfectionVisibilityTests(TestCase):
@@ -151,9 +162,24 @@ class DisinfectionVisibilityTests(TestCase):
                 self.assertIn("Flächenmittel D2", table)
                 self.assertNotIn("Min.", table)
                 self.assertNotIn("Einwirkzeit", table)
-                self.assertNotIn(NOTE, page)
+                clean_page = _without_csrf_tokens(page)
+                self.assertNotIn(NOTE, clean_page)
                 for word in PATHOGENS:
-                    self.assertNotIn(word, page)
+                    self.assertNotIn(word, clean_page)
+
+    def test_without_csrf_tokens_strips_token_values_only(self):
+        html = (
+            '<meta name="csrf-token" content="abcVRExyz">'
+            '<input type="hidden" name="csrfmiddlewaretoken" value="defVREghi">'
+            "<p>Sichtbar: VRE</p>"
+        )
+        cleaned = _without_csrf_tokens(html)
+        self.assertEqual(
+            cleaned,
+            '<meta name="csrf-token" content="">'
+            '<input type="hidden" name="csrfmiddlewaretoken" value="">'
+            "<p>Sichtbar: VRE</p>",
+        )
 
     def test_display_lockscreen_terminal_data_and_vehicle_locks_api_never_contain_level(self):
         texts = [
@@ -179,8 +205,9 @@ class DisinfectionVisibilityTests(TestCase):
             texts.append(self.client.get(reverse("dashboard")).content.decode())
             texts.append(self.client.get(reverse("fleet_export_csv")).content.decode("utf-8-sig"))
         for text in texts:
-            self.assertNotIn(LEVEL, text)
-            self.assertNotIn("viruzid", text)
-            self.assertNotIn(NOTE, text)
+            clean = _without_csrf_tokens(text)
+            self.assertNotIn(LEVEL, clean)
+            self.assertNotIn("viruzid", clean)
+            self.assertNotIn(NOTE, clean)
             for word in PATHOGENS:
-                self.assertNotIn(word, text)
+                self.assertNotIn(word, clean)

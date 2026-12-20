@@ -1309,9 +1309,9 @@ pywebpush==2.5.0 \
     --hash=sha256:8260f8e42d70ed95a3bd00527ffcb43b5b3df8983a4a48b059fe29b06dc3d92c \
     --hash=sha256:b5f5d45024223a04e73fe17f7a8e62540f35bbcc62b49e64d0a1080ff2dc26f2
     # via -r requirements.txt
-qrcode==8.3 \
-    --hash=sha256:9af5188109df722bd6b629bc66753d863f4c14023f4bf6086720b4e0d0a15155 \
-    --hash=sha256:b24d228556684213f7bee0d211a68979d32a052654a5518e35ca7adc1b9a7d10
+qrcode==8.3.1 \
+    --hash=sha256:1cfeaea9b4412af65ed8a9975473e892d00e6e2fee81fa1ba2d4c6e75a103760 \
+    --hash=sha256:2676ce398e63997f1b56398940dd7371188de4953c6443f42f4d039f17a0f905
     # via -r requirements.txt
 redis==8.2.0 \
     --hash=sha256:4ff649f10fae5e7e97798fb2a84e84a0a66e98310d75cad2b5a572ce0f9f15a7 \
