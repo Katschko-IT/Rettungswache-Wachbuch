@@ -607,7 +607,9 @@ class HealthStatusFileTests(SimpleTestCase):
         (self.box.dir / ".env").write_text("PI_TLS_DIR=/etc/wachbuch/tls\nCOMPOSE_PROFILES=https\n", encoding="utf-8")
         self.box.settings["HEALTH_URL"] = "https://localhost/healthz/"
         self.box.set_services(PI_SERVICES)
-        self.box.state["containers"].append({"id": "id-proxy", "service": "proxy"})
+        self.box.state["containers"] = [c for c in self.box.state["containers"] if c["service"] != "caddy"] + [
+            {"id": "id-proxy", "service": "proxy"}
+        ]
         result = self.box.run()
         self.assertIn("Dienst caddy fehlt", result.stderr)
 
