@@ -343,14 +343,3 @@ class DisinfectantMasterAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
-
-
-from .notification_models import SignalOutbox  # noqa: E402
-
-
-@admin.register(SignalOutbox)
-class SignalOutboxAdmin(ReadOnlyAdmin):
-    """Signal-Postausgang: gescheiterte Nachrichten mit Fehlertext (docs/SIGNAL.md)."""
-
-    list_display = ("created_at", "station", "attempts", "sent_at", "last_error")
-    list_filter = ("sent_at",)

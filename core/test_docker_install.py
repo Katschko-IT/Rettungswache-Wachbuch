@@ -38,7 +38,6 @@ class NotifyCrewHeartbeatTests(SimpleTestCase):
         # Fristen-Erinnerungen laufen im selben Durchlauf; hier ohne Datenbank.
         for target in (
             "remind_open_fees",
-            "deliver_signal",
             "notify_host_health",
             "notify_auth_health",
             "run_scheduled_reminders",
@@ -1216,10 +1215,10 @@ class AutoUpdateCliTests(SimpleTestCase):
 
     def test_uninstall_covers_every_compose_profile(self):
         # Mit --profile ersetzt Compose COMPOSE_PROFILES; Dienste fehlender
-        # Profile (demo-cleaner, signal) blieben sonst samt Netz und Volume.
+        # Profile (demo-cleaner) blieben sonst samt Netz und Volume.
         compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
         profiles = set(re.findall(r'^    profiles: \["([a-z-]+)"\]$', compose, flags=re.M))
-        self.assertTrue({"ops", "https", "demo", "signal"} <= profiles, profiles)
+        self.assertTrue({"ops", "https", "demo"} <= profiles, profiles)
         self.write_env(WACHBUCH_VERSION="0.26.0", COMPOSE_PROFILES="https,demo")
         for args in (("uninstall",), ("uninstall", "--purge")):
             with self.subTest(args=args):

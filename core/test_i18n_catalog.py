@@ -220,7 +220,6 @@ class RepositoryCatalogTests(SimpleTestCase):
             "Chat": "im Englischen identisch",
             "Demos": "im Englischen identisch",
             "Auditor": "Rollenname, im Englischen identisch",
-            "Signal": "Produktname (Messenger)",
             "PayPal": "Produktname",
             "Wero": "Produktname",
             "Hetzner Storage Box": "Produktname (Speicherdienst)",

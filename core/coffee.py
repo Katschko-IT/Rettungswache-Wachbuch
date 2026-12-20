@@ -503,8 +503,6 @@ def _remind_open_fees(now=None) -> int:
         if today.day < fund.reminder_day:
             continue
         key = f"coffee:{today:%Y-%m}"
-        if fund.signal_group_reminder:
-            created += int(_remind_group(fund, today))
         active = set(Membership.objects.filter(station=station, is_active=True).values_list("user_id", flat=True))
         statuses = station_statuses(station)
         for participant in CoffeeParticipant.objects.filter(station=station).select_related("user"):
@@ -548,35 +546,14 @@ def _remind_open_fees(now=None) -> int:
     return created
 
 
-def _remind_group(fund, today: dt.date) -> bool:
-    """Anonyme Monatserinnerung in die Signal-Gruppe der Wache (höchstens einmal im Monat)."""
-    from .signal_messenger import enqueue_for_group, message_text
-
-    station = fund.station
-    month = month_start(today)
-    summary = month_summary(station, month)
-    text = _(
-        "☕ Kaffeekasse: Der Beitrag für %(month)s (%(fee)s) ist fällig. Bar in die Kasse oder per Überweisung, danach in Staffeta abhaken."
-    ) % {
-        "month": formats.date_format(month, "F"),
-        "fee": euro(fund.monthly_fee_cents),
-    }
-    if summary["total"]:
-        text += " " + _("%(paid)s von %(total)s haben schon bezahlt.") % summary
-    return enqueue_for_group(
-        station, message_text(text, url=reverse("coffee")), dedupe_key=f"coffee-group:{station.pk}:{month:%Y-%m}"
-    )
-
-
 def announce_count(movement) -> bool:
-    """Kassensturz ohne Namen an aktive Teilnehmende und einmal in die Signal-Gruppe."""
+    """Kassensturz ohne Namen an aktive Teilnehmende (Posteingang, Web-Push, App-Relay)."""
     from .deadline_reminders import create_notification, reminder_memberships
     from .notification_models import UserNotification
-    from .signal_messenger import enqueue_for_group
 
     station = movement.station
     fund = fund_for(station)
-    if not (fund.pk and fund.signal_group_counts and station.coffee_enabled and station.is_active):
+    if not (fund.pk and fund.notify_counts and station.coffee_enabled and station.is_active):
         return False
     if _is_demo_station(station):
         return False
@@ -586,13 +563,8 @@ def announce_count(movement) -> bool:
         date_str = formats.date_format(timezone.localtime(movement.created_at), "d.m.Y")
         if movement.amount_cents:
             diff = euro(movement.amount_cents)
-            signal_text = _("☕ Kaffeekasse: Kassensturz am %(date)s – Differenz %(diff)s.") % {
-                "date": date_str,
-                "diff": diff,
-            }
             body = _("Kassensturz am %(date)s – Differenz %(diff)s.") % {"date": date_str, "diff": diff}
         else:
-            signal_text = _("☕ Kaffeekasse: Kassensturz am %(date)s – die Kasse stimmt.") % {"date": date_str}
             body = _("Kassensturz am %(date)s – die Kasse stimmt.") % {"date": date_str}
         title = _("Kaffeekasse: Kassensturz")
 
@@ -615,13 +587,11 @@ def announce_count(movement) -> bool:
                 title,
                 body,
                 url,
-                include_signal=False,
             )
             is not None
         ):
             created = True
-    signal_sent = enqueue_for_group(station, signal_text, dedupe_key=dedupe_key)
-    return created or signal_sent
+    return created
 
 
 def former_members_with_balance(station, statuses: dict) -> list:

@@ -40,7 +40,7 @@ from core.host_health import (
     read_host_health,
 )
 from core.models import ApiToken, Membership, PushOutbox, PushSubscription, RateLimit, Station
-from core.notification_models import MobilePushDevice, SignalContact, SignalOutbox, UserNotification
+from core.notification_models import MobilePushDevice, UserNotification
 
 ROOT = Path(__file__).resolve().parents[1]
 HEALTH_SCRIPT = ROOT / "deploy" / "hetzner" / "wachwerk-health.sh"
@@ -696,16 +696,6 @@ class NotificationTests(HostHealthPageMixin, TestCase):
         self.notify()
         self.assertEqual(sorted(m.to[0] for m in mail.outbox), ["betrieb@example.org", "chefin@example.org"])
 
-    @override_settings(SIGNAL_API_URL="http://signal:8080", SIGNAL_NUMBER="+4915112345678")
-    def test_signal_only_for_verified_admin_number(self):
-        other = self.member("vize", Membership.Role.ADMIN)
-        SignalContact.objects.create(user=self.admin, number="+4915199999999", verified_at=timezone.now())
-        SignalContact.objects.create(user=other, number="+4915188888888")
-        self.write(alerting())
-        self.notify()
-        self.assertEqual(list(SignalOutbox.objects.values_list("recipient", flat=True)), ["+4915199999999"])
-        self.assertIn("Staffeta: technische Störung", SignalOutbox.objects.get().message)
-
     @override_settings(EMAIL_HOST="smtp.example.org")
     def test_email_failure_keeps_inbox_entry(self):
         self.write(alerting())
@@ -783,8 +773,6 @@ class NotificationTests(HostHealthPageMixin, TestCase):
     @override_settings(
         WEB_PUSH_ENABLED=True,
         PUSH_RELAY_URL="https://relay.example.org/v1/push",
-        SIGNAL_API_URL="http://signal:8080",
-        SIGNAL_NUMBER="+4915112345678",
         DEMO_MODE=True,
         DEMO_SANDBOX=True,
     )
@@ -797,7 +785,6 @@ class NotificationTests(HostHealthPageMixin, TestCase):
         DemoSandbox.objects.create(station=demo_station, token="demo-tok-push")
         demo_admin = self.member("demo-admin", Membership.Role.ADMIN, demo_station)
 
-        SignalContact.objects.create(user=self.admin, number="+4915199999999", verified_at=timezone.now())
         for idx, (user, station) in enumerate(
             (
                 (self.admin, self.station),
@@ -828,7 +815,6 @@ class NotificationTests(HostHealthPageMixin, TestCase):
         self.assertEqual(PushOutbox.objects.filter(subscription__isnull=False).count(), 2)
         self.assertEqual(PushOutbox.objects.filter(device__isnull=False).count(), 2)
         self.assertEqual(set(PushOutbox.objects.values_list("user_id", flat=True)), {self.admin.pk, second_admin.pk})
-        self.assertEqual(list(SignalOutbox.objects.values_list("recipient", flat=True)), ["+4915199999999"])
         self.assertFalse(PushOutbox.objects.filter(user=demo_admin).exists())
         self.assertFalse(self.notes(user=demo_admin).exists())
 
@@ -836,7 +822,6 @@ class NotificationTests(HostHealthPageMixin, TestCase):
         self.assertEqual(self.notify(), 0)
         self.assertEqual(self.notes().count(), 2)
         self.assertEqual(PushOutbox.objects.count(), 4)
-        self.assertEqual(SignalOutbox.objects.count(), 1)
 
     @override_settings(
         WEB_PUSH_ENABLED=True,

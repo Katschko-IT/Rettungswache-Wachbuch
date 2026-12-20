@@ -391,27 +391,19 @@ class WachenchatTests(CommunityBase):
 
     def test_rollen_und_modul(self):
         self.assertEqual(self._client(self.auditor).get(self.url).status_code, 403)
-        self.assertEqual(self._client(self.auditor).get(reverse("chat_signal_qr")).status_code, 403)
         self.assertEqual(Client().get(self.url).status_code, 302)
         self.station.chat_enabled = False
         self.station.save(update_fields=["chat_enabled"])
         self.assertEqual(self._client(self.mara).get(self.url).status_code, 404)
         self.assertEqual(self._client(self.lead).post(reverse("chat_hide", args=[1])).status_code, 404)
 
-    def test_startseite_zeigt_signal_und_konfigurieren_nur_fuer_admin(self):
-        self.assertFalse(self._client(self.mara).get(self.url).context["can_configure"])
-        self.assertTrue(self._client(self.admin).get(self.url).context["can_configure"])
-
-    def test_signal_qr(self):
+    def test_startseite_zeigt_hinweis_und_signal_routen_entfernt(self):
         client = self._client(self.mara)
-        self.assertEqual(client.get(reverse("chat_signal_qr")).status_code, 404)
-        self.station.signal_group_url = "https://signal.group/#abc"
-        self.station.save(update_fields=["signal_group_url"])
-        response = client.get(reverse("chat_signal_qr"))
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response["Content-Type"], "image/png")
-        self.assertIn("no-store", response["Cache-Control"])
-        self.assertTrue(response.content.startswith(b"\x89PNG"))
+        self.assertFalse(client.get(self.url).context["can_configure"])
+        self.assertTrue(self._client(self.admin).get(self.url).context["can_configure"])
+        for removed_path in ("/konto/signal/", "/einstellungen/signal/", "/chat/qr.png"):
+            with self.subTest(path=removed_path):
+                self.assertEqual(client.get(removed_path).status_code, 404)
 
     def test_senden_ohne_eigene_schluessel_wird_abgelehnt(self):
         response = self._post_json(make_envelope([self.lead.id]), user=self.lead)

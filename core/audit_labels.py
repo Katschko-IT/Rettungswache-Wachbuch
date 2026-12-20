@@ -115,7 +115,6 @@ ACTION_LABELS = {
     "integration.email_removed": _("E-Mail-Anbindung entfernt"),
     "integration.email_tested": _("E-Mail-Anbindung getestet"),
     "integration.health_updated": _("Empfänger für Störungsmeldungen geändert"),
-    "integration.signal_updated": _("Signal-Absendernummer geändert"),
     "webauthn.deleted": _("Passkey entfernt"),
     "mfa.totp_confirmed": _("Zwei-Faktor (TOTP) eingerichtet"),
     "mfa.disabled": _("Zweite Faktoren abgeschaltet"),

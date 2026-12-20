@@ -140,14 +140,6 @@ class DataFlowDetectionTests(TestCase):
     def test_push_relay_enabled(self):
         self.assertTrue(get_data_flow("push_relay").is_active)
 
-    @override_settings(SIGNAL_API_URL="", SIGNAL_NUMBER="")
-    def test_signal_disabled(self):
-        self.assertFalse(get_data_flow("signal").is_active)
-
-    @override_settings(SIGNAL_API_URL="http://signal:8080", SIGNAL_NUMBER="+4915112345678")
-    def test_signal_enabled(self):
-        self.assertTrue(get_data_flow("signal").is_active)
-
     @override_settings(EMAIL_HOST="", DEMO_SANDBOX=False)
     def test_email_disabled_without_host(self):
         self.assertFalse(get_data_flow("email").is_active)
@@ -215,8 +207,6 @@ class PrivacyViewDataFlowsTests(TestCase):
 
     @override_settings(
         EMAIL_HOST="",
-        SIGNAL_API_URL="",
-        SIGNAL_NUMBER="",
         PUSH_RELAY_URL="",
         WEB_PUSH_ENABLED=False,
         WACHBUCH_MODE="lan",
@@ -229,13 +219,11 @@ class PrivacyViewDataFlowsTests(TestCase):
         # In default state (no flows active in app), island mode or empty active flows
         self.assertContains(response, 'data-flow="email"')
         self.assertContains(response, 'data-flow-status="disabled"')
-        self.assertContains(response, 'data-flow="signal"')
+        self.assertNotContains(response, 'data-flow="signal"')
         self.assertContains(response, 'data-flow="web_push"')
 
     @override_settings(
         EMAIL_HOST="smtp.test.example",
-        SIGNAL_API_URL="http://signal:8080",
-        SIGNAL_NUMBER="+4915100000000",
         PUSH_RELAY_URL="https://relay.example.org/v1/push",
         WEB_PUSH_ENABLED=True,
     )
@@ -245,14 +233,13 @@ class PrivacyViewDataFlowsTests(TestCase):
 
         # Active flows present
         self.assertContains(response, 'data-flow="email"')
-        self.assertContains(response, 'data-flow="signal"')
         self.assertContains(response, 'data-flow="push_relay"')
         self.assertContains(response, 'data-flow="web_push"')
         self.assertContains(response, 'data-flow-status="active"')
 
         active_flows = response.context["active_data_flows"]
         active_keys = {f.key for f in active_flows}
-        self.assertTrue({"email", "signal", "push_relay", "web_push"}.issubset(active_keys))
+        self.assertTrue({"email", "push_relay", "web_push"}.issubset(active_keys))
 
     def test_privacy_page_weather_active_when_station_enabled(self):
         Station.objects.create(name="RW Alpha", slug="alpha", weather_enabled=True)

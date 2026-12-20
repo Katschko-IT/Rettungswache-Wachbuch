@@ -91,7 +91,7 @@ def push_relay_enabled() -> bool:
     return bool(getattr(settings, "PUSH_RELAY_URL", ""))
 
 
-def _enqueue_channels(notification, payload, *, include_signal: bool = True):
+def _enqueue_channels(notification, payload):
     from .models import PushOutbox, PushSubscription
     from .notification_models import MobilePushDevice
 
@@ -110,13 +110,7 @@ def _enqueue_channels(notification, payload, *, include_signal: bool = True):
             )
     if rows:
         PushOutbox.objects.bulk_create(rows)
-    signal_sent = False
-    if include_signal:
-        # Signal nur für Personen, die ihre Nummer selbst bestätigt haben.
-        from .signal_messenger import enqueue_for_user, signal_enabled
-
-        signal_sent = signal_enabled() and enqueue_for_user(notification, payload)
-    return len(rows) + int(bool(signal_sent))
+    return len(rows)
 
 
 def notify_vehicle_ready(vehicle, now=None) -> int:

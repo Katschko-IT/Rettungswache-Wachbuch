@@ -80,23 +80,3 @@ class HealthAlertForm(forms.Form):
                     _("„%(address)s“ ist keine gültige E-Mail-Adresse.") % {"address": address[:80]}
                 ) from None
         return ", ".join(dict.fromkeys(addresses))
-
-
-class SignalNumberForm(forms.Form):
-    signal_number = forms.CharField(
-        label=_("Signal-Absendernummer"),
-        required=False,
-        max_length=30,
-        help_text=_("Nummer des Wachen-Handys, z. B. +49 151 1234567. Leer = Signal aus."),
-    )
-
-    def clean_signal_number(self):
-        from .signal_messenger import normalize_number
-
-        raw = (self.cleaned_data.get("signal_number") or "").strip()
-        if not raw:
-            return ""
-        try:
-            return normalize_number(raw)
-        except ValueError:
-            raise forms.ValidationError(_("Bitte eine gültige Telefonnummer eintragen.")) from None

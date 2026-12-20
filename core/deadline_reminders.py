@@ -748,10 +748,8 @@ def create_notification(
     title: str,
     body: str,
     url: str,
-    *,
-    include_signal: bool = True,
 ) -> UserNotification | None:
-    """Eine Nachricht je Person und Schlüssel; neue gehen in Push (und optional Signal)."""
+    """Eine Nachricht je Person und Schlüssel; neue gehen in Web-Push und App-Relay."""
     try:
         with transaction.atomic():
             note, created = UserNotification.objects.get_or_create(
@@ -774,7 +772,6 @@ def create_notification(
                         "url": note.url,
                         "notification_id": note.pk,
                     },
-                    include_signal=include_signal,
                 )
     except IntegrityError:
         # Ein paralleler Lauf war schneller; die Nachricht existiert schon.

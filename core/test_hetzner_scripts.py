@@ -604,12 +604,14 @@ class HealthStatusFileTests(SimpleTestCase):
         self.assertIn({"area": "service", "issue": "missing", "param": "proxy"}, self.problems())
 
     def test_profiles_still_add_their_services_to_a_configured_list(self):
-        (self.box.dir / ".env").write_text("PI_TLS_DIR=/etc/wachbuch/tls\nCOMPOSE_PROFILES=signal\n", encoding="utf-8")
+        (self.box.dir / ".env").write_text("PI_TLS_DIR=/etc/wachbuch/tls\nCOMPOSE_PROFILES=https\n", encoding="utf-8")
         self.box.settings["HEALTH_URL"] = "https://localhost/healthz/"
         self.box.set_services(PI_SERVICES)
-        self.box.state["containers"].append({"id": "id-proxy", "service": "proxy"})
+        self.box.state["containers"] = [c for c in self.box.state["containers"] if c["service"] != "caddy"] + [
+            {"id": "id-proxy", "service": "proxy"}
+        ]
         result = self.box.run()
-        self.assertIn("Dienst signal fehlt", result.stderr)
+        self.assertIn("Dienst caddy fehlt", result.stderr)
 
     def test_invalid_service_list_is_reported(self):
         self.box.set_services("web;rm -rf")
@@ -1089,8 +1091,7 @@ class BackupEncryptionTests(SimpleTestCase):
 class ComposeNoNewPrivilegesTests(SimpleTestCase):
     """harden-host.sh setzt no-new-privileges als Docker-Standard (daemon.json).
 
-    Jeder Dienst legt es deshalb selbst fest; signal (s6-overlay, setuid)
-    braucht ausdrücklich false, sonst startet er auf gehärteten Servern nicht.
+    Jeder Dienst legt es deshalb selbst fest (seit Wegfall von Signal durchweg true).
     """
 
     def services(self) -> dict[str, str]:
@@ -1101,11 +1102,10 @@ class ComposeNoNewPrivilegesTests(SimpleTestCase):
 
     def test_every_service_sets_no_new_privileges_itself(self):
         services = self.services()
-        self.assertIn("signal", services)
+        self.assertNotIn("signal", services)
         for name, block in services.items():
             with self.subTest(service=name):
-                self.assertRegex(block, r"- no-new-privileges:(true|false)\n")
-        self.assertIn("- no-new-privileges:false", services["signal"])
+                self.assertIn("- no-new-privileges:true", block)
 
 
 @unittest.skipUnless(shutil.which("shellcheck"), "shellcheck nicht installiert")

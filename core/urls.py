@@ -23,7 +23,7 @@ from . import (
     secure_views,
     setup_views,
     showcase_views,
-    signal_views,
+    # (Signal-Import entfernt in 0.29 Teil A)
     terminal_views,
     views,
     wachalltag_media,
@@ -182,9 +182,9 @@ urlpatterns = [
     path("kalender/abo/<str:token>.ics", account_views.calendar_feed_token_ics, name="calendar_feed_token_ics"),
     path("kalender/<int:pk>/termin.ics", views.calendar_event_ics, name="calendar_event_ics"),
     path("benachrichtigungen/", account_views.push_settings, name="push_settings"),
-    path("konto/signal/", signal_views.signal_account, name="signal_account"),
+    # Signal-Einstellungen wurden in 0.29 Teil A entfernt.
     path("konto/erinnerungen/", reminder_views.reminder_settings, name="reminder_settings"),
-    path("einstellungen/signal/", signal_views.signal_admin, name="signal_admin"),
+    # (Signal-Admin entfernt)
     path("geburtstage/", views.birthdays, name="birthdays"),
     path("geburtstage/einstellung/", views.birthday_settings, name="birthday_settings"),
     path("kaffeekasse/", coffee_views.coffee, name="coffee"),
@@ -229,7 +229,7 @@ urlpatterns = [
     path("pinnwand/<int:pk>/anpinnen/", views.pinboard_pin, name="pinboard_pin"),
     path("pinnwand/<int:pk>/archivieren/", views.pinboard_archive, name="pinboard_archive"),
     path("chat/", community_views.chat, name="chat"),
-    path("chat/qr.png", community_views.chat_signal_qr, name="chat_signal_qr"),
+    # (Signal-Gruppen-QR entfernt)
     path("chat/<int:pk>/ausblenden/", community_views.chat_hide, name="chat_hide"),
     path("chat/privat/", secure_views.private_chat_home, name="private_chat_home"),
     path("chat/privat/<int:pk>/", secure_views.private_chat_thread, name="private_chat_thread"),

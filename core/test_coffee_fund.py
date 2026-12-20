@@ -409,16 +409,13 @@ class CoffeeEmailTests(CoffeeFixture):
 @override_settings(
     WEB_PUSH_ENABLED=True,
     PUSH_RELAY_URL="https://relay.example.org/v1/push",
-    SIGNAL_API_URL="",
-    SIGNAL_NUMBER="",
     LANGUAGE_CODE="de",
 )
 class CoffeeGroupNotificationTests(CoffeeFixture):
     def setUp(self):
         super().setUp()
         self.fund.reminder_day = 1
-        self.fund.signal_group_reminder = True
-        self.fund.signal_group_counts = True
+        self.fund.notify_counts = True
         self.fund.save()
         self.shift_lead = User.objects.create_user("schicht", first_name="Sven", last_name="Schicht")
         self.auditor = User.objects.create_user("pruefer", first_name="Anton", last_name="Auditor")

@@ -443,7 +443,6 @@ APP_IMAGE = "/rettungswache-wachbuch:"
 WITHOUT_OWN_HEALTHCHECK = {
     "backup": "eigenes Image ohne Listener; wachwerk-health prüft das Alter des neuesten Dumps",
     "caddy": "Admin-API aus; wachwerk-health prüft /healthz/ über Caddy, Caddy endet bei Konfigurationsfehlern",
-    "signal": "Image bringt HEALTHCHECK mit (curl /v1/health, geprüft für 0.101)",
 }
 
 
@@ -462,7 +461,7 @@ class ComposeHealthcheckContractTests(SimpleTestCase):
                 "PATH": os.environ.get("PATH", os.defpath),
                 "HOME": home,
                 "DOCKER_CONFIG": os.environ.get("DOCKER_CONFIG") or os.path.expanduser("~/.docker"),
-                "COMPOSE_PROFILES": "ops,https,demo,signal",
+                "COMPOSE_PROFILES": "ops,https,demo",
                 **self.ENV,
                 **env,
             }

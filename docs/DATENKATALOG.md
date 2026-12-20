@@ -33,7 +33,6 @@ Die Fristen in diesem Katalog sind die technisch umgesetzten. Verbindliche Frist
 | [Pinnwand](#modul-pinnwand) | `Station.pinboard_enabled` | ja | 0 | Lücke, Anhang |
 | [Wachenchat, Privatnachrichten und Post (E2EE)](#modul-chat) | `Station.chat_enabled` | ja | 0 | Konto, Lücke |
 | [Benachrichtigungen und Push](#modul-benachrichtigungen) | immer aktiv | ja | 0 | Lücke, Gerätebindung, Push-Warteschlange, Technische Tabelle |
-| [Signal-Benachrichtigungen](#modul-signal) | Einstellung SIGNAL_API_URL und SIGNAL_NUMBER | ja | 0 | Freiwillige Angabe, Signal-Warteschlange |
 | [Medizinprodukte (MPBetreibV)](#modul-mpg) | `Station.mpg_enabled` | ja | 3 | Organisationsdaten, Nachweis |
 | [Lager und Material](#modul-lager) | `Station.warehouse_enabled` | ja | 2 | Organisationsdaten, Nachweis |
 | [Fuhrpark](#modul-fuhrpark) | `Station.fleet_enabled` | ja | 2 | Organisationsdaten, Einstellung, Nachweis |
@@ -73,7 +72,6 @@ Die Fristen in diesem Katalog sind die technisch umgesetzten. Verbindliche Frist
 | öffentliche Seite | Impressum, Datenschutz und Anmeldung ohne Konto |
 | Export/Datei | CSV-, ICS- oder Druckausgabe |
 | E-Mail | Versand über den eingetragenen SMTP-Server (nur wenn eingerichtet) |
-| Signal | Versand über Signal (nur wenn eingerichtet) |
 | Push | Benachrichtigung an Browser oder App (nur wenn eingerichtet) |
 | Django-Admin | aus `admin.site` abgeleitet: Superuser lesen oder ändern ohne Bindung an eine Wache |
 
@@ -592,7 +590,7 @@ Abschluss der Ersteinrichtung
 
 ### core.IntegrationConfig
 
-Anbindungen: SMTP-Zugang, Empfänger für Störungsmeldungen, Signal-Absendernummer
+Anbindungen: SMTP-Zugang, Empfänger für Störungsmeldungen
 
 - Lesen: Master-Admin
 - Schreiben: Master-Admin
@@ -612,7 +610,6 @@ Anbindungen: SMTP-Zugang, Empfänger für Störungsmeldungen, Signal-Absendernum
 | `email_password` |  | Geheimnis/Prüfwert |  |
 | `email_from` | Absenderadresse | Kontakt/Name |  |
 | `health_alert_email` | Weitere Empfänger für Störungsmeldungen | Freitext |  |
-| `signal_number` | Signal-Absendernummer | Wert |  |
 | `updated_at` |  | Zeitpunkt |  |
 | `updated_by` |  | Person (Konto) |  |
 
@@ -694,8 +691,6 @@ Wache: Name, Adresse, Modulschalter, Zahlungsangaben der Kaffeekasse
 | `waste_calendar_url` | Muellkalender-ICS-URL | Link |  |
 | `more_order` | Reihenfolge der Bereiche unter Mehr | Freitext |  |
 | `nav_order` | Reihenfolge der Hauptnavigation | Freitext |  |
-| `signal_group_url` | Signal-Gruppe (Einladungslink) | Link |  |
-| `signal_group_id` | Signal-Gruppe für Benachrichtigungen | Freitext |  |
 | `paypal_me_url` | PayPal.me-Link | Link |  |
 | `wero_link` | Wero-Link | Link |  |
 | `iban` | IBAN | Kontakt/Name | Zahlungsangabe der Kaffeekasse |
@@ -1424,7 +1419,7 @@ Tag und Monat mit Einwilligung und Widerruf
 - Schreiben: die Person selbst
 - Zugriffswege: Web, Display, Django-Admin (lesen)
 - Nachweis: nein
-- Frist technisch: beim Widerruf sofort entfernt (Geburtstag: Tag und Monat geleert; Signal: Nummer gelöscht)
+- Frist technisch: beim Widerruf sofort entfernt (Geburtstag: Tag und Monat geleert)
 - Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
 - Hinweis: Display und Sperrbildschirm des Terminals: Vorname und Anfangsbuchstabe am Tag selbst.
 
@@ -1532,8 +1527,7 @@ Einstellungen der Kasse (Beitrag, Kontoinhaber, Erinnerungen)
 | `reminder_day` | Erinnerung ab Tag | Wert |  |
 | `account_holder` | Kontoinhaber für Überweisungen | Kontakt/Name |  |
 | `email_reminder` | Monatliche Erinnerung per E-Mail | Wert |  |
-| `signal_group_reminder` | Monatliche Erinnerung in die Signal-Gruppe | Wert |  |
-| `signal_group_counts` | Kassensturz-Ergebnis in die Signal-Gruppe | Wert |  |
+| `notify_counts` | Kassensturz-Ergebnis an Teilnehmende melden | Wert |  |
 | `updated_at` |  | Zeitpunkt |  |
 | `updated_by` |  | Person (Konto) |  |
 
@@ -2170,11 +2164,11 @@ Persönlicher Hinweis: Titel, Text, Link, gelesen
 
 - Lesen: die Person selbst
 - Schreiben: System
-- Zugriffswege: Web, App (API), Push, Signal, E-Mail
+- Zugriffswege: Web, App (API), Push, E-Mail
 - Nachweis: nein
 - Frist technisch: keine technische Löschung (siehe docs/LOESCHKONZEPT.md, Lücken)
 - Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
-- Hinweis: Fristen-Erinnerungen und Wochenübersicht (Arten deadline_due, sop_due) gehen an Schichtleitung, Master-Admin und Personen mit passender Funktion nach eigenem Abo, Lesefristen persönlich an die offenen Personen der Zielgruppe; nie an Auditor oder Wachenterminal. Sie nennen Gerät, Fahrzeug, Charge, Mangel oder Dienstanweisung, aber keine anderen Personen. Per E-Mail nur nach eigener Wahl der Person. Zeitgesteuert nur zwischen 06:00 und 22:00 Uhr (Ruhezeit). Technische Hinweise zum Server (Art system_health, Host-Überwachung) erhalten nur Master-Admins echter Wachen: übersetzte Codes, Zeiten und Zahlen, keine Inhalte aus Staffeta. Neben Posteingang und Push gehen sie an bestätigte Signal-Nummern und, wenn E-Mail eingerichtet ist, an die E-Mail-Adresse der Master-Admins und an HEALTH_ALERT_EMAIL (docs/BETRIEB-PI-LAN.md).
+- Hinweis: Fristen-Erinnerungen und Wochenübersicht (Arten deadline_due, sop_due) gehen an Schichtleitung, Master-Admin und Personen mit passender Funktion nach eigenem Abo, Lesefristen persönlich an die offenen Personen der Zielgruppe; nie an Auditor oder Wachenterminal. Sie nennen Gerät, Fahrzeug, Charge, Mangel oder Dienstanweisung, aber keine anderen Personen. Per E-Mail nur nach eigener Wahl der Person. Zeitgesteuert nur zwischen 06:00 und 22:00 Uhr (Ruhezeit). Technische Hinweise zum Server (Art system_health, Host-Überwachung) erhalten nur Master-Admins echter Wachen: übersetzte Codes, Zeiten und Zahlen, keine Inhalte aus Staffeta. Neben Posteingang und Push gehen sie, wenn E-Mail eingerichtet ist, an die E-Mail-Adresse der Master-Admins und an HEALTH_ALERT_EMAIL (docs/BETRIEB-PI-LAN.md).
 
 | Feld | Bezeichnung | Art | Hinweis |
 | --- | --- | --- | --- |
@@ -2209,61 +2203,6 @@ Zeitplan des notify-workers: letzter Lauf der Fristen-Erinnerungen, Woche der le
 | `last_failed_at` |  | Zeitpunkt |  |
 | `last_period` |  | Wert |  |
 | `last_count` |  | Wert |  |
-
-<a id="modul-signal"></a>
-
-## Signal-Benachrichtigungen
-
-Erinnerungen über Signal an Personen, die ihre Nummer selbst bestätigt haben (docs/SIGNAL.md).
-
-- Schalter: Einstellung SIGNAL_API_URL und SIGNAL_NUMBER
-- Bereiche: `/konto/signal/`, `/einstellungen/signal/`
-
-### core.SignalContact
-
-Signal-Nummer mit Bestätigung
-
-- Lesen: die Person selbst
-- Schreiben: die Person selbst
-- Zugriffswege: Web
-- Nachweis: nein
-- Frist technisch: beim Widerruf sofort entfernt (Geburtstag: Tag und Monat geleert; Signal: Nummer gelöscht)
-- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
-
-| Feld | Bezeichnung | Art | Hinweis |
-| --- | --- | --- | --- |
-| `id` |  | Wert |  |
-| `user` |  | Person (Konto) |  |
-| `number` |  | Kontakt/Name | Telefonnummer, erst nach Bestätigung genutzt |
-| `verified_at` |  | Zeitpunkt |  |
-| `code_hash` |  | Geheimnis/Prüfwert |  |
-| `code_expires_at` |  | Zeitpunkt |  |
-| `code_attempts` |  | Wert |  |
-| `created_at` |  | Zeitpunkt |  |
-
-### core.SignalOutbox
-
-Warteschlange: Empfänger und Nachrichtentext
-
-- Lesen: Superuser (Django-Admin)
-- Schreiben: System
-- Zugriffswege: Signal, Django-Admin (lesen)
-- Nachweis: nein
-- Frist technisch: gesendete Nachrichten nach 30 Tagen (Signal-Worker)
-- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
-
-| Feld | Bezeichnung | Art | Hinweis |
-| --- | --- | --- | --- |
-| `id` |  | Wert |  |
-| `station` |  | Verweis |  |
-| `recipient` |  | Kontakt/Name | Telefonnummer oder Gruppen-ID |
-| `message` |  | Freitext |  |
-| `dedupe_key` |  | Freitext |  |
-| `created_at` |  | Zeitpunkt |  |
-| `next_attempt_at` |  | Zeitpunkt |  |
-| `sent_at` |  | Zeitpunkt |  |
-| `attempts` |  | Wert |  |
-| `last_error` |  | Freitext |  |
 
 <a id="modul-mpg"></a>
 

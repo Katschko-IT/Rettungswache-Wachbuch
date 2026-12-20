@@ -15,7 +15,7 @@ from core.integration_models import IntegrationConfig
 from core.mail_backend import IntegrationEmailBackend
 from core.models import AuditEvent, Membership, Station
 
-NO_ENV = {"EMAIL_HOST": "", "HEALTH_ALERT_EMAIL": [], "SIGNAL_NUMBER": "", "DEMO_SANDBOX": False}
+NO_ENV = {"EMAIL_HOST": "", "HEALTH_ALERT_EMAIL": [], "DEMO_SANDBOX": False}
 
 
 def stored_email(**overrides) -> IntegrationConfig:
@@ -79,22 +79,18 @@ class ResolutionTests(TestCase):
         stored_email()
         self.assertIsNone(integrations.email_config())
 
-    def test_health_recipients_and_signal_number_fall_back_to_database(self):
+    def test_health_recipients_fall_back_to_database(self):
         config = IntegrationConfig.load()
         config.health_alert_email = "a@example.org, kaputt, b@example.org"
-        config.signal_number = "+4915112345678"
         config.save()
         self.assertEqual(integrations.health_alert_recipients(), ["a@example.org", "b@example.org"])
-        self.assertEqual(integrations.signal_number(), "+4915112345678")
 
-    @override_settings(HEALTH_ALERT_EMAIL=["env@example.org"], SIGNAL_NUMBER="+491700000000")
-    def test_env_wins_for_health_and_signal(self):
+    @override_settings(HEALTH_ALERT_EMAIL=["env@example.org"])
+    def test_env_wins_for_health(self):
         config = IntegrationConfig.load()
         config.health_alert_email = "a@example.org"
-        config.signal_number = "+4915112345678"
         config.save()
         self.assertEqual(integrations.health_alert_recipients(), ["env@example.org"])
-        self.assertEqual(integrations.signal_number(), "+491700000000")
 
 
 @override_settings(**NO_ENV)
@@ -233,12 +229,10 @@ class PageTests(TestCase):
             self.client.post(self.url, {"action": "email_test"})
         self.assertLessEqual(len(mail.outbox), 5)
 
-    def test_health_recipients_and_signal_number_are_saved(self):
+    def test_health_recipients_are_saved(self):
         self.client.force_login(self.admin)
         self.client.post(self.url, {"action": "health", "health_alert_email": "a@example.org, b@example.org"})
-        self.client.post(self.url, {"action": "signal", "signal_number": "0151 12345678"})
         self.assertEqual(integrations.health_alert_recipients(), ["a@example.org", "b@example.org"])
-        self.assertEqual(integrations.signal_number(), "+4915112345678")
 
     def test_invalid_health_address_is_rejected(self):
         self.client.force_login(self.admin)

@@ -128,8 +128,6 @@ source_modules =
     core.setup_views
     core.setup_wizard
     core.shift_band
-    core.signal_messenger
-    core.signal_views
     core.site_profile
     core.task_board
     core.templatetags.js_i18n
@@ -262,7 +260,7 @@ type = layers
 layers =
     core.api : core.audit_report : core.data_catalog : core.data_flows : core.demo : core.demo_models : core.demo_modules : core.demo_sandbox : core.demo_stats : core.diagnostics : core.diagnostics_export : core.diagnostics_models : core.diagnostics_views : core.display : core.display_models : core.display_views : core.feed_sync : core.feedback : core.feedback_models : core.help : core.help_views : core.host_health : core.integration_forms : core.integration_models : core.integration_views : core.integrations : core.legacy_cleanup : core.lockscreen : core.mail_backend : core.management.commands._watch : core.management.commands.apply_retention : core.management.commands.bootstrap_project : core.management.commands.cleanup_legacy_data : core.management.commands.create_terminal : core.management.commands.data_catalog : core.management.commands.demo_stats : core.management.commands.disable_shared_demo_accounts : core.management.commands.grant_database_access : core.management.commands.housekeeping : core.management.commands.load_demo_data : core.management.commands.purge_demo_sandboxes : core.management.commands.purge_error_events : core.management.commands.sync_feeds : core.masterdata_import : core.masterdata_import_views : core.paper : core.paper_urls : core.paper_views : core.showcase_views : core.templatetags.demo_stats_tags : core.terminal : core.terminal_models : core.terminal_views : core.traffic : core.weather
     core.checklists_models : core.checklists_service : core.checklists_views : core.coffee : core.coffee_models : core.coffee_views : core.device_status : core.disinfection_plan : core.fleet_forms : core.fleet_models : core.fleet_views : core.holidays : core.management.commands.sync_waste_calendar : core.messaging : core.mpg_forms : core.mpg_models : core.mpg_views : core.news : core.news_views : core.orga_forms : core.orga_models : core.orga_views : core.secure_views : core.shift_band : core.task_board : core.wachalltag_media : core.wachalltag_models : core.wachalltag_web : core.warehouse_forms : core.warehouse_models : core.warehouse_views : core.waste_sync : safety.admin : safety.apps : safety.forms : safety.models : safety.presets : safety.services : safety.urls : safety.views : wiki.admin : wiki.apps : wiki.forms : wiki.models : wiki.services : wiki.urls : wiki.views
-    core.account_views : core.auth_session : core.auth_views : core.community_views : core.crew_notifications : core.deadline_reminders : core.defect_refs : core.management.commands.cleanup_pushoutbox : core.management.commands.notify_crew : core.management.commands.push_worker : core.management.commands.qr_login_cleanup : core.management.commands.send_deadline_reminders : core.mfa : core.notification_models : core.push : core.qr_login : core.qr_login_views : core.reminder_views : core.setup_views : core.setup_wizard : core.signal_messenger : core.signal_views : core.webauthn_auth
+    core.account_views : core.auth_session : core.auth_views : core.community_views : core.crew_notifications : core.deadline_reminders : core.defect_refs : core.management.commands.cleanup_pushoutbox : core.management.commands.notify_crew : core.management.commands.push_worker : core.management.commands.qr_login_cleanup : core.management.commands.send_deadline_reminders : core.mfa : core.notification_models : core.push : core.qr_login : core.qr_login_views : core.reminder_views : core.setup_views : core.setup_wizard : core.webauthn_auth
     core.access : core.app_labels : core.attachments : core.audit_labels : core.avatars : core.checks : core.crypto_at_rest : core.csv_safety : core.errors : core.evidence : core.gunicorn_logging : core.i18n : core.i18n_views : core.image_privacy : core.logging_redaction : core.management.commands.grant_station_admin : core.management.commands.rotate_crypto_key : core.middleware : core.models : core.navigation : core.paper_backfill : core.privacy_models : core.rate_limit : core.services : core.site_profile : core.templatetags.js_i18n : core.version
 ignored_imports =
     # Altbestand 18.12.2026
@@ -325,7 +323,6 @@ ignored_imports =
     core.setup_views -> core.terminal
     core.setup_views -> core.weather
     core.shift_band -> core.terminal
-    core.signal_messenger -> core.integrations
     core.wachalltag_web -> core.api.wachalltag
     core.wachalltag_web -> core.demo_sandbox
     core.wachalltag_web -> core.terminal

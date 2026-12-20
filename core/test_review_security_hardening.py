@@ -165,7 +165,7 @@ class MfaEnabledConsistencyTests(TestCase):
         self.assertTrue(response.json()["ok"])
 
 
-@override_settings(EMAIL_HOST="", HEALTH_ALERT_EMAIL=[], SIGNAL_NUMBER="", DEMO_SANDBOX=False)
+@override_settings(EMAIL_HOST="", HEALTH_ALERT_EMAIL=[], DEMO_SANDBOX=False)
 class SmtpSsrfGuardTests(TestCase):
     def _configure_db_smtp(self, host: str = "smtp.wache.example") -> None:
         config = IntegrationConfig.load()

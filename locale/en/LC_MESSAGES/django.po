@@ -126,10 +126,6 @@ msgstr "%(ok)s OK · %(not_ok)s not OK · %(na)s not applicable · %(open)s with
 msgid "%(paid)s von %(total)s bezahlt"
 msgstr "%(paid)s of %(total)s paid"
 
-#: core/coffee.py
-msgid "%(paid)s von %(total)s haben schon bezahlt."
-msgstr "%(paid)s of %(total)s have already paid."
-
 #: core/host_health.py
 msgid "%(param)s Serverfehler in den letzten 15 Minuten."
 msgstr "%(param)s server errors in the last 15 minutes."
@@ -466,7 +462,6 @@ msgstr "Stop charging a fee from next month?"
 #: templates/core/presentation.html
 #: templates/core/safety_form_edit.html
 #: templates/core/safety_session_form.html
-#: templates/core/signal_account.html
 #: templates/core/sop_form.html
 #: templates/core/sop_revision_form.html
 #: templates/core/task_form.html
@@ -528,10 +523,6 @@ msgstr "Subscription link was revoked."
 #: templates/core/calendar.html
 msgid "Abo-Links"
 msgstr "Subscription links"
-
-#: templates/core/signal_account.html
-msgid "Abschalten und Nummer löschen"
-msgstr "Turn off and delete number"
 
 #: templates/core/feedback.html
 msgid "Absenden"
@@ -607,7 +598,6 @@ msgstr "Actions and structured before/after values, without operational free tex
 #: templates/core/display_tokens.html
 #: templates/core/handover_list.html
 #: templates/core/privacy.html
-#: templates/core/signal_account.html
 #: templates/core/tasks_manage.html
 #: templates/core/team.html
 #: templates/core/wiki_index.html
@@ -1425,8 +1415,8 @@ msgid "Auditor"
 msgstr "Auditor"
 
 #: templates/core/landing.html
-msgid "Auf Wunsch erinnert Staffeta die Wachengruppe an den Beitrag und meldet persönlich, wenn ein Fahrzeug freigegeben werden kann."
-msgstr "On request Staffeta reminds the station group of the fee and tells people personally when a vehicle can be released."
+msgid "Auf Wunsch erinnert Staffeta an offene Beiträge, Fristen und abgelaufene Einwirkzeiten über Posteingang, Web-Push und die Staffeta-App."
+msgstr "On request, Staffeta sends reminders for open contributions, deadlines, and elapsed contact times via inbox, web push, and the Staffeta app."
 
 #: templates/core/coffee.html
 #: templates/core/coffee_cash.html
@@ -1440,10 +1430,6 @@ msgstr "On the Raspberry Pi (command line)"
 #: templates/core/integrations.html
 msgid "Auf dem Server eingerichtet"
 msgstr "Set up on the server"
-
-#: templates/core/signal_admin.html
-msgid "Auf dem Server: in der Datei .env SIGNAL_NUMBER=+49… (Nummer des Wachen-Handys) eintragen und „docker compose --profile signal up -d“ ausführen. Anleitung: docs/SIGNAL.md."
-msgstr "On the server: set SIGNAL_NUMBER=+49… (number of the station phone) in the .env file and run “docker compose --profile signal up -d”. Guide: docs/SIGNAL.md."
 
 #: templates/core/landing.html
 msgid "Auf einen Blick"
@@ -2007,10 +1993,6 @@ msgstr "An internal error occurred while processing the request. No personal dat
 msgid "Beispiele"
 msgstr "Examples"
 
-#: templates/core/chat_signal.html
-msgid "Beispielnachrichten"
-msgstr "Example messages"
-
 #: templates/core/coffee_participants.html
 msgid "Beitrag"
 msgstr "Fee"
@@ -2241,7 +2223,6 @@ msgstr "Confirm here that you have been briefed. The record is kept."
 
 #: templates/core/fleet_disinfection_levels.html
 #: templates/core/safety_training_detail.html
-#: templates/core/signal_account.html
 #: templates/registration/mfa_verify.html
 msgid "Bestätigen"
 msgstr "Confirm"
@@ -2588,17 +2569,9 @@ msgstr "Please select a station."
 msgid "Bitte eine der angebotenen Zeitzonen wählen."
 msgstr "Please select one of the offered timezones."
 
-#: core/signal_views.py
-msgid "Bitte eine gültige Handynummer eingeben, z. B. 0171 2345678."
-msgstr "Please enter a valid mobile number, e.g. 0171 2345678."
-
 #: core/forms.py
 msgid "Bitte eine gültige IBAN eingeben."
 msgstr "Please enter a valid IBAN."
-
-#: core/integration_forms.py
-msgid "Bitte eine gültige Telefonnummer eintragen."
-msgstr "Please enter a valid phone number."
 
 #: core/forms.py
 msgid "Bitte eine gültige deutsche IBAN (DE + 20 Ziffern) angeben."
@@ -3036,17 +3009,9 @@ msgstr "Client-side encryption"
 msgid "Cockpit & Schichtübernahme"
 msgstr "Cockpit & shift takeover"
 
-#: templates/core/signal_account.html
-msgid "Code aus der Signal-Nachricht an %(number)s"
-msgstr "Code from the Signal message to %(number)s"
-
 #: templates/registration/mfa_setup.html
 msgid "Code bestätigen"
 msgstr "Confirm code"
-
-#: templates/core/signal_account.html
-msgid "Code schicken"
-msgstr "Send code"
 
 #: templates/core/terminal_admin.html
 msgid "Code speichern"
@@ -3283,10 +3248,6 @@ msgstr "The automatic update last ran %(param)s hours ago."
 msgid "Das digitale Wachbuch"
 msgstr "The digital station log"
 
-#: templates/core/signal_admin.html
-msgid "Das gekoppelte Konto ist in keiner Gruppe. Das Wachen-Handy in die Wachengruppe aufnehmen und die Seite neu laden."
-msgstr "The linked account is not in any group. Add the station phone to the station group and reload the page."
-
 #: templates/core/it_privacy.html
 msgid "Das gemeinsame Terminal öffnet mit dem Wachen-Code nur den Alltagsmodus – keine Medizingeräte, keine Fahrzeugübernahme, keine Verwaltung. Es funktioniert nur an registrierten Geräten."
 msgstr "With the station code the shared terminal only opens everyday mode – no medical devices, no vehicle takeover, no administration. It only works on registered devices."
@@ -3458,10 +3419,6 @@ msgstr "Date and time of the check according to the paper sheet."
 msgid "Datum und Uhrzeit des Abrufs"
 msgstr "Date and time of access"
 
-#: core/coffee_models.py
-msgid "Datum und ob die Kasse stimmte – ohne Namen."
-msgstr "Date and whether the cash box was correct – without names."
-
 #: core/masterdata_import.py
 msgid "Datum von der Prüfplakette; „06/2027“ gilt als Monatsende."
 msgstr "Date from the inspection sticker; “06/2027” means the end of the month."
@@ -3510,10 +3467,6 @@ msgstr "Your demo has expired and was deleted. Sign in with “Demo” / “Demo
 msgid "Deine Demo ist beendet. Alle Eingaben und die Demo-Wache wurden gelöscht."
 msgstr "Your demo has ended. The demo station and everything you entered were deleted."
 
-#: templates/core/signal_account.html
-msgid "Deine Handynummer (mit Signal)"
-msgstr "Your mobile number (with Signal)"
-
 #: templates/core/safety_training_detail.html
 msgid "Deine Nachweise"
 msgstr "Your records"
@@ -3521,10 +3474,6 @@ msgstr "Your records"
 #: templates/core/safety_training_detail.html
 msgid "Deine Nachweise zu dieser Unterweisung"
 msgstr "Your records for this safety briefing"
-
-#: core/signal_views.py
-msgid "Deine Signal-Nummer wurde gelöscht."
-msgstr "Your Signal number has been deleted."
 
 #: templates/errors/403.html
 msgid "Deine aktuelle Rolle hat keine Berechtigung für diese Seite."
@@ -3679,10 +3628,6 @@ msgstr "The code signs the phone in with your account. Do not let anyone else sc
 msgid "Der Code schützt die Ersteinrichtung. Auf dem Raspberry Pi zeigt ihn das Installationsskript am Ende an; er steht außerdem als SETUP_BOOTSTRAP_TOKEN in der Datei .env."
 msgstr "The code protects the first setup. On the Raspberry Pi the installation script shows it at the end; it is also stored as SETUP_BOOTSTRAP_TOKEN in the .env file."
 
-#: core/signal_views.py
-msgid "Der Code stimmt nicht oder ist abgelaufen."
-msgstr "The code is wrong or has expired."
-
 #: templates/core/terminal_admin.html
 msgid "Der Code wird nur jetzt angezeigt. Persönlich an die Besatzung weitergeben, nicht aushängen."
 msgstr "The code is shown only now. Pass it on to the crew in person, do not post it."
@@ -3750,10 +3695,6 @@ msgstr "The installer reports a port that is already in use."
 msgid "Der Kiosk-Browser übernimmt die Registrierung beim nächsten Start (sudo reboot)."
 msgstr "The kiosk browser applies the registration on its next start (sudo reboot)."
 
-#: templates/core/chat_signal.html
-msgid "Der Link zur Signal-Gruppe wird in den Einstellungen hinterlegt und gilt für alle Mitglieder dieser Wache."
-msgstr "The link to the Signal group is stored in the settings and applies to all members of this station."
-
 #: core/forms.py
 msgid "Der Längengrad muss zwischen -180 und 180 liegen."
 msgstr "Longitude must be between -180 and 180."
@@ -3785,14 +3726,6 @@ msgstr "The server is in the station: if the line fails, everyone keeps working 
 #: templates/core/privacy.html
 msgid "Der Server wird bei %(provider)s als Auftragsverarbeiter (Art. 28 DSGVO) betrieben."
 msgstr "The server is operated by %(provider)s as a processor (Art. 28 GDPR)."
-
-#: templates/core/integrations.html
-msgid "Der Signal-Dienst ist ein eigener Container und wird auf dem Server gestartet (SIGNAL_API_URL in der Datei .env, Anleitung: docs/SIGNAL.md)."
-msgstr "The Signal service is a separate container and is started on the server (SIGNAL_API_URL in the .env file, guide: docs/SIGNAL.md)."
-
-#: templates/core/signal_admin.html
-msgid "Der Signal-Dienst konnte keinen Kopplungscode erzeugen. Hat der Container Internetzugang? Details:"
-msgstr "The Signal service could not create a linking code. Does the container have internet access? Details:"
 
 #: core/demo_sandbox.py
 msgid "Der Speicher dieser Demo ist voll (höchstens %(mb)s MB Dateien). Starte eine neue Demo, um weitere Dateien hochzuladen."
@@ -3845,10 +3778,6 @@ msgstr "The connection QR contains the fingerprint of the local certificate. The
 #: templates/core/setup_done.html
 msgid "Der Wachen-Code ist festgelegt."
 msgstr "The station code is set."
-
-#: templates/core/chat_signal.html
-msgid "Der Wachenchat läuft in einer Signal-Gruppe deiner Wache. Nachrichten und Verläufe bleiben dort – in dieser Anwendung werden keine Chatnachrichten gespeichert."
-msgstr "The station chat runs in a Signal group of your station. Messages and history stay there – this application stores no chat messages."
 
 #: core/masterdata_import.py
 msgid "Der Wert darf nicht mit =, +, -, @ oder einem Tabulator beginnen."
@@ -4052,10 +3981,6 @@ msgstr "Decimal degrees, e.g. 8.4200."
 msgid "Diagnose"
 msgstr "Diagnostics"
 
-#: templates/core/integrations.html
-msgid "Die Absendernummer steht in der Datei .env auf dem Server (SIGNAL_NUMBER) und wird dort geändert."
-msgstr "The sender number is set in the .env file on the server (SIGNAL_NUMBER) and is changed there."
-
 #: templates/errors/400.html
 msgid "Die Anfrage konnte nicht verarbeitet werden. Bitte prüfe Eingaben oder Link."
 msgstr "The request could not be processed. Please check your input or link."
@@ -4237,10 +4162,6 @@ msgstr "The read confirmation rate counts confirmations during the selected peri
 msgid "Die Liste der zu prüfenden Dienste ist ungültig; geprüft wird die Grundliste."
 msgstr "The list of services to check is invalid; the default list is checked instead."
 
-#: templates/core/signal_account.html
-msgid "Die Nummer sieht niemand im Team. Sie wird nur für deine eigenen Benachrichtigungen verwendet und beim Abschalten gelöscht. Nachrichten laufen Ende-zu-Ende-verschlüsselt über Signal."
-msgstr "Nobody on the team sees the number. It is only used for your own notifications and deleted when you turn it off. Messages are end-to-end encrypted via Signal."
-
 #: templates/core/audit_report.html
 msgid "Die Nummern mit # sind Objekt-IDs. Fachliche Freitexte sind ausgeblendet."
 msgstr "Numbers prefixed with # are object IDs. Free text from operational records is hidden."
@@ -4268,6 +4189,10 @@ msgstr "The revision number must be at least 1."
 #: core/mpg_views.py
 msgid "Die Schnellkontrolle gibt es nur für einsatzklare Geräte. Bitte die Kontrolle mit Details erfassen."
 msgstr "The quick check is only available for devices that are ready for use. Please record the detailed check."
+
+#: templates/core/chat_info.html
+msgid "Die Signal-Anbindung wurde ab Staffeta 0.29 entfernt. Organisatorische Hinweise laufen über den persönlichen Posteingang, Web-Push und die Staffeta-App."
+msgstr "Signal integration was removed in Staffeta 0.29. Organizational notices are delivered via the personal inbox, web push, and the Staffeta app."
 
 #: core/masterdata_import.py
 msgid "Die Spalte „%(header)s“ kommt doppelt vor (auch als „%(other)s“)."
@@ -4551,10 +4476,6 @@ msgstr "This function check has already been voided."
 msgid "Diese Geräte erscheinen nicht mehr in Übersicht, Gerätepass und Display. Prüfungen, Kontrollen und Einweisungen bleiben als Nachweis erhalten."
 msgstr "These devices no longer appear in the overview, the device pass or on the display. Inspections, checks and instructions remain on record."
 
-#: core/signal_views.py
-msgid "Diese Gruppe kennt das verbundene Signal-Konto nicht."
-msgstr "The linked Signal account does not know this group."
-
 #: templates/core/privacy.html
 msgid "Diese Instanz ist im Demo-Modus konfiguriert. Für die Vorführung dürfen ausschließlich synthetische Wachen, Personen und Vorgänge verwendet werden. Der Demo-Schalter allein garantiert keinen fiktiven Datenbestand; die Datenprüfung ist ein gesondertes Freigabekriterium."
 msgstr "This instance is configured in demo mode. Only synthetic stations, persons, and operations may be used for the demonstration. The demo switch alone does not guarantee a fictional dataset; data verification is a separate release criterion."
@@ -4783,10 +4704,6 @@ msgstr "Digital device passport & instruction matrix"
 msgid "Direkt hier am Bildschirm"
 msgstr "Right here on the screen"
 
-#: templates/core/more.html
-msgid "Direkte Teamabsprachen und optionale Signal-Gruppen-Anbindung."
-msgstr "Direct team coordination and optional Signal group integration."
-
 #: core/audit_labels.py
 msgid "Direktnachricht"
 msgstr "Direct message"
@@ -4878,10 +4795,6 @@ msgstr "You will receive the reminder by email again."
 msgid "Du bekommst diese E-Mail, weil du Erinnerungen per E-Mail eingeschaltet hast. Abschalten unter Mein Konto → Erinnerungen."
 msgstr "You receive this email because you switched on reminders by email. Switch it off under My account → Reminders."
 
-#: templates/core/signal_account.html
-msgid "Du bekommst einen sechsstelligen Code per Signal. Erst danach wird die Nummer genutzt."
-msgstr "You will receive a six-digit code via Signal. The number is only used after that."
-
 #: templates/core/coffee.html
 msgid "Du bist (noch) nicht für den Monatsbeitrag eingetragen. Sprich bitte den Kassenwart an."
 msgstr "You are not (yet) registered for the monthly fee. Please talk to the treasurer."
@@ -4954,8 +4867,8 @@ msgid "E-Mail für eine Antwort"
 msgstr "Email for a reply"
 
 #: templates/core/reminder_settings.html
-msgid "E-Mail ist auf diesem Server nicht eingerichtet. Erinnerungen kommen in den Posteingang und, wenn eingerichtet, per Push oder Signal."
-msgstr "Email is not set up on this server. Reminders arrive in your inbox and, if set up, by push or Signal."
+msgid "E-Mail ist auf diesem Server nicht eingerichtet. Erinnerungen kommen in den Posteingang und, wenn eingerichtet, per Push."
+msgstr "Email is not configured on this server. Reminders go to the inbox and, if configured, via push."
 
 #: templates/core/integrations.html
 msgid "E-Mail-Anbindung entfernen"
@@ -5279,10 +5192,6 @@ msgstr "Invitations imported"
 msgid "Einladungen starten immer als offen"
 msgstr "Invitations always start as open"
 
-#: templates/core/chat_signal.html
-msgid "Einladungslink ändern"
-msgstr "Change invitation link"
-
 #: templates/core/team_invite_form.html
 msgid "Einmal-Link erzeugen"
 msgstr "Generate one-time link"
@@ -5358,7 +5267,6 @@ msgstr "Save setting"
 #: templates/core/coffee_settings.html
 #: templates/core/feedback_inbox.html
 #: templates/core/integrations.html
-#: templates/core/signal_admin.html
 #: templates/core/station_settings.html
 msgid "Einstellungen"
 msgstr "Settings"
@@ -5675,16 +5583,8 @@ msgid "Erinnerungen gibt es nur für Dienstanweisungen in Kraft."
 msgstr "Reminders are only available for work instructions in force."
 
 #: templates/core/landing.html
-msgid "Erinnerungen per Signal"
-msgstr "Reminders via Signal"
-
-#: templates/core/account.html
-msgid "Erinnerungen und Hinweise per Signal"
-msgstr "Reminders and notices via Signal"
-
-#: templates/core/integrations.html
-msgid "Erinnerungen und Hinweise über ein Signal-Konto der Wache."
-msgstr "Reminders and notices through a Signal account of the station."
+msgid "Erinnerungen per Posteingang & Push"
+msgstr "Inbox & push reminders"
 
 #: core/reminder_views.py
 msgid "Erinnerungen zusätzlich per E-Mail"
@@ -5938,8 +5838,8 @@ msgid "Externe Datenflüsse dieser Installation"
 msgstr "External data flows of this installation"
 
 #: templates/core/it_privacy.html
-msgid "Externe Dienste wie Wetter, Verkehrslage, Müllkalender, Signal oder Push sind aus, bis die Wache sie einschaltet."
-msgstr "External services such as weather, traffic, waste calendar, Signal or push stay off until the station switches them on."
+msgid "Externe Dienste wie Wetter, Verkehrslage, Müllkalender oder Push sind aus, bis die Wache sie einschaltet."
+msgstr "External services such as weather, traffic, waste calendar, or push remain off until the station enables them."
 
 #: templates/core/calendar_feed.html
 msgid "Externe Kalender-Apps"
@@ -6403,8 +6303,8 @@ msgid "Freiwillig und widerrufbar"
 msgstr "Voluntary and revocable"
 
 #: templates/core/it_privacy.html
-msgid "Freiwillig und widerrufbar: Geburtstag (Tag und Monat), Signal-Nummer."
-msgstr "Voluntary and revocable: birthday (day and month), Signal number."
+msgid "Freiwillig und widerrufbar: Geburtstag (Tag und Monat)."
+msgstr "Optional and revocable: birthday (day and month)."
 
 #: core/feedback.py
 msgid "Freiwillig – nur nötig, wenn du eine Antwort möchtest."
@@ -6417,10 +6317,6 @@ msgstr "Optional."
 #: templates/core/setup_wizard.html
 msgid "Freiwillig: E-Mail-Versand für Erinnerungen und Störungsmeldungen. Leer lassen und später unter Einstellungen → Anbindungen eintragen ist jederzeit möglich."
 msgstr "Optional: email sending for reminders and fault alerts. You can leave this empty and enter it later under Settings → Connections at any time."
-
-#: templates/core/signal_account.html
-msgid "Freiwillig: Hinterlege deine Handynummer, dann bekommst du deine Benachrichtigungen (z. B. offener Kaffeekassen-Beitrag, Fahrzeug kann freigegeben werden) zusätzlich per Signal – nur an dich, nie in eine Gruppe."
-msgstr "Optional: add your mobile number and you will also receive your notifications (e.g. unpaid coffee fund fee, vehicle can be released) via Signal – only to you, never to a group."
 
 #: templates/core/account.html
 msgid "Freiwillige Anzeige"
@@ -6716,6 +6612,10 @@ msgstr "For the next duty"
 msgid "Für dich"
 msgstr "For you"
 
+#: templates/core/chat_info.html
+msgid "Für die Abschaltung eines früheren Signal-Containers und das Trennen des verknüpften Geräts siehe docs/SIGNAL.md."
+msgstr "For shutting down a legacy Signal container and unlinking the device, see docs/SIGNAL.md."
+
 #: templates/registration/login.html
 msgid "Für die Anmeldung werden ausschließlich technisch notwendige Sicherheitscookies verwendet."
 msgstr "Only strictly necessary security cookies are used for sign-in."
@@ -6775,10 +6675,6 @@ msgstr "No articles are available for this language."
 #: templates/registration/mfa_setup.html
 msgid "Für diese Wache ist die Zwei-Faktor-Anmeldung verpflichtend. Bitte jetzt einmal einrichten."
 msgstr "Two-factor sign-in is mandatory for this station. Please set it up once now."
-
-#: templates/core/chat_signal.html
-msgid "Für diese Wache ist noch keine Signal-Gruppe hinterlegt. Der Admin trägt den Einladungslink in den Einstellungen ein."
-msgstr "No Signal group has been configured for this station yet. The admin adds the invitation link in the settings."
 
 #: templates/core/paper_deadlines.html
 msgid "Für diese Woche sind keine Fristen eingetragen."
@@ -7274,10 +7170,6 @@ msgstr "Deep disinfection"
 msgid "Gruppe einweisen"
 msgstr "Instruct group"
 
-#: templates/core/signal_admin.html
-msgid "Gruppe für Kaffeekasse und Hinweise"
-msgstr "Group for coffee fund and notices"
-
 #: core/audit_labels.py
 msgid "Gruppennachricht"
 msgstr "Group message"
@@ -7597,9 +7489,17 @@ msgstr "Notes & storage notes"
 msgid "Hinweise durchsuchen"
 msgstr "Search notes"
 
+#: templates/core/account.html
+msgid "Hinweise und App-Schnittstelle"
+msgstr "Notices and app interface"
+
 #: templates/core/wiki_index.html
 msgid "Hinweise und Organisationswissen dieser Wache. Keine Einsatz- oder Personendaten."
 msgstr "Notes and organizational knowledge for this station. No incident or personal data."
+
+#: templates/core/more.html
+msgid "Hinweise zu Teamabsprachen und App-Schnittstelle."
+msgstr "Notes on team coordination and app interface."
 
 #: templates/core/handover_detail.html
 #: templates/core/news_detail.html
@@ -7925,10 +7825,6 @@ msgstr "Ready in three steps"
 msgid "In einer Sekunde startklar: eine eigene Demo-Wache mit Musterdaten, die niemand sonst sieht. Beim Abmelden wird alles gelöscht."
 msgstr "Ready in a second: your own demo station with sample data that nobody else sees. Everything is deleted when you sign out."
 
-#: templates/core/chat_signal.html
-msgid "In einer echten Wache steht hier der QR-Code zur Signal-Gruppe. Auf Wunsch schickt Staffeta kurze Hinweise in die Gruppe – ohne Namen, zum Beispiel:"
-msgstr "At a real station, the QR code for the Signal group appears here. If enabled, Staffeta posts short notices to the group – without names, for example:"
-
 #: templates/core/tasks_manage.html
 #: templates/core/team.html
 msgid "Inaktiv"
@@ -8174,10 +8070,6 @@ msgstr "Pay into the coffee fund"
 msgid "Kaffeekasse exportiert"
 msgstr "Coffee fund exported"
 
-#: templates/core/signal_admin.html
-msgid "Kaffeekasse in die Gruppe (einschaltbar unter Kaffeekasse → Einstellungen): monatliche Erinnerung und Kassensturz-Ergebnis – ohne Namen und ohne Beträge einzelner Personen."
-msgstr "Coffee fund to the group (enable under Coffee fund → Settings): monthly reminder and cash count result – without names and without individual amounts."
-
 #: templates/core/landing.html
 msgid "Kaffeekasse ohne Zettel"
 msgstr "Coffee fund without paper slips"
@@ -8359,8 +8251,8 @@ msgid "Kassensturz speichern"
 msgstr "Save cash count"
 
 #: core/coffee_models.py
-msgid "Kassensturz-Ergebnis in die Signal-Gruppe"
-msgstr "Cash count result to the Signal group"
+msgid "Kassensturz-Ergebnis an Teilnehmende melden"
+msgstr "Notify participants of cash count result"
 
 #: core/models.py
 msgid "Kassenwart"
@@ -8537,10 +8429,6 @@ msgstr "No sequences like 1234 and not the same digit four times. After failed a
 #: safety/models.py
 msgid "Keine Gesundheits-, Patienten- oder Einsatzdaten eintragen."
 msgstr "Do not enter health, patient or operational data."
-
-#: templates/core/signal_admin.html
-msgid "Keine Gruppe"
-msgstr "No group"
 
 #: templates/registration/qr_manual.html
 msgid "Keine Kamera oder kein Zugriff auf den QR-Code? Geben Sie den 10-stelligen Code ein, der auf dem wartenden Bildschirm unter dem QR-Code angezeigt wird."
@@ -8829,7 +8717,6 @@ msgstr "Accounts: name, username, role per station, optionally a small profile p
 #: core/audit_labels.py
 #: core/coffee_models.py
 #: templates/core/reminder_settings.html
-#: templates/core/signal_account.html
 #: templates/registration/mfa_manage.html
 #: templates/registration/mfa_setup.html
 msgid "Konto"
@@ -8890,10 +8777,6 @@ msgstr "Copy"
 #: core/templatetags/js_i18n.py
 msgid "Kopiert"
 msgstr "Copied"
-
-#: templates/core/integrations.html
-msgid "Koppeln und Wachengruppe wählen"
-msgstr "Link and choose the station group"
 
 #: templates/core/handover_edit.html
 msgid "Korrektur speichern"
@@ -9293,10 +9176,6 @@ msgstr "Prefer to discuss in public?"
 #: templates/core/team_invite.html
 msgid "Link"
 msgstr "Link"
-
-#: core/forms.py
-msgid "Link der Signal-Gruppe, z. B. https://signal.group/#…"
-msgstr "\\\"Signal group link, e.g. https://signal.group/#…\\\""
 
 #: templates/core/mpg_device_form.html
 msgid "Link zur Online-Gebrauchsanweisung:"
@@ -9883,18 +9762,10 @@ msgstr "Sign in with the admin account."
 msgid "Mit dem Speichern von Inhalt oder Feldern entsteht Version 1."
 msgstr "Saving content or fields creates version 1."
 
-#: templates/core/signal_admin.html
-msgid "Mit dem Wachen-Handy koppeln"
-msgstr "Link with the station phone"
-
 #: templates/core/coffee.html
 #: templates/emails/coffee_reminder.html
 msgid "Mit der Banking-App scannen"
 msgstr "Scan with your banking app"
-
-#: templates/core/chat_signal.html
-msgid "Mit der Signal-App scannen – oder den Button öffnen."
-msgstr "Scan with the Signal app – or use the button."
 
 #: templates/core/landing.html
 msgid "Mit einem Befehl per Docker auf einem eigenen Server, einem Mini-PC oder einem Raspberry Pi in der Wache."
@@ -10087,10 +9958,6 @@ msgid "Monate, 1 bis 120. Pflicht bei Anlage 2."
 msgstr "Months, 1 to 120. Required for Annex 2."
 
 #: core/coffee_models.py
-msgid "Monatliche Erinnerung in die Signal-Gruppe"
-msgstr "Monthly reminder to the Signal group"
-
-#: core/coffee_models.py
 msgid "Monatliche Erinnerung per E-Mail"
 msgstr "Monthly reminder by email"
 
@@ -10225,6 +10092,10 @@ msgstr "Waste calendar enabled"
 msgid "Müllkalender ist nicht eingerichtet (Einstellungen → Module)."
 msgstr "Waste calendar is not set up (Settings → Modules)."
 
+#: templates/core/setup_wizard.html
+msgid "Müllkalender und weitere Dienste richtest du nach der Anmeldung unter Einstellungen ein."
+msgstr "You can configure the waste calendar and other services in Settings after signing in."
+
 #: core/views.py
 msgid "Müllkalender übernommen: %(count)s Termine."
 msgstr "Waste calendar imported: %(count)s dates."
@@ -10277,6 +10148,10 @@ msgstr "After registration, a station admin approves access. Do not enter patien
 msgid "Nach der Anmeldung zeigt Staffeta einen QR-Code. Mit einer Authenticator-App scannen (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS oder die Passwörter-App des iPhones) und den sechsstelligen Code eingeben."
 msgstr "After signing in Staffeta shows a QR code. Scan it with an authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS or the iPhone Passwords app) and enter the six-digit code."
 
+#: core/coffee_models.py
+msgid "Nach einem Kassensturz eine kurze Meldung ohne Namen an aktive Teilnehmende der Kaffeekasse senden."
+msgstr "Send a short message without names to active coffee fund participants after a cash count."
+
 #: templates/core/presentation.html
 msgid "Nach oben"
 msgstr "Move up"
@@ -10311,6 +10186,10 @@ msgstr "Message"
 #: core/audit_labels.py
 msgid "Nachricht in einer Chatgruppe gesendet"
 msgstr "Message sent in a chat group"
+
+#: templates/core/chat_info.html
+msgid "Nachrichten und Absprachen"
+msgstr "Messages and coordination"
 
 #: templates/core/chat.html
 msgid "Nachrichten werden im Browser verschlüsselt; die Datenbank speichert nur Ciphertext. Der ausgelieferte Webclient und der Server bleiben Teil des Vertrauensmodells."
@@ -10935,10 +10814,6 @@ msgstr "Note:"
 msgid "Nr."
 msgstr "No."
 
-#: core/integration_forms.py
-msgid "Nummer des Wachen-Handys, z. B. +49 151 1234567. Leer = Signal aus."
-msgstr "Number of the station phone, e.g. +49 151 1234567. Empty = Signal off."
-
 #: core/fleet_models.py
 msgid "Nur Angaben zur Desinfektion. Keine Namen, Diagnosen, Transportziele oder Einsatzdaten eintragen."
 msgstr "Only details about the disinfection. Do not enter names, diagnoses, transport destinations or mission data."
@@ -11268,10 +11143,6 @@ msgstr "Without internet"
 msgid "Ohne JavaScript erscheinen alle Folien untereinander. Musik steht nur mit JavaScript und nach einem Klick zur Verfügung."
 msgstr "Without JavaScript, all slides appear one below the other. Music is only available with JavaScript and after a click."
 
-#: core/coffee_models.py
-msgid "Ohne Namen: „Der Beitrag für November ist fällig – 5 von 12 haben schon bezahlt.“"
-msgstr "Without names: “The fee for November is due – 5 of 12 have already paid.”"
-
 #: core/paper.py
 msgid "Ohne Standort"
 msgstr "No location"
@@ -11309,8 +11180,8 @@ msgid "Optional. Der Bildschirm auf der Wache zeigt im Ruhezustand das Wachen-Di
 msgstr "Optional. When idle, the station screen shows the station display; with the shared station code the crew opens handovers, calendar, tasks and waste schedule."
 
 #: templates/core/it_privacy.html
-msgid "Optionale Dienste wie Wetter oder Signal pausieren, solange das Internet fehlt."
-msgstr "Optional services such as weather or Signal pause while the internet is down."
+msgid "Optionale Dienste wie Wetter pausieren, solange das Internet fehlt."
+msgstr "Optional services such as weather pause while there is no internet connection."
 
 #: core/masterdata_import.py
 msgid "Optionale E-Mail-Adresse."
@@ -11599,10 +11470,6 @@ msgstr "Personal activation links or QR codes; station management approves acces
 #: templates/core/more.html
 msgid "Persönliche Aktivierungslinks und QR-Codes für neue Kolleginnen und Kollegen."
 msgstr "Personal activation links and QR codes for new colleagues."
-
-#: templates/core/signal_admin.html
-msgid "Persönliche Benachrichtigungen an Personen, die ihre Nummer unter Konto → Signal selbst bestätigt haben (derzeit %(n)s)."
-msgstr "Personal notifications to people who confirmed their own number under Account → Signal (currently %(n)s)."
 
 #: templates/core/landing.html
 msgid "Persönliche Konten"
@@ -12042,17 +11909,9 @@ msgstr "Scan the QR code"
 msgid "QR-Code wird geladen..."
 msgstr "QR code is loading..."
 
-#: templates/core/signal_admin.html
-msgid "QR-Code zum Koppeln mit Signal"
-msgstr "QR code for linking with Signal"
-
 #: templates/registration/qr_wait.html
 msgid "QR-Code zur Anmeldung"
 msgstr "QR code for login"
-
-#: templates/core/chat_signal.html
-msgid "QR-Code zur Signal-Gruppe"
-msgstr "QR code for the Signal group"
 
 #: templates/core/terminal_home.html
 msgid "QR-Code: App mit dieser Wache verbinden"
@@ -12829,7 +12688,6 @@ msgstr "Sending failed."
 
 #: core/coffee_views.py
 #: core/integration_views.py
-#: core/signal_views.py
 msgid "Senden fehlgeschlagen: %(error)s"
 msgstr "Sending failed: %(error)s"
 
@@ -12943,94 +12801,9 @@ msgstr "They often come with very small flash storage (8–32 GB) and 4 GB of RA
 msgid "Sieht die Desinfektion eine Einwirkzeit vor, bleibt das Fahrzeug bis zu ihrem Ende gesperrt; danach gibt die Besatzung es frei."
 msgstr "If the disinfection requires a contact time, the vehicle stays locked until it ends; the crew then releases it."
 
-#: core/data_flows.py
-#: templates/core/integrations.html
-#: templates/core/signal_admin.html
-#: templates/core/station_settings.html
-msgid "Signal"
-msgstr "Signal"
-
-#: templates/core/privacy.html
-msgid "Signal (optional): Diese Installation verschickt Benachrichtigungen über ein Signal-Konto der Wache. In die Wachengruppe gehen nur Hinweise ohne Namen; persönliche Nachrichten nur an Personen, die ihre Handynummer selbst hinterlegt und bestätigt haben. Die Übertragung ist Ende-zu-Ende-verschlüsselt; die Nummer wird beim Abschalten gelöscht, gesendete Nachrichten nach 30 Tagen."
-msgstr "Signal (optional): this installation sends notifications via a Signal account of the station. Only notices without names go to the station group; personal messages only to people who added and confirmed their own mobile number. Transmission is end-to-end encrypted; the number is deleted when turned off, sent messages after 30 days."
-
-#: templates/core/signal_admin.html
-msgid "Signal auf dem Wachen-Handy öffnen → Einstellungen → Verknüpfte Geräte → „+“ und diesen Code scannen. Danach die Seite neu laden."
-msgstr "Open Signal on the station phone → Settings → Linked devices → “+” and scan this code. Then reload the page."
-
-#: core/signal_views.py
-msgid "Signal ist aktiv. Du bekommst deine Benachrichtigungen jetzt auch per Signal."
-msgstr "Signal is active. You will now also receive your notifications via Signal."
-
-#: core/signal_views.py
-msgid "Signal ist gerade nicht erreichbar. Bitte später erneut versuchen."
-msgstr "Signal is currently unavailable. Please try again later."
-
-#: templates/core/chat_signal.html
-msgid "Signal ist quelloffen, verschlüsselt Ende-zu-Ende und speichert kaum Metadaten. Den Einladungslink teile bitte nur innerhalb der Wache."
-msgstr "Signal is open source, encrypted end to end and stores almost no metadata. Only share the invitation link within your station."
-
-#: templates/core/setup_wizard.html
-msgid "Signal, Müllkalender und weitere Dienste richtest du nach der Anmeldung unter Einstellungen ein."
-msgstr "You set up Signal, the waste calendar and further services under Settings after signing in."
-
-#: core/integration_forms.py
-#: core/integration_models.py
-msgid "Signal-Absendernummer"
-msgstr "Signal sender number"
-
-#: core/integration_views.py
-msgid "Signal-Absendernummer gespeichert."
-msgstr "Signal sender number saved."
-
-#: core/audit_labels.py
-msgid "Signal-Absendernummer geändert"
-msgstr "Signal sender number changed"
-
-#: templates/core/account.html
-#: templates/core/signal_account.html
-msgid "Signal-Benachrichtigungen"
-msgstr "Signal notifications"
-
-#: templates/core/signal_account.html
-msgid "Signal-Benachrichtigungen abschalten und Nummer löschen?"
-msgstr "Turn off Signal notifications and delete the number?"
-
-#: templates/core/integrations.html
-msgid "Signal-Dienst"
-msgstr "Signal service"
-
-#: templates/core/integrations.html
-msgid "Signal-Dienst läuft nicht"
-msgstr "Signal service is not running"
-
-#: templates/core/signal_admin.html
-msgid "Signal-Dienst starten"
-msgstr "Start the Signal service"
-
-#: templates/core/chat_signal.html
-msgid "Signal-Gruppe"
-msgstr "Signal group"
-
-#: core/signal_views.py
-msgid "Signal-Gruppe entfernt."
-msgstr "Signal group removed."
-
-#: core/signal_views.py
-msgid "Signal-Gruppe gespeichert."
-msgstr "Signal group saved."
-
 #: core/audit_labels.py
 msgid "Signal-Gruppe geändert"
 msgstr "Signal group changed"
-
-#: templates/core/account.html
-msgid "Signal-Gruppe oder interner Chat"
-msgstr "Signal group or internal chat"
-
-#: templates/core/chat_signal.html
-msgid "Signal-Gruppe öffnen"
-msgstr "Open Signal group"
 
 #: core/audit_labels.py
 msgid "Signal-Kontakt"
@@ -13154,7 +12927,6 @@ msgstr "Storage"
 #: templates/core/pinboard_form.html
 #: templates/core/reminder_settings.html
 #: templates/core/safety_form_edit.html
-#: templates/core/signal_admin.html
 #: templates/core/station_settings.html
 #: templates/core/task_form.html
 #: templates/core/wiki_form.html
@@ -13249,17 +13021,9 @@ msgstr "Staffeta does not store the file. It is only read in memory; temporary b
 msgid "Staffeta stellt technische Lösch- und Bereinigungsmechanismen bereit, bestimmt aber nicht pauschal die rechtlich zulässigen Fristen. Der Betreiber muss vor einem Produktivbetrieb ein freigegebenes Lösch- und Aufbewahrungskonzept je Datenklasse festlegen."
 msgstr "Staffeta provides technical deletion and cleanup mechanisms, but does not determine legally permissible periods across the board. Prior to production operations, the operator must define an approved deletion and retention concept for each data class."
 
-#: templates/core/signal_admin.html
-msgid "Staffeta verschickt Erinnerungen und Hinweise über ein Signal-Konto der Wache – in die Wachengruppe (ohne Namen) und an Personen, die ihre Nummer selbst bestätigt haben."
-msgstr "Staffeta sends reminders and notices via a Signal account of the station – to the station group (without names) and to people who confirmed their own number."
-
 #: core/host_health.py
 msgid "Staffeta: Störung behoben"
 msgstr "Staffeta: problem resolved"
-
-#: core/signal_views.py
-msgid "Staffeta: Testnachricht – die Signal-Benachrichtigungen funktionieren."
-msgstr "Staffeta: test message – Signal notifications are working."
 
 #: core/host_health.py
 msgid "Staffeta: technische Störung"
@@ -13795,14 +13559,6 @@ msgstr "Send me a test email"
 #: core/host_health.py
 msgid "Testmeldung der Überwachung."
 msgstr "Test alert from the monitoring."
-
-#: core/signal_views.py
-msgid "Testnachricht gesendet."
-msgstr "Test message sent."
-
-#: templates/core/signal_admin.html
-msgid "Testnachricht senden"
-msgstr "Send test message"
 
 #: templates/core/news_form.html
 #: wiki/forms.py
@@ -14739,7 +14495,7 @@ msgstr "Station wiki & documents"
 #: core/navigation.py
 #: templates/core/account.html
 #: templates/core/chat.html
-#: templates/core/chat_signal.html
+#: templates/core/chat_info.html
 #: templates/core/more.html
 msgid "Wachenchat"
 msgstr "Station chat"
@@ -14747,10 +14503,6 @@ msgstr "Station chat"
 #: templates/core/more.html
 msgid "Wacheneinstellungen"
 msgstr "Station settings"
-
-#: templates/core/signal_admin.html
-msgid "Wachengruppe wählen"
-msgstr "Choose station group"
 
 #: core/navigation.py
 #: templates/core/more.html
@@ -14901,10 +14653,6 @@ msgstr "What happens if the computer breaks?"
 #: templates/core/masterdata_import.html
 msgid "Was soll übernommen werden?"
 msgstr "What do you want to import?"
-
-#: templates/core/signal_admin.html
-msgid "Was verschickt wird"
-msgstr "What is sent"
 
 #: templates/core/masterdata_import_kind.html
 msgid "Was wird nicht übernommen?"
@@ -15101,8 +14849,8 @@ msgid "Wetter und Verkehr"
 msgstr "Weather and traffic"
 
 #: templates/core/it_privacy.html
-msgid "Wetter, Verkehr, Müllkalender, Signal, Push"
-msgstr "Weather, traffic, waste calendar, Signal, push"
+msgid "Wetter, Verkehr, Müllkalender, Push"
+msgstr "Weather, traffic, waste calendar, push"
 
 #: templates/core/station_settings.html
 msgid "Wetter: Bei aktivierter Wettervorhersage wird die Adresse automatisch per OpenStreetMap und Open-Meteo geocodiert und auf dem Wachen-Display angezeigt."
@@ -15269,10 +15017,6 @@ msgstr "Wiki revisions must not be modified."
 #: core/masterdata_import.py
 msgid "Windows-1252 (ANSI)"
 msgstr "Windows-1252 (ANSI code page)"
-
-#: core/signal_views.py
-msgid "Wir haben dir per Signal einen Code geschickt."
-msgstr "We have sent you a code via Signal."
 
 #: templates/core/sop_form.html
 msgid "Wird beim Speichern automatisch mit einem kryptographischen SHA-256 Prüfsummen-Hash versehen."
@@ -15471,10 +15215,6 @@ msgstr "Numbers and symbols"
 msgid "Zu den Einladungen"
 msgstr "To the invitations"
 
-#: templates/core/chat_signal.html
-msgid "Zu den Einstellungen"
-msgstr "Go to settings"
-
 #: templates/core/integrations.html
 msgid "Zu den Einstellungen der Wache"
 msgstr "To the station settings"
@@ -15482,6 +15222,10 @@ msgstr "To the station settings"
 #: core/masterdata_import.py
 msgid "Zu den Medizingeräten"
 msgstr "Go to medical devices"
+
+#: templates/core/chat_info.html
+msgid "Zu den Übergaben"
+msgstr "Go to handovers"
 
 #: templates/core/activate_account.html
 msgid "Zu viele Aktivierungsversuche. Bitte warte eine Minute und versuche es erneut."
@@ -15494,10 +15238,6 @@ msgstr "Too many requests in a short time. Please wait a moment and try again."
 #: core/errors.py
 msgid "Zu viele Anfragen."
 msgstr "Too many requests."
-
-#: core/signal_views.py
-msgid "Zu viele Codes angefordert. Bitte in einer Stunde erneut versuchen."
-msgstr "Too many codes requested. Please try again in an hour."
 
 #: core/views.py
 msgid "Zu viele Fehlversuche. Bitte erneut anmelden."
@@ -15631,6 +15371,10 @@ msgstr "Back to the import overview"
 msgid "Zur Kaffeekasse in Staffeta"
 msgstr "Open the coffee fund in Staffeta"
 
+#: templates/core/chat_info.html
+msgid "Zur Pinnwand"
+msgstr "Go to pinboard"
+
 #: templates/core/landing.html
 msgid "Zur Seite für IT und Datenschutz"
 msgstr "Go to the page for IT and data protection"
@@ -15731,7 +15475,6 @@ msgid "Zurück zu Team & Rollen"
 msgstr "Back to team & roles"
 
 #: templates/core/integrations.html
-#: templates/core/signal_admin.html
 msgid "Zurück zu den Einstellungen"
 msgstr "Back to settings"
 
@@ -15766,7 +15509,6 @@ msgid "Zurück zum Kalender"
 msgstr "Back to calendar"
 
 #: templates/core/reminder_settings.html
-#: templates/core/signal_account.html
 msgid "Zurück zum Konto"
 msgstr "Back to account"
 
@@ -16204,10 +15946,6 @@ msgstr "urgent handovers"
 msgid "eine Ausnahme vom Einwilligungserfordernis vor. Der Betreiber muss dies erneut bewerten, sobald weitere Dienste, SDKs oder Cookies ergänzt werden."
 msgstr "an exception to the consent requirement applies. The operator must re-evaluate this as soon as additional services, SDKs, or cookies are added."
 
-#: templates/core/signal_admin.html
-msgid "eingerichtet"
-msgstr "set up"
-
 #: core/module_overview.py
 msgid "eingeschränkt einsatzbereit"
 msgstr "usable with restrictions"
@@ -16276,10 +16014,6 @@ msgstr "for the next shift"
 #: templates/core/dashboard.html
 msgid "ganztägig"
 msgstr "all-day"
-
-#: templates/core/signal_admin.html
-msgid "gekoppelt"
-msgstr "linked"
 
 #: templates/core/coffee_cash.html
 msgid "gezählt"
@@ -17096,26 +16830,6 @@ msgstr[1] "… and %(count)d more deadlines"
 #: templates/core/tasks_today.html
 msgid "≤ 2 Tage / Frist"
 msgstr "≤ 2 days / deadline"
-
-#: core/coffee.py
-msgid "☕ Kaffeekasse: Der Beitrag für %(month)s (%(fee)s) ist fällig. Bar in die Kasse oder per Überweisung, danach in Staffeta abhaken."
-msgstr "☕ Coffee fund: the fee for %(month)s (%(fee)s) is due. Cash into the box or by transfer, then tick it off in Staffeta."
-
-#: templates/core/chat_signal.html
-msgid "☕ Kaffeekasse: Der Beitrag für %(month)s ist fällig – 5 von 8 haben schon bezahlt."
-msgstr "☕ Coffee fund: the fee for %(month)s is due – 5 of 8 have already paid."
-
-#: core/coffee.py
-msgid "☕ Kaffeekasse: Kassensturz am %(date)s – Differenz %(diff)s."
-msgstr "☕ Coffee fund: cash count on %(date)s – difference %(diff)s."
-
-#: core/coffee.py
-msgid "☕ Kaffeekasse: Kassensturz am %(date)s – die Kasse stimmt."
-msgstr "☕ Coffee fund: cash count on %(date)s – the cash box is correct."
-
-#: templates/core/chat_signal.html
-msgid "☕ Kassensturz zu zweit erledigt: Die Kasse stimmt."
-msgstr "☕ Cash count done by two people: the cash box is correct."
 
 #: templates/core/coffee_book.html
 msgid "✓ bezahlt · offen · befreit · – kein Beitrag (noch nicht oder nicht mehr dabei)"

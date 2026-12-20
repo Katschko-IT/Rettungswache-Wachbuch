@@ -13,7 +13,7 @@ from django.views.decorators.http import require_http_methods
 
 from . import integrations
 from .access import membership_required
-from .integration_forms import HealthAlertForm, IntegrationEmailForm, SignalNumberForm
+from .integration_forms import HealthAlertForm, IntegrationEmailForm
 from .integration_models import IntegrationConfig
 from .models import Membership
 from .rate_limit import consume as rate_limit_consume
@@ -113,7 +113,6 @@ def integrations_page(request):
     config = IntegrationConfig.load()
     email_env = integrations.email_from_env()
     health_env = integrations.health_from_env()
-    signal_env = integrations.signal_number_from_env()
     demo = bool(getattr(settings, "DEMO_SANDBOX", False))
     bound = {}
 
@@ -139,15 +138,6 @@ def integrations_page(request):
                 "integration.health_updated",
                 _("Empfänger gespeichert."),
             )
-        elif action == "signal" and not signal_env:
-            failed = _save_simple(
-                request,
-                config,
-                SignalNumberForm,
-                "signal_number",
-                "integration.signal_updated",
-                _("Signal-Absendernummer gespeichert."),
-            )
         if failed is None:
             return redirect("integrations")
         bound[action] = failed
@@ -167,10 +157,6 @@ def integrations_page(request):
         or HealthAlertForm(initial={"health_alert_email": config.health_alert_email}),
         "health_env": health_env,
         "health_recipients": integrations.health_alert_recipients(),
-        "signal_form": bound.get("signal") or SignalNumberForm(initial={"signal_number": config.signal_number}),
-        "signal_env": signal_env,
-        "signal_number": integrations.signal_number(),
-        "signal_service": bool(getattr(settings, "SIGNAL_API_URL", "")),
         "web_push": bool(web_push_enabled()),
         "push_relay": bool(getattr(settings, "PUSH_RELAY_URL", "")),
         "station": station,

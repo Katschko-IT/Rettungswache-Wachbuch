@@ -115,15 +115,6 @@ def _check_push_relay() -> bool:
     return bool(str(url).strip())
 
 
-def _check_signal() -> bool:
-    try:
-        from core.signal_messenger import signal_enabled
-
-        return bool(signal_enabled())
-    except Exception:
-        return bool(getattr(settings, "SIGNAL_API_URL", "") and getattr(settings, "SIGNAL_NUMBER", ""))
-
-
 def _check_email() -> bool:
     if getattr(settings, "DEMO_SANDBOX", False):
         return False
@@ -285,17 +276,6 @@ FLOW_SPECS: tuple[DataFlowSpec, ...] = (
         checker=_check_push_relay,
     ),
     DataFlowSpec(
-        key="signal",
-        title=str(_("Signal")),
-        recipient="Signal Messenger LLC (USA)",
-        personal_data="ja",
-        switch="SIGNAL_API_URL, SIGNAL_NUMBER",
-        pilot_recommendation="aus",
-        description="Benachrichtigungen und Kaffeekassen-Erinnerungen über Signal.",
-        in_application=True,
-        checker=_check_signal,
-    ),
-    DataFlowSpec(
         key="email",
         title=str(_("E-Mail")),
         recipient="SMTP-Anbieter des Betreibers",
@@ -378,7 +358,7 @@ FLOW_SPECS: tuple[DataFlowSpec, ...] = (
     DataFlowSpec(
         key="user_links",
         title=str(_("Links für Nutzende")),
-        recipient="PayPal, Wero, Signal, Kalender-Apps",
+        recipient="PayPal, Wero, Kalender-Apps",
         personal_data="nur durch die Person selbst",
         switch="einzelne Einstellungen",
         pilot_recommendation="nach Entscheidung",

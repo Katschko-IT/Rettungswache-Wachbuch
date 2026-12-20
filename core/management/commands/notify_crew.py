@@ -6,8 +6,7 @@ geschriebenen Outbox-Zeilen.
 
 Im selben Durchlauf: Erinnerungen der Kaffeekasse, Meldungen der
 Host-Überwachung an die Master-Admins (``core.host_health``; Störung, behoben,
-Überwachung schweigt sowie auffällige Anmeldefehler), der Signal-Postausgang
-und danach Fristen-Erinnerungen
+Überwachung schweigt sowie auffällige Anmeldefehler) und danach Fristen-Erinnerungen
 und Wochenübersicht (``core.deadline_reminders.run_scheduled_reminders``:
 höchstens einmal je Stunde bzw. einmal je ISO-Kalenderwoche ab Montag 06:00
 Ortszeit, nie zwischen 22:00 und 06:00, Stand in der Datenbank). Ein Fehler
@@ -48,7 +47,6 @@ from core.coffee import remind_open_fees
 from core.crew_notifications import notify_ready_vehicles
 from core.deadline_reminders import run_scheduled_reminders, schedule_status
 from core.host_health import STALE_AFTER, notify_auth_health, notify_host_health
-from core.signal_messenger import deliver_outbox as deliver_signal
 
 logger = logging.getLogger(__name__)
 
@@ -139,13 +137,9 @@ class Command(BaseCommand):
                     count += notify_auth_health()
                 except Exception:
                     logger.exception("notify_crew: Prüfung der Anmeldefehler fehlgeschlagen")
-                # Signal-Postausgang (nur wenn SIGNAL_API_URL gesetzt ist) vor
-                # den Fristen-Erinnerungen: Eine Störungsmeldung geht zuerst hinaus.
-                deliver_signal()
                 if options["watch"]:
                     # Fristen-Erinnerungen (stündlich) und Wochenübersicht (je
-                    # ISO-Woche); der Zeitplan steht in der Datenbank. Ihre
-                    # Signal-Nachrichten gehen im nächsten Durchlauf hinaus.
+                    # ISO-Woche); der Zeitplan steht in der Datenbank.
                     try:
                         count += run_scheduled_reminders()
                     except Exception:

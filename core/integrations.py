@@ -104,14 +104,3 @@ def health_alert_recipients() -> list[str]:
         return list(settings.HEALTH_ALERT_EMAIL)
     stored = _stored()
     return parse_recipients(stored.health_alert_email) if stored else []
-
-
-def signal_number_from_env() -> bool:
-    return bool(getattr(settings, "SIGNAL_NUMBER", ""))
-
-
-def signal_number() -> str:
-    if signal_number_from_env():
-        return settings.SIGNAL_NUMBER
-    stored = _stored()
-    return stored.signal_number if stored else ""
