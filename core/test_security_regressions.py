@@ -6,15 +6,14 @@ from django.utils.html import json_script
 
 from .errors import (
     CORRELATION_ID_PATTERN,
-    ERROR_CODES,
     ERROR_CODE_FORBIDDEN,
     ERROR_CODE_NOT_FOUND,
+    ERROR_CODES,
     RESPONSE_CORRELATION_HEADER,
     correlation_id_for_request,
     json_error,
 )
 from .middleware import CorrelationIdMiddleware, SecurityHeadersMiddleware, csp_connect_src
-
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -72,7 +71,7 @@ class TemplateSecurityRegressionTests(SimpleTestCase):
 
     def test_mobile_navigation_keeps_four_primary_destinations(self):
         source = self.source("templates/base.html")
-        self.assertNotIn('href="{% url \'chat\' %}"', source)
+        self.assertNotIn("href=\"{% url 'chat' %}\"", source)
         self.assertIn("'private_chat' in request.resolver_match.url_name", source)
 
     def test_high_contrast_follows_system_preference(self):
@@ -96,14 +95,8 @@ class MiddlewareSecurityRegressionTests(SimpleTestCase):
         self.assertNotIn("'unsafe-inline'", policy)
 
     def test_csp_connect_src_uses_push_allowlist_not_any_https(self):
-        policy = self.middleware_for(HttpResponse("ok"))(self.request).headers[
-            "Content-Security-Policy"
-        ]
-        connect = next(
-            part.strip()
-            for part in policy.split(";")
-            if part.strip().startswith("connect-src")
-        )
+        policy = self.middleware_for(HttpResponse("ok"))(self.request).headers["Content-Security-Policy"]
+        connect = next(part.strip() for part in policy.split(";") if part.strip().startswith("connect-src"))
         tokens = connect.split()
         self.assertEqual(tokens[0], "connect-src")
         self.assertIn("'self'", tokens)
@@ -184,6 +177,7 @@ class ErrorHandlerRegressionTests(SimpleTestCase):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(response["Content-Type"], "application/json")
         import json
+
         body = json.loads(response.content)
         self.assertFalse(body["ok"])
         self.assertEqual(body["error"]["code"], ERROR_CODE_FORBIDDEN)
@@ -191,13 +185,23 @@ class ErrorHandlerRegressionTests(SimpleTestCase):
         self.assertEqual(body["error"]["correlation_id"], response[RESPONSE_CORRELATION_HEADER])
 
     def test_error_codes_table_is_stable(self):
-        self.assertEqual(set(ERROR_CODES), {
-            "validation_error", "auth_required", "forbidden",
-            "not_found", "rate_limit", "server_error",
-            "mfa_required", "mfa_setup_required",
-            "conflict", "payload_too_large", "unsupported_media_type",
-            "no_active_membership",
-        })
+        self.assertEqual(
+            set(ERROR_CODES),
+            {
+                "validation_error",
+                "auth_required",
+                "forbidden",
+                "not_found",
+                "rate_limit",
+                "server_error",
+                "mfa_required",
+                "mfa_setup_required",
+                "conflict",
+                "payload_too_large",
+                "unsupported_media_type",
+                "no_active_membership",
+            },
+        )
         self.assertEqual(ERROR_CODES["no_active_membership"]["status"], 403)
         self.assertEqual(ERROR_CODES["conflict"]["status"], 409)
         self.assertEqual(ERROR_CODES["payload_too_large"]["status"], 413)
@@ -277,7 +281,7 @@ class CryptoUnlockDialogTests(SimpleTestCase):
         self.assertIn('aria-describedby="crypto-unlock-description"', source)
         self.assertIn('role="alert"', source)
         self.assertIn('aria-live="assertive"', source)
-        self.assertIn('aria-invalid', source)
+        self.assertIn("aria-invalid", source)
 
     def test_app_js_uses_dialog_instead_of_window_prompt(self):
         source = (PROJECT_ROOT / "core/static/core/app.js").read_text(encoding="utf-8")

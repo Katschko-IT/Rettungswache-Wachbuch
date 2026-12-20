@@ -22,6 +22,7 @@ je Schritt, der ausführenden Person und der Zeit. Ein zweiter Lauf ändert
 nichts und schreibt keinen weiteren Eintrag. Backups behalten den alten Stand
 bis zu ihrem Ablauf.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -42,8 +43,8 @@ DELETE_CHUNK = 500
 
 @dataclass
 class Counts:
-    vehicle_status_events: int = 0   # neutralisiert, bleiben erhalten
-    mission_phase_events: int = 0    # nur Wechsel der Einsatzphase, werden gelöscht
+    vehicle_status_events: int = 0  # neutralisiert, bleiben erhalten
+    mission_phase_events: int = 0  # nur Wechsel der Einsatzphase, werden gelöscht
     sop_receipts: int = 0
     disinfection_notes: int = 0
 
@@ -94,9 +95,13 @@ def stations_in_scope(actor=None, station_slug: str = ""):
     stations = list(qs)
     if actor is None or actor.is_superuser:
         return stations, []
-    admin_of = set(Membership.objects.filter(
-        user=actor, role=Membership.Role.ADMIN, is_active=True,
-    ).values_list("station_id", flat=True))
+    admin_of = set(
+        Membership.objects.filter(
+            user=actor,
+            role=Membership.Role.ADMIN,
+            is_active=True,
+        ).values_list("station_id", flat=True)
+    )
     return [s for s in stations if s.pk in admin_of], [s for s in stations if s.pk not in admin_of]
 
 
@@ -110,7 +115,9 @@ def _vehicle_events(station_ids):
     from .models import AuditEvent
 
     return AuditEvent.objects.filter(
-        station_id__in=station_ids, action=VEHICLE_STATUS_ACTION, object_type="Vehicle",
+        station_id__in=station_ids,
+        action=VEHICLE_STATUS_ACTION,
+        object_type="Vehicle",
     )
 
 
@@ -196,15 +203,18 @@ def apply(actor, stations) -> dict:
         else:
             AuditEvent.objects.filter(pk=event.pk).update(metadata=new)
     for start in range(0, len(doomed), DELETE_CHUNK):
-        AuditEvent.objects.filter(pk__in=doomed[start:start + DELETE_CHUNK]).delete()
+        AuditEvent.objects.filter(pk__in=doomed[start : start + DELETE_CHUNK]).delete()
 
     _receipts(station_ids).update(ip_address=None, user_agent="")
     _old_notes(station_ids, cutoff()).update(notes="")
 
     # Ein Protokoll je Wache; ein zweiter Lauf ohne Änderung schreibt keins.
-    done = set(AuditEvent.objects.filter(
-        station_id__in=station_ids, action=CLEANUP_ACTION,
-    ).values_list("station_id", flat=True))
+    done = set(
+        AuditEvent.objects.filter(
+            station_id__in=station_ids,
+            action=CLEANUP_ACTION,
+        ).values_list("station_id", flat=True)
+    )
     for station in stations:
         counts = found[station.pk]
         if counts.total == 0 and station.pk in done:

@@ -45,9 +45,7 @@ class ReleaseFixBase(TestCase):
         self.station = Station.objects.create(name="Wache Fix", slug="wache-fix")
         self.other_station = Station.objects.create(name="Wache Fremd", slug="wache-fremd")
         self.admin = self._user("fix_admin", self.station, Membership.Role.ADMIN)
-        self.foreign_admin = self._user(
-            "fix_foreign_admin", self.other_station, Membership.Role.ADMIN
-        )
+        self.foreign_admin = self._user("fix_foreign_admin", self.other_station, Membership.Role.ADMIN)
 
     def _user(self, username, station, role):
         user = User.objects.create_user(username=username, password="x" * 12)
@@ -61,9 +59,7 @@ class ReleaseFixBase(TestCase):
         return client
 
     def _article(self, title="Hinweis", body="Text"):
-        return create_article(
-            station=self.station, user=self.admin, title=title, body=body
-        )
+        return create_article(station=self.station, user=self.admin, title=title, body=body)
 
     def _counts(self):
         return (
@@ -85,44 +81,30 @@ class SlugRaceServiceTests(ReleaseFixBase):
             return original_save(instance, *args, **kwargs)
 
         with mock.patch.object(WikiArticle, "save", flaky_save):
-            article = create_article(
-                station=self.station, user=self.admin, title="Race", body="Inhalt"
-            )
+            article = create_article(station=self.station, user=self.admin, title="Race", body="Inhalt")
 
         self.assertEqual(calls["save"], 2)
         self.assertEqual(article.slug, "race-2")
         self.assertEqual(WikiArticle.objects.count(), 1)
         self.assertEqual(WikiRevision.objects.filter(article=article).count(), 1)
+        self.assertEqual(WikiRevision.objects.get(article=article).number, 1)
         self.assertEqual(
-            WikiRevision.objects.get(article=article).number, 1
-        )
-        self.assertEqual(
-            AuditEvent.objects.filter(
-                action="wiki.article_created", object_id=str(article.pk)
-            ).count(),
+            AuditEvent.objects.filter(action="wiki.article_created", object_id=str(article.pk)).count(),
             1,
         )
 
     def test_exhausted_slug_retries_raise_controlled_error_without_writes(self):
-        with mock.patch.object(
-            WikiArticle, "save", side_effect=IntegrityError(SLUG_CONSTRAINT)
-        ):
+        with mock.patch.object(WikiArticle, "save", side_effect=IntegrityError(SLUG_CONSTRAINT)):
             with self.assertRaises(Exception) as ctx:
-                create_article(
-                    station=self.station, user=self.admin, title="Race", body="X"
-                )
+                create_article(station=self.station, user=self.admin, title="Race", body="X")
 
         self.assertNotIsInstance(ctx.exception, IntegrityError)
         self.assertEqual(self._counts(), (0, 0, 0))
 
     def test_non_slug_integrity_error_is_not_swallowed(self):
-        with mock.patch.object(
-            WikiArticle, "save", side_effect=IntegrityError("NOT NULL constraint failed")
-        ):
+        with mock.patch.object(WikiArticle, "save", side_effect=IntegrityError("NOT NULL constraint failed")):
             with self.assertRaises(IntegrityError):
-                create_article(
-                    station=self.station, user=self.admin, title="Race", body="X"
-                )
+                create_article(station=self.station, user=self.admin, title="Race", body="X")
 
         self.assertEqual(self._counts(), (0, 0, 0))
 
@@ -131,14 +113,10 @@ class SlugRaceServiceTests(ReleaseFixBase):
         with mock.patch.object(
             WikiArticle,
             "save",
-            side_effect=IntegrityError(
-                "NOT NULL constraint failed: core_wikiarticle.slug"
-            ),
+            side_effect=IntegrityError("NOT NULL constraint failed: core_wikiarticle.slug"),
         ):
             with self.assertRaises(IntegrityError):
-                create_article(
-                    station=self.station, user=self.admin, title="Race", body="X"
-                )
+                create_article(station=self.station, user=self.admin, title="Race", body="X")
 
         self.assertEqual(self._counts(), (0, 0, 0))
 
@@ -153,34 +131,24 @@ class SlugRaceServiceTests(ReleaseFixBase):
             return original_save(instance, *args, **kwargs)
 
         with mock.patch.object(WikiArticle, "save", busy_once):
-            article = create_article(
-                station=self.station, user=self.admin, title="Busy", body="X"
-            )
+            article = create_article(station=self.station, user=self.admin, title="Busy", body="X")
 
         self.assertEqual(calls["save"], 2)
         self.assertEqual(article.slug, "busy")
         self.assertEqual(self._counts(), (1, 1, 1))
 
     def test_persistent_busy_database_raises_controlled_error_without_writes(self):
-        with mock.patch.object(
-            WikiArticle, "save", side_effect=OperationalError("database is locked")
-        ):
+        with mock.patch.object(WikiArticle, "save", side_effect=OperationalError("database is locked")):
             with self.assertRaises(Exception) as ctx:
-                create_article(
-                    station=self.station, user=self.admin, title="Busy", body="X"
-                )
+                create_article(station=self.station, user=self.admin, title="Busy", body="X")
 
         self.assertNotIsInstance(ctx.exception, OperationalError)
         self.assertEqual(self._counts(), (0, 0, 0))
 
     def test_revision_failure_rolls_back_article_and_audit(self):
-        with mock.patch.object(
-            WikiRevision, "save", side_effect=RuntimeError("revision write failed")
-        ):
+        with mock.patch.object(WikiRevision, "save", side_effect=RuntimeError("revision write failed")):
             with self.assertRaises(RuntimeError):
-                create_article(
-                    station=self.station, user=self.admin, title="Atomar", body="X"
-                )
+                create_article(station=self.station, user=self.admin, title="Atomar", body="X")
 
         self.assertEqual(self._counts(), (0, 0, 0))
 
@@ -188,24 +156,16 @@ class SlugRaceServiceTests(ReleaseFixBase):
 class SlugRaceViewTests(ReleaseFixBase):
     def test_create_view_slug_race_returns_409_and_writes_nothing(self):
         client = self._client(self.admin, raise_request_exception=False)
-        with mock.patch.object(
-            WikiArticle, "save", side_effect=IntegrityError(SLUG_CONSTRAINT)
-        ):
-            response = client.post(
-                reverse("wiki_create"), {"title": "Race", "body": "Inhalt"}
-            )
+        with mock.patch.object(WikiArticle, "save", side_effect=IntegrityError(SLUG_CONSTRAINT)):
+            response = client.post(reverse("wiki_create"), {"title": "Race", "body": "Inhalt"})
 
         self.assertEqual(response.status_code, 409)
         self.assertEqual(self._counts(), (0, 0, 0))
 
     def test_create_view_busy_database_returns_409_and_writes_nothing(self):
         client = self._client(self.admin, raise_request_exception=False)
-        with mock.patch.object(
-            WikiArticle, "save", side_effect=OperationalError("database is locked")
-        ):
-            response = client.post(
-                reverse("wiki_create"), {"title": "Busy", "body": "Inhalt"}
-            )
+        with mock.patch.object(WikiArticle, "save", side_effect=OperationalError("database is locked")):
+            response = client.post(reverse("wiki_create"), {"title": "Busy", "body": "Inhalt"})
 
         self.assertEqual(response.status_code, 409)
         self.assertEqual(self._counts(), (0, 0, 0))
@@ -217,9 +177,7 @@ class SlugRaceViewTests(ReleaseFixBase):
             "save",
             side_effect=IntegrityError("FOREIGN KEY constraint failed"),
         ):
-            response = client.post(
-                reverse("wiki_create"), {"title": "Anders", "body": "Inhalt"}
-            )
+            response = client.post(reverse("wiki_create"), {"title": "Anders", "body": "Inhalt"})
 
         self.assertEqual(response.status_code, 500)
         self.assertEqual(self._counts(), (0, 0, 0))
@@ -249,9 +207,7 @@ class ArchiveRevisionServiceTests(ReleaseFixBase):
                 article.refresh_from_db()
                 self.assertFalse(article.is_archived)
                 self.assertEqual(
-                    AuditEvent.objects.filter(
-                        action="wiki.article_archived", object_id=str(article.pk)
-                    ).count(),
+                    AuditEvent.objects.filter(action="wiki.article_archived", object_id=str(article.pk)).count(),
                     0,
                 )
 
@@ -265,9 +221,7 @@ class ArchiveRevisionServiceTests(ReleaseFixBase):
             body="Neuer Text",
         )
         with self.assertRaises(WikiConflict):
-            set_archived(
-                article=article, user=self.admin, archived=True, expected_revision=1
-            )
+            set_archived(article=article, user=self.admin, archived=True, expected_revision=1)
         article.refresh_from_db()
         self.assertFalse(article.is_archived)
 
@@ -281,9 +235,7 @@ class ArchiveRevisionViewTests(ReleaseFixBase):
         article.refresh_from_db()
         self.assertFalse(article.is_archived)
         self.assertEqual(
-            AuditEvent.objects.filter(
-                action="wiki.article_archived", object_id=str(article.pk)
-            ).count(),
+            AuditEvent.objects.filter(action="wiki.article_archived", object_id=str(article.pk)).count(),
             0,
         )
 
@@ -301,9 +253,7 @@ class ArchiveRevisionViewTests(ReleaseFixBase):
 
     def test_restore_without_expected_revision_returns_409_without_write(self):
         article = self._article()
-        set_archived(
-            article=article, user=self.admin, archived=True, expected_revision=1
-        )
+        set_archived(article=article, user=self.admin, archived=True, expected_revision=1)
         response = self._client(self.admin).post(reverse("wiki_restore", args=[article.pk]))
 
         self.assertEqual(response.status_code, 409)
@@ -312,9 +262,7 @@ class ArchiveRevisionViewTests(ReleaseFixBase):
 
     def test_restore_invalid_expected_revision_values_return_409(self):
         article = self._article()
-        set_archived(
-            article=article, user=self.admin, archived=True, expected_revision=1
-        )
+        set_archived(article=article, user=self.admin, archived=True, expected_revision=1)
         for value in ("", "abc", "0", "-3"):
             with self.subTest(value=repr(value)):
                 response = self._client(self.admin).post(
@@ -327,16 +275,12 @@ class ArchiveRevisionViewTests(ReleaseFixBase):
 
     def test_valid_expected_revision_still_archives_and_restores(self):
         article = self._article()
-        response = self._client(self.admin).post(
-            reverse("wiki_archive", args=[article.pk]), {"expected_revision": "1"}
-        )
+        response = self._client(self.admin).post(reverse("wiki_archive", args=[article.pk]), {"expected_revision": "1"})
         self.assertEqual(response.status_code, 302)
         article.refresh_from_db()
         self.assertTrue(article.is_archived)
 
-        response = self._client(self.admin).post(
-            reverse("wiki_restore", args=[article.pk]), {"expected_revision": "1"}
-        )
+        response = self._client(self.admin).post(reverse("wiki_restore", args=[article.pk]), {"expected_revision": "1"})
         self.assertEqual(response.status_code, 302)
         article.refresh_from_db()
         self.assertFalse(article.is_archived)

@@ -22,11 +22,8 @@ from .errors import (
     redact_request_path,
 )
 
-
 # Hostname or leading-dot suffix, e.g. fcm.googleapis.com / .push.apple.com.
-_CSP_HOST_RE = re.compile(
-    r"^\.?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
-)
+_CSP_HOST_RE = re.compile(r"^\.?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$")
 
 
 def csp_connect_src(allowed_hosts=None):
@@ -35,11 +32,7 @@ def csp_connect_src(allowed_hosts=None):
     The previous ``https:`` scheme source allowed the browser to talk to any
     HTTPS origin. Push subscriptions only need the configured push hosts.
     """
-    hosts = (
-        allowed_hosts
-        if allowed_hosts is not None
-        else getattr(settings, "PUSH_ALLOWED_ENDPOINT_HOSTS", set())
-    )
+    hosts = allowed_hosts if allowed_hosts is not None else getattr(settings, "PUSH_ALLOWED_ENDPOINT_HOSTS", set())
     extra = set()
     for raw in hosts or ():
         entry = (raw or "").strip().lower()
@@ -239,9 +232,7 @@ class MfaEnforcementMiddleware:
         path = request.path_info
         # QR-Bestätigung meldet eine andere Sitzung an und braucht daher selbst
         # einen vollständig angemeldeten Account.
-        if "/bestaetigen/" not in path and (
-            path.startswith((settings.STATIC_URL, *self.ALLOWED_PREFIXES))
-        ):
+        if "/bestaetigen/" not in path and (path.startswith((settings.STATIC_URL, *self.ALLOWED_PREFIXES))):
             return False
         from .terminal import is_service_user
 

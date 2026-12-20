@@ -8,7 +8,7 @@ address, no real Open-Meteo call.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta, UTC
+from datetime import UTC, datetime, timedelta
 from unittest import mock
 
 from django.contrib.auth.models import User
@@ -23,9 +23,9 @@ from core.forms import ActivationPasswordForm, SetupWizardForm
 from core.middleware import redact_request_path
 from core.models import (
     EmployeeActivation,
-    RateLimit,
     InstallationSetup,
     Membership,
+    RateLimit,
     Station,
 )
 from core.setup_wizard import (
@@ -83,15 +83,11 @@ class RoleActivationTests(TestCase):
         cache.clear()
         self.station = Station.objects.create(name="Wache Nord", slug="wache-nord")
         self.admin = User.objects.create_user("admin1", password=PASSWORD)
-        Membership.objects.create(
-            user=self.admin, station=self.station, role=Membership.Role.ADMIN
-        )
+        Membership.objects.create(user=self.admin, station=self.station, role=Membership.Role.ADMIN)
 
     def _invite(self, username, role):
         data = {"username": username, "first_name": "", "last_name": "", "role": role}
-        return create_employee_invite(
-            station=self.station, created_by=self.admin, data=data
-        )
+        return create_employee_invite(station=self.station, created_by=self.admin, data=data)
 
     def test_invited_role_is_persisted_and_applied(self):
         for role in (
@@ -116,7 +112,9 @@ class RoleActivationTests(TestCase):
 
     def test_existing_admin_membership_is_not_downgraded(self):
         activation, raw = create_activation(
-            user=self.admin, station=self.station, created_by=self.admin,
+            user=self.admin,
+            station=self.station,
+            created_by=self.admin,
             role=Membership.Role.MEMBER,
         )
         consume_activation(raw, password=PASSWORD)
@@ -131,7 +129,9 @@ class RoleActivationTests(TestCase):
             user=foreign_user, station=other, role=Membership.Role.SHIFT_LEAD
         )
         activation, raw = create_activation(
-            user=foreign_user, station=self.station, created_by=self.admin,
+            user=foreign_user,
+            station=self.station,
+            created_by=self.admin,
             role=Membership.Role.MEMBER,
         )
         with self.assertRaises(ActivationInvalid):
@@ -141,9 +141,7 @@ class RoleActivationTests(TestCase):
         self.assertEqual(foreign_membership.role, Membership.Role.SHIFT_LEAD)
         activation.refresh_from_db()
         self.assertIsNone(activation.used_at)
-        self.assertFalse(
-            Membership.objects.filter(user=foreign_user, station=self.station).exists()
-        )
+        self.assertFalse(Membership.objects.filter(user=foreign_user, station=self.station).exists())
 
     def test_failure_after_consumption_rolls_back_token_and_password(self):
         user, activation, raw = self._invite("neu-rollback", Membership.Role.MEMBER)
@@ -258,9 +256,7 @@ class WeatherCacheTests(TestCase):
         with mock.patch("core.weather._fetch_json", return_value=payload):
             first = weather.fetch_forecast(self.lat, self.lon)
         aged = self._age_entry(2)
-        with mock.patch(
-            "core.weather._fetch_json", side_effect=weather.WeatherUnavailable("offline")
-        ):
+        with mock.patch("core.weather._fetch_json", side_effect=weather.WeatherUnavailable("offline")):
             stale = weather.fetch_forecast(self.lat, self.lon)
         self.assertTrue(stale.stale)
         self.assertEqual(stale.fetched_at.isoformat(), aged["fetched_at"])
@@ -271,9 +267,7 @@ class WeatherCacheTests(TestCase):
         with mock.patch("core.weather._fetch_json", return_value=forecast_payload()):
             weather.fetch_forecast(self.lat, self.lon)
         self._age_entry(weather.FORECAST_STALE_SECONDS / 3600 + 1)
-        with mock.patch(
-            "core.weather._fetch_json", side_effect=weather.WeatherUnavailable("offline")
-        ):
+        with mock.patch("core.weather._fetch_json", side_effect=weather.WeatherUnavailable("offline")):
             with self.assertRaises(weather.WeatherUnavailable):
                 weather.fetch_forecast(self.lat, self.lon)
 
@@ -300,9 +294,7 @@ class WeatherCacheTests(TestCase):
         with mock.patch("core.weather._fetch_json", return_value=forecast_payload()):
             weather.fetch_forecast(self.lat, self.lon)
         self._age_entry(0.5, days=old_days)
-        with mock.patch(
-            "core.weather._fetch_json", side_effect=weather.WeatherUnavailable("offline")
-        ):
+        with mock.patch("core.weather._fetch_json", side_effect=weather.WeatherUnavailable("offline")):
             with self.assertRaises(weather.WeatherUnavailable):
                 weather.fetch_forecast(self.lat, self.lon)
 
@@ -321,9 +313,7 @@ class WeatherCacheTests(TestCase):
         with mock.patch("core.weather._fetch_json", return_value=forecast_payload()):
             weather.fetch_forecast(self.lat, self.lon)
         self._age_entry(0.5, days=gapped)
-        with mock.patch(
-            "core.weather._fetch_json", side_effect=weather.WeatherUnavailable("offline")
-        ):
+        with mock.patch("core.weather._fetch_json", side_effect=weather.WeatherUnavailable("offline")):
             with self.assertRaises(weather.WeatherUnavailable):
                 weather.fetch_forecast(self.lat, self.lon)
 
@@ -343,9 +333,7 @@ class WeatherPreviewConsentTests(TestCase):
         self.client.post(reverse("setup_wizard"), {"bootstrap_token": BOOTSTRAP})
 
     def test_preview_without_weather_enabled_sends_nothing(self):
-        with mock.patch("core.weather.geocode") as geocode, mock.patch(
-            "core.weather.fetch_forecast"
-        ) as forecast:
+        with mock.patch("core.weather.geocode") as geocode, mock.patch("core.weather.fetch_forecast") as forecast:
             response = self.client.post(
                 reverse("setup_weather_preview"),
                 setup_payload(geo_consent="1"),
@@ -393,12 +381,11 @@ class WeatherPreviewConsentTests(TestCase):
             }
             for day in forecast_payload()["daily"]["time"]
         ]
-        forecast = weather.Forecast(
-            days=days, fetched_at=timezone.now(), stale=False
-        )
-        with mock.patch("core.weather.geocode", return_value=location) as geocode, mock.patch(
-            "core.weather.fetch_forecast", return_value=forecast
-        ) as fetch:
+        forecast = weather.Forecast(days=days, fetched_at=timezone.now(), stale=False)
+        with (
+            mock.patch("core.weather.geocode", return_value=location) as geocode,
+            mock.patch("core.weather.fetch_forecast", return_value=forecast) as fetch,
+        ):
             response = self.client.post(
                 reverse("setup_weather_preview"),
                 setup_payload(weather_enabled="on", geo_consent="1"),
@@ -428,9 +415,7 @@ class PasswordValidatorTests(TestCase):
         user = User.objects.create_user("MaxMustermann", password=None)
         user.set_unusable_password()
         user.save()
-        form = ActivationPasswordForm(
-            {"password1": "MaxMustermann1!", "password2": "MaxMustermann1!"}, user=user
-        )
+        form = ActivationPasswordForm({"password1": "MaxMustermann1!", "password2": "MaxMustermann1!"}, user=user)
         self.assertFalse(form.is_valid())
         self.assertIn("password1", form.errors)
         self.assertIn("MaxMustermann", str(user.username))
@@ -448,10 +433,7 @@ class ActivationRateLimitTests(TestCase):
     def test_activation_endpoint_is_rate_limited(self, mock_now):
         mock_now.return_value = datetime(2026, 10, 19, 10, 0, 30, tzinfo=UTC)
         client = Client()
-        statuses = [
-            client.get(f"/aktivieren/unbekannt-{index}/").status_code
-            for index in range(61)
-        ]
+        statuses = [client.get(f"/aktivieren/unbekannt-{index}/").status_code for index in range(61)]
         self.assertEqual(statuses[:60], [410] * 60)
         self.assertEqual(statuses[60], 429)
 
@@ -471,9 +453,7 @@ class ActivationRateLimitTests(TestCase):
         mock_now.return_value = datetime(2026, 10, 19, 10, 0, 30, tzinfo=UTC)
         client = Client()
         for index in range(60):
-            response = client.get(
-                f"/aktivieren/unbekannt-{index}/", REMOTE_ADDR="192.0.2.10"
-            )
+            response = client.get(f"/aktivieren/unbekannt-{index}/", REMOTE_ADDR="192.0.2.10")
             self.assertEqual(response.status_code, 410)
         self.assertEqual(
             client.get("/aktivieren/last-for-client1/", REMOTE_ADDR="192.0.2.10").status_code,
@@ -535,9 +515,7 @@ class BootstrapWhitespaceTests(TestCase):
         cache.clear()
 
     def test_token_with_whitespace_completes_both_steps(self):
-        response = self.client.post(
-            reverse("setup_wizard"), {"bootstrap_token": f"  {BOOTSTRAP}  "}
-        )
+        response = self.client.post(reverse("setup_wizard"), {"bootstrap_token": f"  {BOOTSTRAP}  "})
         self.assertEqual(response.status_code, 302)
         completed = self.client.post(reverse("setup_wizard"), setup_payload())
         self.assertEqual(completed.status_code, 302)
@@ -553,9 +531,7 @@ class WeatherEnabledWithoutPreviewTests(TestCase):
         self.client.post(reverse("setup_wizard"), {"bootstrap_token": BOOTSTRAP})
 
     def test_enabled_without_preview_is_rejected_with_hint(self):
-        response = self.client.post(
-            reverse("setup_wizard"), setup_payload(weather_enabled="on")
-        )
+        response = self.client.post(reverse("setup_wizard"), setup_payload(weather_enabled="on"))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Station.objects.count(), 0)
         body = response.content.decode("utf-8")
@@ -613,9 +589,7 @@ class DocumentationContractTests(TestCase):
         from pathlib import Path
 
         root = Path(__file__).resolve().parent.parent
-        template = (root / "templates" / "core" / "setup_wizard.html").read_text(
-            encoding="utf-8"
-        )
+        template = (root / "templates" / "core" / "setup_wizard.html").read_text(encoding="utf-8")
         self.assertIn("age_minutes", template)
         self.assertIn("Alter", template)
 
@@ -634,21 +608,15 @@ class SetupConflictTests(TestCase):
             "core.setup_views.complete_setup",
             side_effect=SetupConflict("Benutzername bereits vergeben."),
         ):
-            response = self.client.post(
-                reverse("setup_wizard"), setup_payload(admin_username="admin-view")
-            )
+            response = self.client.post(reverse("setup_wizard"), setup_payload(admin_username="admin-view"))
         self.assertEqual(response.status_code, 409)
         self.assertEqual(Station.objects.count(), 0)
 
     @override_settings(SETUP_BOOTSTRAP_TOKEN=BOOTSTRAP)
     def test_integrity_error_becomes_conflict_and_rolls_back(self):
         with self.assertRaises(SetupConflict):
-            complete_setup(
-                data={**setup_payload(), "slug": "wache-race"}, raw_token=BOOTSTRAP
-            )
+            complete_setup(data={**setup_payload(), "slug": "wache-race"}, raw_token=BOOTSTRAP)
         self.assertEqual(Station.objects.count(), 0)
         state = InstallationSetup.objects.filter(pk=1).first()
         self.assertTrue(state is None or state.completed_at is None)
-        self.assertFalse(
-            Membership.objects.filter(user__username="admin-chef").exists()
-        )
+        self.assertFalse(Membership.objects.filter(user__username="admin-chef").exists())

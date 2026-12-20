@@ -52,9 +52,7 @@ def _decode_hex_key(raw: str, env_name: str) -> bytes:
     except ValueError as exc:
         raise MasterKeyError(f"{env_name} muss Hex-codiert sein.") from exc
     if len(key) != 32:
-        raise MasterKeyError(
-            f"{env_name} muss genau 32 Byte (64 Hex-Zeichen) lang sein."
-        )
+        raise MasterKeyError(f"{env_name} muss genau 32 Byte (64 Hex-Zeichen) lang sein.")
     return key
 
 
@@ -127,7 +125,7 @@ def decrypt_secret(value: str) -> str:
     for key in _candidate_keys():
         try:
             plaintext = AESGCM(key).decrypt(nonce, blob, None)
-        except (InvalidTag, ValueError):
+        except InvalidTag, ValueError:
             # Falscher Schlüssel oder beschädigter Wert: nächsten Schlüssel versuchen.
             continue
         return plaintext.decode("utf-8")

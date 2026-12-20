@@ -8,6 +8,7 @@ Regressionstests für:
 3. Fahrzeugstatus nur als Verfügbarkeit; Einsatzphasen 2/3/4 sind nicht wählbar.
 4. Fahrzeugübernahme ohne Vorauswahl (Ja/Nein, km-Stand leer, Füllstände wählen).
 """
+
 from __future__ import annotations
 
 import importlib
@@ -38,8 +39,15 @@ from core.terminal_views import _lock_screen_data
 # Erreger und – seit 0.27 – die Namen der Standardstufen: Beides darf nur im
 # Protokollformular und in der Protokoll-Historie berechtigter Personen stehen.
 PATHOGENS = (
-    "MRSA", "VRE", "MRGN", "Noro", "Rotavirus", "difficile",
-    "Schlussdesinfektion", "Routine-Wischdesinfektion", "Grunddesinfektion",
+    "MRSA",
+    "VRE",
+    "MRGN",
+    "Noro",
+    "Rotavirus",
+    "difficile",
+    "Schlussdesinfektion",
+    "Routine-Wischdesinfektion",
+    "Grunddesinfektion",
 )
 # Frühere Art „MRSA“ heißt seit 0.27 so (Wirkbereich statt Erreger).
 FINAL_LEVEL = "Schlussdesinfektion (begrenzt viruzid/bakterizid)"
@@ -53,20 +61,34 @@ class FleetFixture(TestCase):
         Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.SHIFT_LEAD)
         self.client.force_login(self.user)
         self.vehicle = Vehicle.objects.create(
-            station=self.station, slug="rtw-0261", call_sign="RTW 0261", license_plate="RW-0261",
-            current_mileage=45000, fuel_level_percent=90, adblue_level_percent=85, o2_pressure_bar=180,
+            station=self.station,
+            slug="rtw-0261",
+            call_sign="RTW 0261",
+            license_plate="RW-0261",
+            current_mileage=45000,
+            fuel_level_percent=90,
+            adblue_level_percent=85,
+            o2_pressure_bar=180,
         )
         self.disinfectant = DisinfectantMaster.objects.create(
-            station=self.station, name="Wischdesinfektion", default_exposure_minutes=15,
+            station=self.station,
+            name="Wischdesinfektion",
+            default_exposure_minutes=15,
         )
         ensure_default_levels(self.station)
 
     def disinfect(self, level=None):
         level = level or DisinfectionLevel.objects.get(station=self.station, name=FINAL_LEVEL)
-        return self.client.post(reverse("fleet_vehicle_disinfection_create", args=[self.vehicle.slug]), {
-            "level": level.pk, "disinfectant": self.disinfectant.pk, "exposure_minutes": 30,
-            "lock_timer_applied": "on", "notes": "",
-        })
+        return self.client.post(
+            reverse("fleet_vehicle_disinfection_create", args=[self.vehicle.slug]),
+            {
+                "level": level.pk,
+                "disinfectant": self.disinfectant.pk,
+                "exposure_minutes": 30,
+                "lock_timer_applied": "on",
+                "notes": "",
+            },
+        )
 
     def assert_no_pathogen(self, text: str):
         for word in PATHOGENS:
@@ -101,8 +123,12 @@ class DisinfectionStaysNeutralTests(FleetFixture):
         # App-API: laufende Sperren der eigenen Fahrzeuge
         raw = "wb_test_0261_token_1234567890"
         ApiToken.objects.create(
-            user=self.user, label="t", token_prefix=raw[:11], token_hash=hash_api_token(raw),
-            scopes=["read:me"], expires_at=timezone.now() + timedelta(days=1),
+            user=self.user,
+            label="t",
+            token_prefix=raw[:11],
+            token_hash=hash_api_token(raw),
+            scopes=["read:me"],
+            expires_at=timezone.now() + timedelta(days=1),
         )
         api = self.client.get(reverse("api_v1_vehicle_locks"), HTTP_AUTHORIZATION=f"Token {raw}")
         self.assertEqual(len(api.json()["results"]), 1)
@@ -113,8 +139,9 @@ class DisinfectionStaysNeutralTests(FleetFixture):
         html = self.client.get(reverse("fleet_dashboard")).content.decode()
         section = html.split("RKI-Desinfektionsbuch (Letzte Protokolle)", 1)[1].split("</table>", 1)[0]
         self.assertIn("RTW 0261", section)
-        self.assertIn(reverse("fleet_vehicle_detail", args=[self.vehicle.slug]) + "#fleet-disinfection-history",
-                      section)
+        self.assertIn(
+            reverse("fleet_vehicle_detail", args=[self.vehicle.slug]) + "#fleet-disinfection-history", section
+        )
         self.assertNotIn("Art der Desinfektion", section)
         self.assertNotIn("Einwirkzeit", section)
         self.assert_no_pathogen(html)
@@ -148,21 +175,39 @@ class NeutralStatusMigrationTests(FleetFixture):
         Vehicle.objects.filter(pk=self.vehicle.pk).update(tactical_status="disinfection", status_note=old)
         # Abgelaufene Desinfektion: Die alte Bemerkung ist veraltet und wird geleert.
         stale = Vehicle.objects.create(
-            station=self.station, slug="rtw-s", call_sign="RTW S", license_plate="RW-S",
-            tactical_status="3", status_note="Desinfektion läuft (Noro): Gesperrt bis 09:15 Uhr",
+            station=self.station,
+            slug="rtw-s",
+            call_sign="RTW S",
+            license_plate="RW-S",
+            tactical_status="3",
+            status_note="Desinfektion läuft (Noro): Gesperrt bis 09:15 Uhr",
         )
         broken = Vehicle.objects.create(
-            station=self.station, slug="rtw-b", call_sign="RTW B", license_plate="RW-B",
-            tactical_status="disinfection", status_note="Desinfektion läuft (Norovirus)",
+            station=self.station,
+            slug="rtw-b",
+            call_sign="RTW B",
+            license_plate="RW-B",
+            tactical_status="disinfection",
+            status_note="Desinfektion läuft (Norovirus)",
         )
         others = [
-            Vehicle.objects.create(station=self.station, slug=f"rtw-{value}", call_sign=f"RTW {value}",
-                                   license_plate=f"RW-{value}", tactical_status=value, status_note="Reifen prüfen")
+            Vehicle.objects.create(
+                station=self.station,
+                slug=f"rtw-{value}",
+                call_sign=f"RTW {value}",
+                license_plate=f"RW-{value}",
+                tactical_status=value,
+                status_note="Reifen prüfen",
+            )
             for value in ("2", "4", "6", "workshop")
         ]
         event = AuditEvent.objects.create(
-            actor=self.user, station=self.station, action="fleet.status_changed", object_type="Vehicle",
-            object_id=str(self.vehicle.pk), metadata={"fields": ["tactical_status"], "from": "3", "to": "4"},
+            actor=self.user,
+            station=self.station,
+            action="fleet.status_changed",
+            object_type="Vehicle",
+            object_id=str(self.vehicle.pk),
+            metadata={"fields": ["tactical_status"], "from": "3", "to": "4"},
         )
 
         self.migration.neutralize_vehicles(apps, None)
@@ -217,9 +262,15 @@ class VehicleStatusWithoutMissionPhasesTests(FleetFixture):
         self.assertIsNone(re.search(r"Status [1-6]|1 &amp; 2|Status 1/2", dashboard))
 
     def test_vehicle_form_rejects_mission_phase(self):
-        data = {"call_sign": "RTW 0262", "license_plate": "RW-0262", "vehicle_type": "rtw",
-                "current_mileage": 45000, "fuel_level_percent": 90, "adblue_level_percent": 85,
-                "o2_pressure_bar": 180}
+        data = {
+            "call_sign": "RTW 0262",
+            "license_plate": "RW-0262",
+            "vehicle_type": "rtw",
+            "current_mileage": 45000,
+            "fuel_level_percent": 90,
+            "adblue_level_percent": 85,
+            "o2_pressure_bar": 180,
+        }
         for value in ("1", "2", "3", "4", "6", "disinfection"):
             with self.subTest(value=value):
                 form = VehicleForm({**data, "tactical_status": value}, station=self.station)
@@ -235,9 +286,17 @@ class VehicleStatusWithoutMissionPhasesTests(FleetFixture):
         page = self.client.get(reverse("fleet_vehicle_edit", args=[self.vehicle.slug]))
         self.assertNotContains(page, 'name="tactical_status"')
         self.assertContains(page, "Den Zustand ändert das Fahrzeug-Cockpit")
-        data = {"call_sign": "RTW 0261", "license_plate": "RW-0261", "vehicle_type": "rtw",
-                "current_mileage": 45000, "fuel_level_percent": 90, "adblue_level_percent": 85,
-                "o2_pressure_bar": 180, "tactical_status": "ready", "status_note": ""}
+        data = {
+            "call_sign": "RTW 0261",
+            "license_plate": "RW-0261",
+            "vehicle_type": "rtw",
+            "current_mileage": 45000,
+            "fuel_level_percent": 90,
+            "adblue_level_percent": 85,
+            "o2_pressure_bar": 180,
+            "tactical_status": "ready",
+            "status_note": "",
+        }
         resp = self.client.post(reverse("fleet_vehicle_edit", args=[self.vehicle.slug]), data)
         self.assertRedirects(resp, reverse("fleet_vehicle_detail", args=[self.vehicle.slug]))
         self.vehicle.refresh_from_db()
@@ -246,8 +305,9 @@ class VehicleStatusWithoutMissionPhasesTests(FleetFixture):
 
     def test_status_change_during_lock_is_refused_with_translated_message(self):
         self.disinfect()
-        resp = self.client.post(reverse("fleet_vehicle_status_change", args=[self.vehicle.slug]),
-                                {"status": "ready"}, follow=True)
+        resp = self.client.post(
+            reverse("fleet_vehicle_status_change", args=[self.vehicle.slug]), {"status": "ready"}, follow=True
+        )
         self.assertContains(resp, "noch in der Einwirkzeit")
         self.assertNotContains(resp, "SPERRPFLICHT")
         self.vehicle.refresh_from_db()
@@ -256,16 +316,18 @@ class VehicleStatusWithoutMissionPhasesTests(FleetFixture):
     def test_mission_phases_and_manual_disinfection_are_rejected(self):
         for value in ("1", "2", "3", "4", "6", "disinfection"):
             with self.subTest(value=value):
-                resp = self.client.post(reverse("fleet_vehicle_status_change", args=[self.vehicle.slug]),
-                                        {"status": value}, follow=True)
+                resp = self.client.post(
+                    reverse("fleet_vehicle_status_change", args=[self.vehicle.slug]), {"status": value}, follow=True
+                )
                 self.assertEqual(resp.status_code, 200)
                 self.vehicle.refresh_from_db()
                 self.assertEqual(self.vehicle.tactical_status, "ready")
         self.assertFalse(AuditEvent.objects.filter(action="fleet.status_changed").exists())
 
     def test_allowed_change_writes_no_mission_phase(self):
-        resp = self.client.post(reverse("fleet_vehicle_status_change", args=[self.vehicle.slug]),
-                                {"status": "workshop"}, follow=True)
+        resp = self.client.post(
+            reverse("fleet_vehicle_status_change", args=[self.vehicle.slug]), {"status": "workshop"}, follow=True
+        )
         self.assertContains(resp, "„Werkstatt“")
         event = AuditEvent.objects.get(action="fleet.status_changed")
         self.assertEqual((event.metadata["from"], event.metadata["to"]), ("ready", "workshop"))
@@ -306,16 +368,30 @@ class HandoverWithoutPreselectionTests(FleetFixture):
         super().setUp()
         # Eine frühere Übernahme macht den km-Stand (45.000) verlässlich.
         VehicleHandover.objects.create(
-            station=self.station, vehicle=self.vehicle, crew_member=self.user, mileage=45000,
-            fuel_percent=90, adblue_percent=85, o2_pressure_bar=180,
+            station=self.station,
+            vehicle=self.vehicle,
+            crew_member=self.user,
+            mileage=45000,
+            fuel_percent=90,
+            adblue_percent=85,
+            o2_pressure_bar=180,
         )
 
     def post(self, follow=False, **overrides):
-        data = {"mileage": 45120, "fuel_percent": "75", "adblue_percent": "50", "o2_pressure_bar": 190,
-                **CHECKS_YES, "notes": ""}
+        data = {
+            "mileage": 45120,
+            "fuel_percent": "75",
+            "adblue_percent": "50",
+            "o2_pressure_bar": 190,
+            **CHECKS_YES,
+            "notes": "",
+        }
         data.update(overrides)
-        return self.client.post(reverse("fleet_vehicle_handover_create", args=[self.vehicle.slug]),
-                                {k: v for k, v in data.items() if v is not None}, follow=follow)
+        return self.client.post(
+            reverse("fleet_vehicle_handover_create", args=[self.vehicle.slug]),
+            {k: v for k, v in data.items() if v is not None},
+            follow=follow,
+        )
 
     def test_unbound_form_has_no_preselection(self):
         form = VehicleHandoverForm(auto_id="handover_%s", vehicle=self.vehicle)
@@ -363,14 +439,21 @@ class HandoverWithoutPreselectionTests(FleetFixture):
         # Fahrzeug aus dem Gerätemodul bzw. ohne km-Angabe: nur der Platzhalter 10.000 km.
         for slug, km in (("ktw-neu", 3500), ("rtw-alt", 158430)):
             with self.subTest(km=km):
-                vehicle = Vehicle.objects.create(station=self.station, slug=slug, call_sign=slug.upper(),
-                                                 license_plate=slug.upper())
+                vehicle = Vehicle.objects.create(
+                    station=self.station, slug=slug, call_sign=slug.upper(), license_plate=slug.upper()
+                )
                 self.assertEqual(vehicle.current_mileage, 10000)
                 form = VehicleHandoverForm(auto_id="handover_%s", vehicle=vehicle)
                 self.assertIn('min="0"', str(form["mileage"]))
                 self.assertIn("Erste Übernahme", str(form["mileage"].help_text))
-                data = {"mileage": km, "fuel_percent": "75", "adblue_percent": "50", "o2_pressure_bar": 190,
-                        **CHECKS_YES, "notes": ""}
+                data = {
+                    "mileage": km,
+                    "fuel_percent": "75",
+                    "adblue_percent": "50",
+                    "o2_pressure_bar": 190,
+                    **CHECKS_YES,
+                    "notes": "",
+                }
                 resp = self.client.post(reverse("fleet_vehicle_handover_create", args=[slug]), data)
                 self.assertRedirects(resp, reverse("fleet_vehicle_detail", args=[slug]))
                 vehicle.refresh_from_db()

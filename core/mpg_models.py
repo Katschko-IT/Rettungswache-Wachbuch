@@ -5,9 +5,11 @@ sicherheitstechnischen Kontrollen (STK), messtechnischen Kontrollen (MTK),
 elektrischer Prüfung (DGUV V3), täglichen Funktionskontrollen und Einweisungsnachweisen
 (Gerätepass gem. § 11 MPBetreibV).
 """
+
 from __future__ import annotations
 
 from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -52,8 +54,12 @@ class MedicalDevice(models.Model):
     station = models.ForeignKey(Station, on_delete=models.PROTECT, related_name="medical_devices")
     slug = models.SlugField(max_length=64, help_text="Eindeutiger Bezeichner für QR-Code-URL (/mpg/d/<slug>/)")
     name = models.CharField(max_length=160, verbose_name="Gerätebezeichnung")
-    category = models.CharField(max_length=20, choices=Category.choices, default=Category.OTHER, verbose_name="Gerätekategorie")
-    risk_class = models.CharField(max_length=10, choices=RiskClass.choices, default=RiskClass.IIB, verbose_name="Risikoklasse")
+    category = models.CharField(
+        max_length=20, choices=Category.choices, default=Category.OTHER, verbose_name="Gerätekategorie"
+    )
+    risk_class = models.CharField(
+        max_length=10, choices=RiskClass.choices, default=RiskClass.IIB, verbose_name="Risikoklasse"
+    )
 
     # MPBetreibV Stammdaten
     manufacturer = models.CharField(max_length=120, blank=True, default="", verbose_name="Hersteller")
@@ -61,7 +67,9 @@ class MedicalDevice(models.Model):
     serial_number = models.CharField(max_length=120, blank=True, default="", verbose_name="Seriennummer")
     inventory_number = models.CharField(max_length=60, blank=True, default="", verbose_name="Inventarnummer / Barcode")
     udi_di = models.CharField(max_length=80, blank=True, default="", verbose_name="UDI-DI (GTIN)")
-    ce_notified_body = models.CharField(max_length=10, blank=True, default="", verbose_name="CE-Kennnummer (z. B. 0123)")
+    ce_notified_body = models.CharField(
+        max_length=10, blank=True, default="", verbose_name="CE-Kennnummer (z. B. 0123)"
+    )
     year_of_manufacture = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name="Baujahr")
     acquired_at = models.DateField(null=True, blank=True, verbose_name="Anschaffungsdatum")
     decommissioned_at = models.DateField(null=True, blank=True, verbose_name="Außerbetriebnahme")
@@ -265,7 +273,9 @@ class MaintenanceLog(models.Model):
                 updated = True
 
             if updated:
-                self.device.save(update_fields=["next_stk_date", "next_mtk_date", "next_dguv_date", "current_status", "updated_at"])
+                self.device.save(
+                    update_fields=["next_stk_date", "next_mtk_date", "next_dguv_date", "current_status", "updated_at"]
+                )
 
     def delete(self, *args, **kwargs):
         raise ValidationError("Prüf- und Wartungseinträge dürfen nicht gelöscht werden.")
@@ -400,9 +410,12 @@ class DeviceRoutineCheck(PaperBackfillRecord, models.Model):
                     with translation.override(settings.LANGUAGE_CODE):
                         backfill_lines = f"{self.paper_backfill_label}\n"
                         if superseded:
-                            backfill_lines += gettext(
-                                "Eine neuere Funktionskontrolle liegt vor; das Gerät wurde deshalb nicht gesperrt."
-                            ) + "\n"
+                            backfill_lines += (
+                                gettext(
+                                    "Eine neuere Funktionskontrolle liegt vor; das Gerät wurde deshalb nicht gesperrt."
+                                )
+                                + "\n"
+                            )
                 Defect.objects.create(
                     station_id=self.station_id,
                     medical_device=self.device,
@@ -425,9 +438,9 @@ class DeviceRoutineCheck(PaperBackfillRecord, models.Model):
             self.device.save(update_fields=update_fields)
         else:
             # Storno-Eintrag: Letzte gültige Kontrolle ermitteln
-            cancelled_ids = DeviceRoutineCheck.objects.filter(
-                device=self.device, is_cancellation=True
-            ).values_list("cancels_check_id", flat=True)
+            cancelled_ids = DeviceRoutineCheck.objects.filter(device=self.device, is_cancellation=True).values_list(
+                "cancels_check_id", flat=True
+            )
             from .paper_backfill import newest_event_first
 
             last_valid = newest_event_first(
@@ -443,9 +456,9 @@ class DeviceRoutineCheck(PaperBackfillRecord, models.Model):
         """Gibt es eine nicht stornierte Kontrolle, die nach Ereigniszeit neuer ist?"""
         from .paper_backfill import event_time
 
-        cancelled_ids = DeviceRoutineCheck.objects.filter(
-            device_id=self.device_id, is_cancellation=True
-        ).values_list("cancels_check_id", flat=True)
+        cancelled_ids = DeviceRoutineCheck.objects.filter(device_id=self.device_id, is_cancellation=True).values_list(
+            "cancels_check_id", flat=True
+        )
         return (
             DeviceRoutineCheck.objects.filter(device_id=self.device_id, is_cancellation=False)
             .exclude(pk=self.pk)

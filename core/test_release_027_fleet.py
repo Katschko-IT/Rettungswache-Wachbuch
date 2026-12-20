@@ -4,6 +4,7 @@
 2. Fünf Fahrzeugzustände unter „Fahrzeugzustand“, mit „Eingeschränkt“.
 3. Desinfektionsstufen statt Erregerarten; Migration 0069 ordnet verlustfrei zu.
 """
+
 from __future__ import annotations
 
 import importlib
@@ -66,9 +67,14 @@ class FleetFixture(TestCase):
         Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.SHIFT_LEAD)
         self.client.force_login(self.user)
         self.vehicle = Vehicle.objects.create(
-            station=self.station, slug="rtw-027", call_sign="RTW 027", license_plate="RW-027",
+            station=self.station,
+            slug="rtw-027",
+            call_sign="RTW 027",
+            license_plate="RW-027",
         )
-        self.agent = DisinfectantMaster.objects.create(station=self.station, name="Wischtuch", default_exposure_minutes=20)
+        self.agent = DisinfectantMaster.objects.create(
+            station=self.station, name="Wischtuch", default_exposure_minutes=20
+        )
         ensure_default_levels(self.station)
 
     def level(self, name=LEVEL_NAMES[0]):
@@ -78,11 +84,18 @@ class FleetFixture(TestCase):
         return self.client.post(reverse("fleet_vehicle_status_change", args=[self.vehicle.slug]), {"status": value})
 
     def disinfect(self, **overrides):
-        data = {"level": self.level().pk, "disinfectant": self.agent.pk, "exposure_minutes": 20,
-                "lock_timer_applied": "on", "notes": ""}
+        data = {
+            "level": self.level().pk,
+            "disinfectant": self.agent.pk,
+            "exposure_minutes": 20,
+            "lock_timer_applied": "on",
+            "notes": "",
+        }
         data.update(overrides)
-        return self.client.post(reverse("fleet_vehicle_disinfection_create", args=[self.vehicle.slug]),
-                                {k: v for k, v in data.items() if v is not None})
+        return self.client.post(
+            reverse("fleet_vehicle_disinfection_create", args=[self.vehicle.slug]),
+            {k: v for k, v in data.items() if v is not None},
+        )
 
 
 class BoundaryChoicesTests(FleetFixture):
@@ -121,8 +134,9 @@ class BoundaryChoicesTests(FleetFixture):
 
     def test_pages_offer_only_neutral_values(self):
         page = self.client.get(reverse("fleet_vehicle_detail", args=[self.vehicle.slug])).content.decode()
-        self.assertEqual(set(re.findall(r'name="status" value="([^"]+)"', page)),
-                         {"ready", "limited", "workshop", "out_of_service"})
+        self.assertEqual(
+            set(re.findall(r'name="status" value="([^"]+)"', page)), {"ready", "limited", "workshop", "out_of_service"}
+        )
         self.assertIn("<h2>Fahrzeugzustand</h2>", page)
         form = DisinfectionProtocolForm(station=self.station)
         self.assertEqual([str(level) for level in form.fields["level"].queryset], LEVEL_NAMES)
@@ -162,8 +176,13 @@ class BoundaryChoicesTests(FleetFixture):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(DisinfectionProtocol.objects.exists())
         with self.assertRaises(ValidationError):
-            DisinfectionProtocol(station=self.station, vehicle=self.vehicle, performed_by=self.user,
-                                 disinfectant=self.agent, level=foreign).save()
+            DisinfectionProtocol(
+                station=self.station,
+                vehicle=self.vehicle,
+                performed_by=self.user,
+                disinfectant=self.agent,
+                level=foreign,
+            ).save()
         with self.assertRaises(ValidationError):
             DisinfectionLevel(station=self.station, name="Volldesinfektion", disinfectant=foreign_agent).save()
         # Ohne Wache bietet das Formular nichts an.
@@ -175,15 +194,19 @@ class BoundaryChoicesTests(FleetFixture):
         levels = list(DisinfectionLevel.objects.filter(station=self.station))
         self.assertEqual([level.name for level in levels], LEVEL_NAMES)
         for level in levels:
-            self.assertEqual((level.disinfectant, level.release_rule, level.exposure_minutes), (self.agent, "exposure", 20))
+            self.assertEqual(
+                (level.disinfectant, level.release_rule, level.exposure_minutes), (self.agent, "exposure", 20)
+            )
             self.assertFalse(level.is_confirmed)
         ensure_default_levels(self.station)  # idempotent
         self.assertEqual(DisinfectionLevel.objects.filter(station=self.station).count(), 5)
         # Eine Wache ohne Mittel erhält Stufen ohne Mittel und ohne Minuten (keine Vorgabe).
         bare = Station.objects.create(name="Leer", slug="leer-027")
         ensure_default_levels(bare)
-        self.assertEqual(set(DisinfectionLevel.objects.filter(station=bare).values_list("disinfectant", "exposure_minutes")),
-                         {(None, None)})
+        self.assertEqual(
+            set(DisinfectionLevel.objects.filter(station=bare).values_list("disinfectant", "exposure_minutes")),
+            {(None, None)},
+        )
 
     def test_confirmed_level_must_be_complete(self):
         from django.db import IntegrityError, transaction
@@ -199,7 +222,9 @@ class BoundaryChoicesTests(FleetFixture):
 class FleetStateTests(FleetFixture):
     def test_limited_selectable_and_counted(self):
         response = self.set_state("limited")
-        self.assertEqual(response["Location"], reverse("fleet_vehicle_detail", args=[self.vehicle.slug]) + "#fleet-defect")
+        self.assertEqual(
+            response["Location"], reverse("fleet_vehicle_detail", args=[self.vehicle.slug]) + "#fleet-defect"
+        )
         self.vehicle.refresh_from_db()
         self.assertEqual(self.vehicle.tactical_status, "limited")
         event = AuditEvent.objects.get(action="fleet.status_changed")
@@ -226,18 +251,21 @@ class FleetStateTests(FleetFixture):
         Vehicle.objects.filter(pk=self.vehicle.pk).update(next_hu_date=timezone.localdate() + timedelta(days=3))
         card = next(card for card in module_attention_cards(self.station, self.user) if card["key"] == "fleet")
         self.assertEqual(card["subtitle"], "eingeschränkt einsatzbereit · 1 Frist fällig")
-        Vehicle.objects.create(station=self.station, slug="ktw-ws", call_sign="KTW WS", license_plate="KW-WS",
-                               tactical_status="workshop")
+        Vehicle.objects.create(
+            station=self.station, slug="ktw-ws", call_sign="KTW WS", license_plate="KW-WS", tactical_status="workshop"
+        )
         card = next(card for card in module_attention_cards(self.station, self.user) if card["key"] == "fleet")
-        self.assertEqual((card["subtitle"], card["value"], card["tone"]),
-                         ("nicht einsatzbereit · 1 Frist fällig", 1, "danger"))
+        self.assertEqual(
+            (card["subtitle"], card["value"], card["tone"]), ("nicht einsatzbereit · 1 Frist fällig", 1, "danger")
+        )
 
     def test_limited_and_ready_refused_during_lock(self):
         self.disinfect()
         for value in ("ready", "limited"):
             with self.subTest(value=value):
-                response = self.client.post(reverse("fleet_vehicle_status_change", args=[self.vehicle.slug]),
-                                            {"status": value}, follow=True)
+                response = self.client.post(
+                    reverse("fleet_vehicle_status_change", args=[self.vehicle.slug]), {"status": value}, follow=True
+                )
                 self.assertContains(response, "noch in der Einwirkzeit")
                 self.vehicle.refresh_from_db()
                 self.assertEqual(self.vehicle.tactical_status, "disinfection")
@@ -254,8 +282,9 @@ class FleetStateTests(FleetFixture):
     def test_legacy_codes_rejected(self):
         for value in (*LEGACY_CODES, "disinfection", "", "Einsatzbereit"):
             with self.subTest(value=value):
-                response = self.client.post(reverse("fleet_vehicle_status_change", args=[self.vehicle.slug]),
-                                            {"status": value}, follow=True)
+                response = self.client.post(
+                    reverse("fleet_vehicle_status_change", args=[self.vehicle.slug]), {"status": value}, follow=True
+                )
                 self.assertEqual(response.status_code, 200)
                 self.vehicle.refresh_from_db()
                 self.assertEqual(self.vehicle.tactical_status, "ready")
@@ -266,8 +295,13 @@ class FleetStateTests(FleetFixture):
 
         # Desinfektion vor 20 Minuten mit 15 Minuten Einwirkzeit: wartet auf Freigabe.
         DisinfectionProtocol.objects.create(
-            station=self.station, vehicle=self.vehicle, performed_by=self.user, disinfectant=self.agent,
-            level=self.level(), started_at=timezone.now() - timedelta(minutes=20), exposure_minutes=15,
+            station=self.station,
+            vehicle=self.vehicle,
+            performed_by=self.user,
+            disinfectant=self.agent,
+            level=self.level(),
+            started_at=timezone.now() - timedelta(minutes=20),
+            exposure_minutes=15,
         )
         self.vehicle.refresh_from_db()
         self.assertTrue(self.vehicle.awaiting_crew_release)
@@ -287,8 +321,9 @@ class FleetStateTests(FleetFixture):
             vehicle = display_payload(self.station)["fleet_vehicles"][0]
             lock = _lock_screen_data(self.station)["fleet_vehicles"][0]
             with self.subTest(value=value):
-                self.assertEqual((vehicle["status"], vehicle["status_label"], vehicle["status_short"]),
-                                 (value, label, label))
+                self.assertEqual(
+                    (vehicle["status"], vehicle["status_label"], vehicle["status_short"]), (value, label, label)
+                )
                 self.assertEqual(lock["status_short"], label)
                 self.assertIsNone(re.search(r"\d", vehicle["status"] + label))
 
@@ -298,8 +333,9 @@ class FleetStateTests(FleetFixture):
         from core.terminal_models import StationTerminal
 
         Vehicle.objects.filter(pk=self.vehicle.pk).update(tactical_status="limited")
-        StationTerminal.objects.create(station=self.station, label="Halle", token_hash=hash_secret("t-027-secret"),
-                                       created_by=self.user)
+        StationTerminal.objects.create(
+            station=self.station, label="Halle", token_hash=hash_secret("t-027-secret"), created_by=self.user
+        )
         self.client.logout()
         self.client.cookies[COOKIE_NAME] = "t-027-secret"
         page = self.client.get(reverse("terminal_home")).content.decode()
@@ -316,8 +352,12 @@ class FleetStateTests(FleetFixture):
     def test_audit_view_renders_legacy_codes_without_digits(self):
         Membership.objects.filter(user=self.user).update(role=Membership.Role.ADMIN)
         AuditEvent.objects.create(
-            actor=self.user, station=self.station, action="fleet.status_changed", object_type="Vehicle",
-            object_id=str(self.vehicle.pk), metadata={"fields": ["tactical_status"], "from": "2", "to": "6"},
+            actor=self.user,
+            station=self.station,
+            action="fleet.status_changed",
+            object_type="Vehicle",
+            object_id=str(self.vehicle.pk),
+            metadata={"fields": ["tactical_status"], "from": "2", "to": "6"},
         )
         self.set_state("limited")
         page = self.client.get(reverse("audit_log"))
@@ -346,10 +386,18 @@ class FleetStateTests(FleetFixture):
         self.assertEqual(self.vehicle.tactical_status, "disinfection")
         self.assertNotIn("viruzid", self.vehicle.status_note)
         # Ohne Häkchen keine Sperre (bisheriges Verhalten, bis der Plan bestätigt ist).
-        other = Vehicle.objects.create(station=self.station, slug="nef-027", call_sign="NEF 027", license_plate="NE-027")
-        self.client.post(reverse("fleet_vehicle_disinfection_create", args=[other.slug]), {
-            "level": final.pk, "disinfectant": self.agent.pk, "exposure_minutes": 20, "notes": "",
-        })
+        other = Vehicle.objects.create(
+            station=self.station, slug="nef-027", call_sign="NEF 027", license_plate="NE-027"
+        )
+        self.client.post(
+            reverse("fleet_vehicle_disinfection_create", args=[other.slug]),
+            {
+                "level": final.pk,
+                "disinfectant": self.agent.pk,
+                "exposure_minutes": 20,
+                "notes": "",
+            },
+        )
         other.refresh_from_db()
         self.assertEqual(other.tactical_status, "ready")
         self.assertIsNotNone(other.last_disinfection)
@@ -370,11 +418,20 @@ class FleetStateTests(FleetFixture):
     def test_legacy_vehicle_asset_sync_uses_neutral_states(self):
         from core.wachalltag_models import StationAsset
 
-        for asset_id, status, expected in (("a-ready", "ready", "ready"), ("a-limited", "limited", "limited"),
-                                           ("a-ws", "workshop", "workshop"), ("a-oob", "oob", "out_of_service")):
+        for asset_id, status, expected in (
+            ("a-ready", "ready", "ready"),
+            ("a-limited", "limited", "limited"),
+            ("a-ws", "workshop", "workshop"),
+            ("a-oob", "oob", "out_of_service"),
+        ):
             with self.subTest(status=status):
-                asset = StationAsset.objects.create(station=self.station, asset_id=asset_id, label=asset_id,
-                                                    kind=StationAsset.Kind.VEHICLE, status=status)
+                asset = StationAsset.objects.create(
+                    station=self.station,
+                    asset_id=asset_id,
+                    label=asset_id,
+                    kind=StationAsset.Kind.VEHICLE,
+                    status=status,
+                )
                 self.client.get(reverse("fleet_dashboard"))
                 vehicle = Vehicle.objects.get(station=self.station, slug=asset_id)
                 self.assertEqual(vehicle.tactical_status, expected)
@@ -437,16 +494,33 @@ class LevelMigrationTests(TransactionTestCase):
         Agent.objects.create(station=first, name="Zweitmittel", default_exposure_minutes=45)
         agent = Agent.objects.create(station=first, name="A-Mittel", default_exposure_minutes=20)
         codes = ("1", "2", "3", "4", "6", "workshop", "disinfection")
-        vehicles = {code: OldVehicle.objects.create(station=first, slug=f"v-{code}", call_sign=f"V {code}",
-                                                     license_plate=f"P-{code}", tactical_status=code)
-                    for code in codes}
+        vehicles = {
+            code: OldVehicle.objects.create(
+                station=first, slug=f"v-{code}", call_sign=f"V {code}", license_plate=f"P-{code}", tactical_status=code
+            )
+            for code in codes
+        }
         kinds = ("routine", "mrsa", "noro", "c_diff", "base", "unbekannt")
-        protocols = [OldProtocol.objects.create(station=first, vehicle=vehicles["1"], performed_by=user,
-                                                disinfectant=agent, kind=kind, started_at=timezone.now(),
-                                                exposure_minutes=15, lock_timer_applied=False)
-                     for kind in kinds]
-        event = Audit.objects.create(station=first, action="fleet.status_changed", object_type="Vehicle",
-                                     object_id="1", metadata={"fields": ["tactical_status"], "from": "3", "to": "4"})
+        protocols = [
+            OldProtocol.objects.create(
+                station=first,
+                vehicle=vehicles["1"],
+                performed_by=user,
+                disinfectant=agent,
+                kind=kind,
+                started_at=timezone.now(),
+                exposure_minutes=15,
+                lock_timer_applied=False,
+            )
+            for kind in kinds
+        ]
+        event = Audit.objects.create(
+            station=first,
+            action="fleet.status_changed",
+            object_type="Vehicle",
+            object_id="1",
+            metadata={"fields": ["tactical_status"], "from": "3", "to": "4"},
+        )
 
         new = self._migrate(self.after)
         Vehicle = new.get_model("core", "Vehicle")
@@ -454,8 +528,15 @@ class LevelMigrationTests(TransactionTestCase):
         Level = new.get_model("core", "DisinfectionLevel")
         self.assertEqual(
             {code: Vehicle.objects.get(pk=vehicle.pk).tactical_status for code, vehicle in vehicles.items()},
-            {"1": "ready", "2": "ready", "3": "ready", "4": "ready", "6": "out_of_service",
-             "workshop": "workshop", "disinfection": "disinfection"},
+            {
+                "1": "ready",
+                "2": "ready",
+                "3": "ready",
+                "4": "ready",
+                "6": "out_of_service",
+                "workshop": "workshop",
+                "disinfection": "disinfection",
+            },
         )
         names = [Protocol.objects.get(pk=protocol.pk).level.name for protocol in protocols]
         self.assertEqual(names, LEVEL_NAMES + [LEVEL_NAMES[0]])
@@ -464,13 +545,19 @@ class LevelMigrationTests(TransactionTestCase):
         for station, agent_id, minutes in ((first, agent.pk, 20), (second, None, None)):
             levels = Level.objects.filter(station_id=station.pk).order_by("pk")
             self.assertEqual([level.name for level in levels], LEVEL_NAMES)
-            self.assertEqual({(lv.disinfectant_id, lv.release_rule, lv.exposure_minutes, lv.is_active,
-                               lv.rule_confirmed_at) for lv in levels},
-                             {(agent_id, "exposure", minutes, True, None)})
+            self.assertEqual(
+                {
+                    (lv.disinfectant_id, lv.release_rule, lv.exposure_minutes, lv.is_active, lv.rule_confirmed_at)
+                    for lv in levels
+                },
+                {(agent_id, "exposure", minutes, True, None)},
+            )
             for level in levels:
                 self.assertIsNone(PATHOGEN_PATTERN.search(level.name))
         with connection.cursor() as cursor:
-            columns = [c.name for c in connection.introspection.get_table_description(cursor, "core_disinfectionprotocol")]
+            columns = [
+                c.name for c in connection.introspection.get_table_description(cursor, "core_disinfectionprotocol")
+            ]
         self.assertNotIn("kind", columns)
         self.assertIn("level_id", columns)
         # Audit bleibt unberührt; das erledigt cleanup_legacy_data mit Trockenlauf.
@@ -480,12 +567,15 @@ class LevelMigrationTests(TransactionTestCase):
         back = self._migrate(self.before)
         BackProtocol = back.get_model("core", "DisinfectionProtocol")
         BackVehicle = back.get_model("core", "Vehicle")
-        self.assertEqual([BackProtocol.objects.get(pk=p.pk).kind for p in protocols],
-                         ["routine", "mrsa", "noro", "c_diff", "base", "routine"])
+        self.assertEqual(
+            [BackProtocol.objects.get(pk=p.pk).kind for p in protocols],
+            ["routine", "mrsa", "noro", "c_diff", "base", "routine"],
+        )
         self.assertEqual(BackVehicle.objects.get(pk=vehicles["6"].pk).tactical_status, "6")
         self.assertEqual(BackVehicle.objects.get(pk=vehicles["3"].pk).tactical_status, "1")
-        self.assertFalse(any(isinstance(f, models.ForeignKey) and f.name == "level"
-                             for f in BackProtocol._meta.get_fields()))
+        self.assertFalse(
+            any(isinstance(f, models.ForeignKey) and f.name == "level" for f in BackProtocol._meta.get_fields())
+        )
 
 
 class LockOutputsNeverNameLevelTests(FleetFixture):

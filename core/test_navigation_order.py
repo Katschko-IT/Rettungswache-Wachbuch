@@ -1,4 +1,5 @@
 """Navigations-Reihenfolge je Wache."""
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 
@@ -20,9 +21,7 @@ class NavigationOrderTests(TestCase):
 
     def test_default_order_without_configuration(self):
         config = nav_config(self.station)
-        self.assertEqual(
-            config["sequence"], ["overview", "handovers", "calendar", "more", "help"]
-        )
+        self.assertEqual(config["sequence"], ["overview", "handovers", "calendar", "more", "help"])
         keys = [entry["key"] for entry in config["entries"]]
         self.assertEqual(keys[0], "overview")
         self.assertIn("handovers", keys)
@@ -39,14 +38,17 @@ class NavigationOrderTests(TestCase):
 
     def test_settings_page_saves_both_orders(self):
         self.client.force_login(self.admin)
-        response = self.client.post("/einstellungen/darstellung/", {
-            "order": "overview,handovers,news,wiki,more,help",
-            "inbar_overview": "on",
-            "inbar_news": "on",
-            "inbar_more": "on",
-            "inbar_help": "on",
-            "more_order": "wiki,news,settings",
-        })
+        response = self.client.post(
+            "/einstellungen/darstellung/",
+            {
+                "order": "overview,handovers,news,wiki,more,help",
+                "inbar_overview": "on",
+                "inbar_news": "on",
+                "inbar_more": "on",
+                "inbar_help": "on",
+                "more_order": "wiki,news,settings",
+            },
+        )
         self.assertEqual(response.status_code, 302)
         self.station.refresh_from_db()
         self.assertEqual(self.station.nav_order, "overview,handovers,news,more,help")

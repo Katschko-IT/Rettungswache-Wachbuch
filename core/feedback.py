@@ -9,6 +9,7 @@ Wache) sowie Superuser. Master-Admins weiterer Wachen und Demo-Wachen sehen
 den Posteingang nicht – Rückmeldungen gehören keiner Wache. Nach
 ``FEEDBACK_RETENTION_DAYS`` löscht ``apply_retention`` die Einträge.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -45,11 +46,16 @@ class FeedbackForm(forms.ModelForm):
 
     rating = forms.TypedChoiceField(
         label=gettext_lazy("Wie gut gefällt dir Staffeta? (1 = gar nicht, 5 = sehr)"),
-        choices=RATING_CHOICES, coerce=int, empty_value=None, required=False,
+        choices=RATING_CHOICES,
+        coerce=int,
+        empty_value=None,
+        required=False,
         widget=forms.RadioSelect,
     )
     consent = forms.BooleanField(
-        label=gettext_lazy("Ich bin einverstanden, dass meine Angaben gespeichert werden, um die Rückmeldung zu bearbeiten."),
+        label=gettext_lazy(
+            "Ich bin einverstanden, dass meine Angaben gespeichert werden, um die Rückmeldung zu bearbeiten."
+        ),
         required=True,
     )
     # Unsichtbares Feld gegen Spam-Programme; Menschen lassen es leer.
@@ -98,7 +104,9 @@ def feedback_page(request):
             # Spam: so tun, als sei alles gut, aber nichts speichern.
             return redirect(thanks_url)
         if not _within_rate_limit(request):
-            form.add_error(None, _("Von diesem Anschluss kamen gerade viele Rückmeldungen. Bitte später erneut versuchen."))
+            form.add_error(
+                None, _("Von diesem Anschluss kamen gerade viele Rückmeldungen. Bitte später erneut versuchen.")
+            )
         else:
             feedback = form.save(commit=False)
             feedback.from_demo = getattr(request, "demo_sandbox", None) is not None
@@ -155,11 +163,17 @@ def feedback_inbox(request):
         "open": Feedback.objects.exclude(status=Feedback.Status.DONE).count(),
         "all": Feedback.objects.count(),
     }
-    return render(request, "core/feedback_inbox.html", {
-        "page": page, "status": status, "counts": counts,
-        "statuses": Feedback.Status.choices,
-        "retention_days": settings.FEEDBACK_RETENTION_DAYS,
-    })
+    return render(
+        request,
+        "core/feedback_inbox.html",
+        {
+            "page": page,
+            "status": status,
+            "counts": counts,
+            "statuses": Feedback.Status.choices,
+            "retention_days": settings.FEEDBACK_RETENTION_DAYS,
+        },
+    )
 
 
 @membership_required({Membership.Role.ADMIN})

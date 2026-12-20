@@ -1,4 +1,5 @@
 from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
@@ -348,7 +349,10 @@ class MPGDeviceLockTests(TestCase):
         from core.wachalltag_models import StationAsset
 
         asset = StationAsset.objects.create(
-            station=self.station, asset_id=self.device.slug, label="Defi 1", kind=StationAsset.Kind.DEVICE,
+            station=self.station,
+            asset_id=self.device.slug,
+            label="Defi 1",
+            kind=StationAsset.Kind.DEVICE,
         )
         defect = self._lock()
         asset.refresh_from_db()
@@ -449,13 +453,19 @@ class MPGTrainingAppendOnlyTests(TestCase):
         self.assertTrue(rec_unlimited.is_valid)
 
         rec_future = DeviceTrainingRecord.objects.create(
-            station=self.station, device=self.device, trainee=self.user, instructor="X",
+            station=self.station,
+            device=self.device,
+            trainee=self.user,
+            instructor="X",
             valid_until=today + timedelta(days=30),
         )
         self.assertTrue(rec_future.is_valid)
 
         rec_expired = DeviceTrainingRecord.objects.create(
-            station=self.station, device=self.device, trainee=self.user, instructor="X",
+            station=self.station,
+            device=self.device,
+            trainee=self.user,
+            instructor="X",
             valid_until=today - timedelta(days=1),
         )
         self.assertFalse(rec_expired.is_valid)
@@ -464,13 +474,19 @@ class MPGTrainingAppendOnlyTests(TestCase):
         today = timezone.localdate()
         # Frühere abgelaufene Schulung
         DeviceTrainingRecord.objects.create(
-            station=self.station, device=self.device, trainee=self.user, instructor="Alt",
+            station=self.station,
+            device=self.device,
+            trainee=self.user,
+            instructor="Alt",
             trained_at=today - timedelta(days=400),
             valid_until=today - timedelta(days=35),
         )
         # Neuere gültige Schulung
         DeviceTrainingRecord.objects.create(
-            station=self.station, device=self.device, trainee=self.user, instructor="Neu",
+            station=self.station,
+            device=self.device,
+            trainee=self.user,
+            instructor="Neu",
             trained_at=today - timedelta(days=30),
             valid_until=today + timedelta(days=330),
         )
@@ -525,7 +541,9 @@ class MPG5MinRoutineCheckStornoTests(TestCase):
 
     def test_storno_by_pk_url_works(self):
         check = DeviceRoutineCheck.objects.create(
-            station=self.station, device=self.device, performed_by=self.user,
+            station=self.station,
+            device=self.device,
+            performed_by=self.user,
         )
         url = reverse("mpg_routine_check_storno_by_pk", kwargs={"pk": self.device.pk, "check_id": check.pk})
         resp = self.client.post(url)
@@ -561,12 +579,12 @@ class MPG5MinRoutineCheckStornoTests(TestCase):
 
     def test_storno_rejected_after_5_minutes(self):
         check = DeviceRoutineCheck.objects.create(
-            station=self.station, device=self.device, performed_by=self.user,
+            station=self.station,
+            device=self.device,
+            performed_by=self.user,
         )
         # 6 Minuten in die Vergangenheit datieren
-        DeviceRoutineCheck.objects.filter(pk=check.pk).update(
-            checked_at=timezone.now() - timedelta(minutes=6)
-        )
+        DeviceRoutineCheck.objects.filter(pk=check.pk).update(checked_at=timezone.now() - timedelta(minutes=6))
         resp = self.client.post(reverse("mpg_routine_check_storno", args=[self.device.slug, check.pk]))
         self.assertEqual(resp.status_code, 302)
         messages = [m.message for m in get_messages(resp.wsgi_request)]
@@ -575,7 +593,9 @@ class MPG5MinRoutineCheckStornoTests(TestCase):
 
     def test_storno_rejected_for_different_user(self):
         check = DeviceRoutineCheck.objects.create(
-            station=self.station, device=self.device, performed_by=self.user,
+            station=self.station,
+            device=self.device,
+            performed_by=self.user,
         )
         self.client.force_login(self.other_user)
         resp = self.client.post(reverse("mpg_routine_check_storno", args=[self.device.slug, check.pk]))
@@ -586,7 +606,9 @@ class MPG5MinRoutineCheckStornoTests(TestCase):
 
     def test_storno_rejected_if_already_cancelled_or_cancellation_itself(self):
         check = DeviceRoutineCheck.objects.create(
-            station=self.station, device=self.device, performed_by=self.user,
+            station=self.station,
+            device=self.device,
+            performed_by=self.user,
         )
         # Erste Storno
         self.client.post(reverse("mpg_routine_check_storno", args=[self.device.slug, check.pk]))
@@ -617,12 +639,17 @@ class MPGTrainingRequirementWarningTests(TestCase):
         self.untrained = User.objects.create_user(username="neuling", password="pw-123456789")
 
         Membership.objects.create(user=self.admin, station=self.station, role=Membership.Role.ADMIN)
-        Membership.objects.create(user=self.mpg_lead, station=self.station, role=Membership.Role.MEMBER, is_mpg_lead=True)
+        Membership.objects.create(
+            user=self.mpg_lead, station=self.station, role=Membership.Role.MEMBER, is_mpg_lead=True
+        )
         Membership.objects.create(user=self.regular, station=self.station, role=Membership.Role.MEMBER)
         Membership.objects.create(user=self.untrained, station=self.station, role=Membership.Role.MEMBER)
 
         self.device = MedicalDevice.objects.create(
-            station=self.station, slug="defi-pflicht", name="Defi Pflicht", requires_training=True,
+            station=self.station,
+            slug="defi-pflicht",
+            name="Defi Pflicht",
+            requires_training=True,
         )
         self.check_url = reverse("mpg_routine_check", args=[self.device.slug])
 
@@ -645,7 +672,10 @@ class MPGTrainingRequirementWarningTests(TestCase):
 
     def test_routine_check_with_valid_training_produces_no_warning_or_notification(self):
         DeviceTrainingRecord.objects.create(
-            station=self.station, device=self.device, trainee=self.regular, instructor="Dozent",
+            station=self.station,
+            device=self.device,
+            trainee=self.regular,
+            instructor="Dozent",
             valid_until=timezone.localdate() + timedelta(days=180),
         )
         self.client.force_login(self.regular)
@@ -658,7 +688,10 @@ class MPGTrainingRequirementWarningTests(TestCase):
 
     def test_routine_check_with_expired_training_warns_and_notifies(self):
         DeviceTrainingRecord.objects.create(
-            station=self.station, device=self.device, trainee=self.regular, instructor="Dozent",
+            station=self.station,
+            device=self.device,
+            trainee=self.regular,
+            instructor="Dozent",
             valid_until=timezone.localdate() - timedelta(days=1),
         )
         self.client.force_login(self.regular)

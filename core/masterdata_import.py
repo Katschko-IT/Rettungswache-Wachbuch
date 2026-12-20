@@ -27,6 +27,7 @@ Grundsätze:
 - Im Audit-Log stehen nur Art, Anzahl, Kodierung, Trennzeichen und SHA-256 der
   Datei, nie Zellwerte oder der Dateiname.
 """
+
 from __future__ import annotations
 
 import calendar
@@ -267,7 +268,9 @@ def decode_upload(raw: bytes) -> tuple[str, str]:
         raise ImportFileError(_("Die Datei ist leer."))
     if raw.startswith((b"PK\x03\x04", b"\xd0\xcf\x11\xe0")):
         raise ImportFileError(
-            _("Das ist eine Excel-Datei. Bitte in Excel „Speichern unter“ → „CSV UTF-8 (durch Trennzeichen getrennt)“ wählen.")
+            _(
+                "Das ist eine Excel-Datei. Bitte in Excel „Speichern unter“ → „CSV UTF-8 (durch Trennzeichen getrennt)“ wählen."
+            )
         )
     if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
         raise ImportFileError(
@@ -286,15 +289,19 @@ def decode_upload(raw: bytes) -> tuple[str, str]:
         return raw.decode("cp1252"), "cp1252"
     except UnicodeDecodeError:
         raise ImportFileError(
-            _("Die Zeichenkodierung der Datei ist unbekannt. Bitte als „CSV UTF-8 (durch Trennzeichen getrennt)“ speichern.")
+            _(
+                "Die Zeichenkodierung der Datei ist unbekannt. Bitte als „CSV UTF-8 (durch Trennzeichen getrennt)“ speichern."
+            )
         ) from None
 
 
 def text_hints(text: str) -> list[str]:
     if any(marker in text for marker in MOJIBAKE_MARKERS):
         return [
-            _("Die Datei enthält doppelt umgewandelte Umlaute (z. B. „Ã¼“ statt „ü“). "
-              "Bitte die Originaldatei erneut als „CSV UTF-8“ speichern.")
+            _(
+                "Die Datei enthält doppelt umgewandelte Umlaute (z. B. „Ã¼“ statt „ü“). "
+                "Bitte die Originaldatei erneut als „CSV UTF-8“ speichern."
+            )
         ]
     return []
 
@@ -342,7 +349,9 @@ def read_table(text: str, kind: ImportKind) -> Table:
     if sep:
         delimiter = sep.group(1)
         if delimiter not in DELIMITER_LABELS:
-            raise ImportFileError(_("Das Trennzeichen in der Zeile „sep=…“ wird nicht unterstützt. Bitte ; oder , verwenden."))
+            raise ImportFileError(
+                _("Das Trennzeichen in der Zeile „sep=…“ wird nicht unterstützt. Bitte ; oder , verwenden.")
+            )
         text = rest
         line_offset = 1
     else:
@@ -361,7 +370,8 @@ def read_table(text: str, kind: ImportKind) -> Table:
             break
         except csv.Error:
             raise ImportFileError(
-                _("Zeile %(line)s lässt sich nicht lesen. Bitte Anführungszeichen in dieser Zeile prüfen.") % {"line": line}
+                _("Zeile %(line)s lässt sich nicht lesen. Bitte Anführungszeichen in dieser Zeile prüfen.")
+                % {"line": line}
             ) from None
         stripped = [cell.strip() for cell in record]
         if not any(stripped) or stripped[0].startswith("#"):
@@ -371,7 +381,8 @@ def read_table(text: str, kind: ImportKind) -> Table:
             continue
         if len(rows) >= kind.max_rows:
             raise ImportFileError(
-                _("Die Datei hat mehr als %(max)s Datenzeilen. Bitte auf mehrere Dateien aufteilen.") % {"max": kind.max_rows}
+                _("Die Datei hat mehr als %(max)s Datenzeilen. Bitte auf mehrere Dateien aufteilen.")
+                % {"max": kind.max_rows}
             )
         values: dict[str, str] = {}
         errors: list[str] = []
@@ -631,6 +642,7 @@ class Cells:
             if len(value) > max_len:
                 raise CellError(_("Höchstens %(max)s Zeichen.") % {"max": max_len})
             return value
+
         return self._get(key, parser, required=required, default=default)
 
     def integer(self, key, low, high, *, required=False, default=None):
@@ -641,7 +653,8 @@ class Cells:
 
     def day(self, key, *, required=False, month_ok=False, min_year=2000, max_year=2100):
         return self._get(
-            key, lambda value: parse_date(value, month_ok=month_ok, min_year=min_year, max_year=max_year),
+            key,
+            lambda value: parse_date(value, month_ok=month_ok, min_year=min_year, max_year=max_year),
             required=required,
         )
 
@@ -733,9 +746,21 @@ class _LocationIndex:
     """Lagerorte der Wache mit vollem Pfad (Wurzel → … → Name)."""
 
     def __init__(self, station):
-        self.objects = {loc.pk: loc for loc in StorageLocation.objects.filter(station=station).only(
-            "id", "station", "name", "parent", "slug", "kind", "is_cold_storage", "description",
-        ).order_by("pk")}
+        self.objects = {
+            loc.pk: loc
+            for loc in StorageLocation.objects.filter(station=station)
+            .only(
+                "id",
+                "station",
+                "name",
+                "parent",
+                "slug",
+                "kind",
+                "is_cold_storage",
+                "description",
+            )
+            .order_by("pk")
+        }
         self.paths: dict[int, tuple] = {}
         for pk in self.objects:
             self.paths[pk] = self._path(pk)
@@ -771,16 +796,29 @@ class _LocationIndex:
         if any(not part for part in segments):
             return None, _("„%(value)s“ ist kein gültiger Pfad.") % {"value": value}, ""
         wanted = tuple(norm(part) for part in segments)
-        matches = [loc for loc in self.by_name.get(wanted[-1], []) if self.paths[loc.pk][-len(wanted):] == wanted]
+        matches = [loc for loc in self.by_name.get(wanted[-1], []) if self.paths[loc.pk][-len(wanted) :] == wanted]
         if not matches:
-            return None, _("„%(value)s“ gibt es auf dieser Wache nicht. Bitte zuerst die Lagerorte importieren.") % {
-                "value": value,
-            }, ""
+            return (
+                None,
+                _("„%(value)s“ gibt es auf dieser Wache nicht. Bitte zuerst die Lagerorte importieren.")
+                % {
+                    "value": value,
+                },
+                "",
+            )
         chosen, others = pick_location_match(matches, wanted, lambda loc: self.paths[loc.pk])
         if chosen is None:
-            return None, ambiguous_location_message(
-                value, others, wanted, lambda loc: self.paths[loc.pk], self.display_path,
-            ), ""
+            return (
+                None,
+                ambiguous_location_message(
+                    value,
+                    others,
+                    wanted,
+                    lambda loc: self.paths[loc.pk],
+                    self.display_path,
+                ),
+                "",
+            )
         return chosen, "", exact_location_note(self.display_path(chosen), others, self.display_path)
 
 
@@ -807,7 +845,8 @@ def ambiguous_location_message(value: str, candidates, wanted: tuple, path_of, d
         # Mehrere vorhandene Lagerorte mit genau demselben Pfad: kein Pfad hilft weiter.
         return _("„%(value)s“ ist mehrdeutig: Diesen Pfad gibt es auf dieser Wache mehrmals.") % {"value": value}
     return _("„%(value)s“ ist mehrdeutig. Bitte als Pfad angeben, z. B. „%(example)s“.") % {
-        "value": value, "example": display(longer[0]),
+        "value": value,
+        "example": display(longer[0]),
     }
 
 
@@ -815,8 +854,10 @@ def exact_location_note(chosen: str, others, display) -> str:
     """Hinweis, wenn der genaue Pfad gewählt wurde, obwohl es den Namen auch anderswo gibt."""
     if not others:
         return ""
-    return _("„%(value)s“ steht für den Lagerort mit genau diesem Pfad. Ist „%(example)s“ gemeint, "
-             "bitte den ganzen Pfad angeben.") % {"value": chosen, "example": display(others[0])}
+    return _(
+        "„%(value)s“ steht für den Lagerort mit genau diesem Pfad. Ist „%(example)s“ gemeint, "
+        "bitte den ganzen Pfad angeben."
+    ) % {"value": chosen, "example": display(others[0])}
 
 
 class _Cycle(Exception):
@@ -830,11 +871,24 @@ class _Unresolved(Exception):
 class StorageLocationHandler(KindHandler):
     model = StorageLocation
     KIND_SYNONYMS = {
-        "hauptlager": "central", "zentrallager": "central", "apotheke": "central", "lager": "central",
-        "fahrzeug": "vehicle", "rtw": "vehicle", "ktw": "vehicle", "nef": "vehicle",
-        "koffer": "container", "rucksack": "container", "notfallkoffer": "container", "notfallrucksack": "container",
-        "kühlschrank": "fridge", "kuehlschrank": "fridge", "medikamentenkühlschrank": "fridge",
-        "sonstiges": "other", "sonstige": "other", "andere": "other",
+        "hauptlager": "central",
+        "zentrallager": "central",
+        "apotheke": "central",
+        "lager": "central",
+        "fahrzeug": "vehicle",
+        "rtw": "vehicle",
+        "ktw": "vehicle",
+        "nef": "vehicle",
+        "koffer": "container",
+        "rucksack": "container",
+        "notfallkoffer": "container",
+        "notfallrucksack": "container",
+        "kühlschrank": "fridge",
+        "kuehlschrank": "fridge",
+        "medikamentenkühlschrank": "fridge",
+        "sonstiges": "other",
+        "sonstige": "other",
+        "andere": "other",
     }
 
     def preload(self):
@@ -854,8 +908,9 @@ class StorageLocationHandler(KindHandler):
             ref = None
         description = cells.text("description", 255)
         result.label = f"{parent} → {name}" if parent else name
-        instance = StorageLocation(station=self.station, name=name, kind=kind, is_cold_storage=cold,
-                                   description=description, slug="x")
+        instance = StorageLocation(
+            station=self.station, name=name, kind=kind, is_cold_storage=cold, description=description, slug="x"
+        )
         _model_errors(instance, ["station", "parent", "slug"], result)
         return {"name": name, "ref": ref, "instance": instance}
 
@@ -903,8 +958,9 @@ class StorageLocationHandler(KindHandler):
             # Vorhandene Orte zählen einzeln (auch bei gleichem Pfad); eine Zeile
             # der Datei mit dem Pfad eines vorhandenen Orts ist derselbe Ort.
             candidates = [
-                ("db", loc, self.index.paths[loc.pk]) for loc in self.index.by_name.get(wanted[-1], [])
-                if self.index.paths[loc.pk][-len(wanted):] == wanted
+                ("db", loc, self.index.paths[loc.pk])
+                for loc in self.index.by_name.get(wanted[-1], [])
+                if self.index.paths[loc.pk][-len(wanted) :] == wanted
             ]
             known_paths = {candidate[2] for candidate in candidates}
             self_only = True
@@ -916,7 +972,7 @@ class StorageLocationHandler(KindHandler):
                     path = path_of(other, visiting)
                 except _Unresolved:
                     continue  # Diese Zeile bekommt ihre eigene Meldung.
-                if path[-len(wanted):] == wanted and path not in known_paths:
+                if path[-len(wanted) :] == wanted and path not in known_paths:
                     known_paths.add(path)
                     candidates.append(("file", other, path))
             if not candidates:
@@ -927,9 +983,15 @@ class StorageLocationHandler(KindHandler):
                 )
             chosen, others = pick_location_match(candidates, wanted, lambda candidate: candidate[2])
             if chosen is None:
-                raise _Unresolved(ambiguous_location_message(
-                    " → ".join(ref), others, wanted, lambda candidate: candidate[2], display,
-                ))
+                raise _Unresolved(
+                    ambiguous_location_message(
+                        " → ".join(ref),
+                        others,
+                        wanted,
+                        lambda candidate: candidate[2],
+                        display,
+                    )
+                )
             if others:
                 parent_notes[position] = exact_location_note(display(chosen), others, display)
             return chosen
@@ -980,23 +1042,56 @@ class StorageLocationHandler(KindHandler):
 class MedicalItemHandler(KindHandler):
     model = MedicalItem
     CATEGORY_SYNONYMS = {
-        "medikament": "med", "medikamente": "med", "notfallmedikamente": "med", "ampullen": "med",
-        "infusion": "infusion", "infusionen": "infusion", "infusionslösung": "infusion",
+        "medikament": "med",
+        "medikamente": "med",
+        "notfallmedikamente": "med",
+        "ampullen": "med",
+        "infusion": "infusion",
+        "infusionen": "infusion",
+        "infusionslösung": "infusion",
         "infusionslösungen": "infusion",
-        "atemweg": "airway", "atemwege": "airway", "beatmung": "airway", "atemwegsmanagement": "airway",
-        "diagnostik": "diag", "monitoring": "diag",
-        "verband": "bandage", "verbandstoffe": "bandage", "verbandsmaterial": "bandage", "wundversorgung": "bandage",
-        "hygiene": "hygiene", "desinfektion": "hygiene",
-        "immobilisation": "immo", "rettung": "immo",
-        "sonstiges": "other", "sonstige": "other", "material": "other",
+        "atemweg": "airway",
+        "atemwege": "airway",
+        "beatmung": "airway",
+        "atemwegsmanagement": "airway",
+        "diagnostik": "diag",
+        "monitoring": "diag",
+        "verband": "bandage",
+        "verbandstoffe": "bandage",
+        "verbandsmaterial": "bandage",
+        "wundversorgung": "bandage",
+        "hygiene": "hygiene",
+        "desinfektion": "hygiene",
+        "immobilisation": "immo",
+        "rettung": "immo",
+        "sonstiges": "other",
+        "sonstige": "other",
+        "material": "other",
     }
     UNIT_SYNONYMS = {
-        "stk": "pcs", "stk.": "pcs", "st": "pcs", "st.": "pcs", "stück": "pcs", "stueck": "pcs",
-        "ampulle": "amp", "ampullen": "amp", "amp.": "amp",
-        "packung": "pack", "packungen": "pack", "pck": "pack", "pkg": "pack", "pack.": "pack",
-        "flasche": "btl", "flaschen": "btl", "fl": "btl", "fl.": "btl",
-        "rolle": "roll", "rollen": "roll",
-        "kanister": "can", "dose": "can", "dosen": "can",
+        "stk": "pcs",
+        "stk.": "pcs",
+        "st": "pcs",
+        "st.": "pcs",
+        "stück": "pcs",
+        "stueck": "pcs",
+        "ampulle": "amp",
+        "ampullen": "amp",
+        "amp.": "amp",
+        "packung": "pack",
+        "packungen": "pack",
+        "pck": "pack",
+        "pkg": "pack",
+        "pack.": "pack",
+        "flasche": "btl",
+        "flaschen": "btl",
+        "fl": "btl",
+        "fl.": "btl",
+        "rolle": "roll",
+        "rollen": "roll",
+        "kanister": "can",
+        "dose": "can",
+        "dosen": "can",
     }
 
     def preload(self):
@@ -1019,8 +1114,9 @@ class MedicalItemHandler(KindHandler):
 
     def validate(self, cells, result):
         name = cells.text("name", 160, required=True)
-        category = cells.choice("category", MedicalItem.Category, self.CATEGORY_SYNONYMS,
-                                default=MedicalItem.Category.OTHER)
+        category = cells.choice(
+            "category", MedicalItem.Category, self.CATEGORY_SYNONYMS, default=MedicalItem.Category.OTHER
+        )
         unit = cells.choice("unit", MedicalItem.Unit, self.UNIT_SYNONYMS, default=MedicalItem.Unit.PIECE)
         pzn = cells.pzn("pzn")
         gtin = cells.gtin("gtin")
@@ -1035,8 +1131,17 @@ class MedicalItemHandler(KindHandler):
             room_days = None
         result.label = name
         instance = MedicalItem(
-            station=self.station, slug="x", name=name, category=category, unit=unit, pzn=pzn, gtin=gtin,
-            min_stock=min_stock, target_stock=target_stock, requires_cooling=cooling, room_temp_max_days=room_days,
+            station=self.station,
+            slug="x",
+            name=name,
+            category=category,
+            unit=unit,
+            pzn=pzn,
+            gtin=gtin,
+            min_stock=min_stock,
+            target_stock=target_stock,
+            requires_cooling=cooling,
+            room_temp_max_days=room_days,
         )
         _model_errors(instance, ["station", "slug"], result)
         if not name or result.errors:
@@ -1089,9 +1194,18 @@ class StockHandler(KindHandler):
     model = StockItem
 
     def preload(self):
-        items = list(MedicalItem.objects.filter(station=self.station).only(
-            "id", "station", "name", "pzn", "gtin", "unit", "requires_cooling", "room_temp_max_days",
-        ))
+        items = list(
+            MedicalItem.objects.filter(station=self.station).only(
+                "id",
+                "station",
+                "name",
+                "pzn",
+                "gtin",
+                "unit",
+                "requires_cooling",
+                "room_temp_max_days",
+            )
+        )
         self.by_pzn, self.by_gtin = {}, {}
         self.by_name: dict[str, list] = defaultdict(list)
         for item in items:
@@ -1104,12 +1218,15 @@ class StockHandler(KindHandler):
         self.batches = {
             (batch.item_id, batch.batch_number): batch
             for batch in ItemBatch.objects.filter(station=self.station).only(
-                "id", "item_id", "batch_number", "manufacturer_exp_date", "out_of_fridge_date", "is_recalled",
+                "id",
+                "item_id",
+                "batch_number",
+                "manufacturer_exp_date",
+                "out_of_fridge_date",
+                "is_recalled",
             )
         }
-        self.stock_pairs = set(
-            StockItem.objects.filter(station=self.station).values_list("batch_id", "location_id")
-        )
+        self.stock_pairs = set(StockItem.objects.filter(station=self.station).values_list("batch_id", "location_id"))
         self.seen_rows: dict[tuple, int] = {}
         self.seen_batches: dict[tuple, tuple] = {}
         self.new_batches: dict[tuple, ItemBatch] = {}
@@ -1161,11 +1278,15 @@ class StockHandler(KindHandler):
         status = cells.raw("status")
         if status and norm(status).startswith("gesperrt"):
             cells.fail("status", _("Gesperrte Chargen werden nicht übernommen."))
-        result.label = " · ".join(part for part in (
-            item.name if item else cells.raw("item") or cells.raw("pzn") or cells.raw("gtin"),
-            lot,
-            self.locations.display_path(location) if location else cells.raw("location"),
-        ) if part)
+        result.label = " · ".join(
+            part
+            for part in (
+                item.name if item else cells.raw("item") or cells.raw("pzn") or cells.raw("gtin"),
+                lot,
+                self.locations.display_path(location) if location else cells.raw("location"),
+            )
+            if part
+        )
 
         if mhd and mhd < self.today:
             cells.note("mhd", _("liegt in der Vergangenheit."))
@@ -1189,9 +1310,13 @@ class StockHandler(KindHandler):
                 cells.fail("lot", _("Diese Charge ist gesperrt (Rückruf)."))
                 return None
             if existing.manufacturer_exp_date != mhd:
-                cells.fail("mhd", _("Die Charge ist mit einem anderen MHD (%(date)s) vorhanden.") % {
-                    "date": existing.manufacturer_exp_date.strftime("%d.%m.%Y"),
-                })
+                cells.fail(
+                    "mhd",
+                    _("Die Charge ist mit einem anderen MHD (%(date)s) vorhanden.")
+                    % {
+                        "date": existing.manufacturer_exp_date.strftime("%d.%m.%Y"),
+                    },
+                )
                 return None
             if oof and existing.out_of_fridge_date != oof:
                 cells.note("oof", _("Die Charge ist vorhanden; ihr Datum bleibt unverändert."))
@@ -1205,7 +1330,8 @@ class StockHandler(KindHandler):
         earlier = self.seen_batches.get(batch_key)
         if earlier is not None and earlier[1:] != (mhd, oof):
             result.errors.append(
-                _("Dieselbe Charge hat in Zeile %(line)s ein anderes MHD oder Out-of-Fridge-Datum.") % {"line": earlier[0]}
+                _("Dieselbe Charge hat in Zeile %(line)s ein anderes MHD oder Out-of-Fridge-Datum.")
+                % {"line": earlier[0]}
             )
             return None
         self.seen_batches.setdefault(batch_key, (result.line, mhd, oof))
@@ -1227,48 +1353,85 @@ class StockHandler(KindHandler):
         batch = self.batches.get(batch_key) or self.new_batches.get(batch_key)
         if batch is None:
             batch = ItemBatch(
-                item=item, station=self.station, batch_number=plan["lot"],
-                manufacturer_exp_date=plan["mhd"], out_of_fridge_date=plan["oof"],
+                item=item,
+                station=self.station,
+                batch_number=plan["lot"],
+                manufacturer_exp_date=plan["mhd"],
+                out_of_fridge_date=plan["oof"],
             )
             batch.save()
             self.new_batches[batch_key] = batch
-        StockItem(station=self.station, item=item, batch_id=batch.pk, location=location,
-                  quantity=plan["quantity"]).save()
+        StockItem(
+            station=self.station, item=item, batch_id=batch.pk, location=location, quantity=plan["quantity"]
+        ).save()
         StockMovement(
-            station=self.station, item=item, batch_id=batch.pk, source_location=None, target_location=location,
-            quantity=plan["quantity"], kind=StockMovement.Kind.LEGACY_IMPORT, actor=self.actor, note=self.note_text,
+            station=self.station,
+            item=item,
+            batch_id=batch.pk,
+            source_location=None,
+            target_location=location,
+            quantity=plan["quantity"],
+            kind=StockMovement.Kind.LEGACY_IMPORT,
+            actor=self.actor,
+            note=self.note_text,
         ).save()
 
 
 class MedicalDeviceHandler(KindHandler):
     model = MedicalDevice
     CATEGORY_SYNONYMS = {
-        "defibrillator": "defi", "defi": "defi", "monitor": "defi", "ekg-monitor": "defi",
-        "beatmung": "vent", "beatmungsgerät": "vent", "beatmungsgeraet": "vent", "ventilator": "vent",
-        "absaugung": "suction", "absauggerät": "suction", "absaugpumpe": "suction",
-        "spritzenpumpe": "perfusor", "perfusor": "perfusor", "infusionspumpe": "perfusor",
-        "diagnostik": "diag", "ekg": "diag", "pulsoxymeter": "diag",
-        "reanimationshilfe": "cpr", "thoraxkompression": "cpr", "cpr": "cpr",
-        "sonstiges": "other", "sonstige": "other",
+        "defibrillator": "defi",
+        "defi": "defi",
+        "monitor": "defi",
+        "ekg-monitor": "defi",
+        "beatmung": "vent",
+        "beatmungsgerät": "vent",
+        "beatmungsgeraet": "vent",
+        "ventilator": "vent",
+        "absaugung": "suction",
+        "absauggerät": "suction",
+        "absaugpumpe": "suction",
+        "spritzenpumpe": "perfusor",
+        "perfusor": "perfusor",
+        "infusionspumpe": "perfusor",
+        "diagnostik": "diag",
+        "ekg": "diag",
+        "pulsoxymeter": "diag",
+        "reanimationshilfe": "cpr",
+        "thoraxkompression": "cpr",
+        "cpr": "cpr",
+        "sonstiges": "other",
+        "sonstige": "other",
     }
     RISK_SYNONYMS = {"1": "I", "2a": "IIa", "2b": "IIb", "3": "III", "klasse 2a": "IIa", "klasse 2b": "IIb"}
     STATUS_SYNONYMS = {
-        "einsatzbereit": "ready", "ok": "ready", "in ordnung": "ready",
-        "gesperrt": "oob", "außer betrieb": "oob", "defekt": "oob",
+        "einsatzbereit": "ready",
+        "ok": "ready",
+        "in ordnung": "ready",
+        "gesperrt": "oob",
+        "außer betrieb": "oob",
+        "defekt": "oob",
         # Bezeichnung im Bestandsverzeichnis vor 0.27 (seit 0.27 „Gesperrt“).
         "außer betrieb (gesperrt)": "oob",
-        "wartung": "maintenance", "in wartung": "maintenance",
-        "ausgemustert": "decommissioned", "außer betrieb genommen": "decommissioned",
+        "wartung": "maintenance",
+        "in wartung": "maintenance",
+        "ausgemustert": "decommissioned",
+        "außer betrieb genommen": "decommissioned",
     }
 
     def preload(self):
-        devices = list(MedicalDevice.objects.filter(station=self.station).only(
-            "id", "slug", "inventory_number", "serial_number", "manufacturer", "current_status",
-        ))
+        devices = list(
+            MedicalDevice.objects.filter(station=self.station).only(
+                "id",
+                "slug",
+                "inventory_number",
+                "serial_number",
+                "manufacturer",
+                "current_status",
+            )
+        )
         self.by_inventory = {norm(d.inventory_number): d for d in devices if d.inventory_number.strip()}
-        self.by_serial = {
-            (norm(d.serial_number), norm(d.manufacturer)): d for d in devices if d.serial_number.strip()
-        }
+        self.by_serial = {(norm(d.serial_number), norm(d.manufacturer)): d for d in devices if d.serial_number.strip()}
         by_serial_grouped: dict[str, list] = {}
         for d in devices:
             if d.serial_number.strip():
@@ -1284,7 +1447,8 @@ class MedicalDeviceHandler(KindHandler):
                     self.by_serial_only[s_norm] = blank_mfg[0]
 
         asset_ids = StationAsset.objects.filter(
-            station=self.station, kind=StationAsset.Kind.DEVICE,
+            station=self.station,
+            kind=StationAsset.Kind.DEVICE,
         ).values_list("asset_id", flat=True)
         self.slugs = SlugPool([*(d.slug for d in devices), *asset_ids], "device")
         self.seen_inventory: dict[str, int] = {}
@@ -1297,15 +1461,30 @@ class MedicalDeviceHandler(KindHandler):
 
     def _status(self, cells, code) -> None:
         if code is None:
-            cells.fail("status", _("„%(value)s“ ist kein bekannter Gerätestatus. Erlaubt: %(allowed)s.") % {
-                "value": cells.raw("status"), "allowed": ", ".join(allowed_labels(MedicalDevice.Status)),
-            })
+            cells.fail(
+                "status",
+                _("„%(value)s“ ist kein bekannter Gerätestatus. Erlaubt: %(allowed)s.")
+                % {
+                    "value": cells.raw("status"),
+                    "allowed": ", ".join(allowed_labels(MedicalDevice.Status)),
+                },
+            )
         elif code in (MedicalDevice.Status.OOB, MedicalDevice.Status.MAINTENANCE):
-            cells.fail("status", _("Das Gerät ist laut Datei nicht einsatzklar. Bitte die Zeile entfernen, das Gerät "
-                                   "einzeln anlegen und über „Mangel melden“ sperren."))
+            cells.fail(
+                "status",
+                _(
+                    "Das Gerät ist laut Datei nicht einsatzklar. Bitte die Zeile entfernen, das Gerät "
+                    "einzeln anlegen und über „Mangel melden“ sperren."
+                ),
+            )
         elif code == MedicalDevice.Status.LIMITED:
-            cells.note("status", _("Laut Datei eingeschränkt. Der Status wird nicht übernommen; "
-                                   "nach dem Import bitte prüfen und bei Bedarf einen Mangel melden."))
+            cells.note(
+                "status",
+                _(
+                    "Laut Datei eingeschränkt. Der Status wird nicht übernommen; "
+                    "nach dem Import bitte prüfen und bei Bedarf einen Mangel melden."
+                ),
+            )
 
     def validate(self, cells, result):
         status = self._status_code(cells)
@@ -1320,8 +1499,9 @@ class MedicalDeviceHandler(KindHandler):
             cells.note("status", _("Außer Betrieb genommene Geräte werden nicht übernommen."))
             return {"instance": None}
         name = cells.text("name", 160, required=True)
-        category = cells.choice("category", MedicalDevice.Category, self.CATEGORY_SYNONYMS,
-                                default=MedicalDevice.Category.OTHER)
+        category = cells.choice(
+            "category", MedicalDevice.Category, self.CATEGORY_SYNONYMS, default=MedicalDevice.Category.OTHER
+        )
         risk = cells.choice("risk_class", MedicalDevice.RiskClass, self.RISK_SYNONYMS, required=True)
         manufacturer = cells.text("manufacturer", 120)
         model_type = cells.text("model_type", 120)
@@ -1359,12 +1539,30 @@ class MedicalDeviceHandler(KindHandler):
         self._status(cells, status)
 
         instance = MedicalDevice(
-            station=self.station, slug="x", name=name, category=category, risk_class=risk or "",
-            manufacturer=manufacturer, model_type=model_type, serial_number=serial, inventory_number=inventory,
-            udi_di=udi, ce_notified_body=ce, year_of_manufacture=year, acquired_at=acquired, location=location,
-            current_status=MedicalDevice.Status.READY, is_anlage_1=anlage_1, is_anlage_2=anlage_2,
-            stk_interval_months=stk_interval, mtk_interval_months=mtk_interval, dguv_interval_months=dguv_interval,
-            next_stk_date=next_stk, next_mtk_date=next_mtk, next_dguv_date=next_dguv, legacy_imported_at=self.now,
+            station=self.station,
+            slug="x",
+            name=name,
+            category=category,
+            risk_class=risk or "",
+            manufacturer=manufacturer,
+            model_type=model_type,
+            serial_number=serial,
+            inventory_number=inventory,
+            udi_di=udi,
+            ce_notified_body=ce,
+            year_of_manufacture=year,
+            acquired_at=acquired,
+            location=location,
+            current_status=MedicalDevice.Status.READY,
+            is_anlage_1=anlage_1,
+            is_anlage_2=anlage_2,
+            stk_interval_months=stk_interval,
+            mtk_interval_months=mtk_interval,
+            dguv_interval_months=dguv_interval,
+            next_stk_date=next_stk,
+            next_mtk_date=next_mtk,
+            next_dguv_date=next_dguv,
+            legacy_imported_at=self.now,
         )
         if risk:
             _model_errors(instance, ["station", "slug"], result)
@@ -1374,14 +1572,20 @@ class MedicalDeviceHandler(KindHandler):
         inventory_key = norm(inventory) if inventory else ""
         serial_key = (norm(serial), norm(manufacturer)) if serial else None
         if inventory_key and inventory_key in self.seen_inventory:
-            result.errors.append(_("Gleiche Inventarnummer wie Zeile %(line)s.") % {
-                "line": self.seen_inventory[inventory_key],
-            })
+            result.errors.append(
+                _("Gleiche Inventarnummer wie Zeile %(line)s.")
+                % {
+                    "line": self.seen_inventory[inventory_key],
+                }
+            )
             return {"instance": instance}
         if serial_key and serial_key in self.seen_serial:
-            result.errors.append(_("Gleiche Seriennummer und gleicher Hersteller wie Zeile %(line)s.") % {
-                "line": self.seen_serial[serial_key],
-            })
+            result.errors.append(
+                _("Gleiche Seriennummer und gleicher Hersteller wie Zeile %(line)s.")
+                % {
+                    "line": self.seen_serial[serial_key],
+                }
+            )
             return {"instance": instance}
         if inventory_key:
             self.seen_inventory[inventory_key] = result.line
@@ -1391,9 +1595,7 @@ class MedicalDeviceHandler(KindHandler):
         if existing is None and serial:
             cand = self.by_serial_only.get(norm(serial))
             if cand is not None and (
-                not norm(cand.manufacturer)
-                or not norm(manufacturer)
-                or norm(cand.manufacturer) == norm(manufacturer)
+                not norm(cand.manufacturer) or not norm(manufacturer) or norm(cand.manufacturer) == norm(manufacturer)
             ):
                 existing = cand
 
@@ -1424,24 +1626,47 @@ class MedicalDeviceHandler(KindHandler):
 class VehicleHandler(KindHandler):
     model = Vehicle
     TYPE_SYNONYMS = {
-        "rtw": "rtw", "rettungswagen": "rtw", "rettungswagen (rtw)": "rtw",
-        "ktw": "ktw", "krankentransportwagen": "ktw", "krankentransportwagen (ktw)": "ktw",
-        "nef": "nef", "notarzteinsatzfahrzeug": "nef", "notarzteinsatzfahrzeug (nef)": "nef",
-        "kdow": "kdow", "kommandowagen": "kdow", "kommandowagen (kdow)": "kdow",
-        "bktw": "bktw", "behindertentransportwagen": "bktw", "behindertentransportwagen (bktw)": "bktw",
-        "gw_san": "gw_san", "gw-san": "gw_san", "gerätewagen sanität": "gw_san",
-        "gerätewagen sanität (gw-san)": "gw_san", "geraetewagen sanitaet (gw-san)": "gw_san",
-        "reserve": "reserve", "reserve-fahrzeug": "reserve", "reservefahrzeug": "reserve",
-        "other": "other", "sonstiges": "other", "sonstiges fahrzeug": "other",
+        "rtw": "rtw",
+        "rettungswagen": "rtw",
+        "rettungswagen (rtw)": "rtw",
+        "ktw": "ktw",
+        "krankentransportwagen": "ktw",
+        "krankentransportwagen (ktw)": "ktw",
+        "nef": "nef",
+        "notarzteinsatzfahrzeug": "nef",
+        "notarzteinsatzfahrzeug (nef)": "nef",
+        "kdow": "kdow",
+        "kommandowagen": "kdow",
+        "kommandowagen (kdow)": "kdow",
+        "bktw": "bktw",
+        "behindertentransportwagen": "bktw",
+        "behindertentransportwagen (bktw)": "bktw",
+        "gw_san": "gw_san",
+        "gw-san": "gw_san",
+        "gerätewagen sanität": "gw_san",
+        "gerätewagen sanität (gw-san)": "gw_san",
+        "geraetewagen sanitaet (gw-san)": "gw_san",
+        "reserve": "reserve",
+        "reserve-fahrzeug": "reserve",
+        "reservefahrzeug": "reserve",
+        "other": "other",
+        "sonstiges": "other",
+        "sonstiges fahrzeug": "other",
     }
     STATUS_SYNONYMS = {
-        "einsatzbereit": "ready", "ok": "ready", "in ordnung": "ready",
-        "eingeschränkt": "limited", "eingeschraenkt": "limited",
+        "einsatzbereit": "ready",
+        "ok": "ready",
+        "in ordnung": "ready",
+        "eingeschränkt": "limited",
+        "eingeschraenkt": "limited",
         "desinfektion": "disinfection",
         "werkstatt": "workshop",
-        "außer dienst": "out_of_service", "ausser dienst": "out_of_service",
-        "ausgemustert": "retired", "außer betrieb genommen": "retired",
-        "außer betrieb": "retired", "inaktiv": "retired",
+        "außer dienst": "out_of_service",
+        "ausser dienst": "out_of_service",
+        "ausgemustert": "retired",
+        "außer betrieb genommen": "retired",
+        "außer betrieb": "retired",
+        "inaktiv": "retired",
     }
 
     @staticmethod
@@ -1449,9 +1674,16 @@ class VehicleHandler(KindHandler):
         return norm(plate).replace("-", "").replace(" ", "").replace("_", "")
 
     def preload(self):
-        vehicles = list(Vehicle.objects.filter(station=self.station).only(
-            "id", "slug", "license_plate", "call_sign", "is_active", "tactical_status",
-        ))
+        vehicles = list(
+            Vehicle.objects.filter(station=self.station).only(
+                "id",
+                "slug",
+                "license_plate",
+                "call_sign",
+                "is_active",
+                "tactical_status",
+            )
+        )
         self.by_plate = {self._norm_plate(v.license_plate): v for v in vehicles if v.license_plate.strip()}
         self.by_call_sign = {norm(v.call_sign): v for v in vehicles if v.call_sign.strip()}
         self.slugs = SlugPool([v.slug for v in vehicles], "vehicle")
@@ -1460,7 +1692,9 @@ class VehicleHandler(KindHandler):
 
     def validate(self, cells, result):
         raw_status = norm(cells.raw("status")) if cells.has("status") else ""
-        status_code = self.STATUS_SYNONYMS.get(raw_status) or choice_lookup(Vehicle.TacticalStatus, self.STATUS_SYNONYMS).get(raw_status)
+        status_code = self.STATUS_SYNONYMS.get(raw_status) or choice_lookup(
+            Vehicle.TacticalStatus, self.STATUS_SYNONYMS
+        ).get(raw_status)
         in_service = cells.boolean("in_service", default=True) if cells.has("in_service") else True
         if status_code == "retired" or in_service is False:
             result.status = "skipped"
@@ -1471,7 +1705,10 @@ class VehicleHandler(KindHandler):
         call_sign = cells.text("call_sign", 120, required=True)
         license_plate = cells.text("license_plate", 40, required=True)
         vehicle_type = cells.choice(
-            "vehicle_type", Vehicle.VehicleType, self.TYPE_SYNONYMS, default=Vehicle.VehicleType.RTW,
+            "vehicle_type",
+            Vehicle.VehicleType,
+            self.TYPE_SYNONYMS,
+            default=Vehicle.VehicleType.RTW,
         )
         chassis_manufacturer = cells.text("chassis_manufacturer", 120) or "Mercedes-Benz Sprinter"
         body_manufacturer = cells.text("body_manufacturer", 120) or "Fahrtec Systeme"
@@ -1481,7 +1718,12 @@ class VehicleHandler(KindHandler):
         next_uvv = cells.day("next_uvv", month_ok=True)
         next_stretcher = cells.day("next_stretcher", month_ok=True)
 
-        for key, value in (("next_hu", next_hu), ("next_sp", next_sp), ("next_uvv", next_uvv), ("next_stretcher", next_stretcher)):
+        for key, value in (
+            ("next_hu", next_hu),
+            ("next_sp", next_sp),
+            ("next_uvv", next_uvv),
+            ("next_stretcher", next_stretcher),
+        ):
             if value and value < self.today:
                 cells.note(key, _("liegt in der Vergangenheit. Die Prüfung ist überfällig."))
 
@@ -1512,14 +1754,20 @@ class VehicleHandler(KindHandler):
         call_sign_key = norm(call_sign) if call_sign else ""
 
         if plate_key and plate_key in self.seen_plate:
-            result.errors.append(_("Gleiches Kennzeichen wie Zeile %(line)s.") % {
-                "line": self.seen_plate[plate_key],
-            })
+            result.errors.append(
+                _("Gleiches Kennzeichen wie Zeile %(line)s.")
+                % {
+                    "line": self.seen_plate[plate_key],
+                }
+            )
             return {"instance": instance}
         if call_sign_key and call_sign_key in self.seen_call_sign:
-            result.errors.append(_("Gleicher Funkrufname wie Zeile %(line)s.") % {
-                "line": self.seen_call_sign[call_sign_key],
-            })
+            result.errors.append(
+                _("Gleicher Funkrufname wie Zeile %(line)s.")
+                % {
+                    "line": self.seen_call_sign[call_sign_key],
+                }
+            )
             return {"instance": instance}
 
         if plate_key:
@@ -1527,7 +1775,9 @@ class VehicleHandler(KindHandler):
         if call_sign_key:
             self.seen_call_sign[call_sign_key] = result.line
 
-        existing = (self.by_plate.get(plate_key) if plate_key else None) or (self.by_call_sign.get(call_sign_key) if call_sign_key else None)
+        existing = (self.by_plate.get(plate_key) if plate_key else None) or (
+            self.by_call_sign.get(call_sign_key) if call_sign_key else None
+        )
         if existing is not None:
             result.status = "skipped"
             if not existing.is_active:
@@ -1557,14 +1807,20 @@ class InvitationHandler(KindHandler):
         "cashier": Membership.Role.CASHIER,
     }
     FORBIDDEN_ROLES = {
-        "admin", "administrator", "leitung", "wachleitung", "master-admin", "master_admin",
-        "auditor", "prüfer", "pruefer",
+        "admin",
+        "administrator",
+        "leitung",
+        "wachleitung",
+        "master-admin",
+        "master_admin",
+        "auditor",
+        "prüfer",
+        "pruefer",
     }
 
     def preload(self):
         self.existing_members = set(
-            Membership.objects.filter(station=self.station)
-            .values_list("user__username", flat=True)
+            Membership.objects.filter(station=self.station).values_list("user__username", flat=True)
         )
         self.existing_members_norm = {norm(u) for u in self.existing_members if u}
 
@@ -1598,8 +1854,10 @@ class InvitationHandler(KindHandler):
         # Check forbidden roles
         if raw_role in self.FORBIDDEN_ROLES:
             result.errors.append(
-                _("Admin- und Auditor-Rollen können nicht per CSV importiert werden. "
-                  "Konten werden nur als Einladungen ohne Admin-Rolle angelegt.")
+                _(
+                    "Admin- und Auditor-Rollen können nicht per CSV importiert werden. "
+                    "Konten werden nur als Einladungen ohne Admin-Rolle angelegt."
+                )
             )
             return {"username": None}
 
@@ -1607,17 +1865,30 @@ class InvitationHandler(KindHandler):
         if raw_role:
             role = self.ROLE_CHOICES.get(raw_role)
             if not role:
-                cells.fail("role", _("„%(value)s“ ist keine erlaubte Einladungsrolle. Erlaubt: %(allowed)s.") % {
-                    "value": cells.raw("role"),
-                    "allowed": ", ".join([str(Membership.Role.MEMBER.label), str(Membership.Role.SHIFT_LEAD.label), str(Membership.Role.CASHIER.label)]),
-                })
+                cells.fail(
+                    "role",
+                    _("„%(value)s“ ist keine erlaubte Einladungsrolle. Erlaubt: %(allowed)s.")
+                    % {
+                        "value": cells.raw("role"),
+                        "allowed": ", ".join(
+                            [
+                                str(Membership.Role.MEMBER.label),
+                                str(Membership.Role.SHIFT_LEAD.label),
+                                str(Membership.Role.CASHIER.label),
+                            ]
+                        ),
+                    },
+                )
                 return {"username": None}
 
         user_norm = norm(username)
         if user_norm in self.seen_usernames:
-            result.errors.append(_("Gleicher Benutzername wie Zeile %(line)s.") % {
-                "line": self.seen_usernames[user_norm],
-            })
+            result.errors.append(
+                _("Gleicher Benutzername wie Zeile %(line)s.")
+                % {
+                    "line": self.seen_usernames[user_norm],
+                }
+            )
             return {"username": None}
         self.seen_usernames[user_norm] = result.line
 
@@ -1688,68 +1959,138 @@ KINDS = {
         audit_action="import.storage_locations",
         handler_cls=StorageLocationHandler,
         columns=(
-            Column("Lagerort", "name", gettext_lazy("Bezeichnung des Lagerorts, z. B. „Fach 3“."), required=True,
-                   aliases=("Lagerort-Bezeichnung", "Bezeichnung")),
-            Column("Art", "kind", gettext_lazy("Art des Lagerorts. Leer: Sonstiger Lagerort."),
-                   allowed=lambda: allowed_labels(StorageLocation.Kind)),
-            Column("Kühlung", "cold", gettext_lazy("Ja, wenn der Ort gekühlt ist. Leer: Ja nur beim Kühlschrank."),
-                   aliases=("Kühlpflichtig", "Kühlschrank", "Kühlpflichtiger Lagerort"),
-                   allowed=lambda: ["Ja", "Nein"]),
-            Column("Übergeordneter Lagerort", "parent",
-                   gettext_lazy("Name oder Pfad eines vorhandenen Lagerorts oder einer Zeile dieser Datei, "
-                                "z. B. „RTW 1 → Schrank links“. Leer: oberste Ebene."),
-                   aliases=("Übergeordnet",)),
+            Column(
+                "Lagerort",
+                "name",
+                gettext_lazy("Bezeichnung des Lagerorts, z. B. „Fach 3“."),
+                required=True,
+                aliases=("Lagerort-Bezeichnung", "Bezeichnung"),
+            ),
+            Column(
+                "Art",
+                "kind",
+                gettext_lazy("Art des Lagerorts. Leer: Sonstiger Lagerort."),
+                allowed=lambda: allowed_labels(StorageLocation.Kind),
+            ),
+            Column(
+                "Kühlung",
+                "cold",
+                gettext_lazy("Ja, wenn der Ort gekühlt ist. Leer: Ja nur beim Kühlschrank."),
+                aliases=("Kühlpflichtig", "Kühlschrank", "Kühlpflichtiger Lagerort"),
+                allowed=lambda: ["Ja", "Nein"],
+            ),
+            Column(
+                "Übergeordneter Lagerort",
+                "parent",
+                gettext_lazy(
+                    "Name oder Pfad eines vorhandenen Lagerorts oder einer Zeile dieser Datei, "
+                    "z. B. „RTW 1 → Schrank links“. Leer: oberste Ebene."
+                ),
+                aliases=("Übergeordnet",),
+            ),
             Column("Beschreibung", "description", gettext_lazy("Kurze Beschreibung, höchstens 255 Zeichen.")),
         ),
         not_imported_text=gettext_lazy(
             "Vorhandene Lagerorte (gleicher Pfad) werden übersprungen und nicht geändert. Lagerorte lassen sich "
             "nach dem Import nicht bearbeiten oder löschen; die Datei deshalb vorher genau prüfen."
         ),
-        example_row=(("name", "# Beispiel: Fach 3"), ("kind", "Koffer / Rucksack"), ("cold", "Nein"),
-                     ("parent", "RTW 1"), ("description", "Schrank links")),
+        example_row=(
+            ("name", "# Beispiel: Fach 3"),
+            ("kind", "Koffer / Rucksack"),
+            ("cold", "Nein"),
+            ("parent", "RTW 1"),
+            ("description", "Schrank links"),
+        ),
         next_url_name="warehouse_dashboard",
         next_label=gettext_lazy("Zum Lager"),
     ),
     "artikel": ImportKind(
         slug="artikel",
         title=gettext_lazy("Artikel"),
-        description=gettext_lazy("Artikelstamm für Medikamente und Material: PZN, GTIN, Einheit, Mindest- und Sollbestand."),
+        description=gettext_lazy(
+            "Artikelstamm für Medikamente und Material: PZN, GTIN, Einheit, Mindest- und Sollbestand."
+        ),
         module_flag="warehouse_enabled",
         audit_action="import.articles",
         handler_cls=MedicalItemHandler,
         columns=(
-            Column("Artikel", "name", gettext_lazy("Bezeichnung des Artikels."), required=True,
-                   aliases=("Artikelbezeichnung", "Bezeichnung")),
-            Column("Kategorie", "category", gettext_lazy("Leer: Sonstiges Material."),
-                   allowed=lambda: allowed_labels(MedicalItem.Category)),
-            Column("Einheit", "unit", gettext_lazy("Leer: Stück. Auch „Stk“, „Amp“ oder „Pck“."),
-                   allowed=lambda: allowed_labels(MedicalItem.Unit)),
-            Column("PZN", "pzn", gettext_lazy("Pharmazentralnummer; fehlende führende Nullen werden ergänzt."),
-                   aliases=("PZN (Pharmazentralnummer)",)),
-            Column("GTIN", "gtin", gettext_lazy("GTIN/EAN mit 8, 12, 13 oder 14 Ziffern."),
-                   aliases=("GTIN / EAN", "EAN")),
-            Column("Mindestbestand", "min_stock", gettext_lazy("Ganze Zahl. Leer: 0."),
-                   aliases=("Mindestbestand Wache",)),
-            Column("Sollbestand", "target_stock", gettext_lazy("Ganze Zahl. Leer: wie Mindestbestand."),
-                   aliases=("Sollbestand Wache",)),
-            Column("Kühlpflichtig", "cooling", gettext_lazy("Ja für 2–8 °C. Leer: Nein."),
-                   aliases=("Kühlpflichtig (2–8 °C)", "Kühlung"), allowed=lambda: ["Ja", "Nein"]),
-            Column("Max. Tage bei Raumtemperatur", "room_days",
-                   gettext_lazy("Nur bei kühlpflichtigen Artikeln: Haltbarkeit ungekühlt in Tagen.")),
+            Column(
+                "Artikel",
+                "name",
+                gettext_lazy("Bezeichnung des Artikels."),
+                required=True,
+                aliases=("Artikelbezeichnung", "Bezeichnung"),
+            ),
+            Column(
+                "Kategorie",
+                "category",
+                gettext_lazy("Leer: Sonstiges Material."),
+                allowed=lambda: allowed_labels(MedicalItem.Category),
+            ),
+            Column(
+                "Einheit",
+                "unit",
+                gettext_lazy("Leer: Stück. Auch „Stk“, „Amp“ oder „Pck“."),
+                allowed=lambda: allowed_labels(MedicalItem.Unit),
+            ),
+            Column(
+                "PZN",
+                "pzn",
+                gettext_lazy("Pharmazentralnummer; fehlende führende Nullen werden ergänzt."),
+                aliases=("PZN (Pharmazentralnummer)",),
+            ),
+            Column(
+                "GTIN", "gtin", gettext_lazy("GTIN/EAN mit 8, 12, 13 oder 14 Ziffern."), aliases=("GTIN / EAN", "EAN")
+            ),
+            Column(
+                "Mindestbestand", "min_stock", gettext_lazy("Ganze Zahl. Leer: 0."), aliases=("Mindestbestand Wache",)
+            ),
+            Column(
+                "Sollbestand",
+                "target_stock",
+                gettext_lazy("Ganze Zahl. Leer: wie Mindestbestand."),
+                aliases=("Sollbestand Wache",),
+            ),
+            Column(
+                "Kühlpflichtig",
+                "cooling",
+                gettext_lazy("Ja für 2–8 °C. Leer: Nein."),
+                aliases=("Kühlpflichtig (2–8 °C)", "Kühlung"),
+                allowed=lambda: ["Ja", "Nein"],
+            ),
+            Column(
+                "Max. Tage bei Raumtemperatur",
+                "room_days",
+                gettext_lazy("Nur bei kühlpflichtigen Artikeln: Haltbarkeit ungekühlt in Tagen."),
+            ),
         ),
         ignored_headers=(
-            ("Charge (Lot)", STOCK_HINT), ("Hersteller-MHD", STOCK_HINT), ("Out-of-Fridge Datum", STOCK_HINT),
-            ("Effektives MHD (FEFO)", STOCK_HINT), ("Lagerort", STOCK_HINT), ("Bestand", STOCK_HINT),
-            ("Status / Rückruf", STOCK_HINT), ("Bestellmenge", STOCK_HINT), ("Ist-Bestand", STOCK_HINT),
-            ("Dosierung / Lagerhinweise", FREE_TEXT_HINT), ("Notizen", FREE_TEXT_HINT),
-            ("Hinweise", FREE_TEXT_HINT), ("Bemerkung", FREE_TEXT_HINT),
+            ("Charge (Lot)", STOCK_HINT),
+            ("Hersteller-MHD", STOCK_HINT),
+            ("Out-of-Fridge Datum", STOCK_HINT),
+            ("Effektives MHD (FEFO)", STOCK_HINT),
+            ("Lagerort", STOCK_HINT),
+            ("Bestand", STOCK_HINT),
+            ("Status / Rückruf", STOCK_HINT),
+            ("Bestellmenge", STOCK_HINT),
+            ("Ist-Bestand", STOCK_HINT),
+            ("Dosierung / Lagerhinweise", FREE_TEXT_HINT),
+            ("Notizen", FREE_TEXT_HINT),
+            ("Hinweise", FREE_TEXT_HINT),
+            ("Bemerkung", FREE_TEXT_HINT),
         ),
         not_imported_text=gettext_lazy(
             "Vorhandene Artikel (gleiche PZN, GTIN oder Bezeichnung) werden übersprungen und nicht geändert. "
             "Hinweise und Dosierungstexte werden nicht übernommen. Bestände kommen über „Bestand (Altbestand)“."
         ),
-        example_row=(("name", "# Beispiel: Einmalhandschuhe Gr. M"), ("category", "Hygiene & Desinfektion"),
-                     ("unit", "Packung(en)"), ("min_stock", "2"), ("target_stock", "4"), ("cooling", "Nein")),
+        example_row=(
+            ("name", "# Beispiel: Einmalhandschuhe Gr. M"),
+            ("category", "Hygiene & Desinfektion"),
+            ("unit", "Packung(en)"),
+            ("min_stock", "2"),
+            ("target_stock", "4"),
+            ("cooling", "Nein"),
+        ),
         next_url_name="warehouse_dashboard",
         next_label=gettext_lazy("Zum Lager"),
     ),
@@ -1764,24 +2105,54 @@ KINDS = {
         audit_action="import.stock",
         handler_cls=StockHandler,
         columns=(
-            Column("Artikel", "item", gettext_lazy("Bezeichnung eines vorhandenen Artikels (oder PZN/GTIN)."),
-                   aliases=("Artikelbezeichnung",)),
+            Column(
+                "Artikel",
+                "item",
+                gettext_lazy("Bezeichnung eines vorhandenen Artikels (oder PZN/GTIN)."),
+                aliases=("Artikelbezeichnung",),
+            ),
             Column("PZN", "pzn", gettext_lazy("PZN eines vorhandenen Artikels; hat Vorrang vor der Bezeichnung.")),
             Column("GTIN", "gtin", gettext_lazy("GTIN eines vorhandenen Artikels."), aliases=("GTIN / EAN", "EAN")),
-            Column("Charge (Lot)", "lot", gettext_lazy("Chargennummer wie auf der Packung."), required=True,
-                   aliases=("Charge", "Lot", "Chargennummer", "Chargennummer (Lot)")),
-            Column("Hersteller-MHD", "mhd", gettext_lazy("Aufgedrucktes MHD; „05/2027“ gilt als Monatsende."),
-                   required=True, aliases=("MHD", "Verfall", "Verfallsdatum", "Hersteller-MHD (aufgedruckt)")),
-            Column("Out-of-Fridge Datum", "oof",
-                   gettext_lazy("Nur bei kühlpflichtigen Artikeln: Tag, an dem die Kühlung endete."),
-                   aliases=("Datum der Kühlkettenunterbrechung",)),
-            Column("Lagerort", "location", gettext_lazy("Name oder Pfad eines vorhandenen Lagerorts, z. B. „RTW 1 → Fach 3“."),
-                   required=True),
-            Column("Bestand", "quantity", gettext_lazy("Menge an diesem Lagerort. 0 wird übersprungen."),
-                   required=True, aliases=("Menge",)),
+            Column(
+                "Charge (Lot)",
+                "lot",
+                gettext_lazy("Chargennummer wie auf der Packung."),
+                required=True,
+                aliases=("Charge", "Lot", "Chargennummer", "Chargennummer (Lot)"),
+            ),
+            Column(
+                "Hersteller-MHD",
+                "mhd",
+                gettext_lazy("Aufgedrucktes MHD; „05/2027“ gilt als Monatsende."),
+                required=True,
+                aliases=("MHD", "Verfall", "Verfallsdatum", "Hersteller-MHD (aufgedruckt)"),
+            ),
+            Column(
+                "Out-of-Fridge Datum",
+                "oof",
+                gettext_lazy("Nur bei kühlpflichtigen Artikeln: Tag, an dem die Kühlung endete."),
+                aliases=("Datum der Kühlkettenunterbrechung",),
+            ),
+            Column(
+                "Lagerort",
+                "location",
+                gettext_lazy("Name oder Pfad eines vorhandenen Lagerorts, z. B. „RTW 1 → Fach 3“."),
+                required=True,
+            ),
+            Column(
+                "Bestand",
+                "quantity",
+                gettext_lazy("Menge an diesem Lagerort. 0 wird übersprungen."),
+                required=True,
+                aliases=("Menge",),
+            ),
             Column("Einheit", "unit", gettext_lazy("Nur zum Abgleich mit dem Artikel.")),
-            Column("Status / Rückruf", "status", gettext_lazy("Gesperrte Chargen werden nicht übernommen."),
-                   aliases=("Status",)),
+            Column(
+                "Status / Rückruf",
+                "status",
+                gettext_lazy("Gesperrte Chargen werden nicht übernommen."),
+                aliases=("Status",),
+            ),
         ),
         ignored_headers=(
             ("Kategorie", gettext_lazy("kommt aus dem Artikel")),
@@ -1792,8 +2163,14 @@ KINDS = {
             "Vorhandene Bestände (gleiche Charge am gleichen Lagerort) werden übersprungen und nicht geändert. "
             "Gesperrte Chargen und Betäubungsmittel werden nicht übernommen."
         ),
-        example_row=(("item", "# Beispiel: Einmalhandschuhe Gr. M"), ("lot", "L2401"), ("mhd", "05/2028"),
-                     ("location", "RTW 1 → Fach 3"), ("quantity", "3"), ("unit", "Packung(en)")),
+        example_row=(
+            ("item", "# Beispiel: Einmalhandschuhe Gr. M"),
+            ("lot", "L2401"),
+            ("mhd", "05/2028"),
+            ("location", "RTW 1 → Fach 3"),
+            ("quantity", "3"),
+            ("unit", "Packung(en)"),
+        ),
         next_url_name="warehouse_dashboard",
         next_label=gettext_lazy("Zum Lager"),
     ),
@@ -1808,52 +2185,115 @@ KINDS = {
         audit_action="import.medical_devices",
         handler_cls=MedicalDeviceHandler,
         columns=(
-            Column("Gerätebezeichnung", "name", gettext_lazy("Bezeichnung des Geräts."), required=True,
-                   aliases=("Bezeichnung", "Gerät")),
-            Column("Kategorie", "category", gettext_lazy("Leer: Sonstiges aktives Medizinprodukt."),
-                   aliases=("Gerätekategorie",), allowed=_device_allowed(MedicalDevice.Category)),
-            Column("Risikoklasse", "risk_class", gettext_lazy("Pflicht: I, IIa, IIb oder III."), required=True,
-                   allowed=_device_allowed(MedicalDevice.RiskClass)),
+            Column(
+                "Gerätebezeichnung",
+                "name",
+                gettext_lazy("Bezeichnung des Geräts."),
+                required=True,
+                aliases=("Bezeichnung", "Gerät"),
+            ),
+            Column(
+                "Kategorie",
+                "category",
+                gettext_lazy("Leer: Sonstiges aktives Medizinprodukt."),
+                aliases=("Gerätekategorie",),
+                allowed=_device_allowed(MedicalDevice.Category),
+            ),
+            Column(
+                "Risikoklasse",
+                "risk_class",
+                gettext_lazy("Pflicht: I, IIa, IIb oder III."),
+                required=True,
+                allowed=_device_allowed(MedicalDevice.RiskClass),
+            ),
             Column("Hersteller", "manufacturer", gettext_lazy("Höchstens 120 Zeichen.")),
-            Column("Typ / Modell", "model_type", gettext_lazy("Höchstens 120 Zeichen."),
-                   aliases=("Typ", "Modell", "Modell / Typ")),
+            Column(
+                "Typ / Modell",
+                "model_type",
+                gettext_lazy("Höchstens 120 Zeichen."),
+                aliases=("Typ", "Modell", "Modell / Typ"),
+            ),
             Column("Seriennummer", "serial", gettext_lazy("Seriennummer oder Inventarnummer ist Pflicht.")),
-            Column("Inventarnummer", "inventory", gettext_lazy("Seriennummer oder Inventarnummer ist Pflicht."),
-                   aliases=("Inventarnummer / Barcode",)),
+            Column(
+                "Inventarnummer",
+                "inventory",
+                gettext_lazy("Seriennummer oder Inventarnummer ist Pflicht."),
+                aliases=("Inventarnummer / Barcode",),
+            ),
             Column("UDI-DI (GTIN)", "udi", gettext_lazy("Höchstens 80 Zeichen."), aliases=("UDI-DI", "UDI")),
             Column("CE-Kennnummer", "ce", gettext_lazy("Kennnummer der benannten Stelle, z. B. 0123.")),
             Column("Baujahr", "year", gettext_lazy("Vierstellige Jahreszahl.")),
             Column("Anschaffungsdatum", "acquired", gettext_lazy("Datum, nicht in der Zukunft.")),
             Column("Standort / Fahrzeug", "location", gettext_lazy("Leer: Wache."), aliases=("Standort",)),
-            Column("Anlage 1 (STK)", "anlage_1", gettext_lazy("STK-Pflicht. Leer: Ja."),
-                   aliases=("Anlage 1",), allowed=lambda: ["Ja", "Nein"]),
-            Column("Anlage 2 (MTK)", "anlage_2", gettext_lazy("MTK-Pflicht. Leer: Nein."),
-                   aliases=("Anlage 2",), allowed=lambda: ["Ja", "Nein"]),
-            Column("STK-Intervall (M)", "stk_interval", gettext_lazy("Monate, 1 bis 120. Leer: 24."),
-                   aliases=("STK-Intervall", "STK-Intervall (Monate)")),
-            Column("MTK-Intervall (M)", "mtk_interval", gettext_lazy("Monate, 1 bis 120. Pflicht bei Anlage 2."),
-                   aliases=("MTK-Intervall", "MTK-Intervall (Monate)")),
-            Column("DGUV-Intervall (M)", "dguv_interval", gettext_lazy("Monate, 1 bis 120. Leer: 12."),
-                   aliases=("DGUV-Intervall", "DGUV V3 Intervall (Monate)")),
-            Column("Nächste STK", "next_stk", gettext_lazy("Datum von der Prüfplakette; „06/2027“ gilt als Monatsende.")),
-            Column("Nächste MTK", "next_mtk", gettext_lazy("Datum von der Prüfplakette; „06/2027“ gilt als Monatsende.")),
-            Column("Nächste DGUV V3", "next_dguv",
-                   gettext_lazy("Datum von der Prüfplakette; „06/2027“ gilt als Monatsende."),
-                   aliases=("Nächste DGUV",)),
-            Column("Status", "status",
-                   gettext_lazy("Wird nicht übernommen. Gesperrte Geräte oder Geräte in Wartung verhindern den "
-                                "Import; außer Betrieb genommene Geräte werden übersprungen."),
-                   aliases=("Betriebsstatus",), allowed=_device_allowed(MedicalDevice.Status)),
+            Column(
+                "Anlage 1 (STK)",
+                "anlage_1",
+                gettext_lazy("STK-Pflicht. Leer: Ja."),
+                aliases=("Anlage 1",),
+                allowed=lambda: ["Ja", "Nein"],
+            ),
+            Column(
+                "Anlage 2 (MTK)",
+                "anlage_2",
+                gettext_lazy("MTK-Pflicht. Leer: Nein."),
+                aliases=("Anlage 2",),
+                allowed=lambda: ["Ja", "Nein"],
+            ),
+            Column(
+                "STK-Intervall (M)",
+                "stk_interval",
+                gettext_lazy("Monate, 1 bis 120. Leer: 24."),
+                aliases=("STK-Intervall", "STK-Intervall (Monate)"),
+            ),
+            Column(
+                "MTK-Intervall (M)",
+                "mtk_interval",
+                gettext_lazy("Monate, 1 bis 120. Pflicht bei Anlage 2."),
+                aliases=("MTK-Intervall", "MTK-Intervall (Monate)"),
+            ),
+            Column(
+                "DGUV-Intervall (M)",
+                "dguv_interval",
+                gettext_lazy("Monate, 1 bis 120. Leer: 12."),
+                aliases=("DGUV-Intervall", "DGUV V3 Intervall (Monate)"),
+            ),
+            Column(
+                "Nächste STK", "next_stk", gettext_lazy("Datum von der Prüfplakette; „06/2027“ gilt als Monatsende.")
+            ),
+            Column(
+                "Nächste MTK", "next_mtk", gettext_lazy("Datum von der Prüfplakette; „06/2027“ gilt als Monatsende.")
+            ),
+            Column(
+                "Nächste DGUV V3",
+                "next_dguv",
+                gettext_lazy("Datum von der Prüfplakette; „06/2027“ gilt als Monatsende."),
+                aliases=("Nächste DGUV",),
+            ),
+            Column(
+                "Status",
+                "status",
+                gettext_lazy(
+                    "Wird nicht übernommen. Gesperrte Geräte oder Geräte in Wartung verhindern den "
+                    "Import; außer Betrieb genommene Geräte werden übersprungen."
+                ),
+                aliases=("Betriebsstatus",),
+                allowed=_device_allowed(MedicalDevice.Status),
+            ),
         ),
         ignored_headers=(
             ("Letzte Funktionskontrolle", gettext_lazy("Funktionskontrollen werden nicht übernommen.")),
             ("Letzter Funktionscheck", gettext_lazy("Funktionskontrollen werden nicht übernommen.")),
             ("Aus Altbestand übernommen am", gettext_lazy("wird beim Import neu gesetzt")),
-            ("Letzte STK", LAST_CHECK_HINT), ("Letzte MTK", LAST_CHECK_HINT), ("Letzte DGUV", LAST_CHECK_HINT),
+            ("Letzte STK", LAST_CHECK_HINT),
+            ("Letzte MTK", LAST_CHECK_HINT),
+            ("Letzte DGUV", LAST_CHECK_HINT),
             ("Letzte DGUV V3", LAST_CHECK_HINT),
             ("Außerbetriebnahme", gettext_lazy("wird nicht übernommen")),
-            ("Hinweise", FREE_TEXT_HINT), ("Notizen", FREE_TEXT_HINT), ("Bemerkung", FREE_TEXT_HINT),
-            ("Status-Bemerkung", FREE_TEXT_HINT), ("Hinweise / Medizinproduktebuch-Notizen", FREE_TEXT_HINT),
+            ("Hinweise", FREE_TEXT_HINT),
+            ("Notizen", FREE_TEXT_HINT),
+            ("Bemerkung", FREE_TEXT_HINT),
+            ("Status-Bemerkung", FREE_TEXT_HINT),
+            ("Hinweise / Medizinproduktebuch-Notizen", FREE_TEXT_HINT),
             ("Online-Bedienungsanleitung", gettext_lazy("wird nicht übernommen")),
         ),
         not_imported_text=gettext_lazy(
@@ -1861,10 +2301,21 @@ KINDS = {
             "übersprungen und nicht geändert. Status, Funktionskontrollen, Prüfprotokolle, Einweisungen und "
             "Notizen werden nicht übernommen; es entstehen keine rückdatierten Einträge im Medizinproduktebuch."
         ),
-        example_row=(("name", "# Beispiel: Absaugpumpe"), ("category", "Absaugpumpe"), ("risk_class", "IIa"),
-                     ("manufacturer", "Hersteller GmbH"), ("serial", "SN-0001"), ("inventory", "INV-0001"),
-                     ("location", "RTW 1"), ("anlage_1", "Ja"), ("anlage_2", "Nein"), ("stk_interval", "24"),
-                     ("dguv_interval", "12"), ("next_stk", "06/2027"), ("next_dguv", "06/2027")),
+        example_row=(
+            ("name", "# Beispiel: Absaugpumpe"),
+            ("category", "Absaugpumpe"),
+            ("risk_class", "IIa"),
+            ("manufacturer", "Hersteller GmbH"),
+            ("serial", "SN-0001"),
+            ("inventory", "INV-0001"),
+            ("location", "RTW 1"),
+            ("anlage_1", "Ja"),
+            ("anlage_2", "Nein"),
+            ("stk_interval", "24"),
+            ("dguv_interval", "12"),
+            ("next_stk", "06/2027"),
+            ("next_dguv", "06/2027"),
+        ),
         next_url_name="mpg_dashboard",
         next_label=gettext_lazy("Zu den Medizingeräten"),
     ),
@@ -1876,32 +2327,102 @@ KINDS = {
         audit_action="import.vehicles",
         handler_cls=VehicleHandler,
         columns=(
-            Column("Funkrufname (OPTA)", "call_sign", gettext_lazy("Funkrufname (OPTA), z. B. „Rotkreuz 01/83-01“."),
-                   required=True, aliases=("Funkrufname", "OPTA", "Rufname", "Fahrzeug", "Bezeichnung")),
-            Column("Amtliches Kennzeichen", "license_plate", gettext_lazy("Amtliches Kennzeichen, z. B. „M-RK 8301“."),
-                   required=True, aliases=("Kennzeichen", "Kfz-Kennzeichen", "Polizeiliches Kennzeichen")),
-            Column("Fahrzeugtyp", "vehicle_type",
-                   gettext_lazy("RTW, KTW, NEF, KdoW, BKTW, GW-San, Reserve-Fahrzeug oder Sonstiges Fahrzeug. Leer: RTW."),
-                   aliases=("Typ", "Fahrzeug-Typ", "Art"), allowed=lambda: allowed_labels(Vehicle.VehicleType)),
-            Column("Fahrgestell", "chassis_manufacturer", gettext_lazy("Fahrgestell / Basisfahrzeug, höchstens 120 Zeichen."),
-                   aliases=("Fahrgestell-Hersteller", "Hersteller", "Chassis", "Basisfahrzeug")),
-            Column("Kofferaufbau", "body_manufacturer", gettext_lazy("Kofferaufbau / Ausbau, höchstens 120 Zeichen."),
-                   aliases=("Aufbau", "Koffer", "Ausbau", "Aufbauhersteller")),
-            Column("Baujahr", "year_of_manufacture", gettext_lazy("Vierstellige Jahreszahl."),
-                   aliases=("Jahr", "Erstzulassung")),
-            Column("Nächste HU (§ 29)", "next_hu", gettext_lazy("Datum von der Prüfplakette; „06/2027“ gilt als Monatsende."),
-                   aliases=("Nächste HU", "HU", "Hauptuntersuchung", "Nächste Hauptuntersuchung", "Nächste Hauptuntersuchung (§ 29 StVZO)")),
-            Column("Nächste SP", "next_sp", gettext_lazy("Datum der Sicherheitsprüfung; „06/2027“ gilt als Monatsende."),
-                   aliases=("SP", "Sicherheitsprüfung", "Nächste Sicherheitsprüfung", "Nächste Sicherheitsprüfung (SP)")),
-            Column("Nächste UVV (DGUV 70)", "next_uvv", gettext_lazy("Datum der UVV-Prüfung; „06/2027“ gilt als Monatsende."),
-                   aliases=("Nächste UVV", "UVV", "UVV-Prüfung", "Nächste UVV-Prüfung", "Nächste UVV-Prüfung (DGUV V70)", "UVV (DGUV V70)")),
-            Column("Tragentisch 10g", "next_stretcher", gettext_lazy("Datum der Tragentisch-Wartung; „06/2027“ gilt als Monatsende."),
-                   aliases=("Tragentisch", "Tragentisch-Wartung", "10g", "Tragentisch-Wartung (10g / DIN EN 1789)", "Tragentisch 10g (DIN EN 1789)")),
-            Column("Fahrzeugzustand", "status",
-                   gettext_lazy("Wird nicht übernommen. Ausgemusterte Fahrzeuge werden übersprungen."),
-                   aliases=("Status", "Zustand", "Betriebsstatus"), allowed=lambda: allowed_labels(Vehicle.TacticalStatus)),
-            Column("In Betrieb", "in_service", gettext_lazy("Leer: Ja. Nein überspringt das Fahrzeug."),
-                   aliases=("Aktiv", "Im Dienst", "Im aktiven Wachdienst"), allowed=lambda: ["Ja", "Nein"]),
+            Column(
+                "Funkrufname (OPTA)",
+                "call_sign",
+                gettext_lazy("Funkrufname (OPTA), z. B. „Rotkreuz 01/83-01“."),
+                required=True,
+                aliases=("Funkrufname", "OPTA", "Rufname", "Fahrzeug", "Bezeichnung"),
+            ),
+            Column(
+                "Amtliches Kennzeichen",
+                "license_plate",
+                gettext_lazy("Amtliches Kennzeichen, z. B. „M-RK 8301“."),
+                required=True,
+                aliases=("Kennzeichen", "Kfz-Kennzeichen", "Polizeiliches Kennzeichen"),
+            ),
+            Column(
+                "Fahrzeugtyp",
+                "vehicle_type",
+                gettext_lazy("RTW, KTW, NEF, KdoW, BKTW, GW-San, Reserve-Fahrzeug oder Sonstiges Fahrzeug. Leer: RTW."),
+                aliases=("Typ", "Fahrzeug-Typ", "Art"),
+                allowed=lambda: allowed_labels(Vehicle.VehicleType),
+            ),
+            Column(
+                "Fahrgestell",
+                "chassis_manufacturer",
+                gettext_lazy("Fahrgestell / Basisfahrzeug, höchstens 120 Zeichen."),
+                aliases=("Fahrgestell-Hersteller", "Hersteller", "Chassis", "Basisfahrzeug"),
+            ),
+            Column(
+                "Kofferaufbau",
+                "body_manufacturer",
+                gettext_lazy("Kofferaufbau / Ausbau, höchstens 120 Zeichen."),
+                aliases=("Aufbau", "Koffer", "Ausbau", "Aufbauhersteller"),
+            ),
+            Column(
+                "Baujahr",
+                "year_of_manufacture",
+                gettext_lazy("Vierstellige Jahreszahl."),
+                aliases=("Jahr", "Erstzulassung"),
+            ),
+            Column(
+                "Nächste HU (§ 29)",
+                "next_hu",
+                gettext_lazy("Datum von der Prüfplakette; „06/2027“ gilt als Monatsende."),
+                aliases=(
+                    "Nächste HU",
+                    "HU",
+                    "Hauptuntersuchung",
+                    "Nächste Hauptuntersuchung",
+                    "Nächste Hauptuntersuchung (§ 29 StVZO)",
+                ),
+            ),
+            Column(
+                "Nächste SP",
+                "next_sp",
+                gettext_lazy("Datum der Sicherheitsprüfung; „06/2027“ gilt als Monatsende."),
+                aliases=("SP", "Sicherheitsprüfung", "Nächste Sicherheitsprüfung", "Nächste Sicherheitsprüfung (SP)"),
+            ),
+            Column(
+                "Nächste UVV (DGUV 70)",
+                "next_uvv",
+                gettext_lazy("Datum der UVV-Prüfung; „06/2027“ gilt als Monatsende."),
+                aliases=(
+                    "Nächste UVV",
+                    "UVV",
+                    "UVV-Prüfung",
+                    "Nächste UVV-Prüfung",
+                    "Nächste UVV-Prüfung (DGUV V70)",
+                    "UVV (DGUV V70)",
+                ),
+            ),
+            Column(
+                "Tragentisch 10g",
+                "next_stretcher",
+                gettext_lazy("Datum der Tragentisch-Wartung; „06/2027“ gilt als Monatsende."),
+                aliases=(
+                    "Tragentisch",
+                    "Tragentisch-Wartung",
+                    "10g",
+                    "Tragentisch-Wartung (10g / DIN EN 1789)",
+                    "Tragentisch 10g (DIN EN 1789)",
+                ),
+            ),
+            Column(
+                "Fahrzeugzustand",
+                "status",
+                gettext_lazy("Wird nicht übernommen. Ausgemusterte Fahrzeuge werden übersprungen."),
+                aliases=("Status", "Zustand", "Betriebsstatus"),
+                allowed=lambda: allowed_labels(Vehicle.TacticalStatus),
+            ),
+            Column(
+                "In Betrieb",
+                "in_service",
+                gettext_lazy("Leer: Ja. Nein überspringt das Fahrzeug."),
+                aliases=("Aktiv", "Im Dienst", "Im aktiven Wachdienst"),
+                allowed=lambda: ["Ja", "Nein"],
+            ),
         ),
         ignored_headers=(
             ("Kilometerstand", gettext_lazy("wird bei der Fahrzeugübernahme erfasst")),
@@ -1930,10 +2451,16 @@ KINDS = {
             "geändert. Fahrzeugzustand, Füllstände, Kilometerstand, Desinfektionsprotokolle und Notizen werden "
             "nicht übernommen."
         ),
-        example_row=(("call_sign", "# Beispiel: Rotkreuz 01/83-01"), ("license_plate", "M-RK 8301"),
-                     ("vehicle_type", "Rettungswagen (RTW)"), ("chassis_manufacturer", "Mercedes-Benz Sprinter"),
-                     ("body_manufacturer", "Fahrtec Systeme"), ("year_of_manufacture", "2024"),
-                     ("next_hu", "06/2027"), ("next_uvv", "12/2026")),
+        example_row=(
+            ("call_sign", "# Beispiel: Rotkreuz 01/83-01"),
+            ("license_plate", "M-RK 8301"),
+            ("vehicle_type", "Rettungswagen (RTW)"),
+            ("chassis_manufacturer", "Mercedes-Benz Sprinter"),
+            ("body_manufacturer", "Fahrtec Systeme"),
+            ("year_of_manufacture", "2024"),
+            ("next_hu", "06/2027"),
+            ("next_uvv", "12/2026"),
+        ),
         next_url_name="fleet_dashboard",
         next_label=gettext_lazy("Zum Fuhrpark"),
     ),
@@ -1947,18 +2474,42 @@ KINDS = {
         audit_action="import.invitations",
         handler_cls=InvitationHandler,
         columns=(
-            Column("Benutzername", "username", gettext_lazy("Eindeutiger Benutzername für die Anmeldung, z. B. „m.mueller“."),
-                   required=True, aliases=("Benutzer", "Username", "Login", "Benutzerkennung")),
+            Column(
+                "Benutzername",
+                "username",
+                gettext_lazy("Eindeutiger Benutzername für die Anmeldung, z. B. „m.mueller“."),
+                required=True,
+                aliases=("Benutzer", "Username", "Login", "Benutzerkennung"),
+            ),
             Column("Vorname", "first_name", gettext_lazy("Vorname der Person."), aliases=("First Name", "Vorname(n)")),
-            Column("Nachname", "last_name", gettext_lazy("Nachname der Person."), aliases=("Name", "Familienname", "Last Name")),
-            Column("Rolle", "role", gettext_lazy("Leer: Mitglied. Erlaubt: Mitglied, Schichtleitung, Kassenwart."),
-                   aliases=("Berechtigung", "Funktion", "Role"),
-                   allowed=lambda: [str(Membership.Role.MEMBER.label), str(Membership.Role.SHIFT_LEAD.label), str(Membership.Role.CASHIER.label)]),
+            Column(
+                "Nachname",
+                "last_name",
+                gettext_lazy("Nachname der Person."),
+                aliases=("Name", "Familienname", "Last Name"),
+            ),
+            Column(
+                "Rolle",
+                "role",
+                gettext_lazy("Leer: Mitglied. Erlaubt: Mitglied, Schichtleitung, Kassenwart."),
+                aliases=("Berechtigung", "Funktion", "Role"),
+                allowed=lambda: [
+                    str(Membership.Role.MEMBER.label),
+                    str(Membership.Role.SHIFT_LEAD.label),
+                    str(Membership.Role.CASHIER.label),
+                ],
+            ),
             Column("E-Mail", "email", gettext_lazy("Optionale E-Mail-Adresse."), aliases=("Mail", "Email")),
         ),
         ignored_headers=(
-            ("Passwort", gettext_lazy("Passwörter werden nie importiert; Personen vergeben ihr Passwort bei der Aktivierung")),
-            ("Kennwort", gettext_lazy("Passwörter werden nie importiert; Personen vergeben ihr Passwort bei der Aktivierung")),
+            (
+                "Passwort",
+                gettext_lazy("Passwörter werden nie importiert; Personen vergeben ihr Passwort bei der Aktivierung"),
+            ),
+            (
+                "Kennwort",
+                gettext_lazy("Passwörter werden nie importiert; Personen vergeben ihr Passwort bei der Aktivierung"),
+            ),
             ("Zwei-Faktor", gettext_lazy("wird von der Person selbst eingerichtet")),
             ("Status", gettext_lazy("Einladungen starten immer als offen")),
             ("Hinweise", FREE_TEXT_HINT),
@@ -1969,8 +2520,12 @@ KINDS = {
             "Vorhandene Mitglieder und bereits offene Einladungen werden übersprungen und nicht geändert. "
             "Passwörter und Admin-Rollen können per CSV nicht importiert werden."
         ),
-        example_row=(("username", "# Beispiel: m.mueller"), ("first_name", "Max"), ("last_name", "Müller"),
-                     ("role", "Mitglied")),
+        example_row=(
+            ("username", "# Beispiel: m.mueller"),
+            ("first_name", "Max"),
+            ("last_name", "Müller"),
+            ("role", "Mitglied"),
+        ),
         next_url_name="team_invites",
         next_label=gettext_lazy("Zu den Einladungen"),
     ),
@@ -2009,7 +2564,13 @@ def next_kind(kind: ImportKind, station) -> ImportKind | None:
 
 
 def run_import(
-    kind: ImportKind, *, station: Station, actor, raw: bytes, commit: bool, expected_plan: str | None = None,
+    kind: ImportKind,
+    *,
+    station: Station,
+    actor,
+    raw: bytes,
+    commit: bool,
+    expected_plan: str | None = None,
 ) -> ImportReport:
     """Prüft und importiert eine Datei; ohne ``commit`` wird alles zurückgerollt.
 
@@ -2055,13 +2616,19 @@ def run_import(
                 handler.apply_all(entries)
                 if commit:
                     counts = report.counts
-                    audit(actor, station, kind.audit_action, station, {
-                        "kind": kind.slug,
-                        "counts": {key: counts[key] for key in ("rows", "created", "skipped", "warnings")},
-                        "sha256": report.digest,
-                        "encoding": report.encoding,
-                        "delimiter": report.delimiter,
-                    })
+                    audit(
+                        actor,
+                        station,
+                        kind.audit_action,
+                        station,
+                        {
+                            "kind": kind.slug,
+                            "counts": {key: counts[key] for key in ("rows", "created", "skipped", "warnings")},
+                            "sha256": report.digest,
+                            "encoding": report.encoding,
+                            "delimiter": report.delimiter,
+                        },
+                    )
                     report.committed = True
             if not report.committed:
                 transaction.set_rollback(True)
@@ -2071,8 +2638,9 @@ def run_import(
             _("Zeile %(line)s konnte nicht gespeichert werden. Es wurde nichts importiert.")
             % {"line": handler.current_line or "?"}
         )
-        logger.warning("Stammdatenimport %s abgebrochen in Zeile %s: %s", kind.slug, handler.current_line,
-                       type(exc).__name__)
+        logger.warning(
+            "Stammdatenimport %s abgebrochen in Zeile %s: %s", kind.slug, handler.current_line, type(exc).__name__
+        )
     return report
 
 

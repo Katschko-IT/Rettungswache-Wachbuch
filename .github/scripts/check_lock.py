@@ -35,10 +35,7 @@ def main(argv):
         locked = pins(lock)
         for name, version in pins(source).items():
             if locked.get(name) != version:
-                problems.append(
-                    f"{source}: {name}=={version}, aber {lock}: "
-                    f"{name}=={locked.get(name, 'fehlt')}"
-                )
+                problems.append(f"{source}: {name}=={version}, aber {lock}: {name}=={locked.get(name, 'fehlt')}")
     if problems:
         print("Lock-Datei passt nicht zur Eingabedatei. Lock neu erzeugen (Befehl steht im Kopf der Lock-Datei):")
         print("\n".join(f"  {p}" for p in problems))

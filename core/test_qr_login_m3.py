@@ -44,9 +44,7 @@ from core.qr_login import approve_qr_request, create_qr_login_request, exchange_
 class M3QrLoginSecurityTests(TestCase):
     def setUp(self):
         self.station = Station.objects.create(name="Testwache", slug="testwache", is_active=True)
-        self.user = User.objects.create_user(
-            username="testuser", password="testpass123", first_name="Test"
-        )
+        self.user = User.objects.create_user(username="testuser", password="testpass123", first_name="Test")
         self.membership = Membership.objects.create(
             user=self.user, station=self.station, role=Membership.Role.MEMBER, is_active=True
         )
@@ -92,9 +90,7 @@ class M3QrLoginSecurityTests(TestCase):
         login_id, secret, _ = self._start(browser)
         phone = self._phone()
         self.assertEqual(
-            phone.post(
-                reverse("qr_login_confirm", args=[login_id]), data={"qr_secret": secret}
-            ).status_code,
+            phone.post(reverse("qr_login_confirm", args=[login_id]), data={"qr_secret": secret}).status_code,
             302,
         )
         first = browser.post(reverse("qr_login_exchange", args=[login_id]), HTTP_X_QR_SECRET=secret)
@@ -166,31 +162,23 @@ class M3QrLoginSecurityTests(TestCase):
         login_id, secret, _ = self._start(browser)
         attacker = Client()
         self.assertEqual(
-            attacker.post(
-                reverse("qr_login_status", args=[login_id]), HTTP_X_QR_SECRET=secret
-            ).status_code,
+            attacker.post(reverse("qr_login_status", args=[login_id]), HTTP_X_QR_SECRET=secret).status_code,
             403,
         )
         self.assertEqual(
-            attacker.post(
-                reverse("qr_login_exchange", args=[login_id]), HTTP_X_QR_SECRET=secret
-            ).status_code,
+            attacker.post(reverse("qr_login_exchange", args=[login_id]), HTTP_X_QR_SECRET=secret).status_code,
             403,
         )
 
     def test_wrong_station_membership_rejected(self):
         other_station = Station.objects.create(name="Other Wache", slug="other", is_active=True)
         other_user = User.objects.create_user(username="otheruser", password="testpass456")
-        Membership.objects.create(
-            user=other_user, station=other_station, role=Membership.Role.MEMBER, is_active=True
-        )
+        Membership.objects.create(user=other_user, station=other_station, role=Membership.Role.MEMBER, is_active=True)
         browser = Client()
         login_id, secret, _ = self._start(browser)
         phone = self._phone(user=other_user)
         self.assertEqual(
-            phone.post(
-                reverse("qr_login_confirm", args=[login_id]), data={"qr_secret": secret}
-            ).status_code,
+            phone.post(reverse("qr_login_confirm", args=[login_id]), data={"qr_secret": secret}).status_code,
             403,
         )
         self.assertIsNone(QrLoginRequest.objects.get(pk=login_id).approved_by)
@@ -199,9 +187,7 @@ class M3QrLoginSecurityTests(TestCase):
         browser = Client()
         login_id, _, _ = self._start(browser)
         phone = self._phone()
-        self.assertEqual(
-            phone.post(reverse("qr_login_confirm", args=[login_id]), data={}).status_code, 403
-        )
+        self.assertEqual(phone.post(reverse("qr_login_confirm", args=[login_id]), data={}).status_code, 403)
         self.assertIsNone(QrLoginRequest.objects.get(pk=login_id).approved_by)
 
     def test_revocation_between_approval_and_exchange(self):
@@ -232,9 +218,7 @@ class M3QrLoginSecurityTests(TestCase):
         login_id, secret, _ = self._start(browser)
         phone = self._phone(age_seconds=301)
         self.assertEqual(
-            phone.post(
-                reverse("qr_login_confirm", args=[login_id]), data={"qr_secret": secret}
-            ).status_code,
+            phone.post(reverse("qr_login_confirm", args=[login_id]), data={"qr_secret": secret}).status_code,
             403,
         )
 
@@ -251,9 +235,7 @@ class M3QrLoginSecurityTests(TestCase):
         login_id = start.json()["login_id"]
 
         csrf_client.force_login(self.user)
-        self.assertEqual(
-            csrf_client.post(reverse("qr_login_confirm", args=[login_id])).status_code, 403
-        )
+        self.assertEqual(csrf_client.post(reverse("qr_login_confirm", args=[login_id])).status_code, 403)
 
     def test_form_pages_use_same_origin_referrer_policy(self):
         """Regression: no-referrer made Chrome send Origin: null -> CSRF 403."""
@@ -292,9 +274,7 @@ class M3QrLoginSecurityTests(TestCase):
         login_id, secret, _ = self._start(browser)
         phone = self._phone()
         phone.post(reverse("qr_login_confirm", args=[login_id]), data={"qr_secret": secret})
-        self.assertEqual(
-            browser.post(reverse("qr_login_exchange", args=[login_id])).status_code, 403
-        )
+        self.assertEqual(browser.post(reverse("qr_login_exchange", args=[login_id])).status_code, 403)
         self.assertEqual(QrLoginRequest.objects.get(pk=login_id).state, QrLoginRequest.State.APPROVED)
 
     def test_status_without_secret_rejected(self):
@@ -312,9 +292,7 @@ class M3QrLoginSecurityTests(TestCase):
             302,
         )
         phone2 = self._phone()
-        self.assertEqual(
-            phone2.post(reverse("qr_login_confirm", args=[login_id]), data={}).status_code, 403
-        )
+        self.assertEqual(phone2.post(reverse("qr_login_confirm", args=[login_id]), data={}).status_code, 403)
         self.assertIsNone(QrLoginRequest.objects.get(pk=login_id).approved_by)
 
     # --- F. Rate-Limit ------------------------------------------------------------
@@ -341,9 +319,7 @@ class M3QrLoginSecurityTests(TestCase):
                 self.assertEqual(ok.status_code, 200)
                 self.assertEqual(ok.json()["state"], "pending")
             with self._patch_now(start_time + timedelta(seconds=121)):
-                expired = browser.post(
-                    reverse("qr_login_status", args=[login_id]), HTTP_X_QR_SECRET=secret
-                )
+                expired = browser.post(reverse("qr_login_status", args=[login_id]), HTTP_X_QR_SECRET=secret)
                 self.assertEqual(expired.status_code, 200)
                 self.assertEqual(expired.json()["state"], "expired")
 

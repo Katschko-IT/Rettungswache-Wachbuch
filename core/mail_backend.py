@@ -4,6 +4,7 @@ Die Daten werden beim Erzeugen der Verbindung gelesen; eine Änderung unter
 Einstellungen → Anbindungen wirkt ohne Neustart. Ohne Einrichtung wird nichts
 gesendet und keine Verbindung geöffnet.
 """
+
 from __future__ import annotations
 
 import ipaddress
@@ -19,9 +20,7 @@ def _assert_global_smtp_host(host: str, port: int) -> None:
     """Weist DB-konfigurierte SMTP-Hosts ab, die nicht auf globale Adressen zeigen."""
     resolved = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     addresses = list(dict.fromkeys(item[4][0] for item in resolved))
-    if not addresses or any(
-        not ipaddress.ip_address(str(value).split("%", 1)[0]).is_global for value in addresses
-    ):
+    if not addresses or any(not ipaddress.ip_address(str(value).split("%", 1)[0]).is_global for value in addresses):
         raise ValueError("SMTP-Host löst auf keine globale Adresse auf.")
 
 
@@ -31,8 +30,12 @@ class IntegrationEmailBackend(EmailBackend):
         config = self.integration
         if config is not None:
             kwargs.update(
-                host=config.host, port=config.port, username=config.username, password=config.password,
-                use_tls=config.use_tls, use_ssl=config.use_ssl,
+                host=config.host,
+                port=config.port,
+                username=config.username,
+                password=config.password,
+                use_tls=config.use_tls,
+                use_ssl=config.use_ssl,
             )
         kwargs.setdefault("timeout", getattr(settings, "EMAIL_TIMEOUT", 20))
         super().__init__(**kwargs)

@@ -11,7 +11,6 @@ from datetime import timedelta
 from unittest import mock
 
 from django.contrib.auth.models import User
-from core.version import APP_VERSION
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import OperationalError
@@ -23,6 +22,7 @@ from core.access import CONTENT_ROLES, membership_required
 from core.diagnostics import CORRELATION_ID_RE, ErrorEventMiddleware
 from core.diagnostics_models import ErrorEvent
 from core.models import Membership, Station
+from core.version import APP_VERSION
 
 SYNTHETIC_SECRET = "SYNTHETIC-TOKEN-9f3a"
 SYNTHETIC_QUERY = "?token=SYNTHETIC-TOKEN-9f3a&mail=secret@example.org"
@@ -171,9 +171,7 @@ class ErrorCaptureTests(DiagnosticsBase):
 
     @override_settings(ROOT_URLCONF=__name__)
     def test_recording_failure_does_not_change_response(self):
-        with mock.patch.object(
-            ErrorEvent.objects, "create", side_effect=RuntimeError("insert failed")
-        ):
+        with mock.patch.object(ErrorEvent.objects, "create", side_effect=RuntimeError("insert failed")):
             response = self._boom("/boom/")
         self.assertEqual(response.status_code, 500)
         self.assertEqual(ErrorEvent.objects.count(), 0)
@@ -260,9 +258,7 @@ class DiagnosticsAccessTests(DiagnosticsBase):
         self._event(correlation_id="corr-global", station=None)
         for correlation in ("corr-foreign", "corr-global"):
             with self.subTest(correlation=correlation):
-                response = self._client(self.admin).get(
-                    reverse("error_events"), {"korrelation": correlation}
-                )
+                response = self._client(self.admin).get(reverse("error_events"), {"korrelation": correlation})
                 self.assertEqual(response.status_code, 200)
                 # Die Eingabe wird im Filterfeld gespiegelt; entscheidend ist,
                 # dass keine fremde Zeile geliefert wird.
@@ -270,9 +266,7 @@ class DiagnosticsAccessTests(DiagnosticsBase):
 
     def test_invalid_correlation_filter_is_ignored(self):
         own = self._event(correlation_id="corr-own")
-        response = self._client(self.admin).get(
-            reverse("error_events"), {"korrelation": "bad id /../"}
-        )
+        response = self._client(self.admin).get(reverse("error_events"), {"korrelation": "bad id /../"})
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, own.correlation_id)
         self.assertFalse(response.context["correlation"])
@@ -364,17 +358,13 @@ class ErrorRetentionCommandTests(DiagnosticsBase):
     def test_command_deletes_only_events_older_than_policy(self):
         old = self._event(correlation_id="corr-old")
         fresh = self._event(correlation_id="corr-fresh")
-        ErrorEvent.objects.filter(pk=old.pk).update(
-            occurred_at=timezone.now() - timedelta(days=40)
-        )
+        ErrorEvent.objects.filter(pk=old.pk).update(occurred_at=timezone.now() - timedelta(days=40))
         call_command("purge_error_events", days=30, verbosity=0)
         self.assertFalse(ErrorEvent.objects.filter(pk=old.pk).exists())
         self.assertTrue(ErrorEvent.objects.filter(pk=fresh.pk).exists())
 
     def test_dry_run_keeps_events(self):
         old = self._event(correlation_id="corr-old")
-        ErrorEvent.objects.filter(pk=old.pk).update(
-            occurred_at=timezone.now() - timedelta(days=40)
-        )
+        ErrorEvent.objects.filter(pk=old.pk).update(occurred_at=timezone.now() - timedelta(days=40))
         call_command("purge_error_events", days=30, dry_run=True, verbosity=0)
         self.assertTrue(ErrorEvent.objects.filter(pk=old.pk).exists())

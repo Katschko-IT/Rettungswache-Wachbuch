@@ -1,4 +1,5 @@
 from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
@@ -249,7 +250,8 @@ class FleetModuleTests(TestCase):
         self.vehicle.disinfection_locked_until = timezone.now() - timedelta(minutes=1)
         self.vehicle.save()
         resp = self.client.post(
-            reverse("fleet_vehicle_status_change", args=[self.vehicle.slug]), {"status": "ready"},
+            reverse("fleet_vehicle_status_change", args=[self.vehicle.slug]),
+            {"status": "ready"},
         )
         self.assertEqual(resp.status_code, 302)
         self.vehicle.refresh_from_db()

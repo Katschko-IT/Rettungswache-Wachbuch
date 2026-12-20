@@ -17,6 +17,6 @@ class WachalltagUploadLimitTests(SimpleTestCase):
         self.assertGreaterEqual(
             configured,
             required,
-            'DATA_UPLOAD_MAX_MEMORY_SIZE is smaller than the documented '
-            '5 MiB attachment request including base64/JSON overhead.',
+            "DATA_UPLOAD_MAX_MEMORY_SIZE is smaller than the documented "
+            "5 MiB attachment request including base64/JSON overhead.",
         )

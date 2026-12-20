@@ -3,6 +3,7 @@
 Abfragezahlen und Anhangs-BLOBs prüft ``core.test_query_counts``, die
 append-only-Sperren ``core.test_append_only_guards``.
 """
+
 from __future__ import annotations
 
 import datetime as dt
@@ -69,8 +70,9 @@ class CoffeeQueryParameterTests(CoffeeBase):
     def test_ascii_values_still_work(self):
         self.client.force_login(self.cashier)
         self.assertContains(self.client.get(reverse("coffee_pay"), {"betrag": "1500"}), 'value="15.00"')
-        entry = CoffeeEntry.objects.create(station=self.station, member=self.member, amount_cents=100,
-                                           reason="Einzahlung", created_by=self.cashier)
+        entry = CoffeeEntry.objects.create(
+            station=self.station, member=self.member, amount_cents=100, reason="Einzahlung", created_by=self.cashier
+        )
         page = self.client.get(reverse("coffee_ledger"), {"person": str(self.member.pk)})
         self.assertEqual(list(page.context["page_obj"]), [entry])
 
@@ -115,10 +117,16 @@ class CoffeeDoubleSubmitTests(CoffeeBase):
 class CoffeeExportTimezoneTests(CoffeeBase):
     def test_export_uses_station_local_time(self):
         utc = dt.datetime(2026, 1, 31, 23, 30, tzinfo=dt.UTC)  # Berlin: 1. Februar, 00:30
-        entry = CoffeeEntry.objects.create(station=self.station, member=self.member, amount_cents=100,
-                                           reason="Einzahlung", created_by=self.member)
-        movement = CoffeeCashMovement.objects.create(station=self.station, kind=CoffeeCashMovement.Kind.PURCHASE,
-                                                     amount_cents=-300, reason="Milch", created_by=self.cashier)
+        entry = CoffeeEntry.objects.create(
+            station=self.station, member=self.member, amount_cents=100, reason="Einzahlung", created_by=self.member
+        )
+        movement = CoffeeCashMovement.objects.create(
+            station=self.station,
+            kind=CoffeeCashMovement.Kind.PURCHASE,
+            amount_cents=-300,
+            reason="Milch",
+            created_by=self.cashier,
+        )
         CoffeeEntry.objects.filter(pk=entry.pk).update(created_at=utc)
         CoffeeCashMovement.objects.filter(pk=movement.pk).update(created_at=utc + dt.timedelta(hours=6))
         self.client.force_login(self.cashier)
@@ -189,14 +197,22 @@ class NewsAttachmentLimitTests(TestCase):
         Membership.objects.create(user=admin, station=station, role=Membership.Role.ADMIN)
         post = NewsPost.objects.create(station=station, title="Neu", body="Text", created_by=admin)
         for n in range(MAX_ATTACHMENTS_PER_HANDOVER):
-            NewsAttachment.objects.create(post=post, station=station, filename=f"{n}.png", content_type="image/png",
-                                          data=PNG, size=len(PNG), uploaded_by=admin)
+            NewsAttachment.objects.create(
+                post=post,
+                station=station,
+                filename=f"{n}.png",
+                content_type="image/png",
+                data=PNG,
+                size=len(PNG),
+                uploaded_by=admin,
+            )
         self.client.force_login(admin)
         page = self.client.get(reverse("news_detail", args=[post.pk]))
         self.assertNotContains(page, 'name="attachment"')
         upload = SimpleUploadedFile("neu.png", PNG, content_type="image/png")
-        response = self.client.post(reverse("news_detail", args=[post.pk]), {"action": "upload", "attachment": upload},
-                                    follow=True)
+        response = self.client.post(
+            reverse("news_detail", args=[post.pk]), {"action": "upload", "attachment": upload}, follow=True
+        )
         self.assertContains(response, "Mehr Anhänge sind nicht möglich.")
         self.assertEqual(post.attachments.count(), MAX_ATTACHMENTS_PER_HANDOVER)
 
@@ -212,8 +228,13 @@ class WarehouseStockTests(TestCase):
         location = StorageLocation.objects.create(station=self.station, slug="lager", name="Lager")
         item = MedicalItem.objects.create(station=self.station, slug="nacl", name="NaCl")
         for lot, recalled, qty in (("A", False, 4), ("B", True, 7), ("C", False, 2)):
-            batch = ItemBatch.objects.create(item=item, station=self.station, batch_number=lot, is_recalled=recalled,
-                                             manufacturer_exp_date=timezone.localdate() + dt.timedelta(days=90))
+            batch = ItemBatch.objects.create(
+                item=item,
+                station=self.station,
+                batch_number=lot,
+                is_recalled=recalled,
+                manufacturer_exp_date=timezone.localdate() + dt.timedelta(days=90),
+            )
             StockItem.objects.create(station=self.station, item=item, batch=batch, location=location, quantity=qty)
         plain = MedicalItem.objects.get(pk=item.pk)
         prefetched = MedicalItem.objects.prefetch_related("stock_items__batch").get(pk=item.pk)
@@ -222,8 +243,9 @@ class WarehouseStockTests(TestCase):
 
     def test_inventory_items_never_trigger_reorder(self):
         # Das Lager spiegelt Inventarstücke nicht mehr (siehe core.test_review_final_core).
-        InventoryItem.objects.create(station=self.station, item_id="rtw-schluessel", label="Fahrzeugschlüssel RTW 1",
-                                     kind=InventoryItem.Kind.KEY)
+        InventoryItem.objects.create(
+            station=self.station, item_id="rtw-schluessel", label="Fahrzeugschlüssel RTW 1", kind=InventoryItem.Kind.KEY
+        )
         self.assertNotContains(self.client.get(reverse("warehouse_dashboard")), "Fahrzeugschlüssel RTW 1")
         self.assertFalse(MedicalItem.objects.filter(station=self.station, slug="rtw-schluessel").exists())
         self.assertEqual(self.client.get(reverse("warehouse_reorder_proposal")).context["proposals"], [])
@@ -234,8 +256,9 @@ class SopAcknowledgementTests(TestCase):
         station = Station.objects.create(name="Wache SOP", slug="wache-sop")
         reader = User.objects.create_user("leser")
         other = User.objects.create_user("andere")
-        sop = SOPDocument.objects.create(station=station, slug="sop", doc_number="SOP-1", title="SOP",
-                                         created_by=reader)
+        sop = SOPDocument.objects.create(
+            station=station, slug="sop", doc_number="SOP-1", title="SOP", created_by=reader
+        )
         old = SOPRevision.objects.create(sop=sop, version_label="1.0", content_markdown="Alt")
         new = SOPRevision.objects.create(sop=sop, version_label="2.0", content_markdown="Neu")
         SOPRevision.objects.filter(pk=new.pk).update(created_at=old.created_at)  # gleiche Zeit: höhere ID gewinnt

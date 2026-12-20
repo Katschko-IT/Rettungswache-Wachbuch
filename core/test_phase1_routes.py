@@ -55,31 +55,15 @@ class BasePhase1RoutesTestCase(TestCase):
             checklists_enabled=True,
         )
 
-        self.user_member = self._create_user_with_role(
-            "user_member_a", self.station_a, Membership.Role.MEMBER
-        )
-        self.user_cashier = self._create_user_with_role(
-            "user_cashier_a", self.station_a, Membership.Role.CASHIER
-        )
-        self.user_lead = self._create_user_with_role(
-            "user_lead_a", self.station_a, Membership.Role.SHIFT_LEAD
-        )
-        self.user_admin = self._create_user_with_role(
-            "user_admin_a", self.station_a, Membership.Role.ADMIN
-        )
-        self.user_auditor = self._create_user_with_role(
-            "user_auditor_a", self.station_a, Membership.Role.AUDITOR
-        )
+        self.user_member = self._create_user_with_role("user_member_a", self.station_a, Membership.Role.MEMBER)
+        self.user_cashier = self._create_user_with_role("user_cashier_a", self.station_a, Membership.Role.CASHIER)
+        self.user_lead = self._create_user_with_role("user_lead_a", self.station_a, Membership.Role.SHIFT_LEAD)
+        self.user_admin = self._create_user_with_role("user_admin_a", self.station_a, Membership.Role.ADMIN)
+        self.user_auditor = self._create_user_with_role("user_auditor_a", self.station_a, Membership.Role.AUDITOR)
 
-        self.user_beta_member = self._create_user_with_role(
-            "user_member_b", self.station_b, Membership.Role.MEMBER
-        )
-        self.user_beta_lead = self._create_user_with_role(
-            "user_lead_b", self.station_b, Membership.Role.SHIFT_LEAD
-        )
-        self.user_beta_admin = self._create_user_with_role(
-            "user_admin_b", self.station_b, Membership.Role.ADMIN
-        )
+        self.user_beta_member = self._create_user_with_role("user_member_b", self.station_b, Membership.Role.MEMBER)
+        self.user_beta_lead = self._create_user_with_role("user_lead_b", self.station_b, Membership.Role.SHIFT_LEAD)
+        self.user_beta_admin = self._create_user_with_role("user_admin_b", self.station_b, Membership.Role.ADMIN)
 
     def _create_user_with_role(self, username: str, station: Station, role: str) -> User:
         user = User.objects.create_user(username=username, password="TestPassword123!")
@@ -343,9 +327,7 @@ class TaskEditRouteTests(BasePhase1RoutesTestCase):
         client = Client()
         client.force_login(self.user_admin)
         self.assertEqual(client.get(self.edit_url_a).status_code, 404)
-        self.assertEqual(
-            client.post(self.edit_url_a, {"title": "Neu"}).status_code, 404
-        )
+        self.assertEqual(client.post(self.edit_url_a, {"title": "Neu"}).status_code, 404)
 
 
 class ChecklistCompleteRouteTests(BasePhase1RoutesTestCase):
@@ -363,12 +345,8 @@ class ChecklistCompleteRouteTests(BasePhase1RoutesTestCase):
             title="KTW-Prüfung Beta",
             is_active=True,
         )
-        self.complete_url_a = reverse(
-            "checklist_complete", kwargs={"pk": self.checklist_a.pk}
-        )
-        self.complete_url_b = reverse(
-            "checklist_complete", kwargs={"pk": self.checklist_b.pk}
-        )
+        self.complete_url_a = reverse("checklist_complete", kwargs={"pk": self.checklist_a.pk})
+        self.complete_url_b = reverse("checklist_complete", kwargs={"pk": self.checklist_b.pk})
 
     def test_positive_path_member_can_complete_checklist(self):
         client = Client()
@@ -449,9 +427,9 @@ class ChecklistCompleteRouteTests(BasePhase1RoutesTestCase):
         long_note = "A" * 600
         client.post(self.complete_url_a, {"note": long_note})
 
-        completion = ChecklistCompletion.objects.filter(
-            station=self.station_a, checklist=self.checklist_a
-        ).latest("created_at")
+        completion = ChecklistCompletion.objects.filter(station=self.station_a, checklist=self.checklist_a).latest(
+            "created_at"
+        )
         self.assertEqual(len(completion.note), 300)
         self.assertEqual(completion.note, "A" * 300)
 
@@ -501,9 +479,7 @@ class StationMemberKeysRouteTests(BasePhase1RoutesTestCase):
 
         # Additional edge case users on station_a:
         # Inactive user
-        self.user_inactive = User.objects.create_user(
-            username="user_inactive_a", is_active=False
-        )
+        self.user_inactive = User.objects.create_user(username="user_inactive_a", is_active=False)
         Membership.objects.create(
             user=self.user_inactive, station=self.station_a, role=Membership.Role.MEMBER, is_active=True
         )
@@ -515,9 +491,7 @@ class StationMemberKeysRouteTests(BasePhase1RoutesTestCase):
         )
 
         # User with inactive membership
-        self.user_inactive_mem = User.objects.create_user(
-            username="user_inactive_mem_a", is_active=True
-        )
+        self.user_inactive_mem = User.objects.create_user(username="user_inactive_mem_a", is_active=True)
         Membership.objects.create(
             user=self.user_inactive_mem,
             station=self.station_a,

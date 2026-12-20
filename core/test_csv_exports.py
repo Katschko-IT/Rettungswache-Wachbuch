@@ -1,4 +1,5 @@
 """CSV-Exporte dürfen keine Zelle ausliefern, die ein Tabellenprogramm als Formel ausführt."""
+
 from __future__ import annotations
 
 import csv

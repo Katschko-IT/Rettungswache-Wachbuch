@@ -1,4 +1,5 @@
 """Kaffeekasse mit Monatsbeitrag: Mappe, Kasse, Kassensturz, Sichtbarkeit."""
+
 from __future__ import annotations
 
 import datetime as dt
@@ -26,8 +27,12 @@ class CoffeeFixture(TestCase):
         self.admin = User.objects.create_user("chef", first_name="Wachen", last_name="Leitung")
         self.member = User.objects.create_user("mara", first_name="Mara", last_name="Muster")
         self.other = User.objects.create_user("olaf", first_name="Olaf", last_name="Ohnegeld")
-        for user, role in ((self.cashier, Membership.Role.CASHIER), (self.admin, Membership.Role.ADMIN),
-                           (self.member, Membership.Role.MEMBER), (self.other, Membership.Role.MEMBER)):
+        for user, role in (
+            (self.cashier, Membership.Role.CASHIER),
+            (self.admin, Membership.Role.ADMIN),
+            (self.member, Membership.Role.MEMBER),
+            (self.other, Membership.Role.MEMBER),
+        ):
             Membership.objects.create(user=user, station=self.station, role=role)
         self.fund = CoffeeFund.objects.create(station=self.station, monthly_fee_cents=500)
 
@@ -36,8 +41,13 @@ class CoffeeFixture(TestCase):
 
     def pay(self, user, cents, method=CoffeeEntry.Method.CASH):
         return CoffeeEntry.objects.create(
-            station=self.station, member=user, amount_cents=cents, reason="Einzahlung",
-            kind=CoffeeEntry.Kind.PAYMENT, method=method, created_by=user,
+            station=self.station,
+            member=user,
+            amount_cents=cents,
+            reason="Einzahlung",
+            kind=CoffeeEntry.Kind.PAYMENT,
+            method=method,
+            created_by=user,
         )
 
 
@@ -92,8 +102,9 @@ class MonthlyFeeTests(CoffeeFixture):
         logic.ensure_fees(self.station, MONTH)
         self.client.force_login(self.cashier)
         url = reverse("coffee_waive", args=[self.member.pk, MONTH.isoformat()])
-        self.assertRedirects(self.client.post(url, {"reason": "Elternzeit"}), reverse("coffee_book"),
-                             fetch_redirect_response=False)
+        self.assertRedirects(
+            self.client.post(url, {"reason": "Elternzeit"}), reverse("coffee_book"), fetch_redirect_response=False
+        )
         self.client.post(url, {"reason": "doppelt"})
         self.assertEqual(CoffeeEntry.objects.filter(kind=CoffeeEntry.Kind.WAIVER).count(), 1)
         status = logic.member_status(self.station, self.member)
@@ -146,8 +157,15 @@ class CoffeeViewTests(CoffeeFixture):
         page = self.client.get(reverse("coffee"))
         self.assertNotContains(page, "Olaf")
         self.assertContains(page, "1 von 2 bezahlt")  # ohne Namen
-        for name in ("coffee_book", "coffee_ledger", "coffee_create", "coffee_count", "coffee_export",
-                     "coffee_settings", "coffee_participants"):
+        for name in (
+            "coffee_book",
+            "coffee_ledger",
+            "coffee_create",
+            "coffee_count",
+            "coffee_export",
+            "coffee_settings",
+            "coffee_participants",
+        ):
             self.assertEqual(self.client.get(reverse(name)).status_code, 403, name)
 
     def test_admin_configures_but_sees_no_individual_balances(self):
@@ -156,11 +174,19 @@ class CoffeeViewTests(CoffeeFixture):
         for name in ("coffee_book", "coffee_ledger", "coffee_create", "coffee_export"):
             self.assertEqual(self.client.get(reverse(name)).status_code, 403, name)
         self.assertEqual(self.client.get(reverse("coffee_participants")).status_code, 200)
-        response = self.client.post(reverse("coffee_settings"), {
-            "fund-monthly_fee_eur": "6.00", "fund-reminder_day": "5", "fund-account_holder": "Kaffeekasse RW Nord",
-            "ways-iban": "DE89370400440532013000", "ways-bic": "", "ways-paypal_me_url": "", "ways-wero_link": "",
-            "ways-payment_note": "",
-        })
+        response = self.client.post(
+            reverse("coffee_settings"),
+            {
+                "fund-monthly_fee_eur": "6.00",
+                "fund-reminder_day": "5",
+                "fund-account_holder": "Kaffeekasse RW Nord",
+                "ways-iban": "DE89370400440532013000",
+                "ways-bic": "",
+                "ways-paypal_me_url": "",
+                "ways-wero_link": "",
+                "ways-payment_note": "",
+            },
+        )
         self.assertRedirects(response, reverse("coffee"), fetch_redirect_response=False)
         self.fund.refresh_from_db()
         self.assertEqual((self.fund.monthly_fee_cents, self.fund.reminder_day), (600, 5))
@@ -187,8 +213,9 @@ class CoffeeViewTests(CoffeeFixture):
         self.assertEqual(logic.pots(self.station).cash_cents, 100)
         self.client.post(reverse("coffee_count"), {"counted_eur": "1.00"})  # stimmt: Differenz 0 wird festgehalten
         self.assertEqual(CoffeeCashMovement.objects.filter(kind="count").count(), 2)
-        self.client.post(reverse("coffee_movement"), {"kind": "deposit", "pot": "bank", "amount_eur": "1.00",
-                                                      "reason": "zur Bank"})
+        self.client.post(
+            reverse("coffee_movement"), {"kind": "deposit", "pot": "bank", "amount_eur": "1.00", "reason": "zur Bank"}
+        )
         pots = logic.pots(self.station)
         self.assertEqual((pots.cash_cents, pots.bank_cents), (0, 100))
 
@@ -203,8 +230,9 @@ class CoffeeViewTests(CoffeeFixture):
             movement.delete()
 
     def test_export_neutralises_formulas(self):
-        CoffeeEntry.objects.create(station=self.station, member=self.member, amount_cents=100,
-                                   reason="=HYPERLINK(1)", created_by=self.cashier)
+        CoffeeEntry.objects.create(
+            station=self.station, member=self.member, amount_cents=100, reason="=HYPERLINK(1)", created_by=self.cashier
+        )
         self.client.force_login(self.cashier)
         content = self.client.get(reverse("coffee_export")).content.decode("utf-8")
         self.assertIn("'=HYPERLINK(1)", content)
@@ -234,12 +262,28 @@ class CoffeeReminderTests(CoffeeFixture):
 
 class GiroCodeTests(TestCase):
     def test_epc_payload_follows_epc069_12(self):
-        payload = logic.epc_payload(name="Kaffeekasse RW Nord", iban="de89 3704 0044 0532 0130 00",
-                                    amount_cents=1550, text="Kaffeekasse RW Nord Mara Muster")
-        self.assertEqual(payload.split("\n"), [
-            "BCD", "002", "1", "SCT", "", "Kaffeekasse RW Nord", "DE89370400440532013000", "EUR15.50", "", "",
-            "Kaffeekasse RW Nord Mara Muster",
-        ])
+        payload = logic.epc_payload(
+            name="Kaffeekasse RW Nord",
+            iban="de89 3704 0044 0532 0130 00",
+            amount_cents=1550,
+            text="Kaffeekasse RW Nord Mara Muster",
+        )
+        self.assertEqual(
+            payload.split("\n"),
+            [
+                "BCD",
+                "002",
+                "1",
+                "SCT",
+                "",
+                "Kaffeekasse RW Nord",
+                "DE89370400440532013000",
+                "EUR15.50",
+                "",
+                "",
+                "Kaffeekasse RW Nord Mara Muster",
+            ],
+        )
         self.assertFalse(payload.endswith("\n"))
 
     def test_epc_payload_without_amount_and_text_ends_after_iban(self):
@@ -382,7 +426,9 @@ class CoffeeGroupNotificationTests(CoffeeFixture):
         self.terminal_user = User.objects.create_user("terminal-rw-nord")
         Membership.objects.create(user=self.shift_lead, station=self.station, role=Membership.Role.SHIFT_LEAD)
         Membership.objects.create(user=self.auditor, station=self.station, role=Membership.Role.AUDITOR)
-        Membership.objects.create(user=self.inactive, station=self.station, role=Membership.Role.MEMBER, is_active=False)
+        Membership.objects.create(
+            user=self.inactive, station=self.station, role=Membership.Role.MEMBER, is_active=False
+        )
         Membership.objects.create(user=self.terminal_user, station=self.station, role=Membership.Role.MEMBER)
         StationTerminalCode.objects.create(station=self.station, code_hash="hash-1", service_user=self.terminal_user)
 
@@ -390,29 +436,55 @@ class CoffeeGroupNotificationTests(CoffeeFixture):
         self.foreign_user = User.objects.create_user("fremd", first_name="Frida", last_name="Fremd")
         Membership.objects.create(user=self.foreign_user, station=self.foreign_station, role=Membership.Role.MEMBER)
 
-        for idx, user in enumerate((
-            self.cashier, self.admin, self.member, self.other, self.shift_lead,
-            self.auditor, self.inactive, self.terminal_user,
-        )):
+        for idx, user in enumerate(
+            (
+                self.cashier,
+                self.admin,
+                self.member,
+                self.other,
+                self.shift_lead,
+                self.auditor,
+                self.inactive,
+                self.terminal_user,
+            )
+        ):
             PushSubscription.objects.create(
-                user=user, station=self.station,
-                endpoint=f"https://fcm.googleapis.com/sub-{idx}", p256dh="k", auth="a",
+                user=user,
+                station=self.station,
+                endpoint=f"https://fcm.googleapis.com/sub-{idx}",
+                p256dh="k",
+                auth="a",
             )
             MobilePushDevice.objects.create(
-                user=user, station=self.station, platform="ios", token=f"tok-{idx}",
+                user=user,
+                station=self.station,
+                platform="ios",
+                token=f"tok-{idx}",
             )
         PushSubscription.objects.create(
-            user=self.foreign_user, station=self.foreign_station,
-            endpoint="https://fcm.googleapis.com/sub-foreign", p256dh="k", auth="a",
+            user=self.foreign_user,
+            station=self.foreign_station,
+            endpoint="https://fcm.googleapis.com/sub-foreign",
+            p256dh="k",
+            auth="a",
         )
         MobilePushDevice.objects.create(
-            user=self.foreign_user, station=self.foreign_station, platform="android", token="tok-foreign",
+            user=self.foreign_user,
+            station=self.foreign_station,
+            platform="android",
+            token="tok-foreign",
         )
 
     def _count(self):
         return CoffeeCashMovement.objects.create(
-            station=self.station, pot=CoffeeCashMovement.Pot.CASH, kind=CoffeeCashMovement.Kind.COUNT,
-            amount_cents=0, counted_cents=0, expected_cents=0, reason="Kassensturz", created_by=self.cashier,
+            station=self.station,
+            pot=CoffeeCashMovement.Pot.CASH,
+            kind=CoffeeCashMovement.Kind.COUNT,
+            amount_cents=0,
+            counted_cents=0,
+            expected_cents=0,
+            reason="Kassensturz",
+            created_by=self.cashier,
         )
 
     def test_monthly_reminder_only_notifies_participants_with_open_fees_once(self):
@@ -438,9 +510,14 @@ class CoffeeGroupNotificationTests(CoffeeFixture):
         CoffeeParticipant.objects.create(station=self.foreign_station, user=self.foreign_user, since=month)
         self.pay(self.other, 500)
         self.client.force_login(self.cashier)
-        self.client.post(reverse("coffee_count"), {
-            "counted_eur": "17.50", "witness": self.member.pk, "note": "Mit Mara gezählt",
-        })
+        self.client.post(
+            reverse("coffee_count"),
+            {
+                "counted_eur": "17.50",
+                "witness": self.member.pk,
+                "note": "Mit Mara gezählt",
+            },
+        )
         movement = CoffeeCashMovement.objects.get(kind=CoffeeCashMovement.Kind.COUNT)
         self.assertFalse(logic.announce_count(movement))
 

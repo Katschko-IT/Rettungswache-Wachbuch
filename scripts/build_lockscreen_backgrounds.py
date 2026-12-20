@@ -16,6 +16,7 @@ Sperrbildschirm (Bild des Tages) und vollständig in docs/BILDNACHWEISE.md.
 
     python scripts/build_lockscreen_backgrounds.py [--from-dir PFAD]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -38,10 +39,16 @@ SIZE = (1280, 720)
 
 
 def download(title: str) -> bytes:
-    query = urllib.parse.urlencode({
-        "action": "query", "titles": f"File:{title}", "prop": "imageinfo",
-        "iiprop": "url", "iiurlwidth": "1280", "format": "json",
-    })
+    query = urllib.parse.urlencode(
+        {
+            "action": "query",
+            "titles": f"File:{title}",
+            "prop": "imageinfo",
+            "iiprop": "url",
+            "iiurlwidth": "1280",
+            "format": "json",
+        }
+    )
     request = urllib.request.Request(f"https://commons.wikimedia.org/w/api.php?{query}", headers={"User-Agent": UA})
     pages = json.load(urllib.request.urlopen(request, timeout=30))["query"]["pages"]  # noqa: S310 – fester https-Host
     url = next(iter(pages.values()))["imageinfo"][0]["thumburl"]

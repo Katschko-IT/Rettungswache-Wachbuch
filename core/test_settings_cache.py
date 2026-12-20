@@ -47,9 +47,7 @@ def _effective(env):
         text=True,
     )
     if completed.returncode != 0:
-        raise AssertionError(
-            f"settings probe failed: {completed.stdout}{completed.stderr}"
-        )
+        raise AssertionError(f"settings probe failed: {completed.stdout}{completed.stderr}")
     result = {}
     for line in completed.stdout.splitlines():
         if "=" in line:
@@ -66,18 +64,12 @@ class CacheConfigRegressionTests(SimpleTestCase):
         eff = _effective({"REDIS_URL": self.REDIS_URL})
         self.assertEqual(eff["BACKEND"], "django_redis.cache.RedisCache")
         self.assertEqual(eff["LOCATION"], self.REDIS_URL)
-        self.assertEqual(
-            eff["SERIALIZER"], "django_redis.serializers.json.JSONSerializer"
-        )
-        self.assertEqual(
-            eff["SESSION_ENGINE"], "django.contrib.sessions.backends.cached_db"
-        )
+        self.assertEqual(eff["SERIALIZER"], "django_redis.serializers.json.JSONSerializer")
+        self.assertEqual(eff["SESSION_ENGINE"], "django.contrib.sessions.backends.cached_db")
 
     def test_without_redis_uses_locmem_and_db_sessions(self):
         eff = _effective({})
-        self.assertEqual(
-            eff["BACKEND"], "django.core.cache.backends.locmem.LocMemCache"
-        )
+        self.assertEqual(eff["BACKEND"], "django.core.cache.backends.locmem.LocMemCache")
         self.assertEqual(eff["SESSION_ENGINE"], "django.contrib.sessions.backends.db")
 
     def test_redis_url_wins_over_discrete_host(self):

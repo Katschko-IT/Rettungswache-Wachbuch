@@ -8,6 +8,7 @@ gebraucht. Farbe wie im Wachwerk-Logo (core/static/core/brand-wachwerk.png).
     pip install cairosvg pillow
     python scripts/make_app_icons.py
 """
+
 from __future__ import annotations
 
 import io

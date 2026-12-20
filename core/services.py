@@ -34,14 +34,16 @@ def revoke_api_tokens_for_user(user) -> int:
 
 
 # Field names whose values must never appear in auditor-visible metadata.
-AUDIT_REDACT_VALUES = frozenset({
-    "iban",
-    "bic",
-    "payment_note",
-    "paypal_me_url",
-    "wero_link",
-    "waste_calendar_url",
-})
+AUDIT_REDACT_VALUES = frozenset(
+    {
+        "iban",
+        "bic",
+        "payment_note",
+        "paypal_me_url",
+        "wero_link",
+        "waste_calendar_url",
+    }
+)
 
 
 def structure_changes(before, after, *, redact_values=AUDIT_REDACT_VALUES):
@@ -87,10 +89,16 @@ def create_handover(form, membership):
         fields.append("open_for_next_shift")
     if handover.is_paper_backfill:
         fields += ["is_paper_backfill", "occurred_at"]
-    audit(membership.user, membership.station, "handover.created", handover, {
-        "fields": fields,
-        **backfill_audit_metadata(handover),
-    })
+    audit(
+        membership.user,
+        membership.station,
+        "handover.created",
+        handover,
+        {
+            "fields": fields,
+            **backfill_audit_metadata(handover),
+        },
+    )
     # Ein Nachtrag vom Papierbogen ist Vergangenheit: keine Live-Benachrichtigung.
     if not handover.is_paper_backfill:
         notify_urgent_handover(handover, membership.user)
@@ -113,11 +121,17 @@ def change_handover_status(handover, status, membership):
         snapshot=handover_snapshot(locked),
         changed_by=membership.user,
     )
-    audit(membership.user, membership.station, "handover.status_changed", locked, {
-        "fields": ["status"],
-        "version": locked.version,
-        "changes": structure_changes(before, {"status": locked.status}),
-    })
+    audit(
+        membership.user,
+        membership.station,
+        "handover.status_changed",
+        locked,
+        {
+            "fields": ["status"],
+            "version": locked.version,
+            "changes": structure_changes(before, {"status": locked.status}),
+        },
+    )
     return locked
 
 
@@ -176,16 +190,18 @@ def update_handover_content(handover, cleaned_data, membership):
     }
     # Häkchen und Ereigniszeit stehen im Audit nur, wenn sie sich geändert haben
     # (strukturierte Werte, keine Freitexte).
-    audit(membership.user, membership.station, "handover.content_updated", locked, {
-        "fields": field_names,
-        "version": locked.version,
-        "changes": structure_changes(before, after),
-    })
-    if (
-        locked.priority == HandoverEntry.Priority.URGENT
-        and "priority" in field_names
-        and not locked.is_paper_backfill
-    ):
+    audit(
+        membership.user,
+        membership.station,
+        "handover.content_updated",
+        locked,
+        {
+            "fields": field_names,
+            "version": locked.version,
+            "changes": structure_changes(before, after),
+        },
+    )
+    if locked.priority == HandoverEntry.Priority.URGENT and "priority" in field_names and not locked.is_paper_backfill:
         notify_urgent_handover(locked, membership.user)
     return locked
 
@@ -213,19 +229,23 @@ def respond_to_handover(handover, *, kind, note="", user):
         kind=kind,
         note=(note or "").strip(),
     )
-    audit(user, handover.station, "handover.responded", handover, {
-        "handover": handover.pk,
-        "kind": response.kind,
-    })
+    audit(
+        user,
+        handover.station,
+        "handover.responded",
+        handover,
+        {
+            "handover": handover.pk,
+            "kind": response.kind,
+        },
+    )
     return response
 
 
 @transaction.atomic
 def clear_birthday_on_exit(user, station, actor):
     """Withdraw birthday visibility and clear day/month when membership ends."""
-    preferences = list(
-        BirthdayPreference.objects.select_for_update().filter(user=user, station=station)
-    )
+    preferences = list(BirthdayPreference.objects.select_for_update().filter(user=user, station=station))
     cleared = 0
     for preference in preferences:
         if not preference.is_visible and preference.day is None and preference.month is None:
@@ -239,13 +259,26 @@ def clear_birthday_on_exit(user, station, actor):
         preference.month = None
         preference.consented_at = None
         preference.withdrawn_at = timezone.now()
-        preference.save(update_fields=[
-            "is_visible", "day", "month", "consented_at", "withdrawn_at", "updated_at",
-        ])
-        audit(actor, station, "birthday.withdrawn_on_exit", preference, {
-            "fields": ["is_visible", "day", "month"],
-            "changes": structure_changes(before, {"is_visible": False, "had_date": False}),
-        })
+        preference.save(
+            update_fields=[
+                "is_visible",
+                "day",
+                "month",
+                "consented_at",
+                "withdrawn_at",
+                "updated_at",
+            ]
+        )
+        audit(
+            actor,
+            station,
+            "birthday.withdrawn_on_exit",
+            preference,
+            {
+                "fields": ["is_visible", "day", "month"],
+                "changes": structure_changes(before, {"is_visible": False, "had_date": False}),
+            },
+        )
         cleared += 1
     return cleared
 
@@ -321,6 +354,7 @@ def apply_pushoutbox_retention(now=None, days=None):
 
 # --- Pinnwand (digitale Aushaenge) -----------------------------------------
 
+
 @transaction.atomic
 def create_pinboard_note(*, station, author, title, body, category):
     note = PinboardNote.objects.create(
@@ -330,9 +364,15 @@ def create_pinboard_note(*, station, author, title, body, category):
         body=body,
         category=category,
     )
-    audit(author, station, "pinboard.note_created", note, {
-        "fields": ["title", "category"],
-    })
+    audit(
+        author,
+        station,
+        "pinboard.note_created",
+        note,
+        {
+            "fields": ["title", "category"],
+        },
+    )
     return note
 
 
@@ -343,9 +383,15 @@ def update_pinboard_note(note, *, actor, title, body, category):
     locked.body = body
     locked.category = category
     locked.save(update_fields=["title", "body", "category", "updated_at"])
-    audit(actor, locked.station, "pinboard.note_updated", locked, {
-        "fields": ["title", "category"],
-    })
+    audit(
+        actor,
+        locked.station,
+        "pinboard.note_updated",
+        locked,
+        {
+            "fields": ["title", "category"],
+        },
+    )
     return locked
 
 
@@ -356,10 +402,16 @@ def set_pinboard_pin(note, *, actor, pinned):
         return locked
     locked.is_pinned = pinned
     locked.save(update_fields=["is_pinned", "updated_at"])
-    audit(actor, locked.station, "pinboard.note_pinned", locked, {
-        "fields": ["is_pinned"],
-        "is_pinned": pinned,
-    })
+    audit(
+        actor,
+        locked.station,
+        "pinboard.note_pinned",
+        locked,
+        {
+            "fields": ["is_pinned"],
+            "is_pinned": pinned,
+        },
+    )
     return locked
 
 
@@ -370,7 +422,13 @@ def archive_pinboard_note(note, *, actor):
         return locked
     locked.is_archived = True
     locked.save(update_fields=["is_archived", "updated_at"])
-    audit(actor, locked.station, "pinboard.note_archived", locked, {
-        "fields": ["is_archived"],
-    })
+    audit(
+        actor,
+        locked.station,
+        "pinboard.note_archived",
+        locked,
+        {
+            "fields": ["is_archived"],
+        },
+    )
     return locked

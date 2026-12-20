@@ -1,7 +1,9 @@
 """Views für Organisation, SOPs & Dienstanweisungen und Stations-Telefonbuch."""
+
 from __future__ import annotations
 
 import hashlib
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
@@ -12,9 +14,11 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from wiki.services import recent_articles
+
 from .access import CONTENT_ROLES, membership_required, station_module_required
-from .models import CalendarEvent, Membership
 from .csv_safety import safe_csv_writer
+from .models import CalendarEvent, Membership
 from .orga_forms import SOPDocumentForm, SOPRevisionForm, StationContactForm
 from .orga_models import (
     SOPDocument,
@@ -25,7 +29,6 @@ from .orga_models import (
     record_acknowledgement,
 )
 from .services import audit
-from wiki.services import recent_articles
 
 
 @membership_required(allowed_roles=CONTENT_ROLES)
@@ -47,9 +50,7 @@ def orga_dashboard(request):
     query = request.GET.get("q", "").strip()
     if query:
         sops_qs = sops_qs.filter(
-            Q(title__icontains=query)
-            | Q(doc_number__icontains=query)
-            | Q(revisions__content_markdown__icontains=query)
+            Q(title__icontains=query) | Q(doc_number__icontains=query) | Q(revisions__content_markdown__icontains=query)
         ).distinct()
 
     cat = request.GET.get("cat", "").strip()
@@ -188,9 +189,14 @@ def sop_acknowledge(request, slug: str):
     receipt, created = record_acknowledgement(sop, request.user)
 
     if created:
-        messages.success(request, _("Kenntnisnahme für „%(doc)s“ (v%(version)s) bestätigt.") % {
-            "doc": sop.doc_number, "version": receipt.revision.version_label,
-        })
+        messages.success(
+            request,
+            _("Kenntnisnahme für „%(doc)s“ (v%(version)s) bestätigt.")
+            % {
+                "doc": sop.doc_number,
+                "version": receipt.revision.version_label,
+            },
+        )
     else:
         messages.info(request, _("Du hast diese Version der Dienstanweisung bereits bestätigt."))
 
@@ -333,9 +339,17 @@ def sop_edit(request, slug: str):
             form.save()
             if sop.status != previous_status:
                 # „Außer Kraft“ ersetzt das Löschen; jeder Wechsel steht im Audit.
-                audit(request.user, station, "orga.sop_status_changed", sop, {
-                    "fields": ["status"], "from": previous_status, "to": sop.status,
-                })
+                audit(
+                    request.user,
+                    station,
+                    "orga.sop_status_changed",
+                    sop,
+                    {
+                        "fields": ["status"],
+                        "from": previous_status,
+                        "to": sop.status,
+                    },
+                )
             messages.success(request, f"Änderungen an '{sop.doc_number}' gespeichert.")
             return redirect("sop_detail", slug=sop.slug)
     else:
@@ -367,7 +381,10 @@ def sop_revision_create(request, slug: str):
             rev.sop = sop
             rev.approved_by = request.user
             rev.save()
-            messages.success(request, f"Neue Version v{rev.version_label} für '{sop.doc_number}' veröffentlicht (Hash: {rev.content_hash[:12]}...).")
+            messages.success(
+                request,
+                f"Neue Version v{rev.version_label} für '{sop.doc_number}' veröffentlicht (Hash: {rev.content_hash[:12]}...).",
+            )
             return redirect("sop_detail", slug=sop.slug)
     else:
         last = sop.latest_revision
@@ -437,54 +454,64 @@ def export_sop_receipts_csv(request, slug: str):
         return redirect("sop_detail", slug=sop.slug)
 
     response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = f'attachment; filename="QM_Audit_{sop.doc_number}_{timezone.localdate().isoformat()}.csv"'
+    response["Content-Disposition"] = (
+        f'attachment; filename="QM_Audit_{sop.doc_number}_{timezone.localdate().isoformat()}.csv"'
+    )
 
     writer = safe_csv_writer(response, delimiter=";")
     if not station.sop_receipt_names_agreed:
         # „Namen nur nach Vereinbarung“: ohne Vereinbarung nur Anzahlen je
         # Version, keine Personen (Station.sop_receipt_names_agreed).
         target_ids = sop.target_user_ids()
-        writer.writerow([
+        writer.writerow(
+            [
+                _("SOP-Nummer"),
+                _("Titel"),
+                _("Version"),
+                _("SHA-256-Prüfsumme"),
+                _("Lesebestätigungen"),
+                _("davon aus der heutigen Zielgruppe"),
+                _("Zielgruppe (Personen)"),
+            ]
+        )
+        for revision in sop.revisions.order_by("-created_at", "-pk"):
+            user_ids = set(revision.receipts.values_list("user_id", flat=True))
+            writer.writerow(
+                [
+                    sop.doc_number,
+                    sop.title,
+                    revision.version_label,
+                    revision.content_hash,
+                    len(user_ids),
+                    len(user_ids & target_ids),
+                    len(target_ids),
+                ]
+            )
+        return response
+
+    writer.writerow(
+        [
             _("SOP-Nummer"),
             _("Titel"),
             _("Version"),
             _("SHA-256-Prüfsumme"),
-            _("Lesebestätigungen"),
-            _("davon aus der heutigen Zielgruppe"),
-            _("Zielgruppe (Personen)"),
-        ])
-        for revision in sop.revisions.order_by("-created_at", "-pk"):
-            user_ids = set(revision.receipts.values_list("user_id", flat=True))
-            writer.writerow([
-                sop.doc_number,
-                sop.title,
-                revision.version_label,
-                revision.content_hash,
-                len(user_ids),
-                len(user_ids & target_ids),
-                len(target_ids),
-            ])
-        return response
-
-    writer.writerow([
-        _("SOP-Nummer"),
-        _("Titel"),
-        _("Version"),
-        _("SHA-256-Prüfsumme"),
-        _("Benutzername"),
-        _("Name"),
-        _("Quittiert am (Ortszeit)"),
-    ])
+            _("Benutzername"),
+            _("Name"),
+            _("Quittiert am (Ortszeit)"),
+        ]
+    )
 
     for r in sop.receipts.select_related("user", "revision").order_by("-acknowledged_at"):
-        writer.writerow([
-            sop.doc_number,
-            sop.title,
-            r.revision.version_label if r.revision else "",
-            r.revision.content_hash if r.revision else "",
-            r.user.username,
-            r.user.get_full_name(),
-            timezone.localtime(r.acknowledged_at).strftime("%Y-%m-%d %H:%M:%S"),
-        ])
+        writer.writerow(
+            [
+                sop.doc_number,
+                sop.title,
+                r.revision.version_label if r.revision else "",
+                r.revision.content_hash if r.revision else "",
+                r.user.username,
+                r.user.get_full_name(),
+                timezone.localtime(r.acknowledged_at).strftime("%Y-%m-%d %H:%M:%S"),
+            ]
+        )
 
     return response

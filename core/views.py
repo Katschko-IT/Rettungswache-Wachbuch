@@ -15,16 +15,29 @@ from django.db.models import Case, IntegerField, OuterRef, Prefetch, Subquery, V
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .access import CONTENT_ROLES, get_membership, membership_required, pending_registrations_for_station, station_module_required, users_awaiting_station_access
+from .access import (
+    CONTENT_ROLES,
+    get_membership,
+    membership_required,
+    pending_registrations_for_station,
+    station_module_required,
+    users_awaiting_station_access,
+)
 from .account_views import _ics_escape
+from .api.wachalltag import (
+    MAX_ATTACHMENT_BYTES,
+    MAX_ATTACHMENTS_PER_HANDOVER,
+)
+from .attachments import read_upload, read_uploads
+from .checklists_views import checklist_complete, checklists  # noqa: F401 (urls nutzen views.*)
 from .errors import (
     ERROR_CODE_FORBIDDEN,
     ERROR_CODE_NOT_FOUND,
@@ -38,7 +51,6 @@ from .errors import (
     label_for_code,
     log_exception,
 )
-
 from .forms import (
     BirthdayForm,
     CalendarEventForm,
@@ -46,13 +58,21 @@ from .forms import (
     HandoverForm,
     HandoverResponseForm,
     HandoverStatusForm,
+    MasterAdminCreateUserForm,
     MembershipAssignmentForm,
     MembershipEditForm,
-    MasterAdminCreateUserForm,
     PinboardNoteForm,
     StationSettingsForm,
     StationTaskForm,
     TotpConfirmForm,
+)
+from .mfa import (
+    confirm_device,
+    mfa_enabled,
+    mfa_required,
+    pending_device,
+    provisioning_uri,
+    totp_plaintext,
 )
 from .models import (
     AuditEvent,
@@ -69,22 +89,6 @@ from .models import (
     StationTask,
     TotpDevice,
     WebAuthnCredential,
-)
-from .api.wachalltag import (
-    MAX_ATTACHMENT_BYTES,
-    MAX_ATTACHMENTS_PER_HANDOVER,
-)
-from .attachments import read_upload, read_uploads
-from .wachalltag_models import ChecklistSchedule, Defect, HandoverAck, HandoverResponse, InventoryItem, StationAsset
-from .waste_sync import store_station_waste
-from .checklists_views import checklist_complete, checklists  # noqa: F401 (urls nutzen views.*)
-from .mfa import (
-    confirm_device,
-    pending_device,
-    mfa_enabled,
-    mfa_required,
-    provisioning_uri,
-    totp_plaintext,
 )
 from .services import (
     acknowledge_handover,
@@ -106,6 +110,8 @@ from .task_board import (
     toggle_task_completion,
     week_board,
 )
+from .wachalltag_models import ChecklistSchedule, Defect, HandoverAck, HandoverResponse, InventoryItem, StationAsset
+from .waste_sync import store_station_waste
 
 logger = logging.getLogger(__name__)
 
@@ -186,13 +192,18 @@ def csrf_failure(request, reason=""):
     if not url_has_allowed_host_and_scheme(back, {request.get_host()}, require_https=request.is_secure()):
         back = reverse("landing")
     correlation_id = correlation_id_for_request(request)
-    response = render(request, "errors/403_csrf.html", {
-        "status_code": 403,
-        "error_code": ERROR_CODE_FORBIDDEN,
-        "correlation_id": correlation_id,
-        "error_label": _("Seite veraltet"),
-        "back_url": back,
-    }, status=403)
+    response = render(
+        request,
+        "errors/403_csrf.html",
+        {
+            "status_code": 403,
+            "error_code": ERROR_CODE_FORBIDDEN,
+            "correlation_id": correlation_id,
+            "error_label": _("Seite veraltet"),
+            "back_url": back,
+        },
+        status=403,
+    )
     response[RESPONSE_CORRELATION_HEADER] = correlation_id
     return response
 
@@ -331,29 +342,36 @@ def privacy_notice(request):
     active_flows = [flow for flow in flows if flow.is_active]
     disabled_flows = [flow for flow in flows if not flow.is_active]
 
-    return render(request, "core/privacy.html", {
-        "data_flows": flows,
-        "active_data_flows": active_flows,
-        "disabled_data_flows": disabled_flows,
-        "has_active_data_flows": bool(active_flows),
-        "session_cookie": getattr(settings, "SESSION_COOKIE_NAME", "sessionid"),
-        "session_cookie_name": getattr(settings, "SESSION_COOKIE_NAME", "sessionid"),
-        "session_cookie_secure": bool(getattr(settings, "SESSION_COOKIE_SECURE", False)),
-        "session_cookie_httponly": bool(getattr(settings, "SESSION_COOKIE_HTTPONLY", True)),
-        "session_cookie_samesite": getattr(settings, "SESSION_COOKIE_SAMESITE", "Lax") or "nicht gesetzt (Browserstandard)",
-        "session_cookie_age": session_cookie_age,
-        "session_exact_hours": session_cookie_age // 3600 if session_cookie_age and session_cookie_age % 3600 == 0 else None,
-        "session_expire_at_browser_close": bool(getattr(settings, "SESSION_EXPIRE_AT_BROWSER_CLOSE", False)),
-
-        "csrf_use_sessions": bool(getattr(settings, "CSRF_USE_SESSIONS", False)),
-        "csrf_cookie": getattr(settings, "CSRF_COOKIE_NAME", "csrftoken"),
-        "csrf_cookie_name": getattr(settings, "CSRF_COOKIE_NAME", "csrftoken"),
-        "csrf_cookie_secure": bool(getattr(settings, "CSRF_COOKIE_SECURE", False)),
-        "csrf_cookie_httponly": bool(getattr(settings, "CSRF_COOKIE_HTTPONLY", False)),
-        "csrf_cookie_samesite": getattr(settings, "CSRF_COOKIE_SAMESITE", "Lax") or "nicht gesetzt (Browserstandard)",
-        "csrf_cookie_age": csrf_cookie_age,
-        "csrf_exact_days": csrf_cookie_age // 86400 if csrf_cookie_age and csrf_cookie_age % 86400 == 0 else None,
-    })
+    return render(
+        request,
+        "core/privacy.html",
+        {
+            "data_flows": flows,
+            "active_data_flows": active_flows,
+            "disabled_data_flows": disabled_flows,
+            "has_active_data_flows": bool(active_flows),
+            "session_cookie": getattr(settings, "SESSION_COOKIE_NAME", "sessionid"),
+            "session_cookie_name": getattr(settings, "SESSION_COOKIE_NAME", "sessionid"),
+            "session_cookie_secure": bool(getattr(settings, "SESSION_COOKIE_SECURE", False)),
+            "session_cookie_httponly": bool(getattr(settings, "SESSION_COOKIE_HTTPONLY", True)),
+            "session_cookie_samesite": getattr(settings, "SESSION_COOKIE_SAMESITE", "Lax")
+            or "nicht gesetzt (Browserstandard)",
+            "session_cookie_age": session_cookie_age,
+            "session_exact_hours": session_cookie_age // 3600
+            if session_cookie_age and session_cookie_age % 3600 == 0
+            else None,
+            "session_expire_at_browser_close": bool(getattr(settings, "SESSION_EXPIRE_AT_BROWSER_CLOSE", False)),
+            "csrf_use_sessions": bool(getattr(settings, "CSRF_USE_SESSIONS", False)),
+            "csrf_cookie": getattr(settings, "CSRF_COOKIE_NAME", "csrftoken"),
+            "csrf_cookie_name": getattr(settings, "CSRF_COOKIE_NAME", "csrftoken"),
+            "csrf_cookie_secure": bool(getattr(settings, "CSRF_COOKIE_SECURE", False)),
+            "csrf_cookie_httponly": bool(getattr(settings, "CSRF_COOKIE_HTTPONLY", False)),
+            "csrf_cookie_samesite": getattr(settings, "CSRF_COOKIE_SAMESITE", "Lax")
+            or "nicht gesetzt (Browserstandard)",
+            "csrf_cookie_age": csrf_cookie_age,
+            "csrf_exact_days": csrf_cookie_age // 86400 if csrf_cookie_age and csrf_cookie_age % 86400 == 0 else None,
+        },
+    )
 
 
 @require_GET
@@ -405,28 +423,28 @@ def calendar_event_ics(request, pk):
     stamp = timezone.now().strftime("%Y%m%dT%H%M%SZ")
     uid = f"wachbuch-event-{event.pk}@rettungswache-wachbuch"
     description = _ics_escape(event.description or "")
-    body = "\r\n".join([
-        "BEGIN:VCALENDAR",
-        "VERSION:2.0",
-        "PRODID:-//Wachbuch//DE",
-        "CALSCALE:GREGORIAN",
-        "METHOD:PUBLISH",
-        "BEGIN:VEVENT",
-        f"UID:{uid}",
-        f"DTSTAMP:{stamp}",
-        f"DTSTART:{_ics_datetime(event.starts_at)}",
-        f"DTEND:{_ics_datetime(event.ends_at)}",
-        f"SUMMARY:{_ics_escape(event.title)}",
-        f"DESCRIPTION:{description}",
-        "END:VEVENT",
-        "END:VCALENDAR",
-        "",
-    ])
+    body = "\r\n".join(
+        [
+            "BEGIN:VCALENDAR",
+            "VERSION:2.0",
+            "PRODID:-//Wachbuch//DE",
+            "CALSCALE:GREGORIAN",
+            "METHOD:PUBLISH",
+            "BEGIN:VEVENT",
+            f"UID:{uid}",
+            f"DTSTAMP:{stamp}",
+            f"DTSTART:{_ics_datetime(event.starts_at)}",
+            f"DTEND:{_ics_datetime(event.ends_at)}",
+            f"SUMMARY:{_ics_escape(event.title)}",
+            f"DESCRIPTION:{description}",
+            "END:VEVENT",
+            "END:VCALENDAR",
+            "",
+        ]
+    )
     filename = f"{slugify(event.title) or 'termin'}.ics"
     response = HttpResponse(body, content_type="text/calendar; charset=utf-8")
-    response["Content-Disposition"] = (
-        f"attachment; filename=\"{filename}\"; filename*=UTF-8''{quote(filename)}"
-    )
+    response["Content-Disposition"] = f"attachment; filename=\"{filename}\"; filename*=UTF-8''{quote(filename)}"
     return response
 
 
@@ -444,11 +462,15 @@ def landing(request):
     from .demo_stats import active_for_landing
     from .setup_wizard import setup_pending
 
-    return render(request, "core/landing.html", {
-        "setup_pending": setup_pending(),
-        "demo_notice": demo_notice(request),
-        "demo_active": active_for_landing(),
-    })
+    return render(
+        request,
+        "core/landing.html",
+        {
+            "setup_pending": setup_pending(),
+            "demo_notice": demo_notice(request),
+            "demo_active": active_for_landing(),
+        },
+    )
 
 
 @require_GET
@@ -519,7 +541,6 @@ def dashboard_profile(station):
 
 
 @membership_required(CONTENT_ROLES)
-
 def dashboard(request):
     station = request.membership.station
     now = timezone.now()
@@ -528,9 +549,11 @@ def dashboard(request):
     if station.calendar_enabled:
         from .holidays import is_upcoming_agenda_item, station_agenda
 
-        qs = CalendarEvent.objects.filter(
-            station=station, ends_at__gte=now
-        ).select_related("created_by").order_by("starts_at")
+        qs = (
+            CalendarEvent.objects.filter(station=station, ends_at__gte=now)
+            .select_related("created_by")
+            .order_by("starts_at")
+        )
         agenda = station_agenda(station, qs, past_days=0, future_days=400)
         events = [item for item in agenda if is_upcoming_agenda_item(item, now=now)][:5]
     task_progress = None
@@ -543,12 +566,16 @@ def dashboard(request):
     active_defects = Defect.objects.filter(station=station).exclude(status=Defect.Status.DONE)
     asset_attention = StationAsset.objects.filter(station=station).exclude(status=StationAsset.Status.READY)
     inventory_loans = InventoryItem.objects.filter(station=station, holder__isnull=False)
-    due_checklists = ChecklistSchedule.objects.filter(
-        station=station,
-        checklist__is_active=True,
-        due_next__isnull=False,
-        due_next__lte=now,
-    ) if station.checklists_enabled else ChecklistSchedule.objects.none()
+    due_checklists = (
+        ChecklistSchedule.objects.filter(
+            station=station,
+            checklist__is_active=True,
+            due_next__isnull=False,
+            due_next__lte=now,
+        )
+        if station.checklists_enabled
+        else ChecklistSchedule.objects.none()
+    )
     operations = {
         "defects_count": active_defects.count(),
         "urgent_defects_count": active_defects.filter(priority=Defect.Priority.URGENT).count(),
@@ -563,31 +590,57 @@ def dashboard(request):
     asset_title = _("Ausstattung") if (station.fleet_enabled or station.mpg_enabled) else profile["asset_label"]
     # key: (Ziel, Einzahl, Mehrzahl, Untertitel, Wert, Ton bei Handlungsbedarf oder None = nur Info)
     card_definitions = {
-        "defects": ("defects_web", _("Mangel"), _("Mängel"), _("offen"), operations["defects_count"],
-                    "danger" if operations["urgent_defects_count"] else "warning"),
+        "defects": (
+            "defects_web",
+            _("Mangel"),
+            _("Mängel"),
+            _("offen"),
+            operations["defects_count"],
+            "danger" if operations["urgent_defects_count"] else "warning",
+        ),
         # Mit Fuhrpark-/MPG-Modul haben Fahrzeuge und Medizingeräte eigene
         # Karten; die Gerätekarte meint dann nur noch die übrige Ausstattung.
-        "assets": ("assets_inventory_web", asset_title, asset_title, _("nicht bereit"),
-                   operations["asset_attention_count"], "warning"),
-        "loans": ("assets_inventory_web", _("Inventar"), _("Inventar"), _("ausgegeben"),
-                  operations["inventory_loans_count"], None),
-        "checklists": ("checklists", _("Checkliste"), _("Checklisten"), _("fällig oder überfällig"),
-                       operations["due_checklists_count"], "warning"),
+        "assets": (
+            "assets_inventory_web",
+            asset_title,
+            asset_title,
+            _("nicht bereit"),
+            operations["asset_attention_count"],
+            "warning",
+        ),
+        "loans": (
+            "assets_inventory_web",
+            _("Inventar"),
+            _("Inventar"),
+            _("ausgegeben"),
+            operations["inventory_loans_count"],
+            None,
+        ),
+        "checklists": (
+            "checklists",
+            _("Checkliste"),
+            _("Checklisten"),
+            _("fällig oder überfällig"),
+            operations["due_checklists_count"],
+            "warning",
+        ),
     }
     cards = []
     for key in profile["cards"]:
         if key not in card_definitions or (key == "checklists" and not station.checklists_enabled):
             continue
         url_name, singular, plural, subtitle, value, tone = card_definitions[key]
-        cards.append({
-            "key": key,
-            "href": reverse(url_name),
-            "title": singular if value == 1 else plural,
-            "subtitle": subtitle,
-            "value": value,
-            "attention": tone is not None and bool(value),
-            "tone": tone or "info",
-        })
+        cards.append(
+            {
+                "key": key,
+                "href": reverse(url_name),
+                "title": singular if value == 1 else plural,
+                "subtitle": subtitle,
+                "value": value,
+                "attention": tone is not None and bool(value),
+                "tone": tone or "info",
+            }
+        )
     # Fachmodule (Fahrzeuge, Medizingeräte, Material, Dienstanweisungen) melden
     # ihren Handlungsbedarf hier, damit die Übersicht das ganze Lagebild zeigt.
     from .module_overview import module_attention_cards
@@ -602,27 +655,32 @@ def dashboard(request):
     cards.extend(module_attention_cards(station, request.user, request.membership, vehicles=vehicles))
     attention_items = []
     if urgent_count:
-        attention_items.append({
-            "key": "handovers",
-            "href": f"{reverse('handover_list')}?ansicht=dringend",
-            "title": _("Dringende Übergabe") if urgent_count == 1 else _("Dringende Übergaben"),
-            "subtitle": _("für die nächste Schicht"),
-            "value": urgent_count,
-            "tone": "danger",
-        })
+        attention_items.append(
+            {
+                "key": "handovers",
+                "href": f"{reverse('handover_list')}?ansicht=dringend",
+                "title": _("Dringende Übergabe") if urgent_count == 1 else _("Dringende Übergaben"),
+                "subtitle": _("für die nächste Schicht"),
+                "value": urgent_count,
+                "tone": "danger",
+            }
+        )
     # Übergaben anderer, die diese Person noch nicht als gelesen quittiert hat:
     # der Kern des Schichtwechsels, bisher nur auf der Detailseite sichtbar.
     unacknowledged = unacknowledged_handovers(station, request.user)
     if unacknowledged:
-        cards.insert(0, {
-            "key": "handover_acks",
-            "href": reverse("handover_list"),
-            "title": _("Übergabe") if unacknowledged == 1 else _("Übergaben"),
-            "subtitle": _("von dir noch nicht quittiert"),
-            "value": unacknowledged,
-            "attention": True,
-            "tone": "warning",
-        })
+        cards.insert(
+            0,
+            {
+                "key": "handover_acks",
+                "href": reverse("handover_list"),
+                "title": _("Übergabe") if unacknowledged == 1 else _("Übergaben"),
+                "subtitle": _("von dir noch nicht quittiert"),
+                "value": unacknowledged,
+                "attention": True,
+                "tone": "warning",
+            },
+        )
     attention_items += sorted(
         (card for card in cards if card["attention"]),
         key=lambda card: 0 if card["tone"] == "danger" else 1,
@@ -743,11 +801,15 @@ def handover_list(request):
             previous_open = None
         else:
             previous_open = previous_shift_open_items(station)
-    return render(request, "core/handover_list.html", {
-        "page_obj": page_for(request, handovers),
-        "scope": scope,
-        "previous_open": previous_open,
-    })
+    return render(
+        request,
+        "core/handover_list.html",
+        {
+            "page_obj": page_for(request, handovers),
+            "scope": scope,
+            "previous_open": previous_open,
+        },
+    )
 
 
 @membership_required(CONTENT_ROLES)
@@ -758,7 +820,9 @@ def handover_create(request):
 
     # Am Wachenterminal kein Nachtrag vom Papierbogen (AGENTS.md §4).
     form = HandoverForm(
-        request.POST or None, initial=tour_form_initial(request), allow_backfill=can_backfill(request.user),
+        request.POST or None,
+        initial=tour_form_initial(request),
+        allow_backfill=can_backfill(request.user),
     )
     if request.method == "POST" and form.is_valid():
         uploads, upload_error = read_uploads(request.FILES.getlist("attachments"))
@@ -845,10 +909,16 @@ def handover_detail(request, pk):
                         size=upload.size,
                         uploaded_by=request.user,
                     )
-                    audit(request.user, station, "handover.attachment_added", handover, {
-                        "attachment_id": attachment.pk,
-                        "size": upload.size,
-                    })
+                    audit(
+                        request.user,
+                        station,
+                        "handover.attachment_added",
+                        handover,
+                        {
+                            "attachment_id": attachment.pk,
+                            "size": upload.size,
+                        },
+                    )
                 messages.success(request, _("Anhang wurde hinzugefügt."))
                 return redirect("handover_detail", pk=pk)
     can_change_status = request.membership.role in {
@@ -856,28 +926,30 @@ def handover_detail(request, pk):
         Membership.Role.ADMIN,
     }
     acks = list(HandoverAck.objects.filter(handover=handover).select_related("user"))
-    responses = list(
-        HandoverResponse.objects.filter(handover=handover, station=station).select_related("user")
+    responses = list(HandoverResponse.objects.filter(handover=handover, station=station).select_related("user"))
+    return render(
+        request,
+        "core/handover_detail.html",
+        {
+            "handover": handover,
+            "previous_open": previous_shift_open_items(station, exclude_handover_id=handover.pk),
+            "acks": acks,
+            "responses": responses,
+            "response_form": response_form,
+            "can_respond": can_ack and not is_author,
+            "has_acked": any(ack.user_id == request.user.pk for ack in acks),
+            "user_acknowledged": any(ack.user_id == request.user.pk for ack in acks),
+            "is_author": is_author,
+            "can_ack": can_ack and not is_author and all(ack.user_id != request.user.pk for ack in acks),
+            "status_form": HandoverStatusForm(instance=handover),
+            "can_change_status": can_change_status,
+            "can_edit_content": can_change_status,
+            # Ohne den Dateiinhalt: Die Liste zeigt nur Name und Größe.
+            "attachments": handover.attachments.select_related("uploaded_by").defer("data"),
+            "max_attachments": MAX_ATTACHMENTS_PER_HANDOVER,
+            "max_upload_mb": MAX_ATTACHMENT_BYTES // (1024 * 1024),
+        },
     )
-    return render(request, "core/handover_detail.html", {
-        "handover": handover,
-        "previous_open": previous_shift_open_items(station, exclude_handover_id=handover.pk),
-        "acks": acks,
-        "responses": responses,
-        "response_form": response_form,
-        "can_respond": can_ack and not is_author,
-        "has_acked": any(ack.user_id == request.user.pk for ack in acks),
-        "user_acknowledged": any(ack.user_id == request.user.pk for ack in acks),
-        "is_author": is_author,
-        "can_ack": can_ack and not is_author and all(ack.user_id != request.user.pk for ack in acks),
-        "status_form": HandoverStatusForm(instance=handover),
-        "can_change_status": can_change_status,
-        "can_edit_content": can_change_status,
-        # Ohne den Dateiinhalt: Die Liste zeigt nur Name und Größe.
-        "attachments": handover.attachments.select_related("uploaded_by").defer("data"),
-        "max_attachments": MAX_ATTACHMENTS_PER_HANDOVER,
-        "max_upload_mb": MAX_ATTACHMENT_BYTES // (1024 * 1024),
-    })
 
 
 @membership_required({Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN})
@@ -889,10 +961,14 @@ def handover_edit(request, pk):
         update_handover_content(handover, form.cleaned_data, request.membership)
         messages.success(request, _("Übergabe wurde korrigiert (neue Revision)."))
         return redirect("handover_detail", pk=pk)
-    return render(request, "core/handover_edit.html", {
-        "form": form,
-        "handover": handover,
-    })
+    return render(
+        request,
+        "core/handover_edit.html",
+        {
+            "form": form,
+            "handover": handover,
+        },
+    )
 
 
 @membership_required({Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN})
@@ -920,12 +996,16 @@ def calendar_view(request):
         ends_at__gte=timezone.now() - timedelta(days=1),
     ).select_related("created_by")
     agenda = station_agenda(station, qs)
-    return render(request, "core/calendar.html", {
-        "page_obj": page_for(request, agenda, 20),
-        "can_create": can_create,
-        "holidays_enabled": station.holidays_enabled,
-        "waste_enabled": station.waste_calendar_enabled,
-    })
+    return render(
+        request,
+        "core/calendar.html",
+        {
+            "page_obj": page_for(request, agenda, 20),
+            "can_create": can_create,
+            "holidays_enabled": station.holidays_enabled,
+            "waste_enabled": station.waste_calendar_enabled,
+        },
+    )
 
 
 @membership_required({Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN})
@@ -940,9 +1020,13 @@ def calendar_create(request):
             event.created_by = request.user
             event.full_clean()
             event.save()
-            audit(request.user, request.membership.station, "calendar.created", event, {"fields": [
-                "title", "description", "starts_at", "ends_at"
-            ]})
+            audit(
+                request.user,
+                request.membership.station,
+                "calendar.created",
+                event,
+                {"fields": ["title", "description", "starts_at", "ends_at"]},
+            )
         messages.success(request, _("Termin wurde angelegt."))
         return redirect("calendar")
     return render(request, "core/calendar_form.html", {"form": form})
@@ -951,9 +1035,13 @@ def calendar_create(request):
 @membership_required(CONTENT_ROLES)
 @station_module_required("birthdays_enabled")
 def birthdays(request):
-    return render(request, "core/birthdays.html", {
-        "birthdays": upcoming_birthdays(request.membership.station),
-    })
+    return render(
+        request,
+        "core/birthdays.html",
+        {
+            "birthdays": upcoming_birthdays(request.membership.station),
+        },
+    )
 
 
 @membership_required(CONTENT_ROLES)
@@ -968,14 +1056,22 @@ def birthday_settings(request):
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             saved = form.save()
-            audit(request.user, request.membership.station, "birthday.preference_changed", saved, {
-                "fields": ["day", "month", "is_visible"]
-            })
+            audit(
+                request.user,
+                request.membership.station,
+                "birthday.preference_changed",
+                saved,
+                {"fields": ["day", "month", "is_visible"]},
+            )
         messages.success(request, _("Geburtstagseinstellung wurde gespeichert."))
         return redirect("birthdays")
-    return render(request, "core/birthday_settings.html", {
-        "form": form,
-    })
+    return render(
+        request,
+        "core/birthday_settings.html",
+        {
+            "form": form,
+        },
+    )
 
 
 @membership_required(CONTENT_ROLES)
@@ -987,11 +1083,15 @@ def feeds(request):
         source__kind=kind,
         source__is_enabled=True,
     ).select_related("source")
-    return render(request, "core/feeds.html", {
-        "page_obj": page_for(request, items, 25),
-        "feed_type": feed_type,
-        "sources": FeedSource.objects.filter(is_enabled=True, kind=kind),
-    })
+    return render(
+        request,
+        "core/feeds.html",
+        {
+            "page_obj": page_for(request, items, 25),
+            "feed_type": feed_type,
+            "sources": FeedSource.objects.filter(is_enabled=True, kind=kind),
+        },
+    )
 
 
 def _parse_work_date(raw_value):
@@ -1014,13 +1114,17 @@ def tasks_today(request):
         Membership.Role.SHIFT_LEAD,
         Membership.Role.ADMIN,
     }
-    return render(request, "core/tasks_today.html", {
-        "board": board,
-        "can_manage": can_manage,
-        "prev_date": work_date - timedelta(days=1),
-        "next_date": work_date + timedelta(days=1),
-        "is_today": work_date == timezone.localdate(),
-    })
+    return render(
+        request,
+        "core/tasks_today.html",
+        {
+            "board": board,
+            "can_manage": can_manage,
+            "prev_date": work_date - timedelta(days=1),
+            "next_date": work_date + timedelta(days=1),
+            "is_today": work_date == timezone.localdate(),
+        },
+    )
 
 
 @membership_required(CONTENT_ROLES)
@@ -1034,12 +1138,16 @@ def tasks_week(request):
         Membership.Role.SHIFT_LEAD,
         Membership.Role.ADMIN,
     }
-    return render(request, "core/tasks_week.html", {
-        "board": board,
-        "can_manage": can_manage,
-        "prev_week": board["monday"] - timedelta(days=7),
-        "next_week": board["monday"] + timedelta(days=7),
-    })
+    return render(
+        request,
+        "core/tasks_week.html",
+        {
+            "board": board,
+            "can_manage": can_manage,
+            "prev_week": board["monday"] - timedelta(days=7),
+            "next_week": board["monday"] + timedelta(days=7),
+        },
+    )
 
 
 @membership_required(CONTENT_ROLES)
@@ -1075,9 +1183,13 @@ def tasks_manage(request):
     station = request.membership.station
     ensure_default_station_tasks(station)
     tasks = StationTask.objects.filter(station=station)
-    return render(request, "core/tasks_manage.html", {
-        "page_obj": page_for(request, tasks, 40),
-    })
+    return render(
+        request,
+        "core/tasks_manage.html",
+        {
+            "page_obj": page_for(request, tasks, 40),
+        },
+    )
 
 
 @membership_required({Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN})
@@ -1091,15 +1203,25 @@ def task_create(request):
             task.station = request.membership.station
             task.full_clean()
             task.save()
-            audit(request.user, request.membership.station, "station_task.created", task, {
-                "fields": ["title", "band", "weekday", "notes", "is_active"],
-            })
+            audit(
+                request.user,
+                request.membership.station,
+                "station_task.created",
+                task,
+                {
+                    "fields": ["title", "band", "weekday", "notes", "is_active"],
+                },
+            )
         messages.success(request, _("Aufgabe wurde angelegt."))
         return redirect("tasks_manage")
-    return render(request, "core/task_form.html", {
-        "form": form,
-        "page_title": "Aufgabe anlegen",
-    })
+    return render(
+        request,
+        "core/task_form.html",
+        {
+            "form": form,
+            "page_title": "Aufgabe anlegen",
+        },
+    )
 
 
 @membership_required({Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN})
@@ -1113,17 +1235,26 @@ def task_edit(request, pk):
             saved = form.save(commit=False)
             saved.full_clean()
             saved.save()
-            audit(request.user, request.membership.station, "station_task.updated", saved, {
-                "fields": form.changed_data,
-            })
+            audit(
+                request.user,
+                request.membership.station,
+                "station_task.updated",
+                saved,
+                {
+                    "fields": form.changed_data,
+                },
+            )
         messages.success(request, _("Aufgabe wurde gespeichert."))
         return redirect("tasks_manage")
-    return render(request, "core/task_form.html", {
-        "form": form,
-        "page_title": "Aufgabe bearbeiten",
-        "task": task,
-    })
-
+    return render(
+        request,
+        "core/task_form.html",
+        {
+            "form": form,
+            "page_title": "Aufgabe bearbeiten",
+            "task": task,
+        },
+    )
 
 
 @membership_required(CONTENT_ROLES)
@@ -1133,7 +1264,10 @@ def notification_read(request, pk):
     from .notification_models import UserNotification
 
     UserNotification.objects.filter(
-        pk=pk, user=request.user, station=request.membership.station, read_at__isnull=True,
+        pk=pk,
+        user=request.user,
+        station=request.membership.station,
+        read_at__isnull=True,
     ).update(read_at=timezone.now())
     return redirect("dashboard")
 
@@ -1150,11 +1284,15 @@ def team(request):
     # Eine Demo-Wache sieht keine Konten der Installation (auch nicht deren Anzahl).
     in_demo = getattr(request, "demo_sandbox", None) is not None
     pending_count = 0 if in_demo else users_awaiting_station_access(station).count()
-    return render(request, "core/team.html", {
-        "page_obj": page_for(request, members, 25),
-        "pending_count": pending_count,
-        "pending_registrations": pending_registrations,
-    })
+    return render(
+        request,
+        "core/team.html",
+        {
+            "page_obj": page_for(request, members, 25),
+            "pending_count": pending_count,
+            "pending_registrations": pending_registrations,
+        },
+    )
 
 
 @membership_required({Membership.Role.ADMIN})
@@ -1180,16 +1318,21 @@ def team_user_create(request):
                     station=station,
                     role=form.cleaned_data["role"],
                 )
-                audit(request.user, station, "membership.user_created", membership, {
-                    "fields": ["user", "role", "is_active"],
-                })
+                audit(
+                    request.user,
+                    station,
+                    "membership.user_created",
+                    membership,
+                    {
+                        "fields": ["user", "role", "is_active"],
+                    },
+                )
         except IntegrityError:
             form.add_error("username", "Dieses Konto konnte nicht angelegt werden.")
         else:
             messages.success(
                 request,
-                f"Benutzer {user.username} angelegt und freigegeben. "
-                "Bitte Startpasswort persönlich übergeben.",
+                f"Benutzer {user.username} angelegt und freigegeben. Bitte Startpasswort persönlich übergeben.",
             )
             return redirect("team")
     return render(request, "core/team_user_create.html", {"form": form})
@@ -1205,11 +1348,7 @@ def team_create(request):
         role = form.cleaned_data["role"]
         try:
             with transaction.atomic():
-                membership = (
-                    Membership.objects.select_for_update()
-                    .filter(user=user, station=station)
-                    .first()
-                )
+                membership = Membership.objects.select_for_update().filter(user=user, station=station).first()
                 if membership is None:
                     membership = Membership.objects.create(
                         user=user,
@@ -1228,9 +1367,7 @@ def team_create(request):
                     action = "membership.reactivated"
                     success = "Mitgliedschaft wurde erneut freigegeben."
                 if membership is not None:
-                    audit(request.user, station, action, membership, {
-                        "fields": ["user", "role", "is_active"]
-                    })
+                    audit(request.user, station, action, membership, {"fields": ["user", "role", "is_active"]})
                     from .models import RegistrationRequest
 
                     RegistrationRequest.objects.filter(
@@ -1248,9 +1385,13 @@ def team_create(request):
         if membership is not None and not form.errors:
             messages.success(request, success)
             return redirect("team")
-    return render(request, "core/team_form.html", {
-        "form": form,
-    })
+    return render(
+        request,
+        "core/team_form.html",
+        {
+            "form": form,
+        },
+    )
 
 
 @membership_required({Membership.Role.ADMIN})
@@ -1281,11 +1422,15 @@ def membership_update(request, pk):
             if not form.errors:
                 membership = Membership.objects.select_for_update().get(pk=membership.pk)
                 if removes_admin:
-                    admin_ids = list(Membership.objects.select_for_update().filter(
-                        station=membership.station,
-                        role=Membership.Role.ADMIN,
-                        is_active=True,
-                    ).values_list("pk", flat=True))
+                    admin_ids = list(
+                        Membership.objects.select_for_update()
+                        .filter(
+                            station=membership.station,
+                            role=Membership.Role.ADMIN,
+                            is_active=True,
+                        )
+                        .values_list("pk", flat=True)
+                    )
                     if len(admin_ids) <= 1:
                         form.add_error("role", "Mindestens ein aktiver Admin muss erhalten bleiben.")
             if not form.errors:
@@ -1307,35 +1452,54 @@ def membership_update(request, pk):
                 membership.is_fleet_lead = form.cleaned_data.get("is_fleet_lead", False)
                 membership.is_safety_lead = form.cleaned_data.get("is_safety_lead", False)
                 fields_to_update = [
-                    "role", "is_active", "is_mpg_lead",
-                    "is_hygiene_lead", "is_material_lead", "is_fleet_lead", "is_safety_lead",
+                    "role",
+                    "is_active",
+                    "is_mpg_lead",
+                    "is_hygiene_lead",
+                    "is_material_lead",
+                    "is_fleet_lead",
+                    "is_safety_lead",
                 ]
                 membership.save(update_fields=fields_to_update)
                 if before["role"] != membership.role or before["is_active"] != membership.is_active:
                     from .qr_login import revoke_open_requests_for_user
+
                     revoke_open_requests_for_user(membership.user)
                 if was_active and not membership.is_active:
                     clear_birthday_on_exit(membership.user, membership.station, request.user)
-                audit(request.user, request.membership.station, "membership.updated", membership, {
-                    "fields": fields_to_update,
-                    "changes": structure_changes(before, {
-                        "role": membership.role,
-                        "is_active": membership.is_active,
-                        "is_mpg_lead": membership.is_mpg_lead,
-                        "is_hygiene_lead": membership.is_hygiene_lead,
-                        "is_material_lead": membership.is_material_lead,
-                        "is_fleet_lead": membership.is_fleet_lead,
-                        "is_safety_lead": membership.is_safety_lead,
-                    }),
-                })
+                audit(
+                    request.user,
+                    request.membership.station,
+                    "membership.updated",
+                    membership,
+                    {
+                        "fields": fields_to_update,
+                        "changes": structure_changes(
+                            before,
+                            {
+                                "role": membership.role,
+                                "is_active": membership.is_active,
+                                "is_mpg_lead": membership.is_mpg_lead,
+                                "is_hygiene_lead": membership.is_hygiene_lead,
+                                "is_material_lead": membership.is_material_lead,
+                                "is_fleet_lead": membership.is_fleet_lead,
+                                "is_safety_lead": membership.is_safety_lead,
+                            },
+                        ),
+                    },
+                )
                 messages.success(request, _("Mitgliedschaft wurde aktualisiert."))
         if not form.errors:
             return redirect("team")
-    return render(request, "core/membership_form.html", {
-        "form": form,
-        "edited_membership": membership,
-        "member_has_totp": TotpDevice.objects.filter(user=membership.user, is_confirmed=True).exists(),
-    })
+    return render(
+        request,
+        "core/membership_form.html",
+        {
+            "form": form,
+            "edited_membership": membership,
+            "member_has_totp": TotpDevice.objects.filter(user=membership.user, is_confirmed=True).exists(),
+        },
+    )
 
 
 @membership_required({Membership.Role.ADMIN})
@@ -1365,10 +1529,7 @@ def presentation_settings(request):
         order = [key for key in order if key in CATALOG]
         if not order:
             order = list(CATALOG.keys())
-        primary = [
-            key for key in order
-            if key in PINNED or request.POST.get(f"inbar_{key}")
-        ]
+        primary = [key for key in order if key in PINNED or request.POST.get(f"inbar_{key}")]
         # Alles, was nicht oben steht, erscheint unter „Mehr“ – in derselben
         # Reihenfolge wie in der Liste.
         below = [key for key in order if key not in primary]
@@ -1395,8 +1556,9 @@ def legal_settings(request):
     from .site_profile import SiteProfile
 
     station = request.membership.station
-    profile = SiteProfile.current() or SiteProfile(operator_name=station.name, street=station.street,
-                                                    postal_code=station.postal_code, city=station.city)
+    profile = SiteProfile.current() or SiteProfile(
+        operator_name=station.name, street=station.street, postal_code=station.postal_code, city=station.city
+    )
     dpo = DataProtectionOfficer.objects.filter(station=station, is_primary=True).first()
     initial = {"dpo_name": dpo.display_name, "dpo_email": dpo.email, "dpo_phone": dpo.phone} if dpo else {}
     form = SiteProfileForm(request.POST or None, instance=profile, initial=initial)
@@ -1440,9 +1602,7 @@ def station_settings(request):
             # Nur echte Modellfelder protokollieren; Upload-Felder wie die
             # ICS-Datei existieren nicht auf der Station.
             model_fields = set(form._meta.fields)
-            changed_fields = [
-                field for field in form.changed_data if field in model_fields
-            ]
+            changed_fields = [field for field in form.changed_data if field in model_fields]
             if hasattr(form, "_geocoded_coords"):
                 for coord_field in ("latitude", "longitude"):
                     if coord_field not in changed_fields:
@@ -1451,10 +1611,16 @@ def station_settings(request):
             before = {field: form.initial.get(field, getattr(station, field, None)) for field in changed_fields}
             saved = form.save()
             after = {field: getattr(saved, field) for field in changed_fields}
-            audit(request.user, station, "station.settings_updated", saved, {
-                "fields": changed_fields,
-                "changes": structure_changes(before, after),
-            })
+            audit(
+                request.user,
+                station,
+                "station.settings_updated",
+                saved,
+                {
+                    "fields": changed_fields,
+                    "changes": structure_changes(before, after),
+                },
+            )
             upload = form.cleaned_data.get("waste_calendar_file")
             imported = None
             if upload:
@@ -1468,10 +1634,14 @@ def station_settings(request):
         return redirect("station_settings")
     from .feedback import can_read_feedback
 
-    return render(request, "core/station_settings.html", {
-        "form": form,
-        "can_read_feedback": can_read_feedback(request),
-    })
+    return render(
+        request,
+        "core/station_settings.html",
+        {
+            "form": form,
+            "can_read_feedback": can_read_feedback(request),
+        },
+    )
 
 
 @membership_required({Membership.Role.AUDITOR, Membership.Role.ADMIN})
@@ -1529,11 +1699,15 @@ def mfa_verify(request):
             messages.error(request, _("Zu viele Fehlversuche. Bitte erneut anmelden."))
             return redirect("login")
         form.add_error("token", _("Code ungültig oder abgelaufen."))
-    return render(request, "registration/mfa_verify.html", {
-        "form": form,
-        "has_totp": has_totp,
-        "has_passkey": has_passkey,
-    })
+    return render(
+        request,
+        "registration/mfa_verify.html",
+        {
+            "form": form,
+            "has_totp": has_totp,
+            "has_passkey": has_passkey,
+        },
+    )
 
 
 @require_http_methods(["GET", "POST"])
@@ -1547,11 +1721,15 @@ def mfa_setup(request):
     existing = TotpDevice.objects.filter(user=request.user, is_confirmed=True).first()
     passkeys = list(WebAuthnCredential.objects.filter(user=request.user)) if webauthn_enabled() else []
     if request.method == "GET" and (existing or passkeys):
-        return render(request, "registration/mfa_manage.html", {
-            "device": existing,
-            "passkeys": passkeys,
-            "webauthn_enabled": webauthn_enabled(),
-        })
+        return render(
+            request,
+            "registration/mfa_manage.html",
+            {
+                "device": existing,
+                "passkeys": passkeys,
+                "webauthn_enabled": webauthn_enabled(),
+            },
+        )
     if existing:
         # Ein bestätigter Faktor wird nie überschrieben; ersetzen heißt erst abschalten.
         return redirect("mfa_setup")
@@ -1572,16 +1750,20 @@ def mfa_setup(request):
         device = TotpDevice.objects.get(pk=device.pk)
     secret = totp_plaintext(device)
     uri = provisioning_uri(device)
-    response = render(request, "registration/mfa_setup.html", {
-        "form": form,
-        "secret": secret,
-        "secret_groups": [secret[i:i + 4] for i in range(0, len(secret), 4)],
-        "provisioning_uri": uri,
-        "qr_data_uri": _qr_data_uri(uri),
-        "webauthn_enabled": webauthn_enabled(),
-        "passkeys": passkeys,
-        "mfa_required": mfa_enabled() and mfa_required(),
-    })
+    response = render(
+        request,
+        "registration/mfa_setup.html",
+        {
+            "form": form,
+            "secret": secret,
+            "secret_groups": [secret[i : i + 4] for i in range(0, len(secret), 4)],
+            "provisioning_uri": uri,
+            "qr_data_uri": _qr_data_uri(uri),
+            "webauthn_enabled": webauthn_enabled(),
+            "passkeys": passkeys,
+            "mfa_required": mfa_enabled() and mfa_required(),
+        },
+    )
     # Enthält das TOTP-Geheimnis: nie zwischenspeichern.
     response["Cache-Control"] = "no-store, max-age=0"
     response["Referrer-Policy"] = "same-origin"  # no-referrer liesse Chrome Origin: null senden (CSRF)
@@ -1640,10 +1822,14 @@ def pinboard(request):
         .order_by("-is_pinned", "-updated_at")
     )
     can_manage = request.membership.role in PINBOARD_MANAGE_ROLES
-    return render(request, "core/pinboard.html", {
-        "page_obj": page_for(request, notes),
-        "can_manage": can_manage,
-    })
+    return render(
+        request,
+        "core/pinboard.html",
+        {
+            "page_obj": page_for(request, notes),
+            "can_manage": can_manage,
+        },
+    )
 
 
 @membership_required(CONTENT_ROLES)
@@ -1675,10 +1861,14 @@ def pinboard_create(request):
             )
         messages.success(request, _("Aushang wurde angelegt."))
         return redirect("pinboard")
-    return render(request, "core/pinboard_form.html", {
-        "form": form,
-        "page_title": "Aushang anlegen",
-    })
+    return render(
+        request,
+        "core/pinboard_form.html",
+        {
+            "form": form,
+            "page_title": "Aushang anlegen",
+        },
+    )
 
 
 @membership_required(CONTENT_ROLES)
@@ -1699,10 +1889,14 @@ def pinboard_edit(request, pk):
         )
         messages.success(request, _("Aushang wurde aktualisiert."))
         return redirect("pinboard")
-    return render(request, "core/pinboard_form.html", {
-        "form": form,
-        "page_title": "Aushang bearbeiten",
-    })
+    return render(
+        request,
+        "core/pinboard_form.html",
+        {
+            "form": form,
+            "page_title": "Aushang bearbeiten",
+        },
+    )
 
 
 @membership_required(PINBOARD_MANAGE_ROLES)

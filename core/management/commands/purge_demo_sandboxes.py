@@ -6,6 +6,7 @@ im Dienst ``demo-cleaner`` (Profil ``demo``) mit ``--watch``: ein Prozess,
 der jede Minute prüft und ein Lebenszeichen für den Healthcheck schreibt,
 siehe docs/DEMO.md.
 """
+
 import os
 
 from django.core.management.base import BaseCommand, CommandError

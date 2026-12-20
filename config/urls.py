@@ -8,15 +8,16 @@ from core import account_views, community_views, qr_login_views, secure_views
 from core.auth_views import PasswordLoginView
 from core.views import (
     healthz,
+    legal_notice,
     mfa_disable,
     mfa_setup,
     mfa_verify,
     offline,
-    legal_notice,
     privacy_notice,
     service_worker,
     web_manifest,
 )
+
 
 def admin_login(request, extra_context=None):
     """Django-Admin nur über die normale Anmeldung (mit zweitem Faktor).
@@ -78,8 +79,16 @@ urlpatterns = [
     path("anmelden/qr/<uuid:login_id>/", qr_login_views.qr_login_wait, name="qr_login_wait_id"),
     path("anmelden/qr/<uuid:login_id>/status/", qr_login_views.qr_login_status, name="qr_login_status"),
     path("anmelden/qr/<uuid:login_id>/bestaetigen/", qr_login_views.qr_login_confirm, name="qr_login_confirm"),
-    path("anmelden/qr/<uuid:login_id>/bestaetigen/passkey/optionen/", qr_login_views.qr_login_passkey_options, name="qr_login_passkey_options"),
-    path("anmelden/qr/<uuid:login_id>/bestaetigen/passkey/pruefen/", qr_login_views.qr_login_passkey_verify, name="qr_login_passkey_verify"),
+    path(
+        "anmelden/qr/<uuid:login_id>/bestaetigen/passkey/optionen/",
+        qr_login_views.qr_login_passkey_options,
+        name="qr_login_passkey_options",
+    ),
+    path(
+        "anmelden/qr/<uuid:login_id>/bestaetigen/passkey/pruefen/",
+        qr_login_views.qr_login_passkey_verify,
+        name="qr_login_passkey_verify",
+    ),
     path("anmelden/qr/<uuid:login_id>/ablehnen/", qr_login_views.qr_login_deny, name="qr_login_deny"),
     path("anmelden/qr/<uuid:login_id>/exchange/", qr_login_views.qr_login_exchange, name="qr_login_exchange"),
     path("abmelden/", qr_login_views.QrLogoutView.as_view(), name="logout"),

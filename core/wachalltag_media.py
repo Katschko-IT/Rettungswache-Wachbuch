@@ -22,6 +22,7 @@ def defect_attachment(request, pk):
     response["Cache-Control"] = "private, no-store"
     return response
 
+
 @membership_required(allowed_roles=CONTENT_ROLES)
 @require_GET
 def handover_attachment(request, pk):
@@ -37,6 +38,7 @@ def handover_attachment(request, pk):
     response["Content-Disposition"] = f"inline; filename*=UTF-8''{quote(item.filename)}"
     response["Cache-Control"] = "private, no-store"
     return response
+
 
 @membership_required(allowed_roles=CONTENT_ROLES)
 @require_GET

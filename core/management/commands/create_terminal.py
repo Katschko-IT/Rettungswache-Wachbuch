@@ -3,6 +3,7 @@
 Für die Einrichtung eines Kiosk-Geräts (deploy/pi/register-terminal.sh). Der
 Pfad enthält das Gerätegeheimnis; er wird nur ausgegeben, nicht gespeichert.
 """
+
 from __future__ import annotations
 
 import secrets

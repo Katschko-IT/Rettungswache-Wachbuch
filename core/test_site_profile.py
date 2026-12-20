@@ -1,4 +1,5 @@
 """Impressum, Datenschutz-Information und 2FA-Pflicht aus dem Einrichtungsassistenten."""
+
 from __future__ import annotations
 
 from django.contrib.auth.models import User
@@ -78,9 +79,14 @@ class WizardOperatorTests(TestCase):
         self.assertFalse(Station.objects.exists())
 
     def test_own_operator_address_overrides_station_address(self):
-        self.client.post(reverse("setup_wizard"), public_payload(
-            operator_street="Kreisstraße 1", operator_postal_code="49000", operator_city="Kreisstadt",
-        ))
+        self.client.post(
+            reverse("setup_wizard"),
+            public_payload(
+                operator_street="Kreisstraße 1",
+                operator_postal_code="49000",
+                operator_city="Kreisstadt",
+            ),
+        )
         profile = SiteProfile.current()
         self.assertEqual((profile.street, profile.postal_code, profile.city), ("Kreisstraße 1", "49000", "Kreisstadt"))
 
@@ -115,7 +121,9 @@ class SiteProfileAdminTests(TestCase):
         self.admin = User.objects.create_user("chef", password="x-test-pass-123")
         self.member = User.objects.create_user("nfs", password="x-test-pass-123")
         Membership.objects.create(user=self.admin, station=self.station, role=Membership.Role.ADMIN)
-        self.member_ship = Membership.objects.create(user=self.member, station=self.station, role=Membership.Role.MEMBER)
+        self.member_ship = Membership.objects.create(
+            user=self.member, station=self.station, role=Membership.Role.MEMBER
+        )
 
     def test_imprint_without_profile_explains_setup(self):
         response = self.client.get(reverse("legal_notice"))
@@ -128,13 +136,25 @@ class SiteProfileAdminTests(TestCase):
         self.client.force_login(self.admin)
         page = self.client.get(reverse("legal_settings"))
         self.assertContains(page, "RW Nord")  # Vorschlag aus der Wache
-        response = self.client.post(reverse("legal_settings"), {
-            "operator_name": "Rettungsdienst Nord gGmbH", "legal_form": "gGmbH", "represented_by": "A. Leitung",
-            "street": "Hafenweg 2", "postal_code": "26000", "city": "Nordstadt", "country": "Deutschland",
-            "email": "info@rd-nord.example", "register_entry": "Amtsgericht Nordstadt HRB 1",
-            "server_location": "germany", "public_site": "on", "mfa_required": "on",
-            "dpo_name": "D. Schutz", "dpo_email": "ds@rd-nord.example",
-        })
+        response = self.client.post(
+            reverse("legal_settings"),
+            {
+                "operator_name": "Rettungsdienst Nord gGmbH",
+                "legal_form": "gGmbH",
+                "represented_by": "A. Leitung",
+                "street": "Hafenweg 2",
+                "postal_code": "26000",
+                "city": "Nordstadt",
+                "country": "Deutschland",
+                "email": "info@rd-nord.example",
+                "register_entry": "Amtsgericht Nordstadt HRB 1",
+                "server_location": "germany",
+                "public_site": "on",
+                "mfa_required": "on",
+                "dpo_name": "D. Schutz",
+                "dpo_email": "ds@rd-nord.example",
+            },
+        )
         self.assertRedirects(response, reverse("legal_settings"), fetch_redirect_response=False)
         profile = SiteProfile.current()
         self.assertEqual(profile.updated_by, self.admin)
@@ -145,9 +165,15 @@ class SiteProfileAdminTests(TestCase):
 
     def test_public_settings_require_contact(self):
         self.client.force_login(self.admin)
-        response = self.client.post(reverse("legal_settings"), {
-            "operator_name": "X", "server_location": "station", "public_site": "on", "country": "Deutschland",
-        })
+        response = self.client.post(
+            reverse("legal_settings"),
+            {
+                "operator_name": "X",
+                "server_location": "station",
+                "public_site": "on",
+                "country": "Deutschland",
+            },
+        )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "eine E-Mail-Adresse Pflicht")
         self.assertIsNone(SiteProfile.current())
@@ -181,8 +207,13 @@ class SiteProfileAdminTests(TestCase):
         self.assertNotEqual(self.client.post(url).status_code, 302)  # keine Admin-Rolle
         self.assertTrue(TotpDevice.objects.filter(user=self.member).exists())
         self.client.force_login(self.admin)
-        self.assertContains(self.client.get(reverse("membership_update", args=[self.member_ship.pk])), "Zwei-Faktor zurücksetzen")
-        self.assertRedirects(self.client.post(url), reverse("membership_update", args=[self.member_ship.pk]),
-                             fetch_redirect_response=False)
+        self.assertContains(
+            self.client.get(reverse("membership_update", args=[self.member_ship.pk])), "Zwei-Faktor zurücksetzen"
+        )
+        self.assertRedirects(
+            self.client.post(url),
+            reverse("membership_update", args=[self.member_ship.pk]),
+            fetch_redirect_response=False,
+        )
         self.assertFalse(TotpDevice.objects.filter(user=self.member).exists())
         self.assertTrue(AuditEvent.objects.filter(action="mfa.reset").exists())

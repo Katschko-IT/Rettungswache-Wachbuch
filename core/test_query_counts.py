@@ -6,6 +6,7 @@ Einträgen geladen; die Zahl der Abfragen muss gleich bleiben und unter einer
 Obergrenze liegen. Anhangslisten lesen den Dateiinhalt (BinaryField ``data``)
 nicht mit.
 """
+
 from __future__ import annotations
 
 import io
@@ -60,7 +61,8 @@ class QueryCountMixin:
         grow()
         after = self.queries(url)
         self.assertEqual(
-            len(after), len(before),
+            len(after),
+            len(before),
             f"{url}: {len(before)} → {len(after)} Abfragen\n" + "\n".join(q["sql"] for q in after.captured_queries),
         )
         self.assertLessEqual(len(after), upper, url)
@@ -71,8 +73,14 @@ class PageQueryCountTests(QueryCountMixin, TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.station = Station.objects.create(
-            name="Wache Last", slug="wache-last", pinboard_enabled=True, warehouse_enabled=True,
-            orga_enabled=True, fleet_enabled=True, mpg_enabled=True, tasks_enabled=True,
+            name="Wache Last",
+            slug="wache-last",
+            pinboard_enabled=True,
+            warehouse_enabled=True,
+            orga_enabled=True,
+            fleet_enabled=True,
+            mpg_enabled=True,
+            tasks_enabled=True,
         )
         cls.admin = User.objects.create_user("last-admin", password="pw-123456789")
         Membership.objects.create(user=cls.admin, station=cls.station, role=Membership.Role.ADMIN)
@@ -91,7 +99,10 @@ class PageQueryCountTests(QueryCountMixin, TestCase):
         for _ in range(count):
             n = self._n()
             sop = SOPDocument.objects.create(
-                station=self.station, slug=f"sop-{n}", doc_number=f"SOP-{n}", title=f"SOP {n}",
+                station=self.station,
+                slug=f"sop-{n}",
+                doc_number=f"SOP-{n}",
+                title=f"SOP {n}",
                 created_by=self.admin,
             )
             SOPRevision.objects.create(sop=sop, version_label="1.0", content_markdown="Alt")
@@ -102,15 +113,21 @@ class PageQueryCountTests(QueryCountMixin, TestCase):
 
     def add_items(self, count):
         location, _created = StorageLocation.objects.get_or_create(
-            station=self.station, slug="last-lager", defaults={"name": "Lager"},
+            station=self.station,
+            slug="last-lager",
+            defaults={"name": "Lager"},
         )
         for _ in range(count):
             n = self._n()
-            item = MedicalItem.objects.create(station=self.station, slug=f"artikel-{n}", name=f"Artikel {n}",
-                                              min_stock=10)
+            item = MedicalItem.objects.create(
+                station=self.station, slug=f"artikel-{n}", name=f"Artikel {n}", min_stock=10
+            )
             for lot, recalled in (("A", False), ("B", True)):
                 batch = ItemBatch.objects.create(
-                    item=item, station=self.station, batch_number=f"{lot}{n}", is_recalled=recalled,
+                    item=item,
+                    station=self.station,
+                    batch_number=f"{lot}{n}",
+                    is_recalled=recalled,
                     manufacturer_exp_date=timezone.localdate() + timedelta(days=20 + n),
                 )
                 StockItem.objects.create(station=self.station, item=item, batch=batch, location=location, quantity=3)
@@ -146,12 +163,19 @@ class PageQueryCountTests(QueryCountMixin, TestCase):
         def add_posts(count, archived=False):
             for _ in range(count):
                 n = self._n()
-                post = NewsPost.objects.create(station=self.station, title=f"News {n}", body="Text",
-                                               created_by=self.admin)
+                post = NewsPost.objects.create(
+                    station=self.station, title=f"News {n}", body="Text", created_by=self.admin
+                )
                 NewsAcknowledgement.objects.create(post=post, user=self.admin)
-                NewsAttachment.objects.create(post=post, station=self.station, filename="a.png",
-                                              content_type="image/png", data=PNG, size=len(PNG),
-                                              uploaded_by=self.admin)
+                NewsAttachment.objects.create(
+                    post=post,
+                    station=self.station,
+                    filename="a.png",
+                    content_type="image/png",
+                    data=PNG,
+                    size=len(PNG),
+                    uploaded_by=self.admin,
+                )
                 if archived:
                     NewsAcknowledgement.objects.create(post=post, user=self.other)
                     NewsPost.objects.filter(pk=post.pk).update(archived_at=post.created_at)
@@ -159,7 +183,9 @@ class PageQueryCountTests(QueryCountMixin, TestCase):
         add_posts(1)
         add_posts(1, archived=True)
         after = self.assert_constant(
-            reverse("news_index"), lambda: (add_posts(10), add_posts(10, archived=True)), upper=15,
+            reverse("news_index"),
+            lambda: (add_posts(10), add_posts(10, archived=True)),
+            upper=15,
         )
         self.assertNotIn('"core_newsattachment"."data"', " ".join(q["sql"] for q in after.captured_queries))
         page = self.client.get(reverse("news_index")).content.decode()
@@ -170,11 +196,18 @@ class PageQueryCountTests(QueryCountMixin, TestCase):
         def add_notes(count):
             for _ in range(count):
                 n = self._n()
-                note = PinboardNote.objects.create(station=self.station, title=f"Aushang {n}", body="Text",
-                                                   author=self.admin)
-                PinboardAttachment.objects.create(note=note, station=self.station, filename=f"plan-{n}.png",
-                                                  content_type="image/png", data=PNG, size=len(PNG),
-                                                  uploaded_by=self.admin)
+                note = PinboardNote.objects.create(
+                    station=self.station, title=f"Aushang {n}", body="Text", author=self.admin
+                )
+                PinboardAttachment.objects.create(
+                    note=note,
+                    station=self.station,
+                    filename=f"plan-{n}.png",
+                    content_type="image/png",
+                    data=PNG,
+                    size=len(PNG),
+                    uploaded_by=self.admin,
+                )
 
         add_notes(1)
         after = self.assert_constant(reverse("pinboard"), lambda: add_notes(10), upper=13)
@@ -196,12 +229,19 @@ class AttachmentListsSkipFileContentTests(TestCase):
         cls.station = Station.objects.create(name="Wache Anhang", slug="wache-anhang")
         cls.admin = User.objects.create_user("anhang-admin", password="pw-123456789")
         Membership.objects.create(user=cls.admin, station=cls.station, role=Membership.Role.ADMIN)
-        cls.handover = HandoverEntry.objects.create(station=cls.station, category="info", title="Ü",
-                                                    details="Text", author=cls.admin)
+        cls.handover = HandoverEntry.objects.create(
+            station=cls.station, category="info", title="Ü", details="Text", author=cls.admin
+        )
         cls.defect = Defect.objects.create(station=cls.station, title="Mangel", created_by=cls.admin)
         cls.post = NewsPost.objects.create(station=cls.station, title="News", body="Text", created_by=cls.admin)
-        common = {"station": cls.station, "filename": "bild.png", "content_type": "image/png",
-                  "data": PNG, "size": len(PNG), "uploaded_by": cls.admin}
+        common = {
+            "station": cls.station,
+            "filename": "bild.png",
+            "content_type": "image/png",
+            "data": PNG,
+            "size": len(PNG),
+            "uploaded_by": cls.admin,
+        }
         HandoverAttachment.objects.create(handover=cls.handover, **common)
         DefectAttachment.objects.create(defect=cls.defect, **common)
         NewsAttachment.objects.create(post=cls.post, **common)
@@ -232,8 +272,13 @@ class AttachmentListsSkipFileContentTests(TestCase):
         from core.models import ApiToken
 
         raw, token_hash, prefix = generate_api_token()
-        ApiToken.objects.create(user=self.admin, label="Test", token_prefix=prefix, token_hash=token_hash,
-                                scopes=list(DEFAULT_MOBILE_SCOPES))
+        ApiToken.objects.create(
+            user=self.admin,
+            label="Test",
+            token_prefix=prefix,
+            token_hash=token_hash,
+            scopes=list(DEFAULT_MOBILE_SCOPES),
+        )
         for url in (f"/api/v1/defects/{self.defect.pk}/", f"/api/v1/defects/{self.defect.pk}/attachments/"):
             with self.subTest(url=url), CaptureQueriesContext(connection) as ctx:
                 response = self.client.get(url, HTTP_AUTHORIZATION=f"Bearer {raw}")

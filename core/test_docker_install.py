@@ -1,16 +1,17 @@
 """Verträge für den Docker-Installationsweg (Worker-Gesundheit, Rollen, Compose)."""
+
 from __future__ import annotations
 
 import hashlib
 import io
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 from unittest.mock import patch
 
 from django.core.management import call_command
@@ -35,7 +36,13 @@ class NotifyCrewHeartbeatTests(SimpleTestCase):
             self.addCleanup(patcher.stop)
         # Kaffeekasse-Erinnerungen, Meldungen der Host-Überwachung und
         # Fristen-Erinnerungen laufen im selben Durchlauf; hier ohne Datenbank.
-        for target in ("remind_open_fees", "deliver_signal", "notify_host_health", "notify_auth_health", "run_scheduled_reminders"):
+        for target in (
+            "remind_open_fees",
+            "deliver_signal",
+            "notify_host_health",
+            "notify_auth_health",
+            "run_scheduled_reminders",
+        ):
             patcher = patch(f"{NOTIFY}.{target}", return_value=0)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -49,11 +56,14 @@ class NotifyCrewHeartbeatTests(SimpleTestCase):
         self.assertTrue(self.heartbeat.read_text().strip())
 
     def test_repeated_db_errors_exit_non_zero_without_heartbeat(self):
-        error = OperationalError("could not translate host name \"db\"")
+        error = OperationalError('could not translate host name "db"')
         with patch(f"{NOTIFY}.notify_ready_vehicles", side_effect=error) as notify:
             with self.assertLogs(NOTIFY, level="ERROR"), self.assertRaises(CommandError):
                 call_command(
-                    "notify_crew", watch=True, max_failures=3, heartbeat_file=str(self.heartbeat),
+                    "notify_crew",
+                    watch=True,
+                    max_failures=3,
+                    heartbeat_file=str(self.heartbeat),
                     stdout=io.StringIO(),
                 )
         self.assertEqual(notify.call_count, 3)
@@ -69,7 +79,10 @@ class NotifyCrewHeartbeatTests(SimpleTestCase):
         with patch(f"{NOTIFY}.notify_ready_vehicles", side_effect=outcomes):
             with self.assertLogs(NOTIFY, level="ERROR"), self.assertRaises(KeyboardInterrupt):
                 call_command(
-                    "notify_crew", watch=True, max_failures=2, heartbeat_file=str(self.heartbeat),
+                    "notify_crew",
+                    watch=True,
+                    max_failures=2,
+                    heartbeat_file=str(self.heartbeat),
                     stdout=io.StringIO(),
                 )
         self.assertTrue(self.heartbeat.exists())
@@ -77,11 +90,16 @@ class NotifyCrewHeartbeatTests(SimpleTestCase):
     def test_sigterm_ends_the_wait_within_a_second(self):
         import signal as signal_module
 
-        with patch(f"{NOTIFY}.notify_ready_vehicles", return_value=0), \
-                patch(f"{NOTIFY}.signal.signal") as register, patch(f"{NOTIFY}.time.sleep") as sleep:
+        with (
+            patch(f"{NOTIFY}.notify_ready_vehicles", return_value=0),
+            patch(f"{NOTIFY}.signal.signal") as register,
+            patch(f"{NOTIFY}.time.sleep") as sleep,
+        ):
+
             def stop_on_first_sleep(_seconds):
                 handlers = {call.args[0]: call.args[1] for call in register.call_args_list}
                 handlers[signal_module.SIGTERM](signal_module.SIGTERM, None)
+
             sleep.side_effect = stop_on_first_sleep
             call_command("notify_crew", watch=True, interval=30, stdout=io.StringIO())
         self.assertEqual(sleep.call_count, 1)
@@ -89,9 +107,7 @@ class NotifyCrewHeartbeatTests(SimpleTestCase):
 
 def compose_command():
     docker = shutil.which("docker")
-    if docker and subprocess.run(
-        [docker, "compose", "version"], capture_output=True, timeout=15
-    ).returncode == 0:
+    if docker and subprocess.run([docker, "compose", "version"], capture_output=True, timeout=15).returncode == 0:
         return [docker, "compose"]
     standalone = shutil.which("docker-compose")
     return [standalone] if standalone else None
@@ -107,15 +123,17 @@ class ComposeNetworkContractTests(SimpleTestCase):
         if command is None:
             raise __import__("unittest").SkipTest("Compose CLI nicht verfügbar")
         with tempfile.TemporaryDirectory(prefix="wachbuch-compose-net-") as home:
-            env = {"PATH": os.environ.get("PATH", os.defpath), "HOME": home,
-                   "COMPOSE_PROFILES": "ops,https"}
+            env = {"PATH": os.environ.get("PATH", os.defpath), "HOME": home, "COMPOSE_PROFILES": "ops,https"}
             # Ohne DOCKER_CONFIG sucht die CLI Plugins unter $HOME/.docker – das
             # ist hier ein leeres Temp-Verzeichnis. Deshalb das echte durchreichen.
             env["DOCKER_CONFIG"] = os.environ.get("DOCKER_CONFIG") or os.path.expanduser("~/.docker")
             result = subprocess.run(
-                command + ["--env-file", os.devnull, "-f", str(ROOT / "docker-compose.yml"),
-                           "config", "--format", "json"],
-                env=env, capture_output=True, text=True, timeout=45,
+                command
+                + ["--env-file", os.devnull, "-f", str(ROOT / "docker-compose.yml"), "config", "--format", "json"],
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=45,
             )
         if result.returncode != 0:
             raise AssertionError(f"Compose-Rendering fehlgeschlagen: {result.stderr[-500:]}")
@@ -154,15 +172,19 @@ class LoopbackAllowedHostsTests(SimpleTestCase):
     """K3: Der Healthcheck (Host: localhost) darf nie an ALLOWED_HOSTS scheitern."""
 
     def test_loopback_hosts_are_always_allowed(self):
-        env = dict(os.environ, ALLOWED_HOSTS="wache.example", DJANGO_SECRET_KEY="x" * 50,
-                   DJANGO_DEBUG="false")
+        env = dict(os.environ, ALLOWED_HOSTS="wache.example", DJANGO_SECRET_KEY="x" * 50, DJANGO_DEBUG="false")
         result = subprocess.run(
             [sys.executable, "-c", "import json, config.settings as s; print(json.dumps(s.ALLOWED_HOSTS))"],
-            cwd=ROOT, env=env, capture_output=True, text=True, timeout=60,
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=60,
         )
         self.assertEqual(result.returncode, 0, result.stderr[-500:])
-        self.assertEqual(json.loads(result.stdout.strip().splitlines()[-1]),
-                         ["wache.example", "localhost", "127.0.0.1"])
+        self.assertEqual(
+            json.loads(result.stdout.strip().splitlines()[-1]), ["wache.example", "localhost", "127.0.0.1"]
+        )
 
     def test_compose_healthcheck_sends_loopback_host(self):
         for path in ("docker-compose.yml", "Dockerfile"):
@@ -174,10 +196,14 @@ class GrantCreatesMissingRolesTests(TestCase):
     """K5: Alte Volumes ohne rwsth_push dürfen grant_database_access nicht abbrechen."""
 
     BASE_ENV = {
-        "APP_DB_USER": "rwsth_app", "FEED_DB_USER": "rwsth_feed",
-        "BACKUP_DB_USER": "rwsth_backup", "POSTGRES_USER": "rwsth_owner",
-        "POSTGRES_DB": "rwsth", "APP_DB_PASSWORD": "app-pw",
-        "FEED_DB_PASSWORD": "feed-pw", "BACKUP_DB_PASSWORD": "backup-pw",
+        "APP_DB_USER": "rwsth_app",
+        "FEED_DB_USER": "rwsth_feed",
+        "BACKUP_DB_USER": "rwsth_backup",
+        "POSTGRES_USER": "rwsth_owner",
+        "POSTGRES_DB": "rwsth",
+        "APP_DB_PASSWORD": "app-pw",
+        "FEED_DB_PASSWORD": "feed-pw",
+        "BACKUP_DB_PASSWORD": "backup-pw",
     }
 
     def run_grant(self, **env):
@@ -193,9 +219,12 @@ class GrantCreatesMissingRolesTests(TestCase):
             def execute(self, statement):
                 executed.append(statement)
 
-        with patch.dict(os.environ, dict(self.BASE_ENV, **env)), patch(
-            "core.management.commands.grant_database_access.connection.cursor",
-            return_value=Cursor(),
+        with (
+            patch.dict(os.environ, dict(self.BASE_ENV, **env)),
+            patch(
+                "core.management.commands.grant_database_access.connection.cursor",
+                return_value=Cursor(),
+            ),
         ):
             for key in ("PUSH_DB_USER", "PUSH_DB_PASSWORD"):
                 if key not in env:
@@ -208,8 +237,9 @@ class GrantCreatesMissingRolesTests(TestCase):
         creates = executed[:4]
         for role in ("rwsth_app", "rwsth_feed", "rwsth_backup", "rwsth_push"):
             with self.subTest(role=role):
-                self.assertTrue(any(f"rolname = '{role}'" in s and f"CREATE ROLE {role} " in s
-                                    for s in creates), creates)
+                self.assertTrue(
+                    any(f"rolname = '{role}'" in s and f"CREATE ROLE {role} " in s for s in creates), creates
+                )
         self.assertIn("LOGIN PASSWORD 'it''s-secret'", creates[3])
         self.assertTrue(all(s.startswith("DO $rwsth_role$") for s in creates))
         self.assertTrue(executed[4].startswith("REVOKE"))
@@ -268,8 +298,7 @@ class AutoUpdateCliTests(SimpleTestCase):
         (self.bin / "docker").symlink_to(ROOT / "scripts" / "tests" / "fake_docker.py")
         cosign = self.bin / "cosign"
         cosign.write_text(
-            '#!/bin/sh\n[ "$1" = verify ] || exit 2\n'
-            'for arg do [ "$arg" != "$FAKE_UNSIGNED" ] || exit 1; done\n',
+            '#!/bin/sh\n[ "$1" = verify ] || exit 2\nfor arg do [ "$arg" != "$FAKE_UNSIGNED" ] || exit 1; done\n',
             encoding="utf-8",
         )
         cosign.chmod(0o755)
@@ -296,8 +325,11 @@ class AutoUpdateCliTests(SimpleTestCase):
     # --- Hilfen -------------------------------------------------------------
     def images(self, version, ids):
         base = (self.env("WACHBUCH_REGISTRY") or "ghcr.io/katschko-it") + "/rettungswache-wachbuch"
-        return {f"{base}:{version}": ids["app"], f"{base}-backup:{version}": ids["backup"],
-                f"{base}-db:{version}": ids["db"]}
+        return {
+            f"{base}:{version}": ids["app"],
+            f"{base}-backup:{version}": ids["backup"],
+            f"{base}-db:{version}": ids["db"],
+        }
 
     def write_env(self, **values):
         lines = [f"{k}={v}" for k, v in {"POSTGRES_DB": "rwsth", "HTTP_PORT": "18090", **values}.items()]
@@ -324,9 +356,11 @@ class AutoUpdateCliTests(SimpleTestCase):
 
     def publish_release(self, version):
         """Release-Dateien und releases/latest wie auf GitHub, per file://."""
-        for name, content in (("docker-compose.yml", f"# {version}\n"),
-                              ("deploy/caddy/Caddyfile", f"# {version}\n"),
-                              ("scripts/wachbuch", (ROOT / "scripts" / "wachbuch").read_text(encoding="utf-8"))):
+        for name, content in (
+            ("docker-compose.yml", f"# {version}\n"),
+            ("deploy/caddy/Caddyfile", f"# {version}\n"),
+            ("scripts/wachbuch", (ROOT / "scripts" / "wachbuch").read_text(encoding="utf-8")),
+        ):
             target = self.remote / f"v{version}" / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content, encoding="utf-8")
@@ -346,8 +380,14 @@ class AutoUpdateCliTests(SimpleTestCase):
         # Eigene Sitzung ohne Terminal: Rückfragen können nicht hängen bleiben.
         return subprocess.run(
             ["sh", str(self.dir / "wachbuch"), *args],
-            cwd=self.dir, env=environment, capture_output=True, text=True, timeout=60,
-            stdin=subprocess.DEVNULL, start_new_session=True, check=False,
+            cwd=self.dir,
+            env=environment,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            stdin=subprocess.DEVNULL,
+            start_new_session=True,
+            check=False,
         )
 
     def compose_calls(self, command):
@@ -362,8 +402,10 @@ class AutoUpdateCliTests(SimpleTestCase):
 
     # --- Signaturprüfung vor der ersten Verwendung der Images (R-012) ----------
     def digest_refs(self, images):
-        return [f"{name.rsplit(':', 1)[0]}@sha256:{hashlib.sha256(image_id.encode()).hexdigest()}"
-                for name, image_id in images.items()]
+        return [
+            f"{name.rsplit(':', 1)[0]}@sha256:{hashlib.sha256(image_id.encode()).hexdigest()}"
+            for name, image_id in images.items()
+        ]
 
     def verifications(self):
         return [c for c in self.calls() if c[:2] == ["run", "--rm"] and "verify" in c]
@@ -389,11 +431,16 @@ class AutoUpdateCliTests(SimpleTestCase):
             self.assertLess(pull, calls.index(check))
             self.assertLess(calls.index(check), first_use)
             self.assertRegex(check[2], r"^ghcr\.io/sigstore/cosign/cosign:[^@]+@sha256:.+$")
-            self.assertEqual(check[3:-1], [
-                "verify", "--certificate-identity-regexp",
-                r"^https://github\.com/Katschko-IT/Rettungswache-Wachbuch/\.github/workflows/(publish-image|refresh-images)\.yml@",
-                "--certificate-oidc-issuer", "https://token.actions.githubusercontent.com",
-            ])
+            self.assertEqual(
+                check[3:-1],
+                [
+                    "verify",
+                    "--certificate-identity-regexp",
+                    r"^https://github\.com/Katschko-IT/Rettungswache-Wachbuch/\.github/workflows/(publish-image|refresh-images)\.yml@",
+                    "--certificate-oidc-issuer",
+                    "https://token.actions.githubusercontent.com",
+                ],
+            )
         for call in self.compose_calls("run") + self.compose_calls("up"):
             self.assertEqual(call[call.index("--pull") + 1], "never")
         self.assertEqual(self.state()["running"], new)
@@ -433,8 +480,7 @@ class AutoUpdateCliTests(SimpleTestCase):
         self.assertTrue(self.compose_calls("up"))
 
     def test_auto_update_logs_opt_out_from_env_file(self):
-        self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="sicherheit",
-                       STAFFETA_SIGNATUR_PRUEFEN="aus")
+        self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="sicherheit", STAFFETA_SIGNATUR_PRUEFEN="aus")
         self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.25.0", self.NEW))
         result = self.run_cli("auto-update", "run")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -443,8 +489,7 @@ class AutoUpdateCliTests(SimpleTestCase):
         self.assertTrue(self.compose_calls("up"))
 
     def test_update_builds_from_checkout_without_cosign(self):
-        self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_SOURCE=ROOT,
-                       COMPOSE_FILE="compose.yml:compose.build.yml")
+        self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_SOURCE=ROOT, COMPOSE_FILE="compose.yml:compose.build.yml")
         result = self.run_cli("update")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("lokal gebaut", result.stdout)
@@ -465,8 +510,9 @@ class AutoUpdateCliTests(SimpleTestCase):
 
     def test_failed_inspect_is_not_a_local_build(self):
         self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="sicherheit")
-        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.25.0", self.NEW),
-                       inspect_fails=True)
+        self.set_state(
+            images=self.images("0.25.0", self.OLD), remote=self.images("0.25.0", self.NEW), inspect_fails=True
+        )
         result = self.run_cli("auto-update", "run")
         self.assertNotEqual(result.returncode, 0)
         self.assert_no_switch()
@@ -563,8 +609,11 @@ class AutoUpdateCliTests(SimpleTestCase):
 
     def test_failed_start_rolls_back_to_previous_images(self):
         self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="sicherheit")
-        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.25.0", self.NEW),
-                       fail_up_ids=[self.NEW["app"]])
+        self.set_state(
+            images=self.images("0.25.0", self.OLD),
+            remote=self.images("0.25.0", self.NEW),
+            fail_up_ids=[self.NEW["app"]],
+        )
         result = self.run_cli("auto-update", "run")
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.state()["images"], self.images("0.25.0", self.OLD))
@@ -575,8 +624,11 @@ class AutoUpdateCliTests(SimpleTestCase):
         # Images wurden schon (z. B. manuell) geladen, die Container laufen aber
         # noch mit dem alten Stand: auch das ist ein fälliges Update.
         self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="sicherheit")
-        self.set_state(images=self.images("0.25.0", self.NEW), remote=self.images("0.25.0", self.NEW),
-                       running=self.images("0.25.0", self.OLD))
+        self.set_state(
+            images=self.images("0.25.0", self.NEW),
+            remote=self.images("0.25.0", self.NEW),
+            running=self.images("0.25.0", self.OLD),
+        )
         result = self.run_cli("auto-update", "run")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(self.compose_calls("up"))
@@ -602,8 +654,11 @@ class AutoUpdateCliTests(SimpleTestCase):
     def test_failed_version_update_restores_files_and_version(self):
         self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="alle")
         self.publish_release("0.26.0")
-        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.26.0", self.NEW),
-                       fail_up_ids=[self.NEW["app"]])
+        self.set_state(
+            images=self.images("0.25.0", self.OLD),
+            remote=self.images("0.26.0", self.NEW),
+            fail_up_ids=[self.NEW["app"]],
+        )
         result = self.run_cli("auto-update", "run")
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.env("WACHBUCH_VERSION"), "0.25.0")
@@ -615,9 +670,14 @@ class AutoUpdateCliTests(SimpleTestCase):
     def failing_version_update(self, **state):
         self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="alle")
         self.publish_release("0.26.0")
-        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.26.0", self.NEW),
-                       fail_up_ids=[self.NEW["app"]], migrations=88,
-                       up_migrations={self.NEW["app"]: 94}, **state)
+        self.set_state(
+            images=self.images("0.25.0", self.OLD),
+            remote=self.images("0.26.0", self.NEW),
+            fail_up_ids=[self.NEW["app"]],
+            migrations=88,
+            up_migrations={self.NEW["app"]: 94},
+            **state,
+        )
 
     def test_rollback_after_migrations_restores_pre_update_dump(self):
         # migrate der neuen Version ist durch, web startet nicht: Ohne
@@ -732,9 +792,12 @@ class AutoUpdateCliTests(SimpleTestCase):
     def fail_awk_for_value(self, value):
         """awk scheitert wie auf voller Platte, wenn env_set VALUE schreibt."""
         awk = self.bin / "awk"
-        awk.write_text(f'#!/bin/sh\nif [ "${{V:-}}" = "{value}" ]; then\n'
-                       '    echo "awk: write failure (No space left on device)" >&2; exit 2\nfi\n'
-                       f'exec {shutil.which("awk")} "$@"\n', encoding="utf-8")
+        awk.write_text(
+            f'#!/bin/sh\nif [ "${{V:-}}" = "{value}" ]; then\n'
+            '    echo "awk: write failure (No space left on device)" >&2; exit 2\nfi\n'
+            f'exec {shutil.which("awk")} "$@"\n',
+            encoding="utf-8",
+        )
         awk.chmod(0o755)
 
     def test_failed_env_write_in_rollback_keeps_env_and_starts_nothing(self):
@@ -755,9 +818,12 @@ class AutoUpdateCliTests(SimpleTestCase):
         self.failing_version_update()
         # cp auf voller Platte: Ziel schon gekürzt, dann Fehler.
         cp = self.bin / "cp"
-        cp.write_text('#!/bin/sh\nfor last; do :; done\ncase "$*" in\n'
-                      '    "-p logs/rollback/compose.yml "*) : >"$last"; echo "cp: No space left on device" >&2; exit 1 ;;\n'
-                      f'esac\nexec {shutil.which("cp")} "$@"\n', encoding="utf-8")
+        cp.write_text(
+            '#!/bin/sh\nfor last; do :; done\ncase "$*" in\n'
+            '    "-p logs/rollback/compose.yml "*) : >"$last"; echo "cp: No space left on device" >&2; exit 1 ;;\n'
+            f'esac\nexec {shutil.which("cp")} "$@"\n',
+            encoding="utf-8",
+        )
         cp.chmod(0o755)
         result = self.run_cli("auto-update", "run")
         self.assertNotEqual(result.returncode, 0)
@@ -770,8 +836,7 @@ class AutoUpdateCliTests(SimpleTestCase):
     def test_unreadable_migration_state_aborts_version_update(self):
         self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="alle")
         self.publish_release("0.26.0")
-        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.26.0", self.NEW),
-                       migrations="")
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.26.0", self.NEW), migrations="")
         result = self.run_cli("auto-update", "run")
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(self.compose_calls("up"))
@@ -823,8 +888,9 @@ class AutoUpdateCliTests(SimpleTestCase):
     def test_changed_caddyfile_recreates_caddy(self):
         self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="alle")
         self.publish_release("0.26.0")
-        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.26.0", self.NEW),
-                       caddy_config="# alt\n")
+        self.set_state(
+            images=self.images("0.25.0", self.OLD), remote=self.images("0.26.0", self.NEW), caddy_config="# alt\n"
+        )
         result = self.run_cli("auto-update", "run")
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertEqual(len(self.caddy_recreates()), 1)
@@ -833,8 +899,11 @@ class AutoUpdateCliTests(SimpleTestCase):
     def test_stale_caddy_is_recreated_even_without_new_images(self):
         # Update mit einer älteren CLI: Datei neu, Caddy läuft noch mit der alten.
         self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="sicherheit")
-        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.25.0", self.OLD),
-                       caddy_config="# noch aelter\n")
+        self.set_state(
+            images=self.images("0.25.0", self.OLD),
+            remote=self.images("0.25.0", self.OLD),
+            caddy_config="# noch aelter\n",
+        )
         result = self.run_cli("auto-update", "run")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(len(self.caddy_recreates()), 1)
@@ -850,8 +919,7 @@ class AutoUpdateCliTests(SimpleTestCase):
     # --- staffeta update (von Hand) --------------------------------------------
     def test_manual_update_with_failed_pull_changes_nothing(self):
         self.publish_release("0.26.0")
-        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.26.0", self.NEW),
-                       pull_fails=True)
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.26.0", self.NEW), pull_fails=True)
         result = self.run_cli("-y", "update", "0.26.0")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("nicht ladbar", result.stderr)
@@ -863,8 +931,13 @@ class AutoUpdateCliTests(SimpleTestCase):
 
     def test_manual_update_with_failed_start_rolls_back(self):
         self.publish_release("0.26.0")
-        self.set_state(images=self.images("0.25.0", self.OLD), remote=self.images("0.26.0", self.NEW),
-                       fail_up_ids=[self.NEW["app"]], migrations=88, up_migrations={self.NEW["app"]: 94})
+        self.set_state(
+            images=self.images("0.25.0", self.OLD),
+            remote=self.images("0.26.0", self.NEW),
+            fail_up_ids=[self.NEW["app"]],
+            migrations=88,
+            up_migrations={self.NEW["app"]: 94},
+        )
         result = self.run_cli("-y", "update", "0.26.0")
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.env("WACHBUCH_VERSION"), "0.25.0")
@@ -915,8 +988,15 @@ class AutoUpdateCliTests(SimpleTestCase):
             "FAKE_CRONTAB": str(self.tmp / "crontab.txt"),
         }
         return subprocess.run(
-            [str(self.dir / name), *args], cwd=self.tmp, env=environment, capture_output=True, text=True,
-            timeout=60, stdin=subprocess.DEVNULL, start_new_session=True, check=False,
+            [str(self.dir / name), *args],
+            cwd=self.tmp,
+            env=environment,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            stdin=subprocess.DEVNULL,
+            start_new_session=True,
+            check=False,
         )
 
     def test_staffeta_command_appears_next_to_wachbuch(self):
@@ -985,8 +1065,13 @@ class AutoUpdateCliTests(SimpleTestCase):
         """0.28.1 läuft mit PostgreSQL 17; 0.29.0 bringt ein db-Image mit 18."""
         self.write_env(WACHBUCH_VERSION="0.28.1")
         self.publish_release("0.29.0")
-        self.set_state(images=self.images("0.28.1", self.OLD), remote=self.images("0.29.0", self.NEW),
-                       migrations=88, pg_major={self.NEW["db"]: "18", self.NEW["backup"]: "18"}, **state)
+        self.set_state(
+            images=self.images("0.28.1", self.OLD),
+            remote=self.images("0.29.0", self.NEW),
+            migrations=88,
+            pg_major={self.NEW["db"]: "18", self.NEW["backup"]: "18"},
+            **state,
+        )
 
     def db_only_ups(self):
         return [c for c in self.compose_calls("up") if c[-1] == "db"]
@@ -1047,8 +1132,9 @@ class AutoUpdateCliTests(SimpleTestCase):
         self.assertEqual(state["active_major"], "17")
         self.assertEqual(state["migrations"], 88)
         self.assertEqual(len(self.resets()), 1, "nur die Übertragung; die alte Datenbank wird nie zurückgesetzt")
-        self.assertEqual((self.dir / "backups" / "rwsth-test-2.dump").read_text(encoding="utf-8"),
-                         "PGDMP migrations=94\n")
+        self.assertEqual(
+            (self.dir / "backups" / "rwsth-test-2.dump").read_text(encoding="utf-8"), "PGDMP migrations=94\n"
+        )
         self.assertEqual(self.env("WACHBUCH_VERSION"), "0.28.1")
         self.assertIn("Rollback erfolgreich", result.stdout)
 
@@ -1059,15 +1145,21 @@ class AutoUpdateCliTests(SimpleTestCase):
         self.run_cli("-y", "update", "0.29.0")
         self.assertEqual(len(self.db_only_ups()), 1)
         self.assertEqual(self.state()["migration_flags"][0], "1", "Übertragung meldet sich beim db-Image an")
-        self.assertTrue(all(flag == "" for flag in self.state()["migration_flags"][1:]),
-                        "danach startet nichts mehr mit der Ausnahme")
+        self.assertTrue(
+            all(flag == "" for flag in self.state()["migration_flags"][1:]),
+            "danach startet nichts mehr mit der Ausnahme",
+        )
 
     def test_postgres_downgrade_is_refused(self):
         self.write_env(WACHBUCH_VERSION="0.29.0")
         self.publish_release("0.28.1")
-        self.set_state(images=self.images("0.29.0", self.NEW), remote=self.images("0.28.1", self.OLD),
-                       migrations=88, active_major="18",
-                       pg_major={self.NEW["db"]: "18", self.NEW["backup"]: "18"})
+        self.set_state(
+            images=self.images("0.29.0", self.NEW),
+            remote=self.images("0.28.1", self.OLD),
+            migrations=88,
+            active_major="18",
+            pg_major={self.NEW["db"]: "18", self.NEW["backup"]: "18"},
+        )
         result = self.run_cli("-y", "update", "0.28.1")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("PostgreSQL 18", result.stderr)
@@ -1075,8 +1167,11 @@ class AutoUpdateCliTests(SimpleTestCase):
         self.assertFalse(self.compose_calls("stop"), "die laufende Anwendung wird nicht angehalten")
         self.assertEqual(self.env("WACHBUCH_VERSION"), "0.29.0")
         images = self.state()["images"]
-        self.assertEqual({name: images[name] for name in self.images("0.29.0", self.NEW)},
-                         self.images("0.29.0", self.NEW), "die laufenden Images bleiben")
+        self.assertEqual(
+            {name: images[name] for name in self.images("0.29.0", self.NEW)},
+            self.images("0.29.0", self.NEW),
+            "die laufenden Images bleiben",
+        )
         self.assertEqual(self.state()["active_major"], "18")
 
     def test_auto_update_leaves_postgres_major_change_to_a_manual_update(self):
@@ -1105,15 +1200,19 @@ class AutoUpdateCliTests(SimpleTestCase):
         # Das Sicherheits-Backup dünnt das Volume nicht aus: Der gewählte Dump
         # ist älter als BACKUP_RETENTION_DAYS (Standard 7).
         chosen = "rwsth-20261021T013000Z.dump"
-        self.set_state(images=self.images("0.25.0", self.OLD), migrations=94,
-                       volume={chosen: {"migrations": 88, "age_days": 8}})
+        self.set_state(
+            images=self.images("0.25.0", self.OLD), migrations=94, volume={chosen: {"migrations": 88, "age_days": 8}}
+        )
         result = self.run_cli("-y", "restore", chosen)
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertIn("Wiederherstellung abgeschlossen", result.stdout)
         self.assertEqual(self.state()["migrations"], 88)
         self.assertIn(chosen, self.state()["volume"])
-        self.assertEqual((self.dir / "backups" / "rwsth-test.dump").read_text(encoding="utf-8"),
-                         "PGDMP migrations=94\n", "Sicherheits-Backup des Stands davor")
+        self.assertEqual(
+            (self.dir / "backups" / "rwsth-test.dump").read_text(encoding="utf-8"),
+            "PGDMP migrations=94\n",
+            "Sicherheits-Backup des Stands davor",
+        )
 
     def test_uninstall_covers_every_compose_profile(self):
         # Mit --profile ersetzt Compose COMPOSE_PROFILES; Dienste fehlender
@@ -1152,8 +1251,9 @@ class AutoUpdateCliTests(SimpleTestCase):
         self.assertIn("abgeschlossen", result.stdout)
 
     def test_development_install_is_not_auto_updated(self):
-        self.write_env(WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="sicherheit",
-                       COMPOSE_FILE="compose.yml:compose.build.yml")
+        self.write_env(
+            WACHBUCH_VERSION="0.25.0", WACHBUCH_AUTO_UPDATE="sicherheit", COMPOSE_FILE="compose.yml:compose.build.yml"
+        )
         result = self.run_cli("auto-update", "run")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.compose_calls("pull"))
@@ -1227,9 +1327,24 @@ exit 0
             "HOME": str(self.tmp),
         }
         return subprocess.run(
-            ["sh", str(ROOT / "install.sh"), "--yes", "--no-start", "--source", str(ROOT),
-             "--dir", str(self.dir), "--name", "Demo", *args],
-            capture_output=True, text=True, env=environment, timeout=60, check=False,
+            [
+                "sh",
+                str(ROOT / "install.sh"),
+                "--yes",
+                "--no-start",
+                "--source",
+                str(ROOT),
+                "--dir",
+                str(self.dir),
+                "--name",
+                "Demo",
+                *args,
+            ],
+            capture_output=True,
+            text=True,
+            env=environment,
+            timeout=60,
+            check=False,
         )
 
     def env(self):
@@ -1292,8 +1407,10 @@ exit 0
     def test_rerun_with_new_address_keeps_extra_profiles(self):
         self.install("--mode", "domain", "--domain", "a.example.org", "--email", "ops@example.org")
         env_file = self.dir / ".env"
-        env_file.write_text(env_file.read_text(encoding="utf-8").replace(
-            "COMPOSE_PROFILES=https\n", "COMPOSE_PROFILES=https,signal\n"), encoding="utf-8")
+        env_file.write_text(
+            env_file.read_text(encoding="utf-8").replace("COMPOSE_PROFILES=https\n", "COMPOSE_PROFILES=https,signal\n"),
+            encoding="utf-8",
+        )
         self.assertEqual(self.env()["COMPOSE_PROFILES"], "https,signal")
         result = self.install("--mode", "domain", "--domain", "b.example.org", "--email", "ops@example.org")
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
@@ -1321,10 +1438,15 @@ class MigrateScriptDemoTests(SimpleTestCase):
             python.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >>"$CALLS"\n', encoding="utf-8")
             python.chmod(0o755)
             calls = Path(tmp) / "calls"
-            environment = {"PATH": f"{tmp}{os.pathsep}{os.environ.get('PATH', os.defpath)}",
-                           "CALLS": str(calls), **env}
-            result = subprocess.run(["sh", str(ROOT / "scripts" / "migrate.sh")], env=environment,
-                                    capture_output=True, text=True, timeout=30, check=False)
+            environment = {"PATH": f"{tmp}{os.pathsep}{os.environ.get('PATH', os.defpath)}", "CALLS": str(calls), **env}
+            result = subprocess.run(
+                ["sh", str(ROOT / "scripts" / "migrate.sh")],
+                env=environment,
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
             self.assertEqual(result.returncode, 0, result.stderr)
             return calls.read_text(encoding="utf-8").splitlines()
 

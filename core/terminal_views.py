@@ -1,4 +1,5 @@
 """Wachenterminal: Sperrbildschirm, Wachen-Code, Alltagsmodus und Verwaltung."""
+
 from __future__ import annotations
 
 import io
@@ -186,11 +187,12 @@ def terminal_admin(request):
 
             # Fremdkopplung darf keinen zweiten Faktor umgehen: Wer MFA nutzt
             # oder nutzen muss, koppelt sein Handy aus der eigenen Sitzung.
-            if member.user_id != request.user.pk and ((mfa_enabled() and mfa_required()) or user_has_confirmed_mfa(member.user)):
+            if member.user_id != request.user.pk and (
+                (mfa_enabled() and mfa_required()) or user_has_confirmed_mfa(member.user)
+            ):
                 messages.error(
                     request,
-                    "Diese Person nutzt die Zwei-Faktor-Anmeldung und koppelt ihr Handy "
-                    "selbst unter „Handy koppeln“.",
+                    "Diese Person nutzt die Zwei-Faktor-Anmeldung und koppelt ihr Handy selbst unter „Handy koppeln“.",
                 )
                 return redirect("terminal_admin")
             request.session["terminal_pair_link"] = connect_link(request, pair=create_pairing(member))
@@ -359,12 +361,14 @@ def terminal_menu(request):
     if station.tasks_enabled:
         board = day_board(station, today)
         week = week_board(station, today)
-        context.update({
-            "day_board": board,
-            "week_columns": week["columns"],
-            "week_label": week["week_label"],
-            "month_items": month_tasks(station, today),
-        })
+        context.update(
+            {
+                "day_board": board,
+                "week_columns": week["columns"],
+                "week_label": week["week_label"],
+                "month_items": month_tasks(station, today),
+            }
+        )
     return render(request, "core/terminal_menu.html", context)
 
 

@@ -4,6 +4,7 @@ Prüft die Import-Vertragsdatei (.importlinter), die drei Verträge, die
 Obergrenzen für Altbestand-Ausnahmen (Ratsche: darf nur schrumpfen), die
 Einbindung in der CI und die Modulkarte (docs/MODULKARTE.md).
 """
+
 from __future__ import annotations
 
 import configparser

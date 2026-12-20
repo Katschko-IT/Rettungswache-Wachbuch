@@ -1,4 +1,5 @@
 """Einstellungen → Anbindungen: Zustand, Formulare und Tests je Dienst."""
+
 from __future__ import annotations
 
 import logging
@@ -30,7 +31,8 @@ def send_test_email(user) -> None:
     message = EmailMessage(
         _("%(app)s: Test der E-Mail-Anbindung") % {"app": settings.APP_NAME},
         _("Diese Nachricht bestätigt, dass der E-Mail-Versand eingerichtet ist."),
-        to=[user.email], connection=connection,
+        to=[user.email],
+        connection=connection,
     )
     if message.send(fail_silently=False) != 1:
         raise RuntimeError("not sent")
@@ -43,8 +45,13 @@ def _save_email(request, config):
     saved = form.save(commit=False)
     saved.updated_by = request.user
     saved.save()
-    audit(request.user, request.membership.station, "integration.email_updated", saved,
-          {"password_changed": bool(form.cleaned_data.get("email_password"))})
+    audit(
+        request.user,
+        request.membership.station,
+        "integration.email_updated",
+        saved,
+        {"password_changed": bool(form.cleaned_data.get("email_password"))},
+    )
     messages.success(request, _("E-Mail-Anbindung gespeichert. Jetzt am besten eine Test-E-Mail senden."))
     return None
 
@@ -67,8 +74,9 @@ def _test_email(request, config):
     if not request.user.email:
         messages.error(request, _("Für dein Konto ist keine E-Mail-Adresse hinterlegt."))
         return
-    if not rate_limit_consume("integration_test_mail", f"user:{request.user.pk}",
-                              limit=TEST_MAIL_LIMIT, window_seconds=TEST_MAIL_WINDOW):
+    if not rate_limit_consume(
+        "integration_test_mail", f"user:{request.user.pk}", limit=TEST_MAIL_LIMIT, window_seconds=TEST_MAIL_WINDOW
+    ):
         messages.error(request, _("Zu viele Tests. Bitte in einigen Minuten erneut versuchen."))
         return
     ok = True
@@ -123,11 +131,23 @@ def integrations_page(request):
         elif action == "email_remove":
             _remove_email(request, config)
         elif action == "health" and not health_env:
-            failed = _save_simple(request, config, HealthAlertForm, "health_alert_email",
-                                  "integration.health_updated", _("Empfänger gespeichert."))
+            failed = _save_simple(
+                request,
+                config,
+                HealthAlertForm,
+                "health_alert_email",
+                "integration.health_updated",
+                _("Empfänger gespeichert."),
+            )
         elif action == "signal" and not signal_env:
-            failed = _save_simple(request, config, SignalNumberForm, "signal_number",
-                                  "integration.signal_updated", _("Signal-Absendernummer gespeichert."))
+            failed = _save_simple(
+                request,
+                config,
+                SignalNumberForm,
+                "signal_number",
+                "integration.signal_updated",
+                _("Signal-Absendernummer gespeichert."),
+            )
         if failed is None:
             return redirect("integrations")
         bound[action] = failed
@@ -139,12 +159,17 @@ def integrations_page(request):
     context = {
         "demo": demo,
         "email_form": bound.get("email") or IntegrationEmailForm(instance=config),
-        "email_env": email_env, "email_active": active, "email_has_password": bool(config.email_password),
+        "email_env": email_env,
+        "email_active": active,
+        "email_has_password": bool(config.email_password),
         "email_stored": bool(config.email_host),
-        "health_form": bound.get("health") or HealthAlertForm(initial={"health_alert_email": config.health_alert_email}),
-        "health_env": health_env, "health_recipients": integrations.health_alert_recipients(),
+        "health_form": bound.get("health")
+        or HealthAlertForm(initial={"health_alert_email": config.health_alert_email}),
+        "health_env": health_env,
+        "health_recipients": integrations.health_alert_recipients(),
         "signal_form": bound.get("signal") or SignalNumberForm(initial={"signal_number": config.signal_number}),
-        "signal_env": signal_env, "signal_number": integrations.signal_number(),
+        "signal_env": signal_env,
+        "signal_number": integrations.signal_number(),
         "signal_service": bool(getattr(settings, "SIGNAL_API_URL", "")),
         "web_push": bool(web_push_enabled()),
         "push_relay": bool(getattr(settings, "PUSH_RELAY_URL", "")),

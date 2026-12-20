@@ -1,4 +1,5 @@
 """Wachen-Display: tokenbasierte Leseansicht für Wandmonitor und Fernseher."""
+
 from __future__ import annotations
 
 import hashlib
@@ -20,9 +21,9 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
 from .access import CONTENT_ROLES, get_membership, membership_required
-from .models import Membership
 from .display import display_payload, strip_emoji, without_emoji
 from .display_models import DEFAULT_DISPLAY_CONFIG, DisplayToken
+from .models import Membership
 
 COOKIE_NAME = "rwsth_display"
 COOKIE_PATH = "/display/"
@@ -123,14 +124,18 @@ def display_home(request):
             )
         )
     return _harden(
-        render(request, "core/display.html", {
-            "display_station": station,
-            "display_station_name": strip_emoji(station.name),
-            # Über die Sitzung geöffnet (Handy, PC, Vorschau): Rückweg anbieten.
-            "display_via_session": token_record is None,
-            # Demo-Besuch: nur Abfragen, kein Livestream (siehe display_stream).
-            "display_poll_only": _is_demo_visit(request),
-        })
+        render(
+            request,
+            "core/display.html",
+            {
+                "display_station": station,
+                "display_station_name": strip_emoji(station.name),
+                # Über die Sitzung geöffnet (Handy, PC, Vorschau): Rückweg anbieten.
+                "display_via_session": token_record is None,
+                # Demo-Besuch: nur Abfragen, kein Livestream (siehe display_stream).
+                "display_poll_only": _is_demo_visit(request),
+            },
+        )
     )
 
 
@@ -146,9 +151,7 @@ def _layout_config(token_record):
 def display_data(request):
     station, token_record = _station_and_token_for_request(request)
     if station is None:
-        return _harden(
-            JsonResponse({"detail": "kein Zugang"}, status=403)
-        )
+        return _harden(JsonResponse({"detail": "kein Zugang"}, status=403))
     payload = display_payload(station)
     payload["app_version"] = _app_version()
     payload["layout_config"] = _layout_config(token_record)
@@ -245,6 +248,7 @@ class _SlotStream:
 def display_stream(request):
     """Server-Sent Events (SSE) Live-Stream für Wandmonitore (< 100ms Latenz)."""
     import json
+
     from django.conf import settings
 
     station, token_record = _station_and_token_for_request(request)
@@ -326,11 +330,7 @@ def _stream_still_authorized(request, station, token_record) -> bool:
         fresh = DisplayToken.objects.filter(pk=token_record.pk).first()
         return fresh is not None and fresh.is_active and fresh.station_id == station.id
     membership = get_membership(request.user) if request.user.is_authenticated else None
-    return (
-        membership is not None
-        and membership.role in CONTENT_ROLES
-        and membership.station_id == station.id
-    )
+    return membership is not None and membership.role in CONTENT_ROLES and membership.station_id == station.id
 
 
 def _app_version() -> str:
@@ -392,7 +392,9 @@ AVAILABLE_MODULES = [
         "name": _("Gerätefristen"),
         "icon": "",
         "default_pos": "middle_right",
-        "desc": _("Medizingeräte mit überfälliger oder bald fälliger STK/MTK und gesperrte Geräte (nur mit MPG-Modul)."),
+        "desc": _(
+            "Medizingeräte mit überfälliger oder bald fälliger STK/MTK und gesperrte Geräte (nur mit MPG-Modul)."
+        ),
     },
     {
         "id": "warehouse_alerts",
@@ -464,14 +466,16 @@ def configure_display_token(request, pk: int):
             enabled = request.POST.get(f"mod_{mod_id}_enabled") == "1"
             position = request.POST.get(f"mod_{mod_id}_pos", mod["default_pos"])
             header = (request.POST.get(f"mod_{mod_id}_header") or "").strip()[:80]
-            updated_modules.append({
-                "id": mod_id,
-                "module": mod_id,
-                "position": position,
-                "enabled": enabled,
-                "header": header,
-                "config": {},
-            })
+            updated_modules.append(
+                {
+                    "id": mod_id,
+                    "module": mod_id,
+                    "position": position,
+                    "enabled": enabled,
+                    "header": header,
+                    "config": {},
+                }
+            )
         current_config["modules"] = updated_modules
         token.layout_config = current_config
         token.save(update_fields=["layout_config"])
@@ -481,15 +485,17 @@ def configure_display_token(request, pk: int):
     module_rows = []
     for mod in AVAILABLE_MODULES:
         current = modules_map.get(mod["id"])
-        module_rows.append({
-            "id": mod["id"],
-            "name": mod["name"],
-            "icon": mod.get("icon", ""),
-            "desc": mod.get("desc", ""),
-            "enabled": current.get("enabled", True) if current else (mod["id"] != "pinboard_news"),
-            "position": current.get("position", mod["default_pos"]) if current else mod["default_pos"],
-            "header": current.get("header", "") if current else "",
-        })
+        module_rows.append(
+            {
+                "id": mod["id"],
+                "name": mod["name"],
+                "icon": mod.get("icon", ""),
+                "desc": mod.get("desc", ""),
+                "enabled": current.get("enabled", True) if current else (mod["id"] != "pinboard_news"),
+                "position": current.get("position", mod["default_pos"]) if current else mod["default_pos"],
+                "header": current.get("header", "") if current else "",
+            }
+        )
 
     return render(
         request,
@@ -546,14 +552,16 @@ def display_tokens(request):
             enabled = request.POST.get(f"mod_{mod_id}_enabled") == "1"
             position = request.POST.get(f"mod_{mod_id}_pos", mod["default_pos"])
             header = (request.POST.get(f"mod_{mod_id}_header") or "").strip()[:80]
-            updated_modules.append({
-                "id": mod_id,
-                "module": mod_id,
-                "position": position,
-                "enabled": enabled,
-                "header": header,
-                "config": {},
-            })
+            updated_modules.append(
+                {
+                    "id": mod_id,
+                    "module": mod_id,
+                    "position": position,
+                    "enabled": enabled,
+                    "header": header,
+                    "config": {},
+                }
+            )
         new_config = {"version": 1, "theme": "dark", "modules": updated_modules}
         # Auf alle aktiven Tokens der Station anwenden
         DisplayToken.objects.filter(station=membership.station, revoked_at__isnull=True).update(
@@ -566,30 +574,34 @@ def display_tokens(request):
     module_rows = []
     for mod in AVAILABLE_MODULES:
         current = modules_map.get(mod["id"])
-        module_rows.append({
-            "id": mod["id"],
-            "name": mod["name"],
-            "icon": mod.get("icon", ""),
-            "desc": mod.get("desc", ""),
-            "enabled": current.get("enabled", True) if current else (mod["id"] != "pinboard_news"),
-            "position": current.get("position", mod["default_pos"]) if current else mod["default_pos"],
-            "header": current.get("header", "") if current else "",
-        })
+        module_rows.append(
+            {
+                "id": mod["id"],
+                "name": mod["name"],
+                "icon": mod.get("icon", ""),
+                "desc": mod.get("desc", ""),
+                "enabled": current.get("enabled", True) if current else (mod["id"] != "pinboard_news"),
+                "position": current.get("position", mod["default_pos"]) if current else mod["default_pos"],
+                "header": current.get("header", "") if current else "",
+            }
+        )
 
-    return render(request, "core/display_tokens.html", {
-        "tokens": tokens,
-        "new_url": new_url,
-        "positions": ALL_POSITIONS,
-        "module_rows": module_rows,
-        "active_modules_count": sum(1 for r in module_rows if r["enabled"]),
-    })
+    return render(
+        request,
+        "core/display_tokens.html",
+        {
+            "tokens": tokens,
+            "new_url": new_url,
+            "positions": ALL_POSITIONS,
+            "module_rows": module_rows,
+            "active_modules_count": sum(1 for r in module_rows if r["enabled"]),
+        },
+    )
 
 
 @membership_required({Membership.Role.ADMIN})
 @require_http_methods(["POST"])
 def revoke_display_token(request, pk: int):
     membership = get_membership(request.user)
-    DisplayToken.objects.filter(pk=pk, station=membership.station).update(
-        revoked_at=timezone.now()
-    )
+    DisplayToken.objects.filter(pk=pk, station=membership.station).update(revoked_at=timezone.now())
     return redirect("display_tokens")

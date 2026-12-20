@@ -27,7 +27,9 @@ from core.traffic import (
 )
 
 
-def _make_response(body: bytes, code: int = 200, headers: dict | None = None, url: str = "https://verkehr.autobahn.de/test"):
+def _make_response(
+    body: bytes, code: int = 200, headers: dict | None = None, url: str = "https://verkehr.autobahn.de/test"
+):
     h = Message()
     if headers:
         for k, v in headers.items():
@@ -45,14 +47,18 @@ class TrafficHardeningTests(SimpleTestCase):
 
                 def https_open(handler, request):
                     seen.append(request.full_url)
-                    return _make_response(b"", code=code, headers={"Location": "http://127.0.0.1:54321/evil"}, url=request.full_url)
+                    return _make_response(
+                        b"", code=code, headers={"Location": "http://127.0.0.1:54321/evil"}, url=request.full_url
+                    )
 
                 def http_open(handler, request):
                     seen.append(request.full_url)
                     return _make_response(b"EVIL", code=200, url=request.full_url)
 
-                with patch("urllib.request.HTTPSHandler.https_open", new=https_open), \
-                     patch("urllib.request.HTTPHandler.http_open", new=http_open):
+                with (
+                    patch("urllib.request.HTTPSHandler.https_open", new=https_open),
+                    patch("urllib.request.HTTPHandler.http_open", new=http_open),
+                ):
                     with self.assertRaises(TrafficUnavailable):
                         _guarded_request("https://verkehr.autobahn.de/test", accept="text/plain")
                 self.assertEqual(len(seen), 1, "Redirect target must not be contacted")
@@ -62,14 +68,18 @@ class TrafficHardeningTests(SimpleTestCase):
 
         def https_open(handler, request):
             seen.append(request.full_url)
-            return _make_response(b"", code=302, headers={"Location": "http://127.0.0.1:54321/evil"}, url=request.full_url)
+            return _make_response(
+                b"", code=302, headers={"Location": "http://127.0.0.1:54321/evil"}, url=request.full_url
+            )
 
         def http_open(handler, request):
             seen.append(request.full_url)
             return _make_response(b"EVIL", code=200, url=request.full_url)
 
-        with patch("urllib.request.HTTPSHandler.https_open", new=https_open), \
-             patch("urllib.request.HTTPHandler.http_open", new=http_open):
+        with (
+            patch("urllib.request.HTTPSHandler.https_open", new=https_open),
+            patch("urllib.request.HTTPHandler.http_open", new=http_open),
+        ):
             with self.assertRaises(TrafficUnavailable):
                 _guarded_request_nina()
         self.assertEqual(len(seen), 1, "Redirect target must not be contacted")
@@ -81,6 +91,7 @@ class TrafficHardeningTests(SimpleTestCase):
             "https://verkehr.autobahn.de:8080/test",
             "https://verkehr.autobahn.de:abc/test",
         ]
+
         def forbidden(*args, **kwargs):
             raise AssertionError("Transport reached despite invalid port")
 
@@ -95,6 +106,7 @@ class TrafficHardeningTests(SimpleTestCase):
             "https://user@verkehr.autobahn.de/test",
             "https://:pass@verkehr.autobahn.de/test",
         ]
+
         def forbidden(*args, **kwargs):
             raise AssertionError("Transport reached despite userinfo")
 
@@ -109,6 +121,7 @@ class TrafficHardeningTests(SimpleTestCase):
             "https://untrusted-host.example.com/test",
             "ftp://verkehr.autobahn.de/test",
         ]
+
         def forbidden(*args, **kwargs):
             raise AssertionError("Transport reached despite disallowed host/scheme")
 

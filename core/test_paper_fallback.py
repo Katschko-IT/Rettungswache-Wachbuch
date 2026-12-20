@@ -5,6 +5,7 @@ Formulare ohne frühere Ergebnisse, Produktgrenze (keine Stufe der
 Desinfektion, keine Erreger, keine Namen), außer Betrieb genommene Objekte
 (Paket B1), den Fahrzeugzustand (Paket C1) und die Fristenliste der Woche.
 """
+
 from __future__ import annotations
 
 import re
@@ -33,8 +34,13 @@ from core.terminal_models import StationTerminal, StationTerminalCode
 from core.warehouse_models import ItemBatch, MedicalItem, StockItem, StorageLocation
 
 PAPER_URLS = (
-    "paper_hub", "paper_deadlines", "paper_phonebook", "paper_checklists",
-    "paper_vehicle_handover", "paper_disinfection", "paper_device_checks",
+    "paper_hub",
+    "paper_deadlines",
+    "paper_phonebook",
+    "paper_checklists",
+    "paper_vehicle_handover",
+    "paper_disinfection",
+    "paper_device_checks",
 )
 LANG_COOKIE = settings.LANGUAGE_COOKIE_NAME
 # Wörtlich aus core/test_release_0261_fleet.py (0.26.1): Erregernamen und die
@@ -73,7 +79,11 @@ class PaperBase(TestCase):
     def vehicle(self, station=None, call_sign="RTW 1", plate="PA-RW 1", **extra):
         station = station or self.station
         return Vehicle.objects.create(
-            station=station, slug=call_sign.lower().replace(" ", "-"), call_sign=call_sign, license_plate=plate, **extra,
+            station=station,
+            slug=call_sign.lower().replace(" ", "-"),
+            call_sign=call_sign,
+            license_plate=plate,
+            **extra,
         )
 
     def device(self, name="Defi Alpha", station=None, **extra):
@@ -82,10 +92,17 @@ class PaperBase(TestCase):
 
     def stocked_batch(self, lot, station=None, quantity=3, location=None, **extra):
         station = station or self.station
-        item, _created = MedicalItem.objects.get_or_create(station=station, slug="nacl", defaults={"name": "NaCl 0,9 %"})
-        location = location or StorageLocation.objects.get_or_create(
-            station=station, slug="lager", defaults={"name": "Lager"},
-        )[0]
+        item, _created = MedicalItem.objects.get_or_create(
+            station=station, slug="nacl", defaults={"name": "NaCl 0,9 %"}
+        )
+        location = (
+            location
+            or StorageLocation.objects.get_or_create(
+                station=station,
+                slug="lager",
+                defaults={"name": "Lager"},
+            )[0]
+        )
         batch = ItemBatch.objects.create(station=station, item=item, batch_number=lot, **extra)
         StockItem.objects.create(station=station, item=item, batch=batch, location=location, quantity=quantity)
         return batch
@@ -98,11 +115,19 @@ class PaperBase(TestCase):
         """
         ensure_default_levels(vehicle.station)
         level = DisinfectionLevel.objects.create(
-            station=vehicle.station, name="Flächenstufe-QQ7", disinfectant=agent, exposure_minutes=47,
+            station=vehicle.station,
+            name="Flächenstufe-QQ7",
+            disinfectant=agent,
+            exposure_minutes=47,
         )
         DisinfectionProtocol.objects.create(
-            station=vehicle.station, vehicle=vehicle, performed_by=performer, disinfectant=agent,
-            level=level, exposure_minutes=47, notes="Wischprobe-QQ",
+            station=vehicle.station,
+            vehicle=vehicle,
+            performed_by=performer,
+            disinfectant=agent,
+            level=level,
+            exposure_minutes=47,
+            notes="Wischprobe-QQ",
         )
         return list(DisinfectionLevel.objects.filter(station=vehicle.station).values_list("name", flat=True))
 
@@ -139,14 +164,27 @@ class PaperAccessTests(PaperBase):
 
     def test_disabled_modules_return_404_and_vanish_from_the_hub(self):
         Station.objects.filter(pk=self.station.pk).update(
-            fleet_enabled=False, mpg_enabled=False, orga_enabled=False, checklists_enabled=False,
+            fleet_enabled=False,
+            mpg_enabled=False,
+            orga_enabled=False,
+            checklists_enabled=False,
         )
-        for name in ("paper_phonebook", "paper_checklists", "paper_vehicle_handover",
-                     "paper_disinfection", "paper_device_checks"):
+        for name in (
+            "paper_phonebook",
+            "paper_checklists",
+            "paper_vehicle_handover",
+            "paper_disinfection",
+            "paper_device_checks",
+        ):
             self.assertEqual(self.get(name).status_code, 404, name)
         hub = self.get("paper_hub")
-        for name in ("paper_phonebook", "paper_checklists", "paper_vehicle_handover",
-                     "paper_disinfection", "paper_device_checks"):
+        for name in (
+            "paper_phonebook",
+            "paper_checklists",
+            "paper_vehicle_handover",
+            "paper_disinfection",
+            "paper_device_checks",
+        ):
             self.assertNotContains(hub, reverse(name))
         # Lager ist noch an: Fristenliste bleibt erreichbar.
         self.assertContains(hub, reverse("paper_deadlines"))
@@ -169,12 +207,19 @@ class PaperAccessTests(PaperBase):
         vehicle = self.vehicle(call_sign="RTW A-MARKE", plate="A-MARKE-KZ", next_hu_date=in_week)
         DisinfectantMaster.objects.create(station=self.station, name="Mittel A-MARKE")
         self.device("Defi A-MARKE", location="Lager A-MARKE", next_stk_date=in_week)
-        StationContact.objects.create(station=self.station, name="Kontakt A-MARKE", phone_primary="0800 111",
-                                      is_speed_dial=True)
+        StationContact.objects.create(
+            station=self.station, name="Kontakt A-MARKE", phone_primary="0800 111", is_speed_dial=True
+        )
         checklist = Checklist.objects.create(station=self.station, title="Liste A-MARKE")
         ChecklistItem.objects.create(checklist=checklist, text="Punkt A-MARKE")
-        SOPDocument.objects.create(station=self.station, slug="da-a", doc_number="DA-A-MARKE", title="DA A-MARKE",
-                                   review_due_date=in_week, created_by=self.admin)
+        SOPDocument.objects.create(
+            station=self.station,
+            slug="da-a",
+            doc_number="DA-A-MARKE",
+            title="DA A-MARKE",
+            review_due_date=in_week,
+            created_by=self.admin,
+        )
         self.stocked_batch("LOT-A-MARKE", manufacturer_exp_date=in_week)
         VehicleHandover.objects.create(station=self.station, vehicle=vehicle, crew_member=self.zora, mileage=1)
         # Ein Merkmal der eigenen Wache des fremden Admins.
@@ -207,7 +252,9 @@ class PaperAccessTests(PaperBase):
 class PaperTerminalTests(PaperBase):
     def test_terminal_everyday_mode_cannot_reach_print_views(self):
         raw = "terminal-secret-token-value"
-        StationTerminal.objects.create(station=self.station, label="Halle", token_hash=hash_secret(raw), created_by=self.admin)
+        StationTerminal.objects.create(
+            station=self.station, label="Halle", token_hash=hash_secret(raw), created_by=self.admin
+        )
         set_station_code(self.station, "4827", set_by=self.admin)
         self.client.cookies[COOKIE_NAME] = raw
         self.client.post(reverse("terminal_home"), data={"code": "4827"})
@@ -255,7 +302,10 @@ class PaperFormTests(PaperBase):
         self.vehicle(call_sign="RTW alt", plate="PA-RW 9", is_active=False)
         self.vehicle(station=self.other, call_sign="Fremd-RTW", plate="X-1")
         VehicleHandover.objects.create(
-            station=self.station, vehicle=vehicle, crew_member=self.zora, mileage=123457,
+            station=self.station,
+            vehicle=vehicle,
+            crew_member=self.zora,
+            mileage=123457,
             notes="Steinschlag-XYZ",
         )
         response = self.get("paper_vehicle_handover")
@@ -277,7 +327,9 @@ class PaperFormTests(PaperBase):
         vehicle = self.vehicle()
         self.vehicle(call_sign="RTW alt", plate="PA-RW 9", is_active=False)
         self.vehicle(station=self.other, call_sign="Fremd-RTW", plate="X-1")
-        agent = DisinfectantMaster.objects.create(station=self.station, name="Wischmittel A", default_exposure_minutes=30)
+        agent = DisinfectantMaster.objects.create(
+            station=self.station, name="Wischmittel A", default_exposure_minutes=30
+        )
         DisinfectantMaster.objects.create(station=self.other, name="Fremdmittel")
         # Aus dem Gebrauch genommen (B1): steht auch auf Papier nicht mehr zur Wahl.
         DisinfectantMaster.objects.create(station=self.station, name="Altmittel-ZZ", is_active=False)
@@ -292,8 +344,16 @@ class PaperFormTests(PaperBase):
             self.assertEqual(html.count('class="paper-row"'), paper.DISINFECTION_ROWS, user.username)
             for name in hidden_names:
                 self.assertNotIn(name, html, user.username)
-            for word in BOUNDARY_WORDS + ("Wischprobe-QQ", "Zora", "Transport", "Fremdmittel", "RTW alt", "Fremd-RTW",
-                                          "Altmittel-ZZ", "47 Min"):
+            for word in BOUNDARY_WORDS + (
+                "Wischprobe-QQ",
+                "Zora",
+                "Transport",
+                "Fremdmittel",
+                "RTW alt",
+                "Fremd-RTW",
+                "Altmittel-ZZ",
+                "47 Min",
+            ):
                 self.assertNotIn(word, html, f"{user.username}: {word}")
             # Die laufende Sperre steht im Fahrzeug, nicht auf dem Blatt.
             self.assertNotIn("Desinfektion bis", html, user.username)
@@ -302,11 +362,21 @@ class PaperFormTests(PaperBase):
             self.assertNotIn("Einwirkzeit", thead, user.username)
             self.assertNotIn("Stufe", thead, user.username)
             self.assertNotIn("Bemerkung", thead, user.username)
-            headers = [re.sub(r"<[^>]+>", "", cell).strip() for cell in re.findall(r"<th[^>]*>(.*?)</th>", thead, re.DOTALL)]
-            self.assertEqual(headers, [
-                "Datum", "Beginn (Uhrzeit)", "Desinfektionsmittel", "Frei ab (Uhrzeit)",
-                "Durchgeführt (Kürzel)", "Freigegeben (Uhrzeit, Kürzel)",
-            ], user.username)
+            headers = [
+                re.sub(r"<[^>]+>", "", cell).strip() for cell in re.findall(r"<th[^>]*>(.*?)</th>", thead, re.DOTALL)
+            ]
+            self.assertEqual(
+                headers,
+                [
+                    "Datum",
+                    "Beginn (Uhrzeit)",
+                    "Desinfektionsmittel",
+                    "Frei ab (Uhrzeit)",
+                    "Durchgeführt (Kürzel)",
+                    "Freigegeben (Uhrzeit, Kürzel)",
+                ],
+                user.username,
+            )
             for row in ROW_RE.findall(html):
                 self.assertEqual(row.count("<td"), len(headers), user.username)
             self.assertContains(response, "keine Stufe und keine Einwirkzeit")
@@ -318,7 +388,10 @@ class PaperFormTests(PaperBase):
         self.device("Beatmung Delta", location="RTW 1", current_status=MedicalDevice.Status.OOB)
         self.device("Fremdgerät", station=self.other)
         DeviceRoutineCheck.objects.create(
-            station=self.station, device=defi, performed_by=self.zora, notes="Kabelbruch-77",
+            station=self.station,
+            device=defi,
+            performed_by=self.zora,
+            notes="Kabelbruch-77",
         )
         response = self.get("paper_device_checks")
         html = response.content.decode()
@@ -356,7 +429,9 @@ class PaperFormTests(PaperBase):
         ChecklistItem.objects.create(checklist=checklist, text="Erster Punkt", position=1)
         Checklist.objects.create(station=self.station, title="Alte Liste", is_active=False)
         Checklist.objects.create(station=self.other, title="Fremde Liste")
-        ChecklistCompletion.objects.create(station=self.station, checklist=checklist, completed_by=self.zora, note="Notiz-55")
+        ChecklistCompletion.objects.create(
+            station=self.station, checklist=checklist, completed_by=self.zora, note="Notiz-55"
+        )
         response = self.get("paper_checklists")
         html = response.content.decode()
         self.assertLess(html.index("Erster Punkt"), html.index("Zweiter Punkt"))
@@ -365,10 +440,12 @@ class PaperFormTests(PaperBase):
             self.assertNotIn(leaked, html)
 
     def test_phonebook_speed_dial_first_and_text_is_escaped(self):
-        StationContact.objects.create(station=self.station, name="Klinik Nord", phone_primary="0800 2",
-                                      category=StationContact.Category.HOSPITAL)
-        StationContact.objects.create(station=self.station, name="Leitstelle", phone_primary="0800 1",
-                                      is_speed_dial=True)
+        StationContact.objects.create(
+            station=self.station, name="Klinik Nord", phone_primary="0800 2", category=StationContact.Category.HOSPITAL
+        )
+        StationContact.objects.create(
+            station=self.station, name="Leitstelle", phone_primary="0800 1", is_speed_dial=True
+        )
         StationContact.objects.create(station=self.station, name="<script>alert(1)</script>", phone_primary="1")
         StationContact.objects.create(station=self.other, name="Fremde Klinik", phone_primary="9")
         response = self.get("paper_phonebook")
@@ -382,15 +459,26 @@ class PaperFormTests(PaperBase):
 
     def test_no_view_crosses_the_product_boundary(self):
         vehicle = self.vehicle(next_hu_date=self.monday)
-        agent = DisinfectantMaster.objects.create(station=self.station, name="Wischmittel A", default_exposure_minutes=30)
+        agent = DisinfectantMaster.objects.create(
+            station=self.station, name="Wischmittel A", default_exposure_minutes=30
+        )
         self.seed_level_disinfection(vehicle, agent, self.zora)
         self.device("Defi Alpha", location="RTW 1", current_status=MedicalDevice.Status.OOB, next_dguv_date=self.monday)
         checklist = Checklist.objects.create(station=self.station, title="Wachenrundgang")
         ChecklistItem.objects.create(checklist=checklist, text="Fluchtwege frei")
-        StationContact.objects.create(station=self.station, name="Leitstelle", phone_primary="112",
-                                      category=StationContact.Category.DISPATCH, is_speed_dial=True)
-        StationContact.objects.create(station=self.station, name="Notarzt", phone_primary="0800 3",
-                                      category=StationContact.Category.EMERGENCY_SERVICES)
+        StationContact.objects.create(
+            station=self.station,
+            name="Leitstelle",
+            phone_primary="112",
+            category=StationContact.Category.DISPATCH,
+            is_speed_dial=True,
+        )
+        StationContact.objects.create(
+            station=self.station,
+            name="Notarzt",
+            phone_primary="0800 3",
+            category=StationContact.Category.EMERGENCY_SERVICES,
+        )
         for name in PAPER_URLS:
             html = main_html(self.get(name))
             for word in BOUNDARY_WORDS:
@@ -445,10 +533,14 @@ class PaperRetiredAndStateTests(PaperBase):
 
     def test_every_vehicle_state_gets_sheets_but_no_state_is_printed(self):
         for index, state in enumerate(Vehicle.TacticalStatus.values):
-            self.vehicle(call_sign=f"RTW Z{index}", plate=f"PA-Z {index}", tactical_status=state,
-                         status_note="Notiz-Zustand-9")
-        state_labels = [str(label) for value, label in Vehicle.TacticalStatus.choices
-                        if value != Vehicle.TacticalStatus.DISINFECTION]
+            self.vehicle(
+                call_sign=f"RTW Z{index}", plate=f"PA-Z {index}", tactical_status=state, status_note="Notiz-Zustand-9"
+            )
+        state_labels = [
+            str(label)
+            for value, label in Vehicle.TacticalStatus.choices
+            if value != Vehicle.TacticalStatus.DISINFECTION
+        ]
         for name in ("paper_vehicle_handover", "paper_disinfection"):
             html = main_html(self.get(name))
             self.assertEqual(html.count('class="paper-sheet"'), len(Vehicle.TacticalStatus.values), name)
@@ -486,15 +578,35 @@ class PaperDeadlineTests(PaperBase):
         self.device("Ohne STK-Pflicht", is_anlage_1=False, next_stk_date=in_week)
         self.device("Ausgemustert", next_stk_date=in_week, current_status=MedicalDevice.Status.DECOMMISSIONED)
         self.device("Fremd-Defi", station=self.other, next_stk_date=in_week)
-        SOPDocument.objects.create(station=self.station, slug="da-1", doc_number="DA-1", title="Hygieneplan",
-                                   review_due_date=in_week, created_by=self.zora)
-        SOPDocument.objects.create(station=self.station, slug="da-2", doc_number="DA-2", title="Archiv-DA",
-                                   review_due_date=in_week, created_by=self.zora, status=SOPDocument.Status.ARCHIVED)
-        SOPDocument.objects.create(station=self.other, slug="da-9", doc_number="DA-9", title="Fremd-DA",
-                                   review_due_date=in_week, created_by=self.foreign)
+        SOPDocument.objects.create(
+            station=self.station,
+            slug="da-1",
+            doc_number="DA-1",
+            title="Hygieneplan",
+            review_due_date=in_week,
+            created_by=self.zora,
+        )
+        SOPDocument.objects.create(
+            station=self.station,
+            slug="da-2",
+            doc_number="DA-2",
+            title="Archiv-DA",
+            review_due_date=in_week,
+            created_by=self.zora,
+            status=SOPDocument.Status.ARCHIVED,
+        )
+        SOPDocument.objects.create(
+            station=self.other,
+            slug="da-9",
+            doc_number="DA-9",
+            title="Fremd-DA",
+            review_due_date=in_week,
+            created_by=self.foreign,
+        )
         vehicle_place = StorageLocation.objects.create(station=self.station, slug="rtw-1", name="RTW 1")
-        shelf = StorageLocation.objects.create(station=self.station, slug="rtw-1-schrank", name="Schrank 2",
-                                               parent=vehicle_place)
+        shelf = StorageLocation.objects.create(
+            station=self.station, slug="rtw-1-schrank", name="Schrank 2", parent=vehicle_place
+        )
         self.stocked_batch("L-1", location=shelf, manufacturer_exp_date=in_week)
         self.stocked_batch("L-LEER", quantity=0, manufacturer_exp_date=in_week)
         self.stocked_batch("L-RUECK", quantity=2, manufacturer_exp_date=in_week, is_recalled=True)
@@ -506,11 +618,22 @@ class PaperDeadlineTests(PaperBase):
         self.assertIn(("Defi Alpha", "STK (sicherheitstechnische Kontrolle)"), subjects)
         self.assertIn(("Hygieneplan", "Überprüfung"), subjects)
         self.assertIn(("NaCl 0,9 %", "Verfall"), subjects)
-        self.assertEqual([(row.subject, str(row.what)) for row in data["earlier"]],
-                         [("Defi Alpha", "DGUV V3 (elektrische Prüfung)")])
+        self.assertEqual(
+            [(row.subject, str(row.what)) for row in data["earlier"]], [("Defi Alpha", "DGUV V3 (elektrische Prüfung)")]
+        )
         flat = " ".join(f"{row.subject} {row.detail}" for row in data["this_week"] + data["earlier"])
-        for absent in ("RTW alt", "Fremd-RTW", "Ohne STK-Pflicht", "Ausgemustert", "Fremd-Defi", "Archiv-DA",
-                       "Fremd-DA", "L-LEER", "L-RUECK", "L-FREMD"):
+        for absent in (
+            "RTW alt",
+            "Fremd-RTW",
+            "Ohne STK-Pflicht",
+            "Ausgemustert",
+            "Fremd-Defi",
+            "Archiv-DA",
+            "Fremd-DA",
+            "L-LEER",
+            "L-RUECK",
+            "L-FREMD",
+        ):
             self.assertNotIn(absent, flat)
         self.assertNotIn("UVV", " ".join(str(row.what) for row in data["this_week"]))
         self.assertIn("Charge L-1 · RTW 1 → Schrank 2", flat)

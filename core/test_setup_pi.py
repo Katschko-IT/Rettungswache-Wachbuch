@@ -1,4 +1,5 @@
 """Ersteinrichtung auf dem Raspberry Pi: Einrichtungscode, Terminal-Schritt, Abschlussseite."""
+
 from __future__ import annotations
 
 import io

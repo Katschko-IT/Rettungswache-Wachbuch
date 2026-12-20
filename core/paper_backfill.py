@@ -24,11 +24,11 @@ im Checklisten-Dienst nach denselben Regeln:
   Erfassungszeit. Das 5-Minuten-Storno einer Funktionskontrolle zählt ab der
   Erfassung.
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import datetime, timedelta
-from datetime import UTC
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from django import forms

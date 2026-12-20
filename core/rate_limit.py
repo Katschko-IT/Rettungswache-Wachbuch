@@ -27,9 +27,7 @@ def consume(bucket: str, raw_key: str, *, limit: int, window_seconds: int) -> bo
     now = timezone.now()
     window_seconds = max(1, int(window_seconds))
     window_start = now.replace(microsecond=0)
-    window_start = window_start - timedelta(
-        seconds=int(window_start.timestamp()) % window_seconds
-    )
+    window_start = window_start - timedelta(seconds=int(window_start.timestamp()) % window_seconds)
 
     from django.db import IntegrityError, transaction
 

@@ -1,4 +1,5 @@
 """Views für Arbeitssicherheit: Modulseite und Unterweisungen."""
+
 from __future__ import annotations
 
 from datetime import timedelta
@@ -73,9 +74,7 @@ def safety_dashboard(request):
 
 def _training_or_404(request, pk: int) -> SafetyForm:
     """Vorlage der eigenen Wache; Entwürfe und „Außer Kraft“ sehen nur Verwaltende."""
-    form = get_object_or_404(
-        SafetyForm, pk=pk, station=request.membership.station, kind=SafetyForm.Kind.TRAINING
-    )
+    form = get_object_or_404(SafetyForm, pk=pk, station=request.membership.station, kind=SafetyForm.Kind.TRAINING)
     if form.status != SafetyForm.Status.ACTIVE and not can_manage(request.membership):
         raise Http404
     return form
@@ -111,7 +110,13 @@ def safety_presets_install(request):
     _require_manager(request)
     created = install_presets(request.membership.station, request.user)
     if created:
-        audit(request.user, request.membership.station, "safety.presets_installed", request.membership.station, {"count": created})
+        audit(
+            request.user,
+            request.membership.station,
+            "safety.presets_installed",
+            request.membership.station,
+            {"count": created},
+        )
         messages.success(request, _("%(n)s mitgelieferte Vorlagen als Entwurf übernommen.") % {"n": created})
     else:
         messages.info(request, _("Alle mitgelieferten Vorlagen sind bereits vorhanden."))
@@ -160,9 +165,7 @@ def _detail_context(request, form, *, bound=None):
         .select_related("instructor", "revision")
         .order_by("-held_on", "-pk")
     )
-    records = list(
-        SafetyRecord.objects.filter(form=form, user=request.user).select_related("revision")
-    )
+    records = list(SafetyRecord.objects.filter(form=form, user=request.user).select_related("revision"))
     done_sessions = {r.session_id for r in records if r.session_id}
     can_confirm = in_reading_audience(request.membership) and form.status == SafetyForm.Status.ACTIVE
     bound_id, bound_form = bound if bound else (None, None)
@@ -171,8 +174,10 @@ def _detail_context(request, form, *, bound=None):
         if session.pk in done_sessions:
             session_rows.append({"session": session, "done": True})
             continue
-        answer = bound_form if bound and bound_id == session.pk else build_answer_form(
-            session.revision, auto_id=f"id_s{session.pk}_%s"
+        answer = (
+            bound_form
+            if bound and bound_id == session.pk
+            else build_answer_form(session.revision, auto_id=f"id_s{session.pk}_%s")
         )
         session_rows.append({"session": session, "done": False, "form": answer})
     main_form = None
@@ -235,11 +240,11 @@ def safety_training_confirm(request, pk: int):
         return detail
     revision = session.revision if session is not None else form.latest_revision
     if revision is None or (session is None and not _shown_revision_is_current(request, revision)):
-        messages.error(request, _("Die Unterweisung wurde inzwischen geändert. Bitte lies die neue Version und bestätige dann."))
+        messages.error(
+            request, _("Die Unterweisung wurde inzwischen geändert. Bitte lies die neue Version und bestätige dann.")
+        )
         return detail
-    answer_form = build_answer_form(
-        revision, request.POST, auto_id=f"id_s{session.pk}_%s" if session else "id_%s"
-    )
+    answer_form = build_answer_form(revision, request.POST, auto_id=f"id_s{session.pk}_%s" if session else "id_%s")
     if not answer_form.is_valid():
         context = _detail_context(request, form, bound=(session.pk if session else None, answer_form))
         return render(request, "core/safety_training_detail.html", context)
@@ -277,9 +282,9 @@ def _save_form_page(request, meta_form, revision_form, formset, form):
                 form = SafetyForm.objects.select_for_update().get(pk=form.pk)
             old_status = form.status if form is not None else ""
             latest = form.latest_revision if form is not None else None
-            changed = (
-                latest is None and bool(content or fields)
-            ) or (latest is not None and (latest.content != content or not _same_fields(latest, fields)))
+            changed = (latest is None and bool(content or fields)) or (
+                latest is not None and (latest.content != content or not _same_fields(latest, fields))
+            )
             if meta_form.cleaned_data["status"] == SafetyForm.Status.ACTIVE and latest is None and not changed:
                 meta_form.add_error("status", _("Zum Inkraftsetzen braucht die Vorlage einen Inhalt oder Felder."))
                 return None, None
@@ -292,18 +297,26 @@ def _save_form_page(request, meta_form, revision_form, formset, form):
             # Nur Kennungen und Zahlen im Audit, keine Titel oder Texte.
             if saved.status != old_status:
                 audit(
-                    request.user, saved.station, "safety.form_status_changed", saved,
+                    request.user,
+                    saved.station,
+                    "safety.form_status_changed",
+                    saved,
                     {"form_id": saved.pk, "from": old_status, "to": saved.status},
                 )
             if revision is not None:
                 audit(
-                    request.user, saved.station, "safety.revision_published", revision,
+                    request.user,
+                    saved.station,
+                    "safety.revision_published",
+                    revision,
                     {"form_id": saved.pk, "version": revision.version},
                 )
     except ValidationError as exc:
         return None, " ".join(exc.messages)
     except IntegrityError:
-        return None, _("Die Formularvorlage wurde gleichzeitig geändert oder der Titel ist schon vergeben. Bitte erneut speichern.")
+        return None, _(
+            "Die Formularvorlage wurde gleichzeitig geändert oder der Titel ist schon vergeben. Bitte erneut speichern."
+        )
     return (saved, revision), None
 
 
@@ -336,7 +349,9 @@ def _form_page(request, form):
                 saved, revision = result
                 messages.success(request, _("Formularvorlage gespeichert."))
                 if revision is not None:
-                    messages.success(request, _("Neue Version %(version)s veröffentlicht.") % {"version": revision.version})
+                    messages.success(
+                        request, _("Neue Version %(version)s veröffentlicht.") % {"version": revision.version}
+                    )
                 return redirect("safety_training_detail", pk=saved.pk)
             if page_error is None:
                 page_error = _("Bitte Eingaben prüfen.")
@@ -384,7 +399,10 @@ def safety_session_create(request, form):
                 session_form.add_error(None, " ".join(exc.messages))
             else:
                 audit(
-                    request.user, station, "safety.session_created", session,
+                    request.user,
+                    station,
+                    "safety.session_created",
+                    session,
                     {
                         "form_id": form.pk,
                         "version": revision.version,

@@ -30,9 +30,7 @@ class ChatApiVerhaltenBase(ChatApiBase):
         self.client.raise_request_exception = False
 
     def _post_raw(self, url, raw, body_text):
-        return self.client.post(
-            url, data=body_text, content_type="application/json", **self._auth(raw)
-        )
+        return self.client.post(url, data=body_text, content_type="application/json", **self._auth(raw))
 
 
 class ChatApiRollenTests(ChatApiVerhaltenBase):
@@ -62,9 +60,7 @@ class ChatApiRollenTests(ChatApiVerhaltenBase):
         for url in (reverse("api_v1_chat"), reverse("api_v1_post"), reverse("api_v1_chat_groups")):
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url, **self._auth(raw)).status_code, 403)
-                self.assertEqual(
-                    self._post_json(url, raw, make_envelope([self.alex.id])).status_code, 403
-                )
+                self.assertEqual(self._post_json(url, raw, make_envelope([self.alex.id])).status_code, 403)
 
     def test_nur_lese_scope_darf_nicht_schreiben(self):
         self._identity(self.alex)
@@ -84,14 +80,16 @@ class ChatApiRollenTests(ChatApiVerhaltenBase):
     def test_fremde_wache_sieht_weder_mail_noch_privatchat_noch_gruppe(self):
         self._identity(self.alex)
         mail = SecureMail.objects.create(
-            station=self.station, sender=self.alex, ciphertext="AAAABBBB", nonce="AAAAAAAA",
-            key_wraps={}, algo="A256GCM+ECDH-ES",
+            station=self.station,
+            sender=self.alex,
+            ciphertext="AAAABBBB",
+            nonce="AAAAAAAA",
+            key_wraps={},
+            algo="A256GCM+ECDH-ES",
         )
         SecureMailRecipient.objects.create(mail=mail, user=self.mara)
         low, high = sorted((self.alex.id, self.mara.id))
-        conversation = PrivateConversation.objects.create(
-            station=self.station, user_low_id=low, user_high_id=high
-        )
+        conversation = PrivateConversation.objects.create(station=self.station, user_low_id=low, user_high_id=high)
         group = ChatGroup.objects.create(station=self.station, name="G", created_by=self.alex)
         ChatGroupMember.objects.create(group=group, user=self.alex)
         raw = self._token(self.foreign)
@@ -109,8 +107,12 @@ class ChatApiRollenTests(ChatApiVerhaltenBase):
 
     def test_unbeteiligte_wachenkollegin_sieht_fremde_mail_nicht(self):
         mail = SecureMail.objects.create(
-            station=self.station, sender=self.alex, ciphertext="AAAABBBB", nonce="AAAAAAAA",
-            key_wraps={}, algo="A256GCM+ECDH-ES",
+            station=self.station,
+            sender=self.alex,
+            ciphertext="AAAABBBB",
+            nonce="AAAAAAAA",
+            key_wraps={},
+            algo="A256GCM+ECDH-ES",
         )
         SecureMailRecipient.objects.create(mail=mail, user=self.lead)
         raw = self._token(self.mara)
@@ -119,7 +121,10 @@ class ChatApiRollenTests(ChatApiVerhaltenBase):
 
     def test_herabgestufter_auditor_gesperrt_in_mail_detail_und_gruppenverwaltung(self):
         mail = SecureMail.objects.create(
-            station=self.station, sender=self.alex, ciphertext="AAAABBBB", nonce="AAAAAAAA",
+            station=self.station,
+            sender=self.alex,
+            ciphertext="AAAABBBB",
+            nonce="AAAAAAAA",
             key_wraps={str(self.mara.id): {"epk": {}, "wrapped_key": "AAAA.BBBB"}},
             algo="A256GCM+ECDH-ES",
         )
@@ -179,9 +184,7 @@ class ChatApiEingabeTests(ChatApiVerhaltenBase):
         self._identity(self.mara)
         response = self._post_json(reverse("api_v1_chat"), self.raw, make_envelope([self.alex.id]))
         self.assertEqual(response.status_code, 422)
-        ok = self._post_json(
-            reverse("api_v1_chat"), self.raw, make_envelope([self.alex.id, self.mara.id])
-        )
+        ok = self._post_json(reverse("api_v1_chat"), self.raw, make_envelope([self.alex.id, self.mara.id]))
         self.assertEqual(ok.status_code, 201)
 
     def test_station_chat_ignoriert_umschlaege_fuer_fremde_nutzer(self):
@@ -201,7 +204,9 @@ class ChatApiEingabeTests(ChatApiVerhaltenBase):
                 with self.subTest(url=url, body=text):
                     self.assertEqual(self._post_raw(url, self.raw, text).status_code, 400)
         invalid_utf8 = self.client.post(
-            reverse("api_v1_chat"), data=b"\xff\xfe", content_type="application/json",
+            reverse("api_v1_chat"),
+            data=b"\xff\xfe",
+            content_type="application/json",
             **self._auth(self.raw),
         )
         self.assertEqual(invalid_utf8.status_code, 400)
@@ -222,23 +227,18 @@ class ChatApiEingabeTests(ChatApiVerhaltenBase):
         first = self._post_json(url, self.raw, {"peer_id": self.mara.id})
         again = self._post_json(url, self.raw, {"peer_id": self.mara.id})
         from_peer = self._post_json(url, self._token(self.mara), {"peer_id": self.alex.id})
-        self.assertEqual(
-            {first.json()["id"], again.json()["id"], from_peer.json()["id"]}, {first.json()["id"]}
-        )
+        self.assertEqual({first.json()["id"], again.json()["id"], from_peer.json()["id"]}, {first.json()["id"]})
         self.assertEqual(PrivateConversation.objects.count(), 1)
 
     def test_private_nachricht_braucht_umschlaege_fuer_beide(self):
         conversation = PrivateConversation.objects.create(
-            station=self.station, user_low_id=min(self.alex.id, self.mara.id),
+            station=self.station,
+            user_low_id=min(self.alex.id, self.mara.id),
             user_high_id=max(self.alex.id, self.mara.id),
         )
         url = reverse("api_v1_chat_private_thread", args=[conversation.pk])
-        self.assertEqual(
-            self._post_json(url, self.raw, make_envelope([self.alex.id])).status_code, 422
-        )
-        self.assertEqual(
-            self._post_json(url, self.raw, make_envelope([self.alex.id, self.mara.id])).status_code, 201
-        )
+        self.assertEqual(self._post_json(url, self.raw, make_envelope([self.alex.id])).status_code, 422)
+        self.assertEqual(self._post_json(url, self.raw, make_envelope([self.alex.id, self.mara.id])).status_code, 201)
         # Dritte Person der Wache kommt nicht in die Unterhaltung.
         other = self._token(self.lead)
         self.assertEqual(self.client.get(url, **self._auth(other)).status_code, 404)
@@ -254,7 +254,8 @@ class ChatApiEingabeTests(ChatApiVerhaltenBase):
             "fremde Wache": ({**envelope, "recipient_ids": [self.foreign.id]}, 422),
             "Auditor als Empfänger": ({**envelope, "recipient_ids": [self.auditor.id]}, 422),
             "Umschlag für Empfänger fehlt": (
-                {**make_envelope([self.alex.id]), "recipient_ids": [self.mara.id]}, 422,
+                {**make_envelope([self.alex.id]), "recipient_ids": [self.mara.id]},
+                422,
             ),
         }
         for label, (body, status) in cases.items():
@@ -276,8 +277,12 @@ class ChatApiEingabeTests(ChatApiVerhaltenBase):
 
     def test_mail_lesen_setzt_gelesen_nur_einmal(self):
         mail = SecureMail.objects.create(
-            station=self.station, sender=self.alex, ciphertext="AAAABBBB", nonce="AAAAAAAA",
-            key_wraps={}, algo="A256GCM+ECDH-ES",
+            station=self.station,
+            sender=self.alex,
+            ciphertext="AAAABBBB",
+            nonce="AAAAAAAA",
+            key_wraps={},
+            algo="A256GCM+ECDH-ES",
         )
         SecureMailRecipient.objects.create(mail=mail, user=self.mara)
         url = reverse("api_v1_post_detail", args=[mail.pk])
@@ -323,9 +328,7 @@ class ChatApiEingabeTests(ChatApiVerhaltenBase):
         # Admin darf entfernen, den Ersteller aber nie.
         response = self._post_json(url, self.raw, {"remove": [self.lead.id, self.mara.id]})
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            set(group.members.values_list("user_id", flat=True)), {self.lead.id, self.alex.id}
-        )
+        self.assertEqual(set(group.members.values_list("user_id", flat=True)), {self.lead.id, self.alex.id})
 
     def test_gruppenverwaltung_lehnt_fremde_und_ungueltige_ids_ab(self):
         group = ChatGroup.objects.create(station=self.station, name="G", created_by=self.alex)

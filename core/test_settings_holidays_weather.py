@@ -129,28 +129,38 @@ class StationSettingsHolidaysAndWeatherTests(TestCase):
         self.client.force_login(self.user)
 
     def test_settings_can_change_holiday_state(self):
-        response = self.client.post(reverse("station_settings"), {
-            "name": "Wache Alpha",
-            "organization_profile": "rescue",
-            "holidays_enabled": "on",
-            "holiday_state": "BY",
-        })
+        response = self.client.post(
+            reverse("station_settings"),
+            {
+                "name": "Wache Alpha",
+                "organization_profile": "rescue",
+                "holidays_enabled": "on",
+                "holiday_state": "BY",
+            },
+        )
         self.assertRedirects(response, reverse("station_settings"))
         self.station.refresh_from_db()
         self.assertEqual(self.station.holiday_state, "BY")
         self.assertTrue(self.station.holidays_enabled)
 
     def test_weather_enabled_requires_address(self):
-        response = self.client.post(reverse("station_settings"), {
-            "name": "Wache Alpha",
-            "organization_profile": "rescue",
-            "weather_enabled": "on",
-            "street": "",
-            "postal_code": "",
-            "city": "",
-        })
+        response = self.client.post(
+            reverse("station_settings"),
+            {
+                "name": "Wache Alpha",
+                "organization_profile": "rescue",
+                "weather_enabled": "on",
+                "street": "",
+                "postal_code": "",
+                "city": "",
+            },
+        )
         self.assertEqual(response.status_code, 200)
-        self.assertFormError(response.context["form"], "city", "Für die Wettervorhersage wird mindestens ein Ort oder eine Anschrift benötigt.")
+        self.assertFormError(
+            response.context["form"],
+            "city",
+            "Für die Wettervorhersage wird mindestens ein Ort oder eine Anschrift benötigt.",
+        )
 
     @mock.patch("core.weather.geocode")
     def test_weather_enabled_geocodes_address_and_saves_coordinates(self, mock_geocode):
@@ -159,14 +169,17 @@ class StationSettingsHolidaysAndWeatherTests(TestCase):
             "longitude": 8.4167,
             "label": "Steinhagen, Nordrhein-Westfalen, Deutschland",
         }
-        response = self.client.post(reverse("station_settings"), {
-            "name": "Wache Alpha",
-            "organization_profile": "rescue",
-            "weather_enabled": "on",
-            "street": "Am Sportzentrum 1",
-            "postal_code": "33803",
-            "city": "Steinhagen",
-        })
+        response = self.client.post(
+            reverse("station_settings"),
+            {
+                "name": "Wache Alpha",
+                "organization_profile": "rescue",
+                "weather_enabled": "on",
+                "street": "Am Sportzentrum 1",
+                "postal_code": "33803",
+                "city": "Steinhagen",
+            },
+        )
         self.assertRedirects(response, reverse("station_settings"))
         self.station.refresh_from_db()
         self.assertTrue(self.station.weather_enabled)
@@ -180,14 +193,17 @@ class StationSettingsHolidaysAndWeatherTests(TestCase):
     @mock.patch("core.weather.geocode")
     def test_weather_geocode_failure_shows_error(self, mock_geocode):
         mock_geocode.side_effect = WeatherUnavailable("Adresse konnte nicht gefunden werden.")
-        response = self.client.post(reverse("station_settings"), {
-            "name": "Wache Alpha",
-            "organization_profile": "rescue",
-            "weather_enabled": "on",
-            "street": "Fantasieweg 999",
-            "postal_code": "99999",
-            "city": "Nirgendwo",
-        })
+        response = self.client.post(
+            reverse("station_settings"),
+            {
+                "name": "Wache Alpha",
+                "organization_profile": "rescue",
+                "weather_enabled": "on",
+                "street": "Fantasieweg 999",
+                "postal_code": "99999",
+                "city": "Nirgendwo",
+            },
+        )
         self.assertEqual(response.status_code, 200)
         self.assertIn("weather_enabled", response.context["form"].errors)
         self.station.refresh_from_db()
@@ -203,27 +219,33 @@ class StationSettingsHolidaysAndWeatherTests(TestCase):
         self.station.weather_enabled = True
         self.station.save()
 
-        response = self.client.post(reverse("station_settings"), {
-            "name": "Wache Alpha",
-            "organization_profile": "rescue",
-            "weather_enabled": "on",
-            "street": "Musterstr. 5",
-            "postal_code": "12345",
-            "city": "Musterstadt",
-        })
+        response = self.client.post(
+            reverse("station_settings"),
+            {
+                "name": "Wache Alpha",
+                "organization_profile": "rescue",
+                "weather_enabled": "on",
+                "street": "Musterstr. 5",
+                "postal_code": "12345",
+                "city": "Musterstadt",
+            },
+        )
         self.assertRedirects(response, reverse("station_settings"))
         mock_geocode.assert_not_called()
         self.station.refresh_from_db()
         self.assertEqual(self.station.latitude, 50.1234)
 
     def test_weather_disabled_saves_without_geocoding(self):
-        response = self.client.post(reverse("station_settings"), {
-            "name": "Wache Alpha",
-            "organization_profile": "rescue",
-            "street": "Hauptstr. 10",
-            "city": "Berlin",
-            # weather_enabled is omitted (off)
-        })
+        response = self.client.post(
+            reverse("station_settings"),
+            {
+                "name": "Wache Alpha",
+                "organization_profile": "rescue",
+                "street": "Hauptstr. 10",
+                "city": "Berlin",
+                # weather_enabled is omitted (off)
+            },
+        )
         self.assertRedirects(response, reverse("station_settings"))
         self.station.refresh_from_db()
         self.assertFalse(self.station.weather_enabled)
@@ -232,14 +254,17 @@ class StationSettingsHolidaysAndWeatherTests(TestCase):
 
     @mock.patch("core.weather._fetch_json", side_effect=WeatherServiceUnreachable("offline"))
     def test_station_settings_saves_cleanly_with_fictional_test_address(self, _fetch):
-        response = self.client.post(reverse("station_settings"), {
-            "name": "Wache Alpha",
-            "organization_profile": "rescue",
-            "weather_enabled": "on",
-            "street": "Musterstraße 12",
-            "postal_code": "12345",
-            "city": "Musterstadt",
-        })
+        response = self.client.post(
+            reverse("station_settings"),
+            {
+                "name": "Wache Alpha",
+                "organization_profile": "rescue",
+                "weather_enabled": "on",
+                "street": "Musterstraße 12",
+                "postal_code": "12345",
+                "city": "Musterstadt",
+            },
+        )
         self.assertRedirects(response, reverse("station_settings"))
         self.station.refresh_from_db()
         self.assertTrue(self.station.weather_enabled)
@@ -344,4 +369,3 @@ class CombinedGeocodingTests(TestCase):
 
         with self.assertRaises(WeatherUnavailable):
             fetch_forecast(52.52, 13.405)
-

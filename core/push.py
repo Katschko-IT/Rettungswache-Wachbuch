@@ -48,9 +48,11 @@ def push_endpoint_allowed(endpoint):
 
 
 def web_push_enabled():
-    return bool(getattr(settings, "WEB_PUSH_ENABLED", False)) and bool(
-        getattr(settings, "VAPID_PUBLIC_KEY", "")
-    ) and bool(getattr(settings, "VAPID_PRIVATE_KEY", ""))
+    return (
+        bool(getattr(settings, "WEB_PUSH_ENABLED", False))
+        and bool(getattr(settings, "VAPID_PUBLIC_KEY", ""))
+        and bool(getattr(settings, "VAPID_PRIVATE_KEY", ""))
+    )
 
 
 def vapid_public_key():
@@ -59,11 +61,13 @@ def vapid_public_key():
 
 def _build_payload(handover):
     url = reverse("handover_detail", args=[handover.pk])
-    return json.dumps({
-        "title": "Dringende Übergabe",
-        "body": handover.title[:120],
-        "url": url,
-    })
+    return json.dumps(
+        {
+            "title": "Dringende Übergabe",
+            "body": handover.title[:120],
+            "url": url,
+        }
+    )
 
 
 def _enqueue_outbox_rows(handover, actor):
@@ -77,12 +81,16 @@ def _enqueue_outbox_rows(handover, actor):
 
     payload = _build_payload(handover)
     # Nur aktive Mitglieder der Wache: ein Abo überlebt das Ausscheiden, der Versand nicht.
-    subscriptions = PushSubscription.objects.filter(
-        station=handover.station,
-        user__is_active=True,
-        user__station_memberships__station=handover.station,
-        user__station_memberships__is_active=True,
-    ).exclude(user=actor).distinct()
+    subscriptions = (
+        PushSubscription.objects.filter(
+            station=handover.station,
+            user__is_active=True,
+            user__station_memberships__station=handover.station,
+            user__station_memberships__is_active=True,
+        )
+        .exclude(user=actor)
+        .distinct()
+    )
     rows = [
         PushOutbox(
             station=handover.station,

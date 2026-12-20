@@ -1,4 +1,5 @@
 """Öffentliche Demo: eigene Demo-Wache je Besuch, Löschung beim Abmelden."""
+
 from __future__ import annotations
 
 import re
@@ -54,7 +55,11 @@ class DemoSandboxTests(TestCase):
         user_b, station_b = self._start(other)
         self.assertNotEqual(station_a.pk, station_b.pk)
         HandoverEntry.objects.create(
-            station=station_b, category="station", title="Nur in Demo B", details="x", author=user_b,
+            station=station_b,
+            category="station",
+            title="Nur in Demo B",
+            details="x",
+            author=user_b,
         )
         self.assertNotContains(self.client.get(reverse("handover_list")), "Nur in Demo B")
         self.assertContains(other.get(reverse("handover_list")), "Nur in Demo B")
@@ -64,7 +69,11 @@ class DemoSandboxTests(TestCase):
         real_user = User.objects.create_user("echt", password="x" * 16)
         Membership.objects.create(user=real_user, station=real_station, role=Membership.Role.ADMIN)
         real_handover = HandoverEntry.objects.create(
-            station=real_station, category="station", title="Echt", details="x", author=real_user,
+            station=real_station,
+            category="station",
+            title="Echt",
+            details="x",
+            author=real_user,
         )
         user, station = self._start()
         self.assertTrue(AuditEvent.objects.filter(station=station).exists())
@@ -105,8 +114,13 @@ class DemoSandboxTests(TestCase):
 
     def test_installation_wide_settings_are_blocked(self):
         self._start()
-        for name in ("legal_settings", "display_token_create", "team_invite_create", "terminal_admin",
-                     "calendar_feed_manage"):
+        for name in (
+            "legal_settings",
+            "display_token_create",
+            "team_invite_create",
+            "terminal_admin",
+            "calendar_feed_manage",
+        ):
             response = self.client.get(reverse(name))
             self.assertRedirects(response, reverse("dashboard"), fetch_redirect_response=False, msg_prefix=name)
 
@@ -165,7 +179,7 @@ class DemoTourTests(TestCase):
         self.assertNotContains(other, "Dein erster Schichtwechsel")
         self.assertContains(other, "Rundgang 1/6")
         # Das Banner führt direkt zum nächsten Schritt, vorausgefüllt.
-        self.assertContains(other, f'{reverse("handover_create")}?vorlage=sauerstoff')
+        self.assertContains(other, f"{reverse('handover_create')}?vorlage=sauerstoff")
 
     def test_seeded_sample_data_does_not_count(self):
         # Musterdaten enthalten Übergaben und Einzahlungen – trotzdem nur 1 von 6.
@@ -174,12 +188,17 @@ class DemoTourTests(TestCase):
 
     def test_all_steps_can_be_done_in_the_browser(self):
         """Jeder Schritt hat einen Knopf in der Weboberfläche – auch das Quittieren."""
-        form = self.client.get(f'{reverse("handover_create")}?vorlage=sauerstoff')
+        form = self.client.get(f"{reverse('handover_create')}?vorlage=sauerstoff")
         self.assertContains(form, "Sauerstoff RTW 83-2 fast leer")
-        response = self.client.post(reverse("handover_create"), {
-            "category": "material", "priority": "urgent", "title": "Sauerstoff RTW 83-2 fast leer",
-            "details": "Flasche 2",
-        })
+        response = self.client.post(
+            reverse("handover_create"),
+            {
+                "category": "material",
+                "priority": "urgent",
+                "title": "Sauerstoff RTW 83-2 fast leer",
+                "details": "Flasche 2",
+            },
+        )
         handover = HandoverEntry.objects.get(station=self.station, title="Sauerstoff RTW 83-2 fast leer")
         detail_url = reverse("handover_detail", args=[handover.pk])
         self.assertRedirects(response, detail_url, fetch_redirect_response=False)
@@ -192,9 +211,14 @@ class DemoTourTests(TestCase):
         self.assertContains(self.client.get(detail_url), "Gelesen – quittieren")
         self.client.post(detail_url, {"action": "acknowledge"})
         self.client.post(reverse("mpg_routine_check", args=["demo-defi-rtw1"]), {"quick_pass": "1"})
-        self.client.post(reverse("defect_create_web"), {
-            "title": "Trage quietscht", "priority": "normal", "category": "vehicle",
-        })
+        self.client.post(
+            reverse("defect_create_web"),
+            {
+                "title": "Trage quietscht",
+                "priority": "normal",
+                "category": "vehicle",
+            },
+        )
         self.client.post(reverse("coffee_pay"), {"amount_eur": "5.00", "method": "cash"})
         page = self.client.get(reverse("dashboard"))
         self.assertContains(page, "6 von 6 erledigt")
@@ -259,8 +283,7 @@ class DemoSandboxMfaTests(TestCase):
         user = User.objects.create_user("betreiber", password="ein-langes-Passwort-42")
         Membership.objects.create(user=user, station=station, role=Membership.Role.ADMIN)
         self.client.force_login(user)
-        self.assertRedirects(self.client.get(reverse("dashboard")), reverse("mfa_setup"),
-                             fetch_redirect_response=False)
+        self.assertRedirects(self.client.get(reverse("dashboard")), reverse("mfa_setup"), fetch_redirect_response=False)
 
 
 @override_settings(**SANDBOX_ON)
@@ -302,10 +325,16 @@ class DemoSandboxBoundaryTests(TestCase):
 
     def test_member_created_in_the_demo_is_deleted_with_it(self):
         self._start()
-        response = self.client.post(reverse("team_user_create"), {
-            "username": "neu-im-team", "first_name": "Neu", "password1": "ein-langes-Passwort-42",
-            "password2": "ein-langes-Passwort-42", "role": Membership.Role.MEMBER,
-        })
+        response = self.client.post(
+            reverse("team_user_create"),
+            {
+                "username": "neu-im-team",
+                "first_name": "Neu",
+                "password1": "ein-langes-Passwort-42",
+                "password2": "ein-langes-Passwort-42",
+                "role": Membership.Role.MEMBER,
+            },
+        )
         self.assertEqual(response.status_code, 302)
         self.assertTrue(User.objects.filter(username="neu-im-team").exists())
         self.client.post(reverse("logout"))
@@ -331,9 +360,16 @@ class DemoSandboxBoundaryTests(TestCase):
     def test_write_budget_per_visit(self):
         _, station = self._start()
         for title in ("eins", "zwei", "drei"):
-            self.client.post(reverse("handover_create"), {
-                "category": "station", "title": title, "details": "x", "priority": "normal",
-            }, HTTP_REFERER="http://testserver/uebergaben/")
+            self.client.post(
+                reverse("handover_create"),
+                {
+                    "category": "station",
+                    "title": title,
+                    "details": "x",
+                    "priority": "normal",
+                },
+                HTTP_REFERER="http://testserver/uebergaben/",
+            )
         page = self.client.get(reverse("handover_list"))
         self.assertContains(page, "Limit an Änderungen")
         self.assertFalse(HandoverEntry.objects.filter(station=station, title="drei").exists())
@@ -352,10 +388,16 @@ class DemoSandboxBoundaryTests(TestCase):
         return SimpleUploadedFile("a.png", buffer.getvalue(), content_type="image/png")
 
     def _handover_with_file(self, title):
-        return self.client.post(reverse("handover_create"), {
-            "category": "station", "title": title, "details": "x", "priority": "normal",
-            "attachments": self._png(),
-        })
+        return self.client.post(
+            reverse("handover_create"),
+            {
+                "category": "station",
+                "title": title,
+                "details": "x",
+                "priority": "normal",
+                "attachments": self._png(),
+            },
+        )
 
     def test_upload_within_quota_works(self):
         _, station = self._start()
@@ -418,17 +460,23 @@ class DemoSettingsTests(SimpleTestCase):
         environment = {**os.environ, "DJANGO_SETTINGS_MODULE": "config.settings", **env}
         result = subprocess.run(
             [sys.executable, "-c", f"from django.conf import settings; print(settings.{name})"],
-            capture_output=True, text=True, env=environment, check=True,
+            capture_output=True,
+            text=True,
+            env=environment,
+            check=True,
             cwd=Path(__file__).resolve().parents[1],
         )
         return result.stdout.strip()
 
     def test_public_demo_keeps_mfa_required(self):
-        self.assertEqual(self._setting("MFA_REQUIRED", DEMO_MODE="true", DEMO_SANDBOX="true", MFA_REQUIRED="true"), "True")
+        self.assertEqual(
+            self._setting("MFA_REQUIRED", DEMO_MODE="true", DEMO_SANDBOX="true", MFA_REQUIRED="true"), "True"
+        )
 
     def test_shared_demo_switches_mfa_off(self):
-        self.assertEqual(self._setting("MFA_REQUIRED", DEMO_MODE="true", DEMO_SANDBOX="false", MFA_REQUIRED="true"), "False")
-
+        self.assertEqual(
+            self._setting("MFA_REQUIRED", DEMO_MODE="true", DEMO_SANDBOX="false", MFA_REQUIRED="true"), "False"
+        )
 
     def test_per_ip_default_fits_a_group_behind_one_router(self):
         self.assertEqual(self._setting("DEMO_SANDBOX_PER_IP_HOUR", DEMO_SANDBOX_PER_IP_HOUR=""), "30")
@@ -479,8 +527,9 @@ class DemoRoleAndTourTests(TestCase):
         from django.test import Client
 
         client = Client(enforce_csrf_checks=True)
-        response = client.post(reverse("logout"), {"csrfmiddlewaretoken": "x" * 64},
-                               HTTP_REFERER="http://testserver/uebergaben/")
+        response = client.post(
+            reverse("logout"), {"csrfmiddlewaretoken": "x" * 64}, HTTP_REFERER="http://testserver/uebergaben/"
+        )
         self.assertEqual(response.status_code, 403)
         self.assertContains(response, "Diese Seite war veraltet", status_code=403)
         self.assertContains(response, 'href="http://testserver/uebergaben/"', status_code=403)
@@ -493,12 +542,18 @@ class DemoRoleAndTourTests(TestCase):
         self.client.get(reverse("more"))
         with CaptureQueriesContext(connection) as ctx:
             page = self.client.get(reverse("more"))
-        tour_tables = ("core_handoverack", "core_deviceroutinecheck", "core_defect\"")
+        tour_tables = ("core_handoverack", "core_deviceroutinecheck", 'core_defect"')
         self.assertFalse([q for q in ctx.captured_queries if any(t in q["sql"] for t in tour_tables)])
         self.assertContains(page, "Rundgang 1/6")
-        self.client.post(reverse("handover_create"), {
-            "category": "station", "priority": "normal", "title": "Neu", "details": "x",
-        })
+        self.client.post(
+            reverse("handover_create"),
+            {
+                "category": "station",
+                "priority": "normal",
+                "title": "Neu",
+                "details": "x",
+            },
+        )
         self.assertContains(self.client.get(reverse("more")), "Rundgang 2/6")
 
     def test_banner_is_compact_on_phones_and_points_into_the_tour(self):
@@ -559,7 +614,9 @@ class DemoBlockedActionsTests(TestCase):
         self.assertContains(self.client.get(reverse("display_tokens")), reverse("display_home"))
 
     def test_blocked_area_returns_to_the_previous_page(self):
-        response = self.client.get(reverse("display_token_create"), HTTP_REFERER="http://testserver/einstellungen/display/")
+        response = self.client.get(
+            reverse("display_token_create"), HTTP_REFERER="http://testserver/einstellungen/display/"
+        )
         self.assertRedirects(response, reverse("display_tokens"), fetch_redirect_response=False)
 
 
@@ -618,14 +675,22 @@ class DemoSampleDataTests(TestCase):
         self.assertEqual(coffee.member_status(self.station, self.users["demo-kasse"]).open_cents, 0)
 
     def test_modules_are_filled_and_chat_stays_empty(self):
-        from core.models import ChatMessage, NewsPost, PinboardNote
         from core.fleet_models import Vehicle
+        from core.models import ChatMessage, NewsPost, PinboardNote
         from core.wachalltag_models import Defect, InventoryItem, StationAsset
         from core.warehouse_models import StockMovement
         from wiki.models import WikiArticle
 
-        for model, minimum in ((NewsPost, 2), (PinboardNote, 2), (WikiArticle, 1), (StationAsset, 5),
-                               (InventoryItem, 2), (StockMovement, 5), (Defect, 2), (Vehicle, 5)):
+        for model, minimum in (
+            (NewsPost, 2),
+            (PinboardNote, 2),
+            (WikiArticle, 1),
+            (StationAsset, 5),
+            (InventoryItem, 2),
+            (StockMovement, 5),
+            (Defect, 2),
+            (Vehicle, 5),
+        ):
             self.assertGreaterEqual(model.objects.filter(station=self.station).count(), minimum, model.__name__)
         types = set(Vehicle.objects.filter(station=self.station).values_list("vehicle_type", flat=True))
         self.assertEqual(types, {"rtw", "nef", "ktw"})
@@ -694,7 +759,11 @@ class HandoverAcknowledgementTests(TestCase):
         Membership.objects.create(user=self.author, station=self.station, role=Membership.Role.SHIFT_LEAD)
         Membership.objects.create(user=self.reader, station=self.station, role=Membership.Role.MEMBER)
         self.handover = HandoverEntry.objects.create(
-            station=self.station, category="material", title="Sauerstoff", details="x", author=self.author,
+            station=self.station,
+            category="material",
+            title="Sauerstoff",
+            details="x",
+            author=self.author,
         )
         self.url = reverse("handover_detail", args=[self.handover.pk])
 
@@ -732,9 +801,15 @@ def complete_tour(test, client):
     """Alle Schritte des Rundgangs wie im Browser erledigen (Schritt 3 als Mara)."""
     from core.wachalltag_models import Defect
 
-    client.post(reverse("handover_create"), {
-        "category": "material", "priority": "urgent", "title": "Sauerstoff RTW 83-2 fast leer", "details": "x",
-    })
+    client.post(
+        reverse("handover_create"),
+        {
+            "category": "material",
+            "priority": "urgent",
+            "title": "Sauerstoff RTW 83-2 fast leer",
+            "details": "x",
+        },
+    )
     user = User.objects.get(pk=client.session["_auth_user_id"])
     station = Membership.objects.get(user=user).station
     handover = HandoverEntry.objects.get(station=station, title="Sauerstoff RTW 83-2 fast leer")
@@ -742,14 +817,23 @@ def complete_tour(test, client):
     client.post(reverse("demo_switch_role"), {"role": "mitglied", "next": detail_url})
     client.post(detail_url, {"action": "acknowledge"})
     client.post(reverse("mpg_routine_check", args=["demo-defi-rtw1"]), {"quick_pass": "1"})
-    form = client.get(f'{reverse("defect_create_web")}?vorlage=kamera')
+    form = client.get(f"{reverse('defect_create_web')}?vorlage=kamera")
     test.assertContains(form, "Rückfahrkamera RTW 83-1 zeigt kein Bild")
-    client.post(f'{reverse("defect_create_web")}?vorlage=kamera', {
-        "title": "Rückfahrkamera RTW 83-1 zeigt kein Bild", "priority": "important", "category": "vehicle",
-        "due_at": form.context["initial"]["due_at"], "owner_self": "1",
-    })
-    test.assertTrue(Defect.objects.filter(station=station, due_at__isnull=False,
-                                          title="Rückfahrkamera RTW 83-1 zeigt kein Bild").exists())
+    client.post(
+        f"{reverse('defect_create_web')}?vorlage=kamera",
+        {
+            "title": "Rückfahrkamera RTW 83-1 zeigt kein Bild",
+            "priority": "important",
+            "category": "vehicle",
+            "due_at": form.context["initial"]["due_at"],
+            "owner_self": "1",
+        },
+    )
+    test.assertTrue(
+        Defect.objects.filter(
+            station=station, due_at__isnull=False, title="Rückfahrkamera RTW 83-1 zeigt kein Bild"
+        ).exists()
+    )
     return client.post(reverse("coffee_pay"), {"amount_eur": "5.00", "method": "cash"}), station
 
 
@@ -772,12 +856,19 @@ class DemoReviewFixTests(TestCase):
 
         for index, content_type in enumerate(("multipart/Form-Data", "MULTIPART/FORM-DATA", "multipart/mixed")):
             title = f"Datei {index}"
-            body = encode_multipart(BOUNDARY, {
-                "category": "station", "title": title, "details": "x", "priority": "normal",
-                "attachments": DemoSandboxBoundaryTests._png(self),
-            })
-            self.client.generic("POST", reverse("handover_create"), body,
-                                content_type=f"{content_type}; boundary={BOUNDARY}")
+            body = encode_multipart(
+                BOUNDARY,
+                {
+                    "category": "station",
+                    "title": title,
+                    "details": "x",
+                    "priority": "normal",
+                    "attachments": DemoSandboxBoundaryTests._png(self),
+                },
+            )
+            self.client.generic(
+                "POST", reverse("handover_create"), body, content_type=f"{content_type}; boundary={BOUNDARY}"
+            )
             self.assertFalse(HandoverEntry.objects.filter(station=self.station, title=title).exists(), content_type)
 
     # --- Öffentliche Kalender-Links -------------------------------------------
@@ -798,9 +889,15 @@ class DemoReviewFixTests(TestCase):
         from core.demo_sandbox import _tour_flags
         from core.wachalltag_models import HandoverAck
 
-        self.client.post(reverse("handover_create"), {
-            "category": "material", "priority": "urgent", "title": "Eigene", "details": "x",
-        })
+        self.client.post(
+            reverse("handover_create"),
+            {
+                "category": "material",
+                "priority": "urgent",
+                "title": "Eigene",
+                "details": "x",
+            },
+        )
         handover = HandoverEntry.objects.get(station=self.station, title="Eigene")
         url = reverse("handover_detail", args=[handover.pk])
         page = self.client.get(url)
@@ -825,8 +922,8 @@ class DemoReviewFixTests(TestCase):
         from datetime import datetime, time
 
         tour_page = self.client.get(reverse("dashboard"))
-        self.assertContains(tour_page, f'{reverse("defect_create_web")}?vorlage=kamera')
-        form = self.client.get(f'{reverse("defect_create_web")}?vorlage=kamera')
+        self.assertContains(tour_page, f"{reverse('defect_create_web')}?vorlage=kamera")
+        form = self.client.get(f"{reverse('defect_create_web')}?vorlage=kamera")
         tomorrow_noon = datetime.combine(timezone.localdate() + timedelta(days=1), time(12)).strftime("%Y-%m-%dT%H:%M")
         self.assertContains(form, 'value="Rückfahrkamera RTW 83-1 zeigt kein Bild"')
         self.assertContains(form, f'name="due_at" type="datetime-local" value="{tomorrow_noon}"')
@@ -943,11 +1040,15 @@ class AuditLabelCoverageTests(SimpleTestCase):
             if path.name.startswith("test") or "migrations" in path.parts:
                 continue
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-                name = getattr(getattr(node, "func", None), "id", None) or getattr(getattr(node, "func", None), "attr", "")
+                name = getattr(getattr(node, "func", None), "id", None) or getattr(
+                    getattr(node, "func", None), "attr", ""
+                )
                 if not (isinstance(node, ast.Call) and name == "audit"):
                     continue
-                action = next((kw.value for kw in node.keywords if kw.arg == "action"),
-                              node.args[2] if len(node.args) > 2 else None)
+                action = next(
+                    (kw.value for kw in node.keywords if kw.arg == "action"),
+                    node.args[2] if len(node.args) > 2 else None,
+                )
                 if isinstance(action, ast.Constant) and isinstance(action.value, str):
                     codes.add(action.value)
         self.assertGreater(len(codes), 80)
@@ -969,16 +1070,14 @@ class DemoSandboxAccountTests(TestCase):
 
         self.assertEqual(sandbox_for_user(self.users["demo-admin"]), self.sandbox)
         root = User.objects.create_superuser("root", "root@example.org", "ein-langes-Passwort-42")
-        Membership.objects.create(user=root, station=self.sandbox.station, role=Membership.Role.MEMBER,
-                                  is_active=False)
+        Membership.objects.create(user=root, station=self.sandbox.station, role=Membership.Role.MEMBER, is_active=False)
         staff = User.objects.create_user("staff", password="ein-langes-Passwort-42", is_staff=True)
         Membership.objects.create(user=staff, station=self.sandbox.station, role=Membership.Role.ADMIN)
         older = User.objects.create_user("aelter", password="ein-langes-Passwort-42")
         User.objects.filter(pk=older.pk).update(date_joined=self.sandbox.created_at - timedelta(days=1))
         Membership.objects.create(user=older, station=self.sandbox.station, role=Membership.Role.MEMBER)
         both = User.objects.create_user("beides", password="ein-langes-Passwort-42")
-        Membership.objects.create(user=both, station=self.sandbox.station, role=Membership.Role.MEMBER,
-                                  is_active=False)
+        Membership.objects.create(user=both, station=self.sandbox.station, role=Membership.Role.MEMBER, is_active=False)
         Membership.objects.create(user=both, station=Station.get_default(), role=Membership.Role.MEMBER)
         for user in (root, staff, older, both):
             self.assertIsNone(sandbox_for_user(User.objects.get(pk=user.pk)), user.username)
@@ -987,11 +1086,9 @@ class DemoSandboxAccountTests(TestCase):
     def test_real_account_with_a_demo_membership_keeps_the_mfa_requirement(self):
         root = User.objects.create_superuser("root", "root@example.org", "ein-langes-Passwort-42")
         Membership.objects.create(user=root, station=Station.get_default(), role=Membership.Role.ADMIN)
-        Membership.objects.create(user=root, station=self.sandbox.station, role=Membership.Role.MEMBER,
-                                  is_active=False)
+        Membership.objects.create(user=root, station=self.sandbox.station, role=Membership.Role.MEMBER, is_active=False)
         self.client.force_login(root)
-        self.assertRedirects(self.client.get(reverse("dashboard")), reverse("mfa_setup"),
-                             fetch_redirect_response=False)
+        self.assertRedirects(self.client.get(reverse("dashboard")), reverse("mfa_setup"), fetch_redirect_response=False)
         # Kein Demo-Besuch: Abmelden beendet die Demo-Wache nicht.
         self.client.post(reverse("logout"))
         self.assertTrue(DemoSandbox.objects.filter(pk=self.sandbox.pk, ended_at__isnull=True).exists())
@@ -1045,8 +1142,11 @@ class SharedDemoResetTests(TestCase):
         handover = HandoverEntry.objects.filter(title__startswith="[Demo]").first()
         reader = User.objects.filter(username__startswith="demo-").exclude(pk=handover.author_id).first()
         HandoverResponse.objects.create(
-            station=handover.station, handover=handover, user=reader,
-            kind=HandoverResponse.Kind.QUESTION, note="Rückfrage zur Demo",
+            station=handover.station,
+            handover=handover,
+            user=reader,
+            kind=HandoverResponse.Kind.QUESTION,
+            note="Rückfrage zur Demo",
         )
         call_command("load_demo_data", "--reset", stdout=StringIO())
         connection.check_constraints()
@@ -1062,8 +1162,13 @@ class SharedDemoResetTests(TestCase):
         station = Station.get_default()
         with CaptureQueriesContext(connection) as ctx:
             reset_module_demo(station)
-        self.assertFalse([q for q in ctx.captured_queries if "core_stockmovement" in q["sql"]
-                          and q["sql"].lstrip().upper().startswith("DELETE")])
+        self.assertFalse(
+            [
+                q
+                for q in ctx.captured_queries
+                if "core_stockmovement" in q["sql"] and q["sql"].lstrip().upper().startswith("DELETE")
+            ]
+        )
         call_command("load_demo_data", stdout=StringIO())
         self.assertTrue(StockMovement.objects.filter(station=station).exists())
         # Zurücksetzen (mit Eigentümerrechten) räumt die Demo-Bewegungen weiterhin weg.

@@ -5,7 +5,6 @@ from typing import Any
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 from core.version import APP_VERSION as DEFAULT_APP_VERSION  # noqa: E402
@@ -20,18 +19,16 @@ DEBUG = env_bool("DJANGO_DEBUG")
 if not configured_secret and not DEBUG:
     raise ImproperlyConfigured("DJANGO_SECRET_KEY is required when DEBUG is false.")
 SECRET_KEY = configured_secret or "development-only-rwsth-4Jt8vR2mQ7xN5kP9sW3cL6hF1yD0aB"
-ALLOWED_HOSTS = [value.strip() for value in os.getenv(
-    "ALLOWED_HOSTS", "localhost,127.0.0.1,testserver"
-).split(",") if value.strip()]
+ALLOWED_HOSTS = [
+    value.strip() for value in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",") if value.strip()
+]
 # Der Container-Healthcheck ruft Gunicorn über Loopback mit "Host: localhost"
 # auf. Loopback-Namen bleiben deshalb immer erlaubt, auch wenn ALLOWED_HOSTS
 # nur den öffentlichen Namen nennt; sonst scheitert /healthz/ mit DisallowedHost
 # und alle abhängigen Dienste starten nicht. Ein von außen gesendeter
 # "Host: localhost" führt höchstens zu Links auf localhost.
 ALLOWED_HOSTS += [host for host in ("localhost", "127.0.0.1") if host not in ALLOWED_HOSTS]
-CSRF_TRUSTED_ORIGINS = [value.strip() for value in os.getenv(
-    "CSRF_TRUSTED_ORIGINS", ""
-).split(",") if value.strip()]
+CSRF_TRUSTED_ORIGINS = [value.strip() for value in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if value.strip()]
 
 INSTALLED_APPS = [
     "axes",
@@ -205,9 +202,7 @@ TEMPLATES: list[dict[str, Any]] = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 if os.getenv("DATABASE_URL"):
-    DATABASES = {
-        "default": dj_database_url.config(conn_max_age=60, conn_health_checks=True)
-    }
+    DATABASES = {"default": dj_database_url.config(conn_max_age=60, conn_health_checks=True)}
 elif os.getenv("DB_HOST"):
     DATABASES = {
         "default": {
@@ -222,9 +217,7 @@ elif os.getenv("DB_HOST"):
         }
     }
 else:
-    DATABASES = {
-        "default": dj_database_url.parse(f"sqlite:///{BASE_DIR / 'db.sqlite3'}")
-    }
+    DATABASES = {"default": dj_database_url.parse(f"sqlite:///{BASE_DIR / 'db.sqlite3'}")}
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -264,9 +257,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Defect photos are transported as base64 inside JSON. A 2 MiB binary image
 # expands to roughly 2.67 MiB before the small JSON envelope is added, so the
 # request-body ceiling must sit above the binary domain limit.
-DATA_UPLOAD_MAX_MEMORY_SIZE = int(
-    os.getenv("DATA_UPLOAD_MAX_MEMORY_SIZE", str(10 * 1024 * 1024))
-)
+DATA_UPLOAD_MAX_MEMORY_SIZE = int(os.getenv("DATA_UPLOAD_MAX_MEMORY_SIZE", str(10 * 1024 * 1024)))
 
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "landing"
@@ -299,14 +290,10 @@ SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W008", "security.W021"]
 DEFAULT_STATION_NAME = os.getenv("DEFAULT_STATION_NAME", "Rettungswache").strip()
 DEFAULT_STATION_SLUG = os.getenv("DEFAULT_STATION_SLUG", "rettungswache").strip()
 APP_NAME = os.getenv("APP_NAME", "Staffeta").strip() or "Staffeta"
-SOURCE_URL = os.getenv(
-    "SOURCE_URL", "https://github.com/Katschko-IT/Rettungswache-Wachbuch"
-).strip()
+SOURCE_URL = os.getenv("SOURCE_URL", "https://github.com/Katschko-IT/Rettungswache-Wachbuch").strip()
 APP_VERSION = os.getenv("APP_VERSION", DEFAULT_APP_VERSION).strip()
 FEED_ALLOWED_HOSTS = {
-    value.strip().lower()
-    for value in os.getenv("FEED_ALLOWED_HOSTS", "").split(",")
-    if value.strip()
+    value.strip().lower() for value in os.getenv("FEED_ALLOWED_HOSTS", "").split(",") if value.strip()
 }
 FEED_MAX_BYTES = 2_000_000
 WASTE_CALENDAR_MAX_BYTES = 1_048_576
@@ -414,21 +401,14 @@ if EMAIL_USE_SSL and EMAIL_USE_TLS:
 # Zusätzliche Empfänger für Störungsmeldungen der Host-Überwachung
 # (core/host_health.py), unabhängig von Konten; mehrere durch Komma.
 HEALTH_ALERT_EMAIL = [
-    address.strip() for address in os.getenv("HEALTH_ALERT_EMAIL", "").split(",")
-    if "@" in address.strip()
+    address.strip() for address in os.getenv("HEALTH_ALERT_EMAIL", "").split(",") if "@" in address.strip()
 ][:5]
 # Schwellenwerte der Anmeldefehler-Prüfung (core/host_health.py, R-016).
 # 0 schaltet die jeweilige Schwelle ab. Konservative Standardwerte gegen
 # Fehlalarme bei Tippfehlern im Schichtbetrieb (Begründung: docs/BETRIEB-PI-LAN.md).
-HEALTH_AUTH_FAILURES_MAX_15MIN = int(
-    os.getenv("HEALTH_AUTH_FAILURES_MAX_15MIN", "").strip() or "50"
-)
-HEALTH_AUTH_LOCKOUTS_MAX_24H = int(
-    os.getenv("HEALTH_AUTH_LOCKOUTS_MAX_24H", "").strip() or "10"
-)
-HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN = int(
-    os.getenv("HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN", "").strip() or "10"
-)
+HEALTH_AUTH_FAILURES_MAX_15MIN = int(os.getenv("HEALTH_AUTH_FAILURES_MAX_15MIN", "").strip() or "50")
+HEALTH_AUTH_LOCKOUTS_MAX_24H = int(os.getenv("HEALTH_AUTH_LOCKOUTS_MAX_24H", "").strip() or "10")
+HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN = int(os.getenv("HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN", "").strip() or "10")
 # Optional: Benachrichtigungen per Signal über einen signal-cli-rest-api-
 # Container im internen Netz (docs/SIGNAL.md). Leer = Signal aus.
 SIGNAL_API_URL = os.getenv("SIGNAL_API_URL", "").strip().rstrip("/")

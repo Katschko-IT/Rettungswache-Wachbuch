@@ -1,4 +1,5 @@
 """Regressionstests zu den Befunden aus docs/REVIEW-2026-10-24.md."""
+
 import json
 import re
 from datetime import timedelta
@@ -60,9 +61,7 @@ class TerminalServiceAccountTests(TestCase):
         self.admin = User.objects.create_user(username="admin1", password=PASSWORD)
         Membership.objects.create(user=self.admin, station=self.station, role=Membership.Role.ADMIN)
         self.member = User.objects.create_user(username="m1", password=PASSWORD)
-        self.member_ms = Membership.objects.create(
-            user=self.member, station=self.station, role=Membership.Role.MEMBER
-        )
+        self.member_ms = Membership.objects.create(user=self.member, station=self.station, role=Membership.Role.MEMBER)
         self.raw = "terminal-secret"
         self.terminal = StationTerminal.objects.create(
             station=self.station, label="T", token_hash=hash_secret(self.raw), created_by=self.admin
@@ -150,9 +149,7 @@ class ClientIpAndRateLimitTests(TestCase):
 
         from core.middleware import client_ip_from_request
 
-        request = RequestFactory().get(
-            "/", HTTP_X_FORWARDED_FOR="6.6.6.6, 203.0.113.9", REMOTE_ADDR="10.0.0.2"
-        )
+        request = RequestFactory().get("/", HTTP_X_FORWARDED_FOR="6.6.6.6, 203.0.113.9", REMOTE_ADDR="10.0.0.2")
         self.assertEqual(client_ip_from_request(request), "203.0.113.9")
 
     @override_settings(TRUSTED_PROXY=False)
@@ -246,8 +243,12 @@ class ApiJsonBodyTests(TestCase):
 
     def setUp(self):
         self.station = Station.objects.create(
-            name="RW", slug="rw", checklists_enabled=True, calendar_enabled=True,
-            coffee_enabled=True, pinboard_enabled=True,
+            name="RW",
+            slug="rw",
+            checklists_enabled=True,
+            calendar_enabled=True,
+            coffee_enabled=True,
+            pinboard_enabled=True,
         )
         self.user = User.objects.create_user(username="lead", password=PASSWORD)
         Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.ADMIN)
@@ -316,17 +317,17 @@ class ApiListContractTests(TestCase):
         self._defect("open-urgent", "open", "urgent")
         data = self.client.get("/api/v1/defects/", **self.auth).json()
         titles = [item["title"] for item in data["results"]]
-        self.assertEqual(
-            titles, ["open-urgent", "open-important", "open-normal", "progress", "waiting", "done"]
-        )
+        self.assertEqual(titles, ["open-urgent", "open-important", "open-normal", "progress", "waiting", "done"])
 
     def test_many_done_defects_do_not_hide_open_ones(self):
         from core.wachalltag_models import Defect
 
-        Defect.objects.bulk_create([
-            Defect(station=self.station, title=f"d{i}", status="done", priority="normal", created_by=self.user)
-            for i in range(250)
-        ])
+        Defect.objects.bulk_create(
+            [
+                Defect(station=self.station, title=f"d{i}", status="done", priority="normal", created_by=self.user)
+                for i in range(250)
+            ]
+        )
         self._defect("offen", "open", "normal")
         data = self.client.get("/api/v1/defects/", **self.auth).json()
         self.assertEqual(data["results"][0]["title"], "offen")
@@ -355,12 +356,19 @@ class ApiListContractTests(TestCase):
 
         now = timezone.now()
         CalendarEvent.objects.create(
-            station=self.station, title="läuft", description="Treffpunkt Halle",
-            starts_at=now - timedelta(hours=1), ends_at=now + timedelta(hours=1), created_by=self.user,
+            station=self.station,
+            title="läuft",
+            description="Treffpunkt Halle",
+            starts_at=now - timedelta(hours=1),
+            ends_at=now + timedelta(hours=1),
+            created_by=self.user,
         )
         CalendarEvent.objects.create(
-            station=self.station, title="vorbei", starts_at=now - timedelta(hours=3),
-            ends_at=now - timedelta(hours=2), created_by=self.user,
+            station=self.station,
+            title="vorbei",
+            starts_at=now - timedelta(hours=3),
+            ends_at=now - timedelta(hours=2),
+            created_by=self.user,
         )
         results = self.client.get("/api/v1/kalender/", **self.auth).json()["results"]
         self.assertEqual([item["title"] for item in results], ["läuft"])
@@ -426,7 +434,11 @@ class ActivationFormRefererPolicyTests(TestCase):
         token = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', page.content.decode()).group(1)
         response = client.post(
             url,
-            {"password1": "Lang-und-Sicher-2026!x", "password2": "Lang-und-Sicher-2026!x", "csrfmiddlewaretoken": token},
+            {
+                "password1": "Lang-und-Sicher-2026!x",
+                "password2": "Lang-und-Sicher-2026!x",
+                "csrfmiddlewaretoken": token,
+            },
             secure=True,
             HTTP_HOST="wache.example",
             HTTP_ORIGIN="https://wache.example",
@@ -437,9 +449,7 @@ class ActivationFormRefererPolicyTests(TestCase):
 
     def test_invite_result_page_sends_same_origin_policy(self):
         self.client.force_login(self.admin)
-        response = self.client.post(
-            reverse("team_invite_create"), {"username": "kim", "role": Membership.Role.MEMBER}
-        )
+        response = self.client.post(reverse("team_invite_create"), {"username": "kim", "role": Membership.Role.MEMBER})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Referrer-Policy"], "same-origin")
 

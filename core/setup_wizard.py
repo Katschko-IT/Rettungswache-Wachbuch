@@ -141,7 +141,9 @@ def _unclaimed_default_station():
     return station
 
 
-def complete_setup(*, data: dict, raw_token: str | None = None, bootstrap_hash: str | None = None) -> tuple[Station, User]:
+def complete_setup(
+    *, data: dict, raw_token: str | None = None, bootstrap_hash: str | None = None
+) -> tuple[Station, User]:
     """Create station and bootstrap admin exactly once.
 
     ``data`` must already be validated by the caller (forms.SetupWizardForm).
@@ -217,23 +219,25 @@ def complete_setup(*, data: dict, raw_token: str | None = None, bootstrap_hash: 
             state.station = station
             state.completed_by = user
             state.save(update_fields=["station", "completed_by"])
-            audit(user, station, "setup.completed", membership, {
-                "fields": ["station", "user", "role"],
-                "employee_count": station.employee_count,
-                "weather_enabled": station.weather_enabled,
-            })
+            audit(
+                user,
+                station,
+                "setup.completed",
+                membership,
+                {
+                    "fields": ["station", "user", "role"],
+                    "employee_count": station.employee_count,
+                    "weather_enabled": station.weather_enabled,
+                },
+            )
     except IntegrityError as exc:
         # A racing duplicate (normally the username) rolls back the claim and
         # every resource created in the same transaction. Report a clean 409.
-        raise SetupConflict(
-            "Benutzername oder Stationskürzel ist bereits vergeben."
-        ) from exc
+        raise SetupConflict("Benutzername oder Stationskürzel ist bereits vergeben.") from exc
     return station, user
 
 
-INVITABLE_ROLES = frozenset(
-    {Membership.Role.MEMBER, Membership.Role.SHIFT_LEAD, Membership.Role.CASHIER}
-)
+INVITABLE_ROLES = frozenset({Membership.Role.MEMBER, Membership.Role.SHIFT_LEAD, Membership.Role.CASHIER})
 
 
 def create_activation(
@@ -274,9 +278,7 @@ def create_activation(
                 expires_at=now + timedelta(days=ttl_days),
             )
     except IntegrityError as exc:
-        raise SetupConflict(
-            "Für dieses Konto ist bereits ein offener Aktivierungslink vorhanden."
-        ) from exc
+        raise SetupConflict("Für dieses Konto ist bereits ein offener Aktivierungslink vorhanden.") from exc
     return activation, raw
 
 
@@ -284,11 +286,7 @@ def find_activation(raw: str) -> EmployeeActivation | None:
     if not raw:
         return None
     raw = raw.strip()
-    return (
-        EmployeeActivation.objects.select_related("user", "station")
-        .filter(token_hash=hash_token(raw))
-        .first()
-    )
+    return EmployeeActivation.objects.select_related("user", "station").filter(token_hash=hash_token(raw)).first()
 
 
 def consume_activation(raw: str, *, password: str) -> EmployeeActivation:
@@ -299,9 +297,7 @@ def consume_activation(raw: str, *, password: str) -> EmployeeActivation:
     if not activation.station.is_active:
         raise ActivationInvalid("Aktivierungslink ist ungültig.")
     # A tampered database row must never grant admin/auditor rights.
-    invited_role = (
-        activation.role if activation.role in INVITABLE_ROLES else Membership.Role.MEMBER
-    )
+    invited_role = activation.role if activation.role in INVITABLE_ROLES else Membership.Role.MEMBER
     now = timezone.now()
     with transaction.atomic():
         consumed = EmployeeActivation.objects.filter(
@@ -319,15 +315,11 @@ def consume_activation(raw: str, *, password: str) -> EmployeeActivation:
         # The employee may only ever get the membership tied to this token.
         # An existing membership (e.g. a master admin) is never downgraded and
         # a membership at a foreign station is never deactivated or moved.
-        membership = Membership.objects.filter(
-            user=user, station=activation.station
-        ).first()
+        membership = Membership.objects.filter(user=user, station=activation.station).first()
         if membership is None:
             other_active = Membership.objects.filter(user=user, is_active=True).exists()
             if other_active:
-                raise ActivationInvalid(
-                    "Dieses Konto ist bereits einer anderen Wache zugeordnet."
-                )
+                raise ActivationInvalid("Dieses Konto ist bereits einer anderen Wache zugeordnet.")
             Membership.objects.create(
                 user=user,
                 station=activation.station,
@@ -335,32 +327,32 @@ def consume_activation(raw: str, *, password: str) -> EmployeeActivation:
                 is_active=True,
             )
         elif not membership.is_active:
-            other_active = (
-                Membership.objects.filter(user=user, is_active=True)
-                .exclude(pk=membership.pk)
-                .exists()
-            )
+            other_active = Membership.objects.filter(user=user, is_active=True).exclude(pk=membership.pk).exists()
             if other_active:
-                raise ActivationInvalid(
-                    "Dieses Konto ist bereits einer anderen Wache zugeordnet."
-                )
+                raise ActivationInvalid("Dieses Konto ist bereits einer anderen Wache zugeordnet.")
             membership.is_active = True
             membership.save(update_fields=["is_active"])
         # Existing membership keeps its role: activation must not escalate or
         # silently demote a role that an admin assigned deliberately.
-        audit(user, activation.station, "activation.completed", activation, {
-            "fields": ["used_at", "is_active"],
-            "role": invited_role if membership is None else membership.role,
-        })
+        audit(
+            user,
+            activation.station,
+            "activation.completed",
+            activation,
+            {
+                "fields": ["used_at", "is_active"],
+                "role": invited_role if membership is None else membership.role,
+            },
+        )
     activation.refresh_from_db()
     return activation
 
 
 def revoke_activation(activation: EmployeeActivation, *, actor: User | None = None) -> bool:
     now = timezone.now()
-    revoked = EmployeeActivation.objects.filter(
-        pk=activation.pk, used_at__isnull=True, revoked_at__isnull=True
-    ).update(revoked_at=now)
+    revoked = EmployeeActivation.objects.filter(pk=activation.pk, used_at__isnull=True, revoked_at__isnull=True).update(
+        revoked_at=now
+    )
     if revoked:
         audit(actor, activation.station, "activation.revoked", activation, {"fields": ["revoked_at"]})
     return bool(revoked)
@@ -411,11 +403,7 @@ def create_employee_invite(*, station: Station, created_by: User, data: dict):
         with transaction.atomic():
             # Lock and re-read under the transaction so the form validation
             # cannot be bypassed by a concurrent request (TOCTOU).
-            existing = (
-                User.objects.select_for_update()
-                .filter(username__iexact=username)
-                .first()
-            )
+            existing = User.objects.select_for_update().filter(username__iexact=username).first()
             if existing is None:
                 try:
                     user = User.objects.create_user(
@@ -427,9 +415,7 @@ def create_employee_invite(*, station: Station, created_by: User, data: dict):
                 except IntegrityError as exc:
                     # The username was inserted between validation and this
                     # transaction: one controlled conflict, full rollback.
-                    raise SetupConflict(
-                        "Dieser Benutzername wurde gerade vergeben. Bitte erneut versuchen."
-                    ) from exc
+                    raise SetupConflict("Dieser Benutzername wurde gerade vergeben. Bitte erneut versuchen.") from exc
                 user.set_unusable_password()
                 user.is_active = False
                 user.save(update_fields=["password", "is_active"])
@@ -447,8 +433,7 @@ def create_employee_invite(*, station: Station, created_by: User, data: dict):
                     # Reuse is only for revoked/expired invitations; an open
                     # link must be revoked deliberately, not silently replaced.
                     raise SetupConflict(
-                        "Für dieses Konto ist bereits ein offener Aktivierungslink vorhanden. "
-                        "Bitte zuerst widerrufen."
+                        "Für dieses Konto ist bereits ein offener Aktivierungslink vorhanden. Bitte zuerst widerrufen."
                     )
                 changed = []
                 for field, key in (("first_name", "first_name"), ("last_name", "last_name")):
@@ -464,17 +449,21 @@ def create_employee_invite(*, station: Station, created_by: User, data: dict):
                 created_by=created_by,
                 role=data.get("role") or Membership.Role.MEMBER,
             )
-            audit(created_by, station, "activation.created", activation, {
-                "fields": ["user", "expires_at"],
-                "role": activation.role,
-            })
+            audit(
+                created_by,
+                station,
+                "activation.created",
+                activation,
+                {
+                    "fields": ["user", "expires_at"],
+                    "role": activation.role,
+                },
+            )
     except IntegrityError as exc:
         # create_activation already translates its own constraint conflict;
         # anything reaching here is an unexpected integrity failure, still
         # reported as a controlled form conflict after full rollback.
-        raise SetupConflict(
-            "Die Einladung konnte nicht gespeichert werden. Bitte erneut versuchen."
-        ) from exc
+        raise SetupConflict("Die Einladung konnte nicht gespeichert werden. Bitte erneut versuchen.") from exc
     return user, activation, raw
 
 

@@ -14,7 +14,7 @@ from __future__ import annotations
 import ipaddress
 import re
 import socket
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -25,7 +25,6 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import WasteCollection
-
 
 _WASTE_MAX_BYTES = getattr(settings, "WASTE_CALENDAR_MAX_BYTES", 1_048_576)
 

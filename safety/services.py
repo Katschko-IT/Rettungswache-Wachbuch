@@ -1,4 +1,5 @@
 """Fachlogik der Arbeitssicherheit: Versionen, Zielgruppe, Fristen und Bestätigung."""
+
 from __future__ import annotations
 
 import calendar
@@ -148,9 +149,7 @@ def due_states(forms, user, today: date) -> dict[int, DueState]:
 
 
 def _active_trainings(station):
-    return SafetyForm.objects.filter(
-        station=station, status=SafetyForm.Status.ACTIVE, kind=SafetyForm.Kind.TRAINING
-    )
+    return SafetyForm.objects.filter(station=station, status=SafetyForm.Status.ACTIVE, kind=SafetyForm.Kind.TRAINING)
 
 
 def _last_map(forms, user_ids) -> dict[tuple[int, int], datetime]:

@@ -27,7 +27,6 @@ from .middleware import rate_limit_ip
 from .models import EmployeeActivation, Membership, Station
 from .rate_limit import consume as rate_limit_consume
 from .services import audit
-from .terminal import is_local_request
 from .setup_wizard import (
     ActivationInvalid,
     SetupAlreadyCompleted,
@@ -47,6 +46,7 @@ from .setup_wizard import (
     verify_bootstrap_hash,
     verify_bootstrap_token,
 )
+from .terminal import is_local_request
 
 SETUP_SESSION_KEY = "setup_bootstrap_hash"
 SETUP_DONE_KEY = "setup_done"
@@ -80,9 +80,7 @@ def _requested_timezone(request) -> str:
     if not name:
         name = "Europe/Berlin"
     if name not in _allowed_timezone_names():
-        raise weather.WeatherUnavailable(
-            _("Bitte eine der angebotenen Zeitzonen wählen.")
-        )
+        raise weather.WeatherUnavailable(_("Bitte eine der angebotenen Zeitzonen wählen."))
     return name
 
 
@@ -99,7 +97,7 @@ def _session_proof_valid(request) -> bool:
     try:
         within_ttl = (time.time() - float(started)) < SETUP_SESSION_TTL
         token_current = verify_bootstrap_hash(str(stored))
-    except (SetupDisabled, TypeError, ValueError):
+    except SetupDisabled, TypeError, ValueError:
         within_ttl = False
         token_current = False
     if not (within_ttl and token_current):
@@ -117,10 +115,7 @@ def _address_fingerprint(data: dict) -> str:
     def norm(value) -> str:
         return " ".join(str(value or "").split()).casefold()
 
-    joined = "|".join(
-        norm(data.get(key))
-        for key in ("street", "postal_code", "city", "timezone_name")
-    )
+    joined = "|".join(norm(data.get(key)) for key in ("street", "postal_code", "city", "timezone_name"))
     return hashlib.sha256(joined.encode("utf-8")).hexdigest()
 
 
@@ -163,8 +158,12 @@ def _render_wizard(request, form, *, weather_preview=None, weather_error="", sta
     return render(
         request,
         "core/setup_wizard.html",
-        {"form": form, "weather_preview": weather_preview, "weather_error": weather_error,
-         "wizard_steps": _wizard_steps(form)},
+        {
+            "form": form,
+            "weather_preview": weather_preview,
+            "weather_error": weather_error,
+            "wizard_steps": _wizard_steps(form),
+        },
         status=status,
     )
 
@@ -203,8 +202,10 @@ def setup_wizard(request):
                     request.session.pop(WEATHER_SESSION_KEY, None)
                     form.add_error(
                         "weather_enabled",
-                        _("Die Anschrift wurde nach der Wettervorschau geändert. "
-                          "Bitte die Wettervorschau für die aktuelle Anschrift erneut laden."),
+                        _(
+                            "Die Anschrift wurde nach der Wettervorschau geändert. "
+                            "Bitte die Wettervorschau für die aktuelle Anschrift erneut laden."
+                        ),
                     )
                     return _render_wizard(
                         request,
@@ -228,9 +229,7 @@ def setup_wizard(request):
                     weather_error=_("Wetter ist aktiviert, aber es liegen keine Koordinaten vor."),
                 )
             try:
-                station, user = complete_setup(
-                    data=data, bootstrap_hash=request.session[SETUP_SESSION_KEY]
-                )
+                station, user = complete_setup(data=data, bootstrap_hash=request.session[SETUP_SESSION_KEY])
             except SetupConflict as exc:
                 form.add_error(None, str(exc))
                 return _render_wizard(request, form, weather_error="", status=409)
@@ -301,8 +300,13 @@ def _finish_setup(request, station, user, cleaned):
         config = smtp.save(commit=False)
         config.updated_by = user
         config.save()
-        audit(user, station, "integration.email_updated", config,
-              {"password_changed": bool(smtp.cleaned_data.get("email_password")), "via": "setup"})
+        audit(
+            user,
+            station,
+            "integration.email_updated",
+            config,
+            {"password_changed": bool(smtp.cleaned_data.get("email_password")), "via": "setup"},
+        )
         email_set = True
     request.session[SETUP_DONE_KEY] = {
         "email_set": email_set,
@@ -379,8 +383,10 @@ def setup_weather_preview(request):
             request,
             SetupWizardForm(request.POST, preview_only=True),
             weather_error=(
-                _("Wetter konnte nicht geladen werden (%(error)s). Die Installation ist davon nicht betroffen "
-                  "und kann ohne Wetter fortgesetzt werden.")
+                _(
+                    "Wetter konnte nicht geladen werden (%(error)s). Die Installation ist davon nicht betroffen "
+                    "und kann ohne Wetter fortgesetzt werden."
+                )
                 % {"error": str(exc)}
             ),
         )
@@ -446,9 +452,7 @@ def _activation_conflict(activation) -> str | None:
         return "invalid"
     if not activation.station.is_active:
         return "station"
-    if Membership.objects.filter(user=activation.user, is_active=True).exclude(
-        station=activation.station
-    ).exists():
+    if Membership.objects.filter(user=activation.user, is_active=True).exclude(station=activation.station).exists():
         return "foreign"
     return None
 
@@ -468,11 +472,7 @@ def activate_account(request, token):
     activation = find_activation(token)
     conflict = _activation_conflict(activation)
     invalid = conflict is not None
-    form = (
-        ActivationPasswordForm(request.POST or None, user=activation.user)
-        if not invalid
-        else None
-    )
+    form = ActivationPasswordForm(request.POST or None, user=activation.user) if not invalid else None
 
     if not invalid and request.method == "POST" and form.is_valid():
         try:

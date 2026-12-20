@@ -15,6 +15,7 @@ für Web-Push (wenn aktiviert) und für native App-Geräte (wenn ein Push-Relay
 konfiguriert ist) geschrieben; den Versand übernimmt der Push-Worker. Hier wird
 nie eine Netzverbindung geöffnet.
 """
+
 from __future__ import annotations
 
 import logging
@@ -44,7 +45,6 @@ def crew_for_vehicle(vehicle, now=None):
     from .access import CONTENT_ROLES
     from .fleet_models import DisinfectionProtocol, VehicleHandover
     from .models import Membership
-
     from .paper_backfill import event_time
 
     now = now or timezone.now()
@@ -52,8 +52,9 @@ def crew_for_vehicle(vehicle, now=None):
     # Ein Nachtrag vom Papierbogen macht niemanden zur Besatzung: Als Person
     # steht dort, wer nachträgt, nicht die Besatzung laut Bogen.
     user_ids = set(
-        VehicleHandover.objects.filter(vehicle=vehicle, is_paper_backfill=False, performed_at__gte=since)
-        .values_list("crew_member_id", flat=True)
+        VehicleHandover.objects.filter(vehicle=vehicle, is_paper_backfill=False, performed_at__gte=since).values_list(
+            "crew_member_id", flat=True
+        )
     )
     # Die Person, die die neueste Desinfektion erfasst hat (nach Ereigniszeit;
     # bei einem Nachtrag, dessen Einwirkzeit laut Bogen noch läuft, wer ihn
@@ -69,7 +70,10 @@ def crew_for_vehicle(vehicle, now=None):
     if latest:
         user_ids.add(latest)
     active = Membership.objects.filter(
-        station=vehicle.station, is_active=True, role__in=CONTENT_ROLES, user_id__in=user_ids,
+        station=vehicle.station,
+        is_active=True,
+        role__in=CONTENT_ROLES,
+        user_id__in=user_ids,
     ).values_list("user_id", flat=True)
     return list(User.objects.filter(pk__in=active, is_active=True).order_by("pk"))
 
@@ -90,17 +94,20 @@ def push_relay_enabled() -> bool:
 def _enqueue_channels(notification, payload, *, include_signal: bool = True):
     from .models import PushOutbox, PushSubscription
     from .notification_models import MobilePushDevice
+
     rows = []
     # Der Versand (mit VAPID-Schlüssel) liegt beim Push-Worker; zum Einreihen
     # reicht der Schalter, damit dieser Prozess keinen privaten Schlüssel braucht.
     if getattr(settings, "WEB_PUSH_ENABLED", False):
         for sub in PushSubscription.objects.filter(user=notification.user, station=notification.station):
-            rows.append(PushOutbox(station=notification.station, user=notification.user,
-                                   subscription=sub, payload=payload))
+            rows.append(
+                PushOutbox(station=notification.station, user=notification.user, subscription=sub, payload=payload)
+            )
     if push_relay_enabled():
         for device in MobilePushDevice.objects.filter(user=notification.user, station=notification.station):
-            rows.append(PushOutbox(station=notification.station, user=notification.user,
-                                   device=device, payload=payload))
+            rows.append(
+                PushOutbox(station=notification.station, user=notification.user, device=device, payload=payload)
+            )
     if rows:
         PushOutbox.objects.bulk_create(rows)
     signal_sent = False
@@ -143,10 +150,16 @@ def notify_vehicle_ready(vehicle, now=None) -> int:
             # Ein paralleler Lauf war schneller; die Nachricht existiert schon.
             continue
     if created_for:
-        audit(None, vehicle.station, "fleet.disinfection_crew_notified", vehicle, {
-            "fields": ["disinfection_locked_until"],
-            "recipients": len(created_for),
-        })
+        audit(
+            None,
+            vehicle.station,
+            "fleet.disinfection_crew_notified",
+            vehicle,
+            {
+                "fields": ["disinfection_locked_until"],
+                "recipients": len(created_for),
+            },
+        )
     return len(created_for)
 
 
@@ -201,12 +214,14 @@ def upcoming_locks_for_user(user, station, now=None):
     ).order_by("disinfection_locked_until"):
         if any(member.pk == user.pk for member in crew_for_vehicle(vehicle, now)):
             payload = _payload(vehicle, reverse("fleet_vehicle_detail", args=[vehicle.slug]))
-            result.append({
-                "vehicle_id": vehicle.pk,
-                "call_sign": vehicle.call_sign,
-                "locked_until": vehicle.disinfection_locked_until.isoformat(),
-                "key": dedupe_key(vehicle),
-                "title": payload["title"],
-                "body": payload["body"],
-            })
+            result.append(
+                {
+                    "vehicle_id": vehicle.pk,
+                    "call_sign": vehicle.call_sign,
+                    "locked_until": vehicle.disinfection_locked_until.isoformat(),
+                    "key": dedupe_key(vehicle),
+                    "title": payload["title"],
+                    "body": payload["body"],
+                }
+            )
     return result

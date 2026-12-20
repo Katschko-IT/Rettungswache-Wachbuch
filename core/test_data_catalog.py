@@ -7,12 +7,13 @@ Code überein. Neue Modelle, Felder, Modulschalter oder Auswertungs-URLs
 anderer Pakete machen diese Tests rot, bis sie im Katalog eingetragen sind
 und ``python manage.py data_catalog --write`` gelaufen ist.
 """
+
 from __future__ import annotations
 
 import io
+import logging
 import re
 import tempfile
-import logging
 from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
@@ -98,7 +99,7 @@ def _show_details_branches(template: str) -> tuple[str, str]:
             end = start + match.start()
             if split is None:
                 return template[start:end], ""
-            return template[start:start + split.start()], template[start + split.end():end]
+            return template[start : start + split.start()], template[start + split.end() : end]
     raise AssertionError("{% if d.show_details %} ohne {% endif %}")
 
 
@@ -163,7 +164,8 @@ class DataCatalogCoverageTests(SimpleTestCase):
         declared = {module.flag for module in dc.MODULES if module.flag}
         covered = declared | set(dc.STATION_FLAGS_WITHOUT_OWN_DATA)
         self.assertEqual(
-            sorted(station_flags - covered), [],
+            sorted(station_flags - covered),
+            [],
             f"Neue Modulschalter einem Modul oder STATION_FLAGS_WITHOUT_OWN_DATA zuordnen – {ADD_HINT}",
         )
         self.assertEqual(sorted(covered - station_flags), [], "Katalog nennt Schalter, die es an Station nicht gibt")
@@ -183,7 +185,11 @@ class DataCatalogCoverageTests(SimpleTestCase):
             with self.subTest(override=key):
                 app_label, model_name, field_name = key.split(".")
                 model = apps.get_model(app_label, model_name)
-                self.assertIn(field_name, [f.name for f in dc.model_fields(model)], f"veralteter Eintrag in FIELD_OVERRIDES: {key}")
+                self.assertIn(
+                    field_name,
+                    [f.name for f in dc.model_fields(model)],
+                    f"veralteter Eintrag in FIELD_OVERRIDES: {key}",
+                )
         for _module, evaluation in dc.all_evaluations():
             self.assertTrue(set(evaluation.roles) <= set(dc.ROLE_LABELS), evaluation)
 
@@ -197,7 +203,9 @@ class DataCatalogCoverageTests(SimpleTestCase):
 
     def test_reference_is_independent_of_environment(self):
         expected = dc.reference_markdown()
-        with override_settings(RETENTION_FEED_DAYS=5, RETENTION_AUDIT_DAYS=400, FEEDBACK_RETENTION_DAYS=1, APP_VERSION="9.9.9"):
+        with override_settings(
+            RETENTION_FEED_DAYS=5, RETENTION_AUDIT_DAYS=400, FEEDBACK_RETENTION_DAYS=1, APP_VERSION="9.9.9"
+        ):
             with mock.patch.dict("os.environ", {"LOGIN_LOG_RETENTION_DAYS": "3"}):
                 self.assertEqual(dc.reference_markdown(), expected)
         self.assertNotIn("9.9.9", expected)
@@ -223,12 +231,15 @@ class DataCatalogCoverageTests(SimpleTestCase):
         self.assertTrue(callable(getattr(DisinfectionProtocol, "details_visible_to", None)))
         self.assertIn("core.DisinfectionLevel", [model._meta.label for model in dc.catalog_models()])
         # Die Felder, die die Fahrzeugseite nur mit show_details zeigt, sind genau die D2-Felder im Katalog.
-        template = (Path(settings.BASE_DIR) / "templates" / "core" / "fleet_vehicle_detail.html").read_text(encoding="utf-8")
+        template = (Path(settings.BASE_DIR) / "templates" / "core" / "fleet_vehicle_detail.html").read_text(
+            encoding="utf-8"
+        )
         details, others = _show_details_branches(template)
         hidden = set(re.findall(r"\bd\.([a-z_]+)", details)) - set(re.findall(r"\bd\.([a-z_]+)", others))
         self.assertIn("level", hidden)
         self.assertEqual(
-            {label.rsplit(".", 1)[1] for label in dc.D2_FIELDS}, hidden,
+            {label.rsplit(".", 1)[1] for label in dc.D2_FIELDS},
+            hidden,
             "D2_FIELDS in core/data_catalog.py an die Felder hinter show_details anpassen",
         )
         text = dc.reference_markdown()
@@ -249,8 +260,16 @@ class DataCatalogCoverageTests(SimpleTestCase):
     def test_product_boundary_field_names(self):
         for word in ("patient_name", "einsatz_nr", "pathogen", "mission_id", "triage", "erreger_typ"):
             self.assertRegex(word, dc.FORBIDDEN_FIELD_NAME_RE)
-        for word in ("disinfection_level", "decommissioned_at", "user_permissions", "alert_sent_at", "last_disinfection",
-                     "disinfectant", "transmission", "permissions"):
+        for word in (
+            "disinfection_level",
+            "decommissioned_at",
+            "user_permissions",
+            "alert_sent_at",
+            "last_disinfection",
+            "disinfectant",
+            "transmission",
+            "permissions",
+        ):
             self.assertNotRegex(word, dc.FORBIDDEN_FIELD_NAME_RE)
         hits = sorted(
             f"{model._meta.label}.{f.name}"
@@ -258,7 +277,9 @@ class DataCatalogCoverageTests(SimpleTestCase):
             for f in dc.model_fields(model)
             if dc.FORBIDDEN_FIELD_NAME_RE.search(f.name)
         )
-        self.assertEqual(hits, [], "Feldnamen mit Patienten-, Einsatz- oder Erregerbezug verletzen die Produktgrenze (AGENTS.md § 1)")
+        self.assertEqual(
+            hits, [], "Feldnamen mit Patienten-, Einsatz- oder Erregerbezug verletzen die Produktgrenze (AGENTS.md § 1)"
+        )
 
     def test_name_fields_are_classified_as_names(self):
         for label in dc.NAME_FIELDS:
@@ -305,7 +326,9 @@ class DataCatalogCoverageTests(SimpleTestCase):
         self.assertIn("Django-Admin (lesen, anlegen, ändern, löschen)", text)
 
     def test_db_append_only_matches_grant_command(self):
-        source = (Path(settings.BASE_DIR) / "core" / "management" / "commands" / "grant_database_access.py").read_text(encoding="utf-8")
+        source = (Path(settings.BASE_DIR) / "core" / "management" / "commands" / "grant_database_access.py").read_text(
+            encoding="utf-8"
+        )
         match = re.search(r"REVOKE UPDATE, DELETE ON(.*?)FROM", source, re.S)
         self.assertIsNotNone(match)
         tables = set(re.findall(r"core_[a-z_]+", match.group(1)))
@@ -318,8 +341,16 @@ class DataCatalogCoverageTests(SimpleTestCase):
     def test_evidence_flags_match_evidence_registry(self):
         evidence_models, not_evidence = _evidence_registry()
         flagged = {spec.label for _module, spec in dc.iter_model_specs() if spec.evidence}
-        self.assertEqual(sorted(flagged - evidence_models), [], "Katalog nennt Nachweise, die das Nachweisverzeichnis (core/evidence.py) nicht führt")
-        self.assertEqual(sorted(evidence_models - flagged), [], f"Nachweise aus dem Nachweisverzeichnis (core/evidence.py) mit evidence=True eintragen – {ADD_HINT}")
+        self.assertEqual(
+            sorted(flagged - evidence_models),
+            [],
+            "Katalog nennt Nachweise, die das Nachweisverzeichnis (core/evidence.py) nicht führt",
+        )
+        self.assertEqual(
+            sorted(evidence_models - flagged),
+            [],
+            f"Nachweise aus dem Nachweisverzeichnis (core/evidence.py) mit evidence=True eintragen – {ADD_HINT}",
+        )
         self.assertEqual(sorted(flagged & not_evidence), [])
         self.assertIn("core.DisinfectionLevel", not_evidence)
         # Stammdaten sind keine Nachweise: Sie werden bearbeitet, die Nachweise hängen an ihnen.
@@ -329,7 +360,9 @@ class DataCatalogCoverageTests(SimpleTestCase):
     def test_append_only_claims_match_model_guards(self):
         guarded = {model._meta.label for model in dc.catalog_models() if _row_guarded(model)}
         self.assertIn("core.StockMovement", guarded)
-        self.assertEqual(sorted(guarded ^ set(dc.ROW_APPEND_ONLY)), [], "ROW_APPEND_ONLY an den Zeilenschutz der Modelle anpassen")
+        self.assertEqual(
+            sorted(guarded ^ set(dc.ROW_APPEND_ONLY)), [], "ROW_APPEND_ONLY an den Zeilenschutz der Modelle anpassen"
+        )
         self.assertTrue(set(dc.DB_APPEND_ONLY) <= set(dc.ROW_APPEND_ONLY))
         text = dc.reference_markdown()
         for _module, spec in dc.iter_model_specs():
@@ -350,7 +383,11 @@ class DataCatalogCoverageTests(SimpleTestCase):
                 continue
             model = apps.get_model(spec.label)
             with self.subTest(label=spec.label):
-                cascades = [f.name for f in model._meta.concrete_fields if f.is_relation and f.remote_field.on_delete is models.CASCADE]
+                cascades = [
+                    f.name
+                    for f in model._meta.concrete_fields
+                    if f.is_relation and f.remote_field.on_delete is models.CASCADE
+                ]
                 guard = dc.deletion_guard_text(model)
                 self.assertEqual("mitgelöscht" in guard, bool(cascades))
                 for name in cascades:
@@ -377,7 +414,15 @@ class DataCatalogCoverageTests(SimpleTestCase):
                 self.assertIn(name, names)
                 self.assertIn(name, evaluations)
                 self.assertTrue(evaluations[name].person_related)
-        for name in ("coffee_export", "coffee_ledger", "coffee_book", "sop_export_audit", "audit_log", "api_v1_handover_acks", "mpg_geraetepass"):
+        for name in (
+            "coffee_export",
+            "coffee_ledger",
+            "coffee_book",
+            "sop_export_audit",
+            "audit_log",
+            "api_v1_handover_acks",
+            "mpg_geraetepass",
+        ):
             self.assertTrue(evaluations[name].person_related, name)
 
     def test_device_section_lists_all_cookies(self):
@@ -386,8 +431,13 @@ class DataCatalogCoverageTests(SimpleTestCase):
 
         text = dc.reference_markdown()
         for name in (
-            settings.SESSION_COOKIE_NAME, settings.CSRF_COOKIE_NAME, settings.LANGUAGE_COOKIE_NAME,
-            "wb_theme", TERMINAL_COOKIE, DISPLAY_COOKIE, "rwsth-install-dismissed",
+            settings.SESSION_COOKIE_NAME,
+            settings.CSRF_COOKIE_NAME,
+            settings.LANGUAGE_COOKIE_NAME,
+            "wb_theme",
+            TERMINAL_COOKIE,
+            DISPLAY_COOKIE,
+            "rwsth-install-dismissed",
         ):
             self.assertIn(f"`{name}`", text)
         ui_js = (Path(settings.BASE_DIR) / "core" / "static" / "core" / "ui.js").read_text(encoding="utf-8")
@@ -404,10 +454,13 @@ class DisplayChannelTests(TestCase):
     def test_display_models_match_display_queries(self):
         from core.display import display_payload
 
-        station = Station.objects.create(name="Wache Display", slug="wache-display", weather_enabled=True, traffic_enabled=True, **ALL_MODULE_FLAGS)
+        station = Station.objects.create(
+            name="Wache Display", slug="wache-display", weather_enabled=True, traffic_enabled=True, **ALL_MODULE_FLAGS
+        )
         tables = {model._meta.db_table: model._meta.label for model in dc.catalog_models()}
-        with mock.patch("core.weather.forecast_for_station", side_effect=RuntimeError("kein Netz")), mock.patch(
-            "core.traffic.traffic_payload", side_effect=RuntimeError("kein Netz")
+        with (
+            mock.patch("core.weather.forecast_for_station", side_effect=RuntimeError("kein Netz")),
+            mock.patch("core.traffic.traffic_payload", side_effect=RuntimeError("kein Netz")),
         ):
             with CaptureQueriesContext(connection) as queries:
                 display_payload(station)
@@ -431,11 +484,30 @@ class AuditorAccessTests(TestCase):
 
     def test_auditor_is_refused_where_catalog_says_so(self):
         self.client.force_login(self.auditor)
-        refused = [module for module in dc.MODULES if module.entry_url and "auditor" not in dc.module_read_roles(module)]
+        refused = [
+            module for module in dc.MODULES if module.entry_url and "auditor" not in dc.module_read_roles(module)
+        ]
         keys = {module.key for module in refused}
-        for key in ("uebergaben", "kalender", "aufgaben", "neuigkeiten", "wiki", "pinnwand", "maengel", "geraete",
-                    "mpg", "lager", "fuhrpark", "orga", "kaffeekasse", "geburtstage", "lage", "checklisten", "chat",
-                    "papier"):
+        for key in (
+            "uebergaben",
+            "kalender",
+            "aufgaben",
+            "neuigkeiten",
+            "wiki",
+            "pinnwand",
+            "maengel",
+            "geraete",
+            "mpg",
+            "lager",
+            "fuhrpark",
+            "orga",
+            "kaffeekasse",
+            "geburtstage",
+            "lage",
+            "checklisten",
+            "chat",
+            "papier",
+        ):
             self.assertIn(key, keys)
         with self.assertLogs("django.request", "WARNING"):
             for module in refused:
@@ -457,7 +529,13 @@ class AuditorAccessTests(TestCase):
         )
         auth = {"HTTP_AUTHORIZATION": f"Token {raw}"}
         with self.assertLogs("django.request", "WARNING"):
-            for path in ("/api/v1/handovers/", "/api/v1/kalender/", "/api/v1/kaffeekasse/", "/api/v1/checklisten/", "/api/v1/pinnwand/"):
+            for path in (
+                "/api/v1/handovers/",
+                "/api/v1/kalender/",
+                "/api/v1/kaffeekasse/",
+                "/api/v1/checklisten/",
+                "/api/v1/pinnwand/",
+            ):
                 with self.subTest(path=path):
                     self.assertNotEqual(self.client.get(path, **auth).status_code, 200)
 
@@ -465,7 +543,11 @@ class AuditorAccessTests(TestCase):
 class StationCatalogTests(TestCase):
     def setUp(self):
         self.station = Station.objects.create(
-            name="Wache Süd", slug="wache-sued", coffee_enabled=False, birthdays_enabled=False, fleet_enabled=True,
+            name="Wache Süd",
+            slug="wache-sued",
+            coffee_enabled=False,
+            birthdays_enabled=False,
+            fleet_enabled=True,
         )
 
     def test_station_catalog_lists_only_active_modules(self):
@@ -501,12 +583,19 @@ class StationCatalogTests(TestCase):
             text = dc.station_markdown(self.station)
             return {key for key in ("terminal", "signal", "demo", "feedback") if f'<a id="modul-{key}"></a>' in text}
 
-        with override_settings(TERMINAL_ENABLED=False, SIGNAL_API_URL="", SIGNAL_NUMBER="", DEMO_SANDBOX=False, FEEDBACK_ENABLED=False):
+        with override_settings(
+            TERMINAL_ENABLED=False, SIGNAL_API_URL="", SIGNAL_NUMBER="", DEMO_SANDBOX=False, FEEDBACK_ENABLED=False
+        ):
             self.assertEqual(anchors(), set())
         with override_settings(TERMINAL_ENABLED=True, SIGNAL_API_URL="", DEMO_SANDBOX=False, FEEDBACK_ENABLED=False):
             self.assertEqual(anchors(), {"terminal"})
-        with override_settings(TERMINAL_ENABLED=False, SIGNAL_API_URL="http://signal:8080", SIGNAL_NUMBER="+4915112345678",
-                               DEMO_SANDBOX=False, FEEDBACK_ENABLED=False):
+        with override_settings(
+            TERMINAL_ENABLED=False,
+            SIGNAL_API_URL="http://signal:8080",
+            SIGNAL_NUMBER="+4915112345678",
+            DEMO_SANDBOX=False,
+            FEEDBACK_ENABLED=False,
+        ):
             self.assertEqual(anchors(), {"signal"})
         with override_settings(TERMINAL_ENABLED=False, SIGNAL_API_URL="", DEMO_SANDBOX=True, FEEDBACK_ENABLED=False):
             self.assertEqual(anchors(), {"demo"})
@@ -519,10 +608,20 @@ class StationCatalogTests(TestCase):
         self.station.street = "Musterweg 12"
         self.station.coffee_enabled = True
         self.station.save()
-        erika = User.objects.create_user(username="erika.muster", first_name="Erika", last_name="Muster", email="erika@example.invalid")
+        erika = User.objects.create_user(
+            username="erika.muster", first_name="Erika", last_name="Muster", email="erika@example.invalid"
+        )
         Membership.objects.create(user=erika, station=self.station, role=Membership.Role.MEMBER)
         text = dc.station_markdown(self.station)
-        for value in ("DE02120300000000202051", "Kaffee-Notiz-XYZ", "Musterweg 12", "Erika", "Muster", "erika.muster", "erika@example.invalid"):
+        for value in (
+            "DE02120300000000202051",
+            "Kaffee-Notiz-XYZ",
+            "Musterweg 12",
+            "Erika",
+            "Muster",
+            "erika.muster",
+            "erika@example.invalid",
+        ):
             self.assertNotIn(value, text)
 
 
@@ -582,7 +681,9 @@ class DataCatalogCommandTests(TestCase):
         with CaptureQueriesContext(connection) as queries:
             call_command("data_catalog", "--station", "auto", stdout=io.StringIO())
             call_command("data_catalog", stdout=io.StringIO())
-        writes = [q["sql"] for q in queries.captured_queries if re.match(r"\s*(INSERT|UPDATE|DELETE)\b", q["sql"], re.I)]
+        writes = [
+            q["sql"] for q in queries.captured_queries if re.match(r"\s*(INSERT|UPDATE|DELETE)\b", q["sql"], re.I)
+        ]
         self.assertEqual(writes, [])
 
     def test_output_option_writes_file(self):
@@ -625,7 +726,12 @@ WRITE_VIEWS = (
     ("core.MedicalItem", "warehouse_item_create", None, "core.warehouse_views.MedicalItemForm"),
     ("core.ItemBatch", "warehouse_batch_create", "item", "core.warehouse_views.ItemBatchForm"),
     ("core.Vehicle", "fleet_vehicle_create", None, "core.fleet_views.VehicleForm"),
-    ("core.DisinfectionProtocol", "fleet_vehicle_disinfection_create", "vehicle", "core.fleet_views.DisinfectionProtocolForm"),
+    (
+        "core.DisinfectionProtocol",
+        "fleet_vehicle_disinfection_create",
+        "vehicle",
+        "core.fleet_views.DisinfectionProtocolForm",
+    ),
     ("core.VehicleHandover", "fleet_vehicle_handover_create", "vehicle", "core.fleet_views.VehicleHandoverForm"),
 )
 
@@ -644,11 +750,16 @@ class CatalogMatchesBehaviourTests(TestCase):
         self.targets = {
             "device": self.device,
             "sop": SOPDocument.objects.create(
-                station=self.station, slug="sop-1", doc_number="SOP-1", title="Dienstanweisung",
+                station=self.station,
+                slug="sop-1",
+                doc_number="SOP-1",
+                title="Dienstanweisung",
                 created_by=self.users[Membership.Role.SHIFT_LEAD].user,
             ),
             "item": MedicalItem.objects.create(station=self.station, slug="kanuele", name="Venenkanüle"),
-            "vehicle": Vehicle.objects.create(station=self.station, slug="rtw-1", call_sign="RTW 1", license_plate="RW-1"),
+            "vehicle": Vehicle.objects.create(
+                station=self.station, slug="rtw-1", call_sign="RTW 1", license_plate="RW-1"
+            ),
         }
 
     def test_write_roles_match_role_checks_in_views(self):
@@ -689,10 +800,14 @@ class CatalogMatchesBehaviourTests(TestCase):
         Membership.objects.create(user=cashier, station=self.station, role=Membership.Role.CASHIER)
         member = self.users[Membership.Role.MEMBER].user
         participant = CoffeeParticipant.objects.create(
-            station=self.station, user=member, since=timezone.localdate().replace(day=1), created_by=cashier,
+            station=self.station,
+            user=member,
+            since=timezone.localdate().replace(day=1),
+            created_by=cashier,
         )
-        entry = CoffeeEntry.objects.create(station=self.station, member=member, amount_cents=500, reason="Einzahlung",
-                                           created_by=cashier)
+        entry = CoffeeEntry.objects.create(
+            station=self.station, member=member, amount_cents=500, reason="Einzahlung", created_by=cashier
+        )
         self.client.force_login(cashier)
         response = self.client.post(reverse("coffee_participants"), {"action": "end", "participant": participant.pk})
         self.assertEqual(response.status_code, 302)
@@ -714,12 +829,15 @@ class CatalogMatchesBehaviourTests(TestCase):
         self.client.force_login(self.users[Membership.Role.SHIFT_LEAD].user)
         url = reverse("mpg_training_create", args=[self.device.slug])
         for days_ago in (30, 0):
-            self.client.post(url, {
-                "trainee": trainee.pk,
-                "instructor": "Herstellerschulung",
-                "trained_at": (timezone.localdate() - timedelta(days=days_ago)).isoformat(),
-                "notes": "",
-            })
+            self.client.post(
+                url,
+                {
+                    "trainee": trainee.pk,
+                    "instructor": "Herstellerschulung",
+                    "trained_at": (timezone.localdate() - timedelta(days=days_ago)).isoformat(),
+                    "notes": "",
+                },
+            )
         records = DeviceTrainingRecord.objects.filter(device=self.device, trainee=trainee)
         self.assertEqual(records.count(), 2)
         self.assertEqual(records.order_by("-trained_at").first().trained_at, timezone.localdate())
@@ -751,30 +869,48 @@ class ApiPersonListTests(TestCase):
         erika = User.objects.create_user(username="erika.zeugin", first_name="Erika", last_name="Zeugin")
         Membership.objects.create(user=erika, station=station, role=Membership.Role.MEMBER)
         now = timezone.now()
-        handover = HandoverEntry.objects.create(station=station, category="info", title="Übergabe", details="Text", author=erika)
+        handover = HandoverEntry.objects.create(
+            station=station, category="info", title="Übergabe", details="Text", author=erika
+        )
         HandoverAck.objects.create(station=station, handover=handover, user=erika)
         defect = Defect.objects.create(station=station, title="Mangel", created_by=erika, owner=erika)
         DefectEvent.objects.create(defect=defect, station=station, kind=DefectEvent.Kind.CREATED, actor=erika)
         png = _png_bytes()
         DefectAttachment.objects.create(
-            station=station, defect=defect, filename="bild.png", content_type="image/png", data=png, size=len(png),
+            station=station,
+            defect=defect,
+            filename="bild.png",
+            content_type="image/png",
+            data=png,
+            size=len(png),
             uploaded_by=erika,
         )
-        InventoryItem.objects.create(station=station, item_id="funk-1", label="Funkgerät", holder=erika, checked_out_at=now)
+        InventoryItem.objects.create(
+            station=station, item_id="funk-1", label="Funkgerät", holder=erika, checked_out_at=now
+        )
         StationAsset.objects.create(station=station, asset_id="geraet-1", label="Gerät", updated_by=erika)
-        CoffeeEntry.objects.create(station=station, member=erika, amount_cents=500, reason="Einzahlung", created_by=erika)
+        CoffeeEntry.objects.create(
+            station=station, member=erika, amount_cents=500, reason="Einzahlung", created_by=erika
+        )
         checklist = Checklist.objects.create(station=station, title="Fahrzeugcheck")
         ChecklistCompletion.objects.create(station=station, checklist=checklist, completed_by=erika)
         ChecklistDraft.objects.create(station=station, checklist=checklist, created_by=erika, updated_by=erika)
         PinboardNote.objects.create(station=station, title="Aushang", body="Text", author=erika)
         CalendarEvent.objects.create(
-            station=station, title="Termin", starts_at=now + timedelta(days=1), ends_at=now + timedelta(days=1, hours=1),
+            station=station,
+            title="Termin",
+            starts_at=now + timedelta(days=1),
+            ends_at=now + timedelta(days=1, hours=1),
             created_by=erika,
         )
         raw = "wb_test_catalog_person_token_1234567890"
         ApiToken.objects.create(
-            user=viewer, label="Katalog", token_prefix=raw[:11], token_hash=hash_api_token(raw),
-            scopes=list(DEFAULT_MOBILE_SCOPES), expires_at=now + timedelta(days=1),
+            user=viewer,
+            label="Katalog",
+            token_prefix=raw[:11],
+            token_hash=hash_api_token(raw),
+            scopes=list(DEFAULT_MOBILE_SCOPES),
+            expires_at=now + timedelta(days=1),
         )
         self.auth = {"HTTP_AUTHORIZATION": f"Token {raw}"}
         self.args = {
@@ -812,10 +948,17 @@ class ApiPersonListTests(TestCase):
         # Nicht aufrufbar sind nur Schreib-Endpunkte (ohne GET) mit Pfadparametern.
         for name in sorted(not_called):
             with self.subTest(not_called=name):
-                self.assertRegex(name, r"_(status|ack|checkout|checkin|erledigt|abschluss|read)$",
-                                 "neuer lesender App-Endpunkt mit Parametern: in ApiPersonListTests.args oder API_NOT_CALLED eintragen")
+                self.assertRegex(
+                    name,
+                    r"_(status|ack|checkout|checkin|erledigt|abschluss|read)$",
+                    "neuer lesender App-Endpunkt mit Parametern: in ApiPersonListTests.args oder API_NOT_CALLED eintragen",
+                )
         unlisted = sorted(shown - set(dc.PERSON_LIST_VIEWS) - set(dc.API_NAMES_WITHOUT_EVALUATION))
-        self.assertEqual(unlisted, [], f"App-Schnittstellen zeigen andere Personen namentlich: als Auswertung mit Personenbezug – {ADD_HINT}")
+        self.assertEqual(
+            unlisted,
+            [],
+            f"App-Schnittstellen zeigen andere Personen namentlich: als Auswertung mit Personenbezug – {ADD_HINT}",
+        )
         for name in dc.PERSON_LIST_VIEWS:
             if name.startswith("api_v1_"):
                 self.assertIn(name, shown, f"{name} zeigt im Test keine andere Person")

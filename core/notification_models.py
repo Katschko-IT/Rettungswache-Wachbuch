@@ -10,6 +10,7 @@ Master-Admins; sie nennen nur Codes der Host-Überwachung in Textform.
 ``MobilePushDevice`` speichert Push-Tokens der iOS-/Android-App. Versendet wird
 darüber erst, wenn ein Push-Relay konfiguriert ist (``PUSH_RELAY_URL``).
 """
+
 from __future__ import annotations
 
 from django.contrib.auth.models import User

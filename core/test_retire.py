@@ -4,6 +4,7 @@ Ein außer Betrieb genommenes Objekt verschwindet aus den Übersichten, nimmt
 keine neuen Nachweise an und behält alle bisherigen. Wieder in Betrieb geht es
 fail-safe: das Fahrzeug auf „Außer Dienst“, das Gerät gesperrt bis zur Freigabe.
 """
+
 from __future__ import annotations
 
 import csv
@@ -29,11 +30,20 @@ CHECKS_YES = {"btm_seal_intact": "yes", "medical_devices_checked": "yes", "vehic
 class RetireFixture(TestCase):
     def setUp(self):
         self.station = Station.objects.create(
-            name="RW Außer Betrieb", slug="rw-ausser-betrieb", mpg_enabled=True, fleet_enabled=True, display_enabled=True,
+            name="RW Außer Betrieb",
+            slug="rw-ausser-betrieb",
+            mpg_enabled=True,
+            fleet_enabled=True,
+            display_enabled=True,
         )
         self.users = {}
-        for role in (Membership.Role.ADMIN, Membership.Role.SHIFT_LEAD, Membership.Role.MEMBER,
-                     Membership.Role.CASHIER, Membership.Role.AUDITOR):
+        for role in (
+            Membership.Role.ADMIN,
+            Membership.Role.SHIFT_LEAD,
+            Membership.Role.MEMBER,
+            Membership.Role.CASHIER,
+            Membership.Role.AUDITOR,
+        ):
             user = User.objects.create_user(username=f"ab-{role}", password=PW, first_name=role)
             Membership.objects.create(user=user, station=self.station, role=role)
             self.users[role] = user
@@ -41,7 +51,10 @@ class RetireFixture(TestCase):
         self.member = self.users[Membership.Role.MEMBER]
         # Gleicher Slug in einer anderen Wache: Slugs sind nur je Wache eindeutig.
         self.other_station = Station.objects.create(
-            name="RW Nachbar", slug="rw-nachbar", mpg_enabled=True, fleet_enabled=True,
+            name="RW Nachbar",
+            slug="rw-nachbar",
+            mpg_enabled=True,
+            fleet_enabled=True,
         )
         self.other_lead = User.objects.create_user(username="ab-nachbar", password=PW)
         Membership.objects.create(user=self.other_lead, station=self.other_station, role=Membership.Role.SHIFT_LEAD)
@@ -57,16 +70,25 @@ class DeviceRetireTests(RetireFixture):
     def setUp(self):
         super().setUp()
         self.device = MedicalDevice.objects.create(
-            station=self.station, slug="defi-1", name="Defibrillator RTW 1", location="RTW 1",
+            station=self.station,
+            slug="defi-1",
+            name="Defibrillator RTW 1",
+            location="RTW 1",
             next_stk_date=timezone.localdate() + timedelta(days=200),
         )
         self.twin = MedicalDevice.objects.create(station=self.other_station, slug="defi-1", name="Defi Nachbar")
-        MaintenanceLog.objects.create(device=self.device, station=self.station, kind=MaintenanceLog.Kind.STK,
-                                      performed_by="Service", created_by=self.lead,
-                                      next_due_date=self.device.next_stk_date)
+        MaintenanceLog.objects.create(
+            device=self.device,
+            station=self.station,
+            kind=MaintenanceLog.Kind.STK,
+            performed_by="Service",
+            created_by=self.lead,
+            next_due_date=self.device.next_stk_date,
+        )
         DeviceRoutineCheck.objects.create(station=self.station, device=self.device, performed_by=self.member)
-        DeviceTrainingRecord.objects.create(station=self.station, device=self.device, trainee=self.member,
-                                            instructor="Nora")
+        DeviceTrainingRecord.objects.create(
+            station=self.station, device=self.device, trainee=self.member, instructor="Nora"
+        )
         self.evidence = (MaintenanceLog, DeviceRoutineCheck, DeviceTrainingRecord, Defect)
 
     def retire(self, slug="defi-1"):
@@ -163,10 +185,14 @@ class DeviceRetireTests(RetireFixture):
         posts = [
             ("mpg_routine_check", {"quick_pass": "1"}),
             ("mpg_routine_check", {"battery_ok": "yes", "visual_ok": "yes", "function_ok": "no", "notes": ""}),
-            ("mpg_maintenance_create", {"kind": "stk", "performed_at": date.today().isoformat(),
-                                        "performed_by": "Service", "passed": "yes"}),
-            ("mpg_training_create", {"trainee": self.lead.pk, "instructor": "Nora",
-                                     "trained_at": date.today().isoformat()}),
+            (
+                "mpg_maintenance_create",
+                {"kind": "stk", "performed_at": date.today().isoformat(), "performed_by": "Service", "passed": "yes"},
+            ),
+            (
+                "mpg_training_create",
+                {"trainee": self.lead.pk, "instructor": "Nora", "trained_at": date.today().isoformat()},
+            ),
             ("mpg_device_defect", {"title": "Defekt", "description": "kaputt", "priority": "urgent"}),
             ("mpg_device_release", {"battery_ok": "on", "visual_ok": "on", "function_ok": "on"}),
         ]
@@ -179,8 +205,14 @@ class DeviceRetireTests(RetireFixture):
         self.assertEqual(self.counts(*self.evidence), before)
         self.assertEqual(AuditEvent.objects.count(), audits)
         detail = self.client.get(reverse("mpg_device_detail", args=[slug])).content.decode()
-        for marker in ('data-modal-open="check-modal"', 'name="quick_pass"', 'data-modal-open="defect-modal"',
-                       'data-modal-open="maint-modal"', 'data-modal-open="training-modal"', 'id="check-modal"'):
+        for marker in (
+            'data-modal-open="check-modal"',
+            'name="quick_pass"',
+            'data-modal-open="defect-modal"',
+            'data-modal-open="maint-modal"',
+            'data-modal-open="training-modal"',
+            'id="check-modal"',
+        ):
             self.assertNotIn(marker, detail)
 
     def test_reactivated_device_stays_locked_until_release(self):
@@ -199,8 +231,9 @@ class DeviceRetireTests(RetireFixture):
         self.assertIn('data-modal-open="release-modal"', detail)
         # Freigabe wie immer: als Funktionskontrolle dokumentiert.
         checks = DeviceRoutineCheck.objects.count()
-        self.client.post(reverse("mpg_device_release", args=["defi-1"]),
-                         {"battery_ok": "on", "visual_ok": "on", "function_ok": "on"})
+        self.client.post(
+            reverse("mpg_device_release", args=["defi-1"]), {"battery_ok": "on", "visual_ok": "on", "function_ok": "on"}
+        )
         self.device.refresh_from_db()
         self.assertEqual(self.device.current_status, MedicalDevice.Status.READY)
         self.assertEqual(DeviceRoutineCheck.objects.count(), checks + 1)
@@ -210,9 +243,15 @@ class DeviceRetireTests(RetireFixture):
         self.login(self.lead)
         url = reverse("mpg_device_edit", args=["defi-1"])
         self.assertNotContains(self.client.get(url), 'value="decommissioned"')
-        data = {"name": self.device.name, "category": self.device.category, "risk_class": self.device.risk_class,
-                "location": "RTW 1", "current_status": "decommissioned", "stk_interval_months": 24,
-                "dguv_interval_months": 12}
+        data = {
+            "name": self.device.name,
+            "category": self.device.category,
+            "risk_class": self.device.risk_class,
+            "location": "RTW 1",
+            "current_status": "decommissioned",
+            "stk_interval_months": 24,
+            "dguv_interval_months": 12,
+        }
         response = self.client.post(url, data)
         self.assertEqual(response.status_code, 200)
         self.device.refresh_from_db()
@@ -234,8 +273,9 @@ class DeviceRetireTests(RetireFixture):
         self.login(self.lead)
         self.retire()
         # Altbestand: früher über das Formular gesetzt, ohne Datum.
-        MedicalDevice.objects.create(station=self.station, slug="alt", name="Altgerät",
-                                     current_status=MedicalDevice.Status.DECOMMISSIONED)
+        MedicalDevice.objects.create(
+            station=self.station, slug="alt", name="Altgerät", current_status=MedicalDevice.Status.DECOMMISSIONED
+        )
         response = self.client.get(reverse("mpg_export_bestandsverzeichnis"))
         rows = list(csv.reader(io.StringIO(response.content.decode("utf-8-sig")), delimiter=";"))
         column = rows[0].index("Außerbetriebnahme")
@@ -254,18 +294,30 @@ class DeviceLockMirrorTests(RetireFixture):
 
     def setUp(self):
         super().setUp()
-        self.device = MedicalDevice.objects.create(station=self.station, slug="absaugung", name="Absaugung",
-                                                   current_status=MedicalDevice.Status.OOB)
-        self.asset = StationAsset.objects.create(station=self.station, asset_id="absaugung", label="Absaugung",
-                                                 kind=StationAsset.Kind.DEVICE, status=StationAsset.Status.OOB)
+        self.device = MedicalDevice.objects.create(
+            station=self.station, slug="absaugung", name="Absaugung", current_status=MedicalDevice.Status.OOB
+        )
+        self.asset = StationAsset.objects.create(
+            station=self.station,
+            asset_id="absaugung",
+            label="Absaugung",
+            kind=StationAsset.Kind.DEVICE,
+            status=StationAsset.Status.OOB,
+        )
 
     def test_web_asset_status_cannot_lift_a_lock(self):
         self.login(self.lead)
         for status in ("ready", "limited", "workshop"):
             with self.subTest(status=status):
-                response = self.client.post(reverse("assets_inventory_web"), {
-                    "action": "asset-status", "asset_id": "absaugung", "status": status,
-                }, follow=True)
+                response = self.client.post(
+                    reverse("assets_inventory_web"),
+                    {
+                        "action": "asset-status",
+                        "asset_id": "absaugung",
+                        "status": status,
+                    },
+                    follow=True,
+                )
                 self.assertContains(response, "nur dort, mit einer Funktionskontrolle")
                 self.device.refresh_from_db()
                 self.asset.refresh_from_db()
@@ -278,16 +330,22 @@ class DeviceLockMirrorTests(RetireFixture):
 
         raw = "wb_test_ausser_betrieb_token_123456"
         ApiToken.objects.create(
-            user=self.lead, label="Tests", token_prefix=raw[:11], token_hash=hash_api_token(raw),
-            scopes=["read:me", "read:handovers", "write:handovers"], expires_at=timezone.now() + timedelta(days=1),
+            user=self.lead,
+            label="Tests",
+            token_prefix=raw[:11],
+            token_hash=hash_api_token(raw),
+            scopes=["read:me", "read:handovers", "write:handovers"],
+            expires_at=timezone.now() + timedelta(days=1),
         )
         for current in (MedicalDevice.Status.OOB, MedicalDevice.Status.DECOMMISSIONED):
             MedicalDevice.objects.filter(pk=self.device.pk).update(current_status=current)
             for status in ("ready", "workshop"):
                 with self.subTest(current=current, status=status):
                     response = self.client.post(
-                        reverse("api_v1_asset_status", args=["absaugung"]), data=f'{{"status": "{status}"}}',
-                        content_type="application/json", HTTP_AUTHORIZATION=f"Token {raw}",
+                        reverse("api_v1_asset_status", args=["absaugung"]),
+                        data=f'{{"status": "{status}"}}',
+                        content_type="application/json",
+                        HTTP_AUTHORIZATION=f"Token {raw}",
                     )
                     self.assertEqual(response.status_code, 409)
                     self.device.refresh_from_db()
@@ -318,16 +376,25 @@ class VehicleRetireTests(RetireFixture):
     def setUp(self):
         super().setUp()
         self.agent = DisinfectantMaster.objects.create(station=self.station, name="Wischtücher")
-        self.level = DisinfectionLevel.objects.create(station=self.station, name="Routine-Wischdesinfektion",
-                                                      disinfectant=self.agent)
-        self.vehicle = Vehicle.objects.create(station=self.station, slug="rtw-1", call_sign="RTW 1/83-1",
-                                              license_plate="MU-RD 1")
-        self.twin = Vehicle.objects.create(station=self.other_station, slug="rtw-1", call_sign="RTW Nachbar",
-                                           license_plate="MU-RD 1")
-        VehicleHandover.objects.create(station=self.station, vehicle=self.vehicle, crew_member=self.member,
-                                       mileage=45000)
-        DisinfectionProtocol.objects.create(station=self.station, vehicle=self.vehicle, performed_by=self.member,
-                                            disinfectant=self.agent, lock_timer_applied=False)
+        self.level = DisinfectionLevel.objects.create(
+            station=self.station, name="Routine-Wischdesinfektion", disinfectant=self.agent
+        )
+        self.vehicle = Vehicle.objects.create(
+            station=self.station, slug="rtw-1", call_sign="RTW 1/83-1", license_plate="MU-RD 1"
+        )
+        self.twin = Vehicle.objects.create(
+            station=self.other_station, slug="rtw-1", call_sign="RTW Nachbar", license_plate="MU-RD 1"
+        )
+        VehicleHandover.objects.create(
+            station=self.station, vehicle=self.vehicle, crew_member=self.member, mileage=45000
+        )
+        DisinfectionProtocol.objects.create(
+            station=self.station,
+            vehicle=self.vehicle,
+            performed_by=self.member,
+            disinfectant=self.agent,
+            lock_timer_applied=False,
+        )
         self.evidence = (VehicleHandover, DisinfectionProtocol, Defect)
 
     def retire(self, slug="rtw-1"):
@@ -337,8 +404,12 @@ class VehicleRetireTests(RetireFixture):
         before = self.counts(*self.evidence)
         handovers = list(VehicleHandover.objects.values())
         UserNotification.objects.create(
-            station=self.station, user=self.member, kind=UserNotification.Kind.VEHICLE_READY,
-            title="RTW 1/83-1", body="Freigeben", dedupe_key=f"vehicle_ready:{self.vehicle.pk}:x",
+            station=self.station,
+            user=self.member,
+            kind=UserNotification.Kind.VEHICLE_READY,
+            title="RTW 1/83-1",
+            body="Freigeben",
+            dedupe_key=f"vehicle_ready:{self.vehicle.pk}:x",
         )
         self.login(self.lead)
         response = self.retire()
@@ -358,8 +429,13 @@ class VehicleRetireTests(RetireFixture):
         detail = self.client.get(reverse("fleet_vehicle_detail", args=["rtw-1"])).content.decode()
         self.assertIn("Außer Betrieb genommen.", detail)
         self.assertIn("45000 km", detail)  # Verlauf bleibt sichtbar
-        for name in ("fleet_vehicle_handover_create", "fleet_vehicle_disinfection_create",
-                     "fleet_vehicle_defect_report", "fleet_vehicle_status_change", "fleet_vehicle_retire"):
+        for name in (
+            "fleet_vehicle_handover_create",
+            "fleet_vehicle_disinfection_create",
+            "fleet_vehicle_defect_report",
+            "fleet_vehicle_status_change",
+            "fleet_vehicle_retire",
+        ):
             self.assertNotIn(reverse(name, args=["rtw-1"]), detail, name)
         self.assertIn(reverse("fleet_vehicle_reactivate", args=["rtw-1"]), detail)
 
@@ -412,10 +488,26 @@ class VehicleRetireTests(RetireFixture):
         before = self.counts(*self.evidence)
         audits = AuditEvent.objects.count()
         posts = [
-            ("fleet_vehicle_handover_create", {"mileage": 45100, "fuel_percent": "75", "adblue_percent": "50",
-                                               "o2_pressure_bar": 190, **CHECKS_YES, "notes": ""}),
-            ("fleet_vehicle_disinfection_create", {"disinfectant": self.agent.pk, "level": self.level.pk,
-                                                   "exposure_minutes": 15, "lock_timer_applied": "on"}),
+            (
+                "fleet_vehicle_handover_create",
+                {
+                    "mileage": 45100,
+                    "fuel_percent": "75",
+                    "adblue_percent": "50",
+                    "o2_pressure_bar": 190,
+                    **CHECKS_YES,
+                    "notes": "",
+                },
+            ),
+            (
+                "fleet_vehicle_disinfection_create",
+                {
+                    "disinfectant": self.agent.pk,
+                    "level": self.level.pk,
+                    "exposure_minutes": 15,
+                    "lock_timer_applied": "on",
+                },
+            ),
             ("fleet_vehicle_status_change", {"status": "workshop"}),
             ("fleet_vehicle_defect_report", {"title": "Blaulicht", "priority": "urgent"}),
         ]
@@ -451,9 +543,15 @@ class VehicleRetireTests(RetireFixture):
         offered = list(detail.context["disinfection_form"].fields["disinfectant"].queryset)
         self.assertEqual([agent.name for agent in offered], ["Sprühdesinfektion"])
         before = DisinfectionProtocol.objects.count()
-        response = self.client.post(reverse("fleet_vehicle_disinfection_create", args=["rtw-1"]), {
-            "disinfectant": self.agent.pk, "level": self.level.pk, "exposure_minutes": 15, "lock_timer_applied": "on",
-        })
+        response = self.client.post(
+            reverse("fleet_vehicle_disinfection_create", args=["rtw-1"]),
+            {
+                "disinfectant": self.agent.pk,
+                "level": self.level.pk,
+                "exposure_minutes": 15,
+                "lock_timer_applied": "on",
+            },
+        )
         self.assertEqual(DisinfectionProtocol.objects.count(), before)
         # Abgewiesen wegen des Mittels, nicht wegen der Stufe.
         errors = response.context["disinfection_form"].errors

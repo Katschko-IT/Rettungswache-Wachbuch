@@ -8,6 +8,7 @@ Nur synthetische Demodaten: Läuft gegen einen lokalen Server mit
     python scripts/capture_screens.py [http://127.0.0.1:8765]
     python scripts/sync_design_assets.py   # Kopien für site/ und docs/praesentation/
 """
+
 from __future__ import annotations
 
 import io
@@ -53,9 +54,7 @@ def main() -> None:
         browser = playwright.chromium.launch()
         for name, path, viewport, scheme in SHOTS:
             # Sprache festlegen: Ohne locale hängt die Oberfläche (de/en) vom Rechner ab.
-            context = browser.new_context(
-                viewport=viewport, color_scheme=scheme, device_scale_factor=2, locale="de-DE"
-            )
+            context = browser.new_context(viewport=viewport, color_scheme=scheme, device_scale_factor=2, locale="de-DE")
             page = context.new_page()
             page.goto(BASE + "/anmelden/")
             page.fill("input[name=username]", LOGIN[0])

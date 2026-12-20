@@ -1,14 +1,16 @@
 """Module dashboards for dedicated Hauptreiter (MPG, Lager, Fuhrpark, Organisation)."""
+
 from __future__ import annotations
 
 from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
+from wiki.services import recent_articles
+
 from .access import CONTENT_ROLES, membership_required, station_module_required
 from .models import CalendarEvent, Membership
 from .wachalltag_models import Defect, InventoryItem, StationAsset
-from wiki.services import recent_articles
 
 
 @membership_required(allowed_roles=CONTENT_ROLES)
@@ -17,9 +19,7 @@ from wiki.services import recent_articles
 def mpg_dashboard(request):
     """Cockpit für Medizinproduktebuch, STK/MTK-Prüffristen und Gerätestamm."""
     station = request.membership.station
-    devices = StationAsset.objects.filter(
-        station=station, kind=StationAsset.Kind.DEVICE
-    ).order_by("status", "label")
+    devices = StationAsset.objects.filter(station=station, kind=StationAsset.Kind.DEVICE).order_by("status", "label")
 
     device_defects = Defect.objects.filter(
         station=station,
@@ -83,9 +83,7 @@ def warehouse_dashboard(request):
 def fleet_dashboard(request):
     """Flotten-Cockpit für Fahrzeuge, Status, Prüffristen und Hygiene."""
     station = request.membership.station
-    vehicles = StationAsset.objects.filter(
-        station=station, kind=StationAsset.Kind.VEHICLE
-    ).order_by("status", "label")
+    vehicles = StationAsset.objects.filter(station=station, kind=StationAsset.Kind.VEHICLE).order_by("status", "label")
 
     vehicle_defects = Defect.objects.filter(
         station=station,
@@ -123,9 +121,7 @@ def orga_dashboard(request):
     articles = recent_articles(station)
 
     now = timezone.now()
-    events = CalendarEvent.objects.filter(
-        station=station, ends_at__gte=now
-    ).order_by("starts_at")[:6]
+    events = CalendarEvent.objects.filter(station=station, ends_at__gte=now).order_by("starts_at")[:6]
 
     return render(
         request,

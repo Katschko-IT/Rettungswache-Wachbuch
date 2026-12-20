@@ -7,7 +7,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_POST, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from core.access import CONTENT_ROLES, membership_required
 from core.models import Membership
@@ -50,17 +50,9 @@ def wiki_index(request):
         # Umlaute und andere Nicht-ASCII-Zeichen werden portabel in Python
         # verglichen; die Menge ist auf die Artikel dieser Wache begrenzt.
         needle = query.casefold()
-        qs = [
-            article
-            for article in qs
-            if needle in article.title.casefold() or needle in article.body.casefold()
-        ]
+        qs = [article for article in qs if needle in article.title.casefold() or needle in article.body.casefold()]
 
-    archived_count = (
-        WikiArticle.objects.filter(station=station, is_archived=True).count()
-        if can_manage
-        else 0
-    )
+    archived_count = WikiArticle.objects.filter(station=station, is_archived=True).count() if can_manage else 0
 
     paginator = Paginator(qs, 20)
     page_number = request.GET.get("seite", 1)
@@ -90,11 +82,7 @@ def wiki_detail(request, pk):
     if article.is_archived and not can_manage:
         raise Http404
 
-    revisions = (
-        WikiRevision.objects.filter(article=article)
-        .select_related("edited_by")
-        .order_by("-number")[:50]
-    )
+    revisions = WikiRevision.objects.filter(article=article).select_related("edited_by").order_by("-number")[:50]
 
     return render(
         request,
@@ -132,7 +120,9 @@ def wiki_create(request):
             except WikiWriteConflict:
                 form.add_error(
                     None,
-                    _("Der Hinweis konnte aufgrund eines gleichzeitigen Schreibkonflikts nicht angelegt werden. Bitte versuchen Sie es erneut."),
+                    _(
+                        "Der Hinweis konnte aufgrund eines gleichzeitigen Schreibkonflikts nicht angelegt werden. Bitte versuchen Sie es erneut."
+                    ),
                 )
                 return render(
                     request,
@@ -293,15 +283,11 @@ def wiki_archive(request, pk):
             parsed = int(raw_str)
             if parsed >= 1:
                 expected_revision = parsed
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             expected_revision = None
 
     if expected_revision is None:
-        revisions = (
-            WikiRevision.objects.filter(article=article)
-            .select_related("edited_by")
-            .order_by("-number")[:50]
-        )
+        revisions = WikiRevision.objects.filter(article=article).select_related("edited_by").order_by("-number")[:50]
         return render(
             request,
             "core/wiki_detail.html",
@@ -325,11 +311,7 @@ def wiki_archive(request, pk):
         messages.success(request, _("Hinweis wurde archiviert."))
         return redirect("wiki_detail", pk=article.pk)
     except WikiConflict as exc:
-        revisions = (
-            WikiRevision.objects.filter(article=article)
-            .select_related("edited_by")
-            .order_by("-number")[:50]
-        )
+        revisions = WikiRevision.objects.filter(article=article).select_related("edited_by").order_by("-number")[:50]
         return render(
             request,
             "core/wiki_detail.html",
@@ -359,15 +341,11 @@ def wiki_restore(request, pk):
             parsed = int(raw_str)
             if parsed >= 1:
                 expected_revision = parsed
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             expected_revision = None
 
     if expected_revision is None:
-        revisions = (
-            WikiRevision.objects.filter(article=article)
-            .select_related("edited_by")
-            .order_by("-number")[:50]
-        )
+        revisions = WikiRevision.objects.filter(article=article).select_related("edited_by").order_by("-number")[:50]
         return render(
             request,
             "core/wiki_detail.html",
@@ -391,11 +369,7 @@ def wiki_restore(request, pk):
         messages.success(request, _("Hinweis wurde wiederhergestellt."))
         return redirect("wiki_detail", pk=article.pk)
     except WikiConflict as exc:
-        revisions = (
-            WikiRevision.objects.filter(article=article)
-            .select_related("edited_by")
-            .order_by("-number")[:50]
-        )
+        revisions = WikiRevision.objects.filter(article=article).select_related("edited_by").order_by("-number")[:50]
         return render(
             request,
             "core/wiki_detail.html",

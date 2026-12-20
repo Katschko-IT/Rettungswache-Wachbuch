@@ -19,7 +19,6 @@ Design:
 
 from __future__ import annotations
 
-from datetime import timedelta
 import ipaddress
 import json
 import logging
@@ -30,6 +29,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.management.base import BaseCommand
@@ -53,14 +53,10 @@ class RejectRedirectHandler(urllib.request.HTTPRedirectHandler):
     """Rejects all HTTP redirects (301, 302, 303, 307, 308) to prevent SSRF and redirect loops."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise urllib.error.HTTPError(
-            req.full_url, code, f"HTTP redirect {code} denied", headers, fp
-        )
+        raise urllib.error.HTTPError(req.full_url, code, f"HTTP redirect {code} denied", headers, fp)
 
     def http_error_302(self, req, fp, code, msg, headers):
-        raise urllib.error.HTTPError(
-            req.full_url, code, f"HTTP redirect {code} denied", headers, fp
-        )
+        raise urllib.error.HTTPError(req.full_url, code, f"HTTP redirect {code} denied", headers, fp)
 
     http_error_301 = http_error_302
     http_error_303 = http_error_302
@@ -100,13 +96,10 @@ def _claim_batch(now, batch_size: int, lease_seconds: int = 300) -> list[PushOut
     """
     with transaction.atomic():
         vendor = connection.vendor
-        qs = (
-            PushOutbox.objects.filter(
-                status=PushOutbox.Status.PENDING,
-                next_attempt_at__lte=now,
-            )
-            .order_by("next_attempt_at")
-        )
+        qs = PushOutbox.objects.filter(
+            status=PushOutbox.Status.PENDING,
+            next_attempt_at__lte=now,
+        ).order_by("next_attempt_at")
         if vendor == "postgresql":
             rows = list(qs.select_for_update(skip_locked=True)[:batch_size])
         else:
@@ -139,9 +132,15 @@ def _schedule_retry(outbox: PushOutbox, error_message: str) -> None:
         else:
             outbox.status = PushOutbox.Status.PENDING
             outbox.next_attempt_at = timezone.now() + timedelta(seconds=delay)
-        outbox.save(update_fields=[
-            "attempts", "last_attempt_at", "error_message", "status", "next_attempt_at",
-        ])
+        outbox.save(
+            update_fields=[
+                "attempts",
+                "last_attempt_at",
+                "error_message",
+                "status",
+                "next_attempt_at",
+            ]
+        )
         if outbox.status == PushOutbox.Status.DISCARDED:
             _write_discard_audit(outbox)
 
@@ -170,9 +169,14 @@ def _mark_failed(outbox: PushOutbox, error_message: str) -> None:
         outbox.last_attempt_at = timezone.now()
         outbox.error_message = error_message[:2000]
         outbox.status = PushOutbox.Status.FAILED
-        outbox.save(update_fields=[
-            "attempts", "last_attempt_at", "error_message", "status",
-        ])
+        outbox.save(
+            update_fields=[
+                "attempts",
+                "last_attempt_at",
+                "error_message",
+                "status",
+            ]
+        )
         try:
             audit(
                 actor=None,
@@ -225,13 +229,15 @@ def _deliver_relay(outbox: PushOutbox) -> None:
         return
 
     payload = outbox.payload if isinstance(outbox.payload, dict) else json.loads(outbox.payload)
-    body = json.dumps({
-        "platform": device.platform,
-        "token": device.token,
-        "title": str(payload.get("title", ""))[:120],
-        "body": str(payload.get("body", ""))[:300],
-        "url": str(payload.get("url", ""))[:200],
-    }).encode("utf-8")
+    body = json.dumps(
+        {
+            "platform": device.platform,
+            "token": device.token,
+            "title": str(payload.get("title", ""))[:120],
+            "body": str(payload.get("body", ""))[:300],
+            "url": str(payload.get("url", ""))[:200],
+        }
+    ).encode("utf-8")
     request = urllib.request.Request(  # noqa: S310 – PUSH_RELAY_URL ist laut settings.py nur https://
         relay_url,
         data=body,
@@ -278,8 +284,7 @@ def _deliver(outbox: PushOutbox) -> None:
         return
 
     subscription = (
-        PushSubscription.objects.filter(pk=outbox.subscription_id).first()
-        if outbox.subscription_id else None
+        PushSubscription.objects.filter(pk=outbox.subscription_id).first() if outbox.subscription_id else None
     )
     if subscription is None:
         with transaction.atomic():
@@ -296,11 +301,7 @@ def _deliver(outbox: PushOutbox) -> None:
         "sub": f"mailto:{getattr(settings, 'VAPID_ADMIN_EMAIL', 'ops@localhost')}",
     }
     headers = {"X-Idempotency-Key": str(outbox.id)}
-    payload = (
-        outbox.payload
-        if isinstance(outbox.payload, str)
-        else json.dumps(outbox.payload)
-    )
+    payload = outbox.payload if isinstance(outbox.payload, str) else json.dumps(outbox.payload)
     try:
         webpush(
             subscription_info=subscription_info,
@@ -357,7 +358,8 @@ class Command(BaseCommand):
         parser.add_argument("--interval", type=int, default=15)
         parser.add_argument("--batch-size", type=int, default=25)
         parser.add_argument(
-            "--once", action="store_true",
+            "--once",
+            action="store_true",
             help="Nur einen Durchlauf ausfuehren und dann beenden.",
         )
         parser.add_argument(

@@ -3,6 +3,7 @@
 Details und Begründung: ``core/legacy_cleanup.py`` und docs/OPERATIONS.md,
 Abschnitt „Einmalige Bereinigung der Altdaten (0.27)“.
 """
+
 from __future__ import annotations
 
 from django.contrib.auth.models import User
@@ -49,21 +50,29 @@ class Command(BaseCommand):
         for station in stations:
             found = counts[station.pk]
             self.stdout.write(f"{station.name} ({station.slug}):")
-            self.stdout.write(f"  Audit-Einträge mit früheren Einsatzphasen, werden neutral: {found.vehicle_status_events}")
-            self.stdout.write(f"  Audit-Einträge nur mit Wechsel der Einsatzphase, werden gelöscht: {found.mission_phase_events}")
+            self.stdout.write(
+                f"  Audit-Einträge mit früheren Einsatzphasen, werden neutral: {found.vehicle_status_events}"
+            )
+            self.stdout.write(
+                f"  Audit-Einträge nur mit Wechsel der Einsatzphase, werden gelöscht: {found.mission_phase_events}"
+            )
             self.stdout.write(f"  Lesebestätigungen mit IP-Adresse oder Browser: {found.sop_receipts}")
             self.stdout.write(f"  Desinfektionsbemerkungen aus der Zeit vor 0.26.1: {found.disinfection_notes}")
         for station in skipped:
-            self.stdout.write(f"{station.name} ({station.slug}): übersprungen – die Person ist dort nicht Master-Admin.")
+            self.stdout.write(
+                f"{station.name} ({station.slug}): übersprungen – die Person ist dort nicht Master-Admin."
+            )
         if not stations:
             self.stdout.write("Keine Wache zu bereinigen.")
             return
 
         if apply:
-            self.stdout.write(self.style.SUCCESS(
-                "Bereinigt. Protokoll im Audit jeder Wache: „Altdaten einmalig bereinigt“. "
-                "Backups behalten den alten Stand bis zu ihrem Ablauf."
-            ))
+            self.stdout.write(
+                self.style.SUCCESS(
+                    "Bereinigt. Protokoll im Audit jeder Wache: „Altdaten einmalig bereinigt“. "
+                    "Backups behalten den alten Stand bis zu ihrem Ablauf."
+                )
+            )
         else:
             self.stdout.write(f"Ausführen mit Eigentümerrechten: {APPLY_COMMAND}")
 
@@ -75,8 +84,13 @@ class Command(BaseCommand):
         user = User.objects.filter(username=username).first()
         if user is None or not user.is_active:
             raise CommandError("Diese Person gibt es nicht oder ihr Konto ist deaktiviert.")
-        if not user.is_superuser and not Membership.objects.filter(
-            user=user, role=Membership.Role.ADMIN, is_active=True,
-        ).exists():
+        if (
+            not user.is_superuser
+            and not Membership.objects.filter(
+                user=user,
+                role=Membership.Role.ADMIN,
+                is_active=True,
+            ).exists()
+        ):
             raise CommandError("Ausführen dürfen nur Superuser oder Master-Admins einer Wache.")
         return user

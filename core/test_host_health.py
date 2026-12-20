@@ -4,15 +4,16 @@ Parser (streng, nie Ausnahmen), Banner nur für Master-Admins echter Wachen,
 Abschnitt „Betrieb und Datensicherung“ auf /system/ und Meldungen des
 notify-workers (Posteingang, E-Mail, Signal).
 """
+
 from __future__ import annotations
 
 import io
 import json
 import os
-from datetime import datetime, timedelta, UTC
-from pathlib import Path
 import re
 import tempfile
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from unittest import mock
 
 from django.contrib.auth.models import User
@@ -55,10 +56,18 @@ def iso(moment: datetime) -> str:
 def status(**overrides) -> dict:
     now = timezone.now()
     data = {
-        "schema": 1, "checked_at": iso(now), "state": "ok", "failing_since": None,
-        "alert": "", "last_alert": "", "problems": [], "notes": [],
+        "schema": 1,
+        "checked_at": iso(now),
+        "state": "ok",
+        "failing_since": None,
+        "alert": "",
+        "last_alert": "",
+        "problems": [],
+        "notes": [],
         "backup": {"newest_at": iso(now - timedelta(hours=3)), "age_hours": 3},
-        "offsite": None, "restore_test": None, "restore_probe": None,
+        "offsite": None,
+        "restore_test": None,
+        "restore_probe": None,
     }
     data.update(overrides)
     return data
@@ -66,9 +75,15 @@ def status(**overrides) -> dict:
 
 def alerting(*problems, **overrides) -> dict:
     items = [{"area": a, "issue": i, "param": p} for a, i, p in problems] or [
-        {"area": "service", "issue": "stopped", "param": "backup"}]
-    defaults = {"state": "problem", "alert": ALERT, "last_alert": ALERT, "problems": items,
-                "failing_since": iso(timezone.now() - timedelta(minutes=10))}
+        {"area": "service", "issue": "stopped", "param": "backup"}
+    ]
+    defaults = {
+        "state": "problem",
+        "alert": ALERT,
+        "last_alert": ALERT,
+        "problems": items,
+        "failing_since": iso(timezone.now() - timedelta(minutes=10)),
+    }
     defaults.update(overrides)
     return status(**defaults)
 
@@ -96,19 +111,39 @@ class StatusFileMixin:
 class ParserTests(StatusFileMixin, SimpleTestCase):
     def test_valid_status_is_parsed(self):
         now = timezone.now().replace(microsecond=0)
-        self.write(status(
-            checked_at=iso(now), state="problem", alert=ALERT, last_alert=ALERT,
-            failing_since=iso(now - timedelta(minutes=12)),
-            problems=[{"area": "backup", "issue": "stale", "param": "31"}],
-            notes=[{"area": "service", "issue": "restarted", "param": "web"}],
-            offsite={"kind": "usb", "newest_at": iso(now - timedelta(hours=5)), "age_hours": 5,
-                     "sync_age_hours": 2, "away_age_days": 6,
-                     "media": [{"name": "Stick A", "last_write": iso(now - timedelta(days=6))},
-                               {"name": "Stick B", "last_write": None}]},
-            restore_test={"at": iso(now - timedelta(days=2)), "ok": True, "dump_at": None, "tables": 140,
-                          "migrations": 72, "stations": 1, "users": 25, "audit": 900},
-            restore_probe={"at": iso(now - timedelta(days=40)), "ok": False, "sha256": "a" * 64},
-        ))
+        self.write(
+            status(
+                checked_at=iso(now),
+                state="problem",
+                alert=ALERT,
+                last_alert=ALERT,
+                failing_since=iso(now - timedelta(minutes=12)),
+                problems=[{"area": "backup", "issue": "stale", "param": "31"}],
+                notes=[{"area": "service", "issue": "restarted", "param": "web"}],
+                offsite={
+                    "kind": "usb",
+                    "newest_at": iso(now - timedelta(hours=5)),
+                    "age_hours": 5,
+                    "sync_age_hours": 2,
+                    "away_age_days": 6,
+                    "media": [
+                        {"name": "Stick A", "last_write": iso(now - timedelta(days=6))},
+                        {"name": "Stick B", "last_write": None},
+                    ],
+                },
+                restore_test={
+                    "at": iso(now - timedelta(days=2)),
+                    "ok": True,
+                    "dump_at": None,
+                    "tables": 140,
+                    "migrations": 72,
+                    "stations": 1,
+                    "users": 25,
+                    "audit": 900,
+                },
+                restore_probe={"at": iso(now - timedelta(days=40)), "ok": False, "sha256": "a" * 64},
+            )
+        )
         health = read_host_health()
         self.assertTrue(health.available)
         self.assertEqual(health.checked_at, now)
@@ -118,13 +153,15 @@ class ParserTests(StatusFileMixin, SimpleTestCase):
         self.assertEqual(health.problems[0].text, "Das neueste Backup ist 31 Stunden alt.")
         self.assertEqual(health.notes[0].param, "web")
         self.assertEqual(health.backup_age_hours, 3)
-        self.assertEqual((health.offsite_kind, health.offsite_sync_age_hours, health.offsite_away_age_days),
-                         ("usb", 2, 6))
+        self.assertEqual(
+            (health.offsite_kind, health.offsite_sync_age_hours, health.offsite_away_age_days), ("usb", 2, 6)
+        )
         self.assertEqual(health.offsite_kind_label, "USB-Sticks im Wechsel")
         self.assertEqual([m.name for m in health.media], ["Stick A", "Stick B"])
         self.assertIsNone(health.media[1].last_write)
-        self.assertEqual((health.restore_test.ok, health.restore_test.tables, health.restore_test.migrations),
-                         (True, 140, 72))
+        self.assertEqual(
+            (health.restore_test.ok, health.restore_test.tables, health.restore_test.migrations), (True, 140, 72)
+        )
         self.assertEqual(health.restore_probe.sha256, "a" * 64)
         self.assertFalse(health.restore_probe.ok)
         self.assertFalse(health.is_stale())
@@ -177,15 +214,24 @@ class ParserTests(StatusFileMixin, SimpleTestCase):
         problems += [{"area": "disk", "issue": "full", "param": str(90 + n)} for n in range(24)]
         problems.insert(1, {"area": "Service", "issue": "stopped"})
         problems.insert(2, "kein Objekt")
-        health = parse_status(status(
-            state="kaputt", alert="20261031", last_alert=123, problems=problems,
-            backup={"newest_at": "gestern", "age_hours": True},
-            offsite={"kind": "usb", "age_hours": -1, "sync_age_hours": "2",
-                     "media": [{"name": "<b>Stick</b>"}, {"name": "Stick C", "last_write": "x"}] + [
-                         {"name": f"Stick {n}"} for n in range(9)]},
-            restore_test={"at": "nie", "ok": True},
-            restore_probe={"at": iso(timezone.now()), "ok": "ja", "sha256": "xyz", "tables": 10**9},
-        ))
+        health = parse_status(
+            status(
+                state="kaputt",
+                alert="20261031",
+                last_alert=123,
+                problems=problems,
+                backup={"newest_at": "gestern", "age_hours": True},
+                offsite={
+                    "kind": "usb",
+                    "age_hours": -1,
+                    "sync_age_hours": "2",
+                    "media": [{"name": "<b>Stick</b>"}, {"name": "Stick C", "last_write": "x"}]
+                    + [{"name": f"Stick {n}"} for n in range(9)],
+                },
+                restore_test={"at": "nie", "ok": True},
+                restore_probe={"at": iso(timezone.now()), "ok": "ja", "sha256": "xyz", "tables": 10**9},
+            )
+        )
         self.assertTrue(health.available)
         self.assertEqual(len(health.problems), MAX_PROBLEMS)
         self.assertEqual(health.problems[0], Problem("service", "stopped", ""))
@@ -314,8 +360,12 @@ class BannerTests(HostHealthPageMixin, TestCase):
 
     def test_other_roles_see_no_banner(self):
         self.write(alerting())
-        for role in (Membership.Role.MEMBER, Membership.Role.SHIFT_LEAD, Membership.Role.CASHIER,
-                     Membership.Role.AUDITOR):
+        for role in (
+            Membership.Role.MEMBER,
+            Membership.Role.SHIFT_LEAD,
+            Membership.Role.CASHIER,
+            Membership.Role.AUDITOR,
+        ):
             with self.subTest(role=role):
                 user = self.member(f"user-{role}", role)
                 self.client.force_login(user)
@@ -329,8 +379,9 @@ class BannerTests(HostHealthPageMixin, TestCase):
         from core.terminal_models import StationTerminal
 
         self.write(alerting())
-        StationTerminal.objects.create(station=self.station, label="Halle", token_hash=hash_secret("geraet-1"),
-                                       created_by=self.admin)
+        StationTerminal.objects.create(
+            station=self.station, label="Halle", token_hash=hash_secret("geraet-1"), created_by=self.admin
+        )
         self.client.cookies[COOKIE_NAME] = "geraet-1"
         lock_screen = self.client.get(reverse("terminal_home"))
         self.assertEqual(lock_screen.status_code, 200)
@@ -348,8 +399,7 @@ class BannerTests(HostHealthPageMixin, TestCase):
         self.write(alerting())
         self.assertNotContains(self.dashboard(), "data-host-health")
         real = Station.objects.create(name="RW Echt", slug="rw-echt")
-        self.assertContains(self.dashboard(self.member("echt-admin", Membership.Role.ADMIN, real)),
-                            "data-host-health")
+        self.assertContains(self.dashboard(self.member("echt-admin", Membership.Role.ADMIN, real)), "data-host-health")
 
     @override_settings(DEMO_MODE=True, DEMO_SANDBOX=False, MFA_REQUIRED=False)
     def test_shared_demo_admin_sees_no_banner_or_section_and_gets_no_alert(self):
@@ -395,14 +445,28 @@ class SystemPageTests(HostHealthPageMixin, TestCase):
 
     def test_admin_sees_backup_offsite_and_restore_facts(self):
         now = timezone.now()
-        self.write(alerting(
-            ("backup", "stale", "31"),
-            offsite={"kind": "usb", "newest_at": iso(now - timedelta(hours=4)), "age_hours": 4,
-                     "sync_age_hours": 1, "away_age_days": 5,
-                     "media": [{"name": "Stick A", "last_write": iso(now - timedelta(days=5))}]},
-            restore_test={"at": iso(now - timedelta(days=2)), "ok": True, "tables": 141, "migrations": 72,
-                          "stations": 3, "users": 4242, "audit": 99999},
-        ))
+        self.write(
+            alerting(
+                ("backup", "stale", "31"),
+                offsite={
+                    "kind": "usb",
+                    "newest_at": iso(now - timedelta(hours=4)),
+                    "age_hours": 4,
+                    "sync_age_hours": 1,
+                    "away_age_days": 5,
+                    "media": [{"name": "Stick A", "last_write": iso(now - timedelta(days=5))}],
+                },
+                restore_test={
+                    "at": iso(now - timedelta(days=2)),
+                    "ok": True,
+                    "tables": 141,
+                    "migrations": 72,
+                    "stations": 3,
+                    "users": 4242,
+                    "audit": 99999,
+                },
+            )
+        )
         response = self.page()
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'id="betrieb"')
@@ -575,8 +639,12 @@ class NotificationTests(HostHealthPageMixin, TestCase):
         self.assertEqual(Membership.objects.filter(user=user, is_active=True, role=Membership.Role.ADMIN).count(), 2)
         raw = "wb_test_health_token_1234567890"
         ApiToken.objects.create(
-            user=user, label="t", token_prefix=raw[:11], token_hash=hash_api_token(raw),
-            scopes=["read:me"], expires_at=timezone.now() + timedelta(days=1),
+            user=user,
+            label="t",
+            token_prefix=raw[:11],
+            token_hash=hash_api_token(raw),
+            scopes=["read:me"],
+            expires_at=timezone.now() + timedelta(days=1),
         )
         auth = {"HTTP_AUTHORIZATION": f"Token {raw}"}
         self.write(alerting())
@@ -641,8 +709,10 @@ class NotificationTests(HostHealthPageMixin, TestCase):
     @override_settings(EMAIL_HOST="smtp.example.org")
     def test_email_failure_keeps_inbox_entry(self):
         self.write(alerting())
-        with mock.patch("django.core.mail.get_connection", side_effect=OSError("SMTP aus")), \
-                self.assertLogs("core.host_health", level="ERROR"):
+        with (
+            mock.patch("django.core.mail.get_connection", side_effect=OSError("SMTP aus")),
+            self.assertLogs("core.host_health", level="ERROR"),
+        ):
             self.assertEqual(self.notify(), 1)
         self.assertEqual(self.notes().count(), 1)
 
@@ -704,8 +774,10 @@ class NotificationTests(HostHealthPageMixin, TestCase):
         self.write("{kaputt")
         with mock.patch("core.management.commands.notify_crew.notify_ready_vehicles", return_value=1):
             self.assertIn("1 Benachrichtigungen angelegt", self.notify_crew())
-        with mock.patch("core.management.commands.notify_crew.notify_host_health", side_effect=RuntimeError("x")), \
-                self.assertLogs("core.management.commands.notify_crew", level="ERROR"):
+        with (
+            mock.patch("core.management.commands.notify_crew.notify_host_health", side_effect=RuntimeError("x")),
+            self.assertLogs("core.management.commands.notify_crew", level="ERROR"),
+        ):
             self.notify_crew()
 
     @override_settings(
@@ -726,19 +798,28 @@ class NotificationTests(HostHealthPageMixin, TestCase):
         demo_admin = self.member("demo-admin", Membership.Role.ADMIN, demo_station)
 
         SignalContact.objects.create(user=self.admin, number="+4915199999999", verified_at=timezone.now())
-        for idx, (user, station) in enumerate((
-            (self.admin, self.station),
-            (second_admin, self.station),
-            (member, self.station),
-            (auditor, self.station),
-            (inactive_admin, self.station),
-            (demo_admin, demo_station),
-        )):
+        for idx, (user, station) in enumerate(
+            (
+                (self.admin, self.station),
+                (second_admin, self.station),
+                (member, self.station),
+                (auditor, self.station),
+                (inactive_admin, self.station),
+                (demo_admin, demo_station),
+            )
+        ):
             PushSubscription.objects.create(
-                user=user, station=station, endpoint=f"https://fcm.googleapis.com/h-{idx}", p256dh="k", auth="a",
+                user=user,
+                station=station,
+                endpoint=f"https://fcm.googleapis.com/h-{idx}",
+                p256dh="k",
+                auth="a",
             )
             MobilePushDevice.objects.create(
-                user=user, station=station, platform="android", token=f"h-tok-{idx}",
+                user=user,
+                station=station,
+                platform="android",
+                token=f"h-tok-{idx}",
             )
 
         self.write(alerting())
@@ -765,7 +846,11 @@ class NotificationTests(HostHealthPageMixin, TestCase):
     )
     def test_shared_demo_queues_no_push_or_relay(self):
         PushSubscription.objects.create(
-            user=self.admin, station=self.station, endpoint="https://fcm.googleapis.com/shared", p256dh="k", auth="a",
+            user=self.admin,
+            station=self.station,
+            endpoint="https://fcm.googleapis.com/shared",
+            p256dh="k",
+            auth="a",
         )
         MobilePushDevice.objects.create(user=self.admin, station=self.station, platform="ios", token="shared-tok")
         self.write(alerting())
@@ -790,8 +875,16 @@ class AuthHealthTests(HostHealthPageMixin, TestCase):
         self.admin.email = "chefin@example.org"
         self.admin.save()
 
-    def attempt(self, username="zielperson", ip="203.0.113.42", failures=1, age=timedelta(),
-                user_agent="TestBrowser/9.9", path_info="/anmelden/", at=None):
+    def attempt(
+        self,
+        username="zielperson",
+        ip="203.0.113.42",
+        failures=1,
+        age=timedelta(),
+        user_agent="TestBrowser/9.9",
+        path_info="/anmelden/",
+        at=None,
+    ):
         from axes.models import AccessAttempt
 
         row = AccessAttempt.objects.create(
@@ -988,10 +1081,17 @@ class AuthHealthTests(HostHealthPageMixin, TestCase):
     )
     def test_notify_auth_health_alerts_dedupes_across_restart_and_recovers(self):
         PushSubscription.objects.create(
-            user=self.admin, station=self.station, endpoint="https://fcm.googleapis.com/a-1", p256dh="k", auth="a",
+            user=self.admin,
+            station=self.station,
+            endpoint="https://fcm.googleapis.com/a-1",
+            p256dh="k",
+            auth="a",
         )
         MobilePushDevice.objects.create(
-            user=self.admin, station=self.station, platform="android", token="a-tok-1",
+            user=self.admin,
+            station=self.station,
+            platform="android",
+            token="a-tok-1",
         )
         t1 = timezone.make_aware(datetime(2026, 12, 19, 12, 0))
         self.attempt(username="angriff", ip="203.0.113.99", failures=55, at=t1)
@@ -1052,7 +1152,9 @@ class AuthHealthTests(HostHealthPageMixin, TestCase):
         with mock.patch("core.management.commands.notify_crew.close_old_connections"):
             call_command("notify_crew", stdout=out)
         self.assertEqual(self.notes().count(), 1)
-        with mock.patch("core.management.commands.notify_crew.close_old_connections"), \
-                mock.patch("core.management.commands.notify_crew.notify_auth_health", side_effect=RuntimeError("boom")), \
-                self.assertLogs("core.management.commands.notify_crew", level="ERROR"):
+        with (
+            mock.patch("core.management.commands.notify_crew.close_old_connections"),
+            mock.patch("core.management.commands.notify_crew.notify_auth_health", side_effect=RuntimeError("boom")),
+            self.assertLogs("core.management.commands.notify_crew", level="ERROR"),
+        ):
             call_command("notify_crew", stdout=io.StringIO())

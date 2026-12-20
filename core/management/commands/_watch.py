@@ -11,6 +11,7 @@ Genutzt von ``housekeeping`` und ``purge_demo_sandboxes`` (Dienste
 - SIGTERM beendet die Wartezeit binnen einer Sekunde; sonst wartet
   ``docker compose stop`` zehn Sekunden und schickt SIGKILL.
 """
+
 from __future__ import annotations
 
 import logging

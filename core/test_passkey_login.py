@@ -1,4 +1,5 @@
 """Passkey-Anmeldung: gesperrte Konten werden nicht angemeldet."""
+
 import json
 from unittest.mock import patch
 

@@ -1,4 +1,5 @@
 """Signal: eigene Nummer bestätigen (alle) und Wachen-Gruppe verbinden (Admin)."""
+
 from __future__ import annotations
 
 import base64
@@ -53,7 +54,9 @@ def signal_account(request):
     if request.method == "POST" and action == "confirm" and contact:
         if signal.confirm_verification(contact, request.POST.get("code", "")):
             audit(request.user, request.membership.station, "signal.contact_verified", contact, {"fields": ["number"]})
-            messages.success(request, _("Signal ist aktiv. Du bekommst deine Benachrichtigungen jetzt auch per Signal."))
+            messages.success(
+                request, _("Signal ist aktiv. Du bekommst deine Benachrichtigungen jetzt auch per Signal.")
+            )
         else:
             messages.error(request, _("Der Code stimmt nicht oder ist abgelaufen."))
         return redirect("signal_account")
@@ -92,7 +95,10 @@ def signal_admin(request):
             return redirect("signal_admin")
         if action == "test" and station.signal_group_id:
             try:
-                signal.send([station.signal_group_id], _("Staffeta: Testnachricht – die Signal-Benachrichtigungen funktionieren."))
+                signal.send(
+                    [station.signal_group_id],
+                    _("Staffeta: Testnachricht – die Signal-Benachrichtigungen funktionieren."),
+                )
             except signal.SignalError as exc:
                 messages.error(request, _("Senden fehlgeschlagen: %(error)s") % {"error": exc})
             else:
@@ -106,19 +112,30 @@ def signal_admin(request):
             link_error = str(exc)
     suggested = ""
     if station.signal_group_url:
-        suggested = next((g["id"] for g in groups if g["invite_link"] and
-                          g["invite_link"].rstrip("/") == station.signal_group_url.rstrip("/")), "")
-    return render(request, "core/signal_admin.html", {
-        "enabled": enabled,
-        "linked": linked,
-        "groups": groups,
-        "error": error,
-        "suggested": suggested,
-        "station": station,
-        "link_qr": link_qr,
-        "link_error": link_error,
-        "people": SignalContact.objects.filter(
-            verified_at__isnull=False,
-            user__station_memberships__station=station, user__station_memberships__is_active=True,
-        ).count(),
-    })
+        suggested = next(
+            (
+                g["id"]
+                for g in groups
+                if g["invite_link"] and g["invite_link"].rstrip("/") == station.signal_group_url.rstrip("/")
+            ),
+            "",
+        )
+    return render(
+        request,
+        "core/signal_admin.html",
+        {
+            "enabled": enabled,
+            "linked": linked,
+            "groups": groups,
+            "error": error,
+            "suggested": suggested,
+            "station": station,
+            "link_qr": link_qr,
+            "link_error": link_error,
+            "people": SignalContact.objects.filter(
+                verified_at__isnull=False,
+                user__station_memberships__station=station,
+                user__station_memberships__is_active=True,
+            ).count(),
+        },
+    )

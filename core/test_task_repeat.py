@@ -1,4 +1,5 @@
 """Wiederholungen wie in einer Kalender-App plus freie Aufgabenfarbe."""
+
 from datetime import date, timedelta
 
 from django.contrib.auth.models import User
@@ -37,9 +38,9 @@ class RepeatLogicTests(TestCase):
         )
         task.set_weekdays([0, 2, 4])
         task.save()
-        self.assertTrue(task.applies_to_date(date(2026, 10, 5)))   # Mo
+        self.assertTrue(task.applies_to_date(date(2026, 10, 5)))  # Mo
         self.assertFalse(task.applies_to_date(date(2026, 10, 6)))  # Di
-        self.assertTrue(task.applies_to_date(date(2026, 10, 7)))   # Mi
+        self.assertTrue(task.applies_to_date(date(2026, 10, 7)))  # Mi
 
     def test_weekly_interval_two_weeks(self):
         task = self.make(
@@ -85,18 +86,20 @@ class StationTaskFormTests(TestCase):
         Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.ADMIN)
 
     def test_form_saves_free_color_and_weekdays(self):
-        form = StationTaskForm(data={
-            "title": "Fenster prüfen",
-            "band": "weekday",
-            "color": "#ff8800",
-            "repeat": "weekly",
-            "repeat_interval": "2",
-            "weekdays_selected": ["0", "3"],
-            "start_date": "2026-10-05",
-            "notes": "",
-            "sort_order": "100",
-            "is_active": "on",
-        })
+        form = StationTaskForm(
+            data={
+                "title": "Fenster prüfen",
+                "band": "weekday",
+                "color": "#ff8800",
+                "repeat": "weekly",
+                "repeat_interval": "2",
+                "weekdays_selected": ["0", "3"],
+                "start_date": "2026-10-05",
+                "notes": "",
+                "sort_order": "100",
+                "is_active": "on",
+            }
+        )
         self.assertTrue(form.is_valid(), form.errors)
         task = form.save(commit=False)
         task.station = self.station
@@ -106,53 +109,61 @@ class StationTaskFormTests(TestCase):
         self.assertEqual(task.repeat_interval, 2)
 
     def test_band_color_clears_custom_color(self):
-        form = StationTaskForm(data={
-            "title": "Bereichsfarbe",
-            "band": "daily",
-            "use_band_color": "on",
-            "color": "#123456",
-            "repeat": "daily",
-            "repeat_interval": "1",
-            "sort_order": "100",
-            "is_active": "on",
-        })
+        form = StationTaskForm(
+            data={
+                "title": "Bereichsfarbe",
+                "band": "daily",
+                "use_band_color": "on",
+                "color": "#123456",
+                "repeat": "daily",
+                "repeat_interval": "1",
+                "sort_order": "100",
+                "is_active": "on",
+            }
+        )
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.cleaned_data["color"], "")
 
     def test_form_rejects_invalid_color(self):
-        form = StationTaskForm(data={
-            "title": "X",
-            "band": "daily",
-            "color": "orange",
-            "repeat": "daily",
-            "repeat_interval": "1",
-            "sort_order": "100",
-            "is_active": "on",
-        })
+        form = StationTaskForm(
+            data={
+                "title": "X",
+                "band": "daily",
+                "color": "orange",
+                "repeat": "daily",
+                "repeat_interval": "1",
+                "sort_order": "100",
+                "is_active": "on",
+            }
+        )
         self.assertFalse(form.is_valid())
         self.assertIn("color", form.errors)
 
     def test_weekly_without_weekday_is_invalid(self):
-        form = StationTaskForm(data={
-            "title": "X",
-            "band": "weekday",
-            "repeat": "weekly",
-            "repeat_interval": "1",
-            "sort_order": "100",
-            "is_active": "on",
-        })
+        form = StationTaskForm(
+            data={
+                "title": "X",
+                "band": "weekday",
+                "repeat": "weekly",
+                "repeat_interval": "1",
+                "sort_order": "100",
+                "is_active": "on",
+            }
+        )
         self.assertFalse(form.is_valid())
         self.assertIn("weekdays_selected", form.errors)
 
     def test_once_requires_date(self):
-        form = StationTaskForm(data={
-            "title": "X",
-            "band": "extra",
-            "repeat": "once",
-            "repeat_interval": "1",
-            "sort_order": "100",
-            "is_active": "on",
-        })
+        form = StationTaskForm(
+            data={
+                "title": "X",
+                "band": "extra",
+                "repeat": "once",
+                "repeat_interval": "1",
+                "sort_order": "100",
+                "is_active": "on",
+            }
+        )
         self.assertFalse(form.is_valid())
         self.assertIn("start_date", form.errors)
 
@@ -246,28 +257,32 @@ class TaskUrgencyTests(TestCase):
         self.assertFalse(urg_none["has_due"])
 
     def test_form_validation_due_date_before_start_date(self):
-        form = StationTaskForm(data={
-            "title": "Ungültig",
-            "band": "daily",
-            "repeat": "daily",
-            "start_date": "2026-10-25",
-            "due_date": "2026-10-20",
-            "sort_order": "100",
-            "is_active": "on",
-        })
+        form = StationTaskForm(
+            data={
+                "title": "Ungültig",
+                "band": "daily",
+                "repeat": "daily",
+                "start_date": "2026-10-25",
+                "due_date": "2026-10-20",
+                "sort_order": "100",
+                "is_active": "on",
+            }
+        )
         self.assertFalse(form.is_valid())
         self.assertIn("due_date", form.errors)
 
     def test_form_auto_sets_start_date_from_due_date_for_once(self):
-        form = StationTaskForm(data={
-            "title": "Einmalig mit Frist",
-            "band": "extra",
-            "repeat": "once",
-            "repeat_interval": "1",
-            "due_date": "2026-10-28",
-            "sort_order": "100",
-            "is_active": "on",
-        })
+        form = StationTaskForm(
+            data={
+                "title": "Einmalig mit Frist",
+                "band": "extra",
+                "repeat": "once",
+                "repeat_interval": "1",
+                "due_date": "2026-10-28",
+                "sort_order": "100",
+                "is_active": "on",
+            }
+        )
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.cleaned_data["start_date"], date(2026, 10, 28))
 
@@ -323,4 +338,3 @@ class TaskUrgencyTests(TestCase):
         self.assertEqual(data["tasks"]["urgent_count"], 1)
         self.assertEqual(data["tasks"]["urgent_items"][0]["title"], "Wichtiges Audit")
         self.assertEqual(data["tasks"]["urgent_items"][0]["level"], "critical")
-

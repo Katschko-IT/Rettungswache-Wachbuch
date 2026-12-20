@@ -22,6 +22,7 @@ Einzige Löschwege für Nachweise bleiben die Demo-Bereinigung
 (``purge_demo_sandboxes``, ``load_demo_data --reset``) und Aufbewahrungsfristen,
 beide mit Eigentümerrechten der Datenbank (docs/OPERATIONS.md).
 """
+
 from __future__ import annotations
 
 from functools import wraps
@@ -31,7 +32,8 @@ from django.contrib import messages
 from django.db import transaction
 from django.shortcuts import redirect
 from django.utils import timezone, translation
-from django.utils.translation import gettext, gettext_lazy as _
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 
 from .fleet_models import Vehicle
 from .models import Membership
@@ -88,8 +90,22 @@ NOT_EVIDENCE = {
 # Namensendungen, die auf einen Nachweis hindeuten. Ein Modell mit dieser
 # Endung muss in einer der beiden Listen stehen.
 EVIDENCE_NAME_SUFFIXES = (
-    "Event", "Revision", "Receipt", "Log", "Check", "Record", "Attachment", "Movement",
-    "Completion", "Ack", "Acknowledgement", "Cancellation", "Protocol", "Handover", "Entry", "Use",
+    "Event",
+    "Revision",
+    "Receipt",
+    "Log",
+    "Check",
+    "Record",
+    "Attachment",
+    "Movement",
+    "Completion",
+    "Ack",
+    "Acknowledgement",
+    "Cancellation",
+    "Protocol",
+    "Handover",
+    "Entry",
+    "Use",
 )
 
 # Wer außer Betrieb nimmt und wieder in Betrieb nimmt: Schichtleitung und
@@ -145,10 +161,16 @@ def reject_if_retired(model, is_retired, detail_url_name: str, message):
 
 
 vehicle_must_be_active = reject_if_retired(
-    Vehicle, is_vehicle_retired, "fleet_vehicle_detail", VEHICLE_RETIRED_MESSAGE,
+    Vehicle,
+    is_vehicle_retired,
+    "fleet_vehicle_detail",
+    VEHICLE_RETIRED_MESSAGE,
 )
 device_must_be_in_service = reject_if_retired(
-    MedicalDevice, is_device_retired, "mpg_device_detail", DEVICE_RETIRED_MESSAGE,
+    MedicalDevice,
+    is_device_retired,
+    "mpg_device_detail",
+    DEVICE_RETIRED_MESSAGE,
 )
 
 
@@ -170,9 +192,17 @@ def retire_vehicle(vehicle, *, actor) -> bool:
         # Offene Hinweise „Fahrzeug kann freigegeben werden“ sind erledigt.
         mark_vehicle_notifications_read(vehicle)
         vehicle.matching_assets().exclude(status=StationAsset.Status.OOB).update(status=StationAsset.Status.OOB)
-        audit(actor, vehicle.station, "fleet.vehicle_retired", vehicle, {
-            "fields": ["is_active"], "from": True, "to": False,
-        })
+        audit(
+            actor,
+            vehicle.station,
+            "fleet.vehicle_retired",
+            vehicle,
+            {
+                "fields": ["is_active"],
+                "from": True,
+                "to": False,
+            },
+        )
     return True
 
 
@@ -194,13 +224,19 @@ def reactivate_vehicle(vehicle, *, actor) -> bool:
         vehicle.save(update_fields=["is_active", "tactical_status", "status_note", "updated_at"])
         if vehicle.tactical_status == Vehicle.TacticalStatus.READY:
             vehicle.matching_assets().exclude(status=StationAsset.Status.READY).update(status=StationAsset.Status.READY)
-        audit(actor, vehicle.station, "fleet.vehicle_reactivated", vehicle, {
-            "fields": ["is_active", "tactical_status"],
-            "changes": {
-                "is_active": {"from": False, "to": True},
-                "tactical_status": {"from": previous, "to": Vehicle.TacticalStatus.OUT_OF_SERVICE},
+        audit(
+            actor,
+            vehicle.station,
+            "fleet.vehicle_reactivated",
+            vehicle,
+            {
+                "fields": ["is_active", "tactical_status"],
+                "changes": {
+                    "is_active": {"from": False, "to": True},
+                    "tactical_status": {"from": previous, "to": Vehicle.TacticalStatus.OUT_OF_SERVICE},
+                },
             },
-        })
+        )
     return True
 
 
@@ -221,9 +257,17 @@ def retire_device(device, *, actor) -> bool:
         # current_status in update_fields: Der Status wird nach „Geräte &
         # Fahrzeuge“ gespiegelt (core/device_status.py).
         device.save(update_fields=["current_status", "decommissioned_at", "status_note", "updated_at"])
-        audit(actor, device.station, "mpg.device_retired", device, {
-            "fields": ["current_status"], "from": previous, "to": MedicalDevice.Status.DECOMMISSIONED,
-        })
+        audit(
+            actor,
+            device.station,
+            "mpg.device_retired",
+            device,
+            {
+                "fields": ["current_status"],
+                "from": previous,
+                "to": MedicalDevice.Status.DECOMMISSIONED,
+            },
+        )
     return True
 
 
@@ -241,9 +285,19 @@ def reactivate_device(device, *, actor) -> bool:
         device.decommissioned_at = None
         # Gespeichert in der Wachensprache, nicht in der Sprache der Person.
         with translation.override(settings.LANGUAGE_CODE):
-            device.status_note = gettext("Wieder in Betrieb genommen. Vor dem Einsatz bitte prüfen und freigeben.")[:300]
+            device.status_note = gettext("Wieder in Betrieb genommen. Vor dem Einsatz bitte prüfen und freigeben.")[
+                :300
+            ]
         device.save(update_fields=["current_status", "decommissioned_at", "status_note", "updated_at"])
-        audit(actor, device.station, "mpg.device_reactivated", device, {
-            "fields": ["current_status"], "from": MedicalDevice.Status.DECOMMISSIONED, "to": MedicalDevice.Status.OOB,
-        })
+        audit(
+            actor,
+            device.station,
+            "mpg.device_reactivated",
+            device,
+            {
+                "fields": ["current_status"],
+                "from": MedicalDevice.Status.DECOMMISSIONED,
+                "to": MedicalDevice.Status.OOB,
+            },
+        )
     return True

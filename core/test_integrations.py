@@ -1,4 +1,5 @@
 """Anbindungen: Speicher, Auflösung, Versand und die Seite unter Einstellungen."""
+
 from __future__ import annotations
 
 from unittest import mock
@@ -58,8 +59,15 @@ class ResolutionTests(TestCase):
         self.assertNotIn("geheim-und-lang", raw)
         self.assertTrue(raw.startswith("v1."))
 
-    @override_settings(EMAIL_HOST="smtp.env.example", EMAIL_PORT=25, EMAIL_HOST_USER="env", EMAIL_HOST_PASSWORD="p",
-                       EMAIL_USE_TLS=True, EMAIL_USE_SSL=False, DEFAULT_FROM_EMAIL="env@example.org")
+    @override_settings(
+        EMAIL_HOST="smtp.env.example",
+        EMAIL_PORT=25,
+        EMAIL_HOST_USER="env",
+        EMAIL_HOST_PASSWORD="p",
+        EMAIL_USE_TLS=True,
+        EMAIL_USE_SSL=False,
+        DEFAULT_FROM_EMAIL="env@example.org",
+    )
     def test_env_wins_over_database(self):
         stored_email()
         config = integrations.email_config()
@@ -94,8 +102,10 @@ class BackendTests(TestCase):
     def test_backend_takes_connection_data_from_database(self):
         stored_email()
         backend = IntegrationEmailBackend()
-        self.assertEqual((backend.host, backend.port, backend.username, backend.password),
-                         ("smtp.wache.example", 587, "wachbuch", "geheim-und-lang"))
+        self.assertEqual(
+            (backend.host, backend.port, backend.username, backend.password),
+            ("smtp.wache.example", 587, "wachbuch", "geheim-und-lang"),
+        )
         self.assertTrue(backend.use_tls)
 
     def test_backend_without_configuration_sends_nothing(self):
@@ -134,8 +144,12 @@ class PageTests(TestCase):
 
     def email_post(self, **overrides):
         data = {
-            "action": "email", "email_host": "smtp.wache.example", "email_port": "587",
-            "email_security": "starttls", "email_user": "wachbuch", "email_password": "geheim-und-lang",
+            "action": "email",
+            "email_host": "smtp.wache.example",
+            "email_port": "587",
+            "email_security": "starttls",
+            "email_user": "wachbuch",
+            "email_password": "geheim-und-lang",
             "email_from": "wachbuch@wache.example",
         }
         data.update(overrides)
@@ -205,8 +219,9 @@ class PageTests(TestCase):
     def test_failed_test_mail_shows_only_the_error_class(self):
         stored_email()
         self.client.force_login(self.admin)
-        with mock.patch("core.integration_views.send_test_email",
-                        side_effect=ConnectionRefusedError("220 intern.geheim banner")):
+        with mock.patch(
+            "core.integration_views.send_test_email", side_effect=ConnectionRefusedError("220 intern.geheim banner")
+        ):
             response = self.client.post(self.url, {"action": "email_test"}, follow=True)
         self.assertContains(response, "ConnectionRefusedError")
         self.assertNotContains(response, "intern.geheim")

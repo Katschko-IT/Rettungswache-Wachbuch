@@ -1,10 +1,10 @@
+import json
+import re
 from datetime import timedelta
 from decimal import Decimal
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
-import json
-import re
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -68,7 +68,7 @@ class ProgressiveWebAppTests(PilotTestCase):
         response = self.client.get(reverse("dashboard"))
         # Eigenes Wachwerk-Logo statt Text-Marke.
         self.assertContains(response, 'class="brand-logo"', html=False)
-        self.assertContains(response, 'core/brand-wachwerk', html=False)
+        self.assertContains(response, "core/brand-wachwerk", html=False)
         self.assertContains(response, 'alt="Staffeta"', html=False)
         self.assertContains(response, self.station.name)
         self.assertContains(response, 'name="apple-mobile-web-app-title" content="Staffeta"')
@@ -107,9 +107,7 @@ class ProgressiveWebAppTests(PilotTestCase):
         self.assertContains(response, 'name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"')
         self.assertContains(response, 'name="theme-color" content="#14212b" media="(prefers-color-scheme: dark)"')
         self.assertContains(response, 'class="brand-logo"', html=False)
-        css = (Path(settings.BASE_DIR) / "core" / "static" / "core" / "tokens.css").read_text(
-            encoding="utf-8"
-        )
+        css = (Path(settings.BASE_DIR) / "core" / "static" / "core" / "tokens.css").read_text(encoding="utf-8")
         self.assertIn("--brand: #14212b", css)
         self.assertIn("--priority-urgent: var(--danger)", css)
         self.assertIn("--touch: 3rem", css)
@@ -117,7 +115,11 @@ class ProgressiveWebAppTests(PilotTestCase):
         fonts = (Path(settings.BASE_DIR) / "core" / "static" / "core" / "fonts.css").read_text(encoding="utf-8")
         self.assertIn('font-family: "Atkinson Hyperlegible Next"', fonts)
         font = (
-            Path(settings.BASE_DIR) / "core" / "static" / "core" / "fonts"
+            Path(settings.BASE_DIR)
+            / "core"
+            / "static"
+            / "core"
+            / "fonts"
             / "atkinson-hyperlegible-next-latin-400-normal.woff2"
         )
         self.assertTrue(font.is_file())
@@ -137,9 +139,7 @@ class ProgressiveWebAppTests(PilotTestCase):
         self.assertNotContains(response, "Keine Patienten- oder Einsatzdaten.")
 
     def test_header_login_button_stays_readable_on_brand_header(self):
-        css = (Path(settings.BASE_DIR) / "core" / "static" / "core" / "app.css").read_text(
-            encoding="utf-8"
-        )
+        css = (Path(settings.BASE_DIR) / "core" / "static" / "core" / "app.css").read_text(encoding="utf-8")
         # Heller Kopf (Wachbuch Klar 2): Aktionsfarbe statt Weiß auf Blau,
         # über Tokens, damit es auch im Nachtdienst-Modus lesbar bleibt.
         self.assertIn("color: var(--brand) !important;", css)
@@ -176,7 +176,9 @@ class ProgressiveWebAppTests(PilotTestCase):
         # 46rem steht stattdessen das Handy-Bild groß (0,63-fach) und mittig.
         css = (Path(settings.BASE_DIR) / "core" / "static" / "core" / "public.css").read_text(encoding="utf-8")
         self.assertIn(".pub-devices > .device:not(.device-phone) { display: none; }", css)
-        self.assertIn(".pub-devices > .device-phone { position: static; width: min(72%, 19rem); margin-inline: auto; }", css)
+        self.assertIn(
+            ".pub-devices > .device-phone { position: static; width: min(72%, 19rem); margin-inline: auto; }", css
+        )
 
     def test_landing_explains_the_time_bar_marks(self):
         # Prüfer-Fund: Das Band zeigte fünf Markenarten ohne Erklärung (aria-hidden). Die Legende
@@ -248,23 +250,17 @@ class ProgressiveWebAppTests(PilotTestCase):
         self.assertContains(response, "Was bewusst nicht hineingehört")
 
     def test_vorfuehrung_template_is_csp_safe(self):
-        source = (Path(settings.BASE_DIR) / "templates" / "core" / "vorfuehrung.html").read_text(
-            encoding="utf-8"
-        )
+        source = (Path(settings.BASE_DIR) / "templates" / "core" / "vorfuehrung.html").read_text(encoding="utf-8")
         self.assertNotIn("|safe", source)
         self.assertNotIn("<script>", source)
         self.assertNotIn("innerHTML", source)
         self.assertNotIn(" style=", source)
-        css = (Path(settings.BASE_DIR) / "core" / "static" / "core" / "demo.css").read_text(
-            encoding="utf-8"
-        )
+        css = (Path(settings.BASE_DIR) / "core" / "static" / "core" / "demo.css").read_text(encoding="utf-8")
         self.assertIn("prefers-reduced-motion", css)
         self.assertNotIn("landing-hero", css)
         # Folie und Steuerleiste füllen den Bildschirm; der Fuß überlappt nicht.
         self.assertIn("body.demo-deck-active .site-footer { display: none; }", css)
-        js = (Path(settings.BASE_DIR) / "core" / "static" / "core" / "app.js").read_text(
-            encoding="utf-8"
-        )
+        js = (Path(settings.BASE_DIR) / "core" / "static" / "core" / "app.js").read_text(encoding="utf-8")
         self.assertIn("[data-demo-deck]", js)
         self.assertIn("demo-deck-active", js)
         self.assertIn("prefers-reduced-motion", js)
@@ -369,10 +365,13 @@ class SecurityAndAccessTests(PilotTestCase):
             role=Membership.Role.MEMBER,
         )
         self.client.logout()
-        response = self.client.post(reverse("login"), {
-            "username": "login@example.org",
-            "password": "correct-password-1",
-        })
+        response = self.client.post(
+            reverse("login"),
+            {
+                "username": "login@example.org",
+                "password": "correct-password-1",
+            },
+        )
         self.assertRedirects(
             response,
             reverse("landing"),
@@ -420,12 +419,15 @@ class HandoverTests(PilotTestCase):
         return handover
 
     def test_member_creates_versioned_handover_and_audit(self):
-        response = self.client.post(reverse("handover_create"), {
-            "category": HandoverEntry.Category.MATERIAL,
-            "priority": HandoverEntry.Priority.IMPORTANT,
-            "title": "Bestand kontrollieren",
-            "details": "Versiegeltes Verbrauchsmaterial nachbestellen.",
-        })
+        response = self.client.post(
+            reverse("handover_create"),
+            {
+                "category": HandoverEntry.Category.MATERIAL,
+                "priority": HandoverEntry.Priority.IMPORTANT,
+                "title": "Bestand kontrollieren",
+                "details": "Versiegeltes Verbrauchsmaterial nachbestellen.",
+            },
+        )
         handover = HandoverEntry.objects.get(title="Bestand kontrollieren")
         self.assertRedirects(response, reverse("handover_detail", args=[handover.pk]))
         self.assertEqual(handover.revisions.count(), 1)
@@ -433,9 +435,12 @@ class HandoverTests(PilotTestCase):
 
     def test_member_cannot_change_status(self):
         handover = self.make_handover()
-        response = self.client.post(reverse("handover_status", args=[handover.pk]), {
-            "status": HandoverEntry.Status.DONE,
-        })
+        response = self.client.post(
+            reverse("handover_status", args=[handover.pk]),
+            {
+                "status": HandoverEntry.Status.DONE,
+            },
+        )
         self.assertEqual(response.status_code, 403)
         handover.refresh_from_db()
         self.assertEqual(handover.status, HandoverEntry.Status.OPEN)
@@ -444,9 +449,12 @@ class HandoverTests(PilotTestCase):
         handover = self.make_handover()
         self.membership.role = Membership.Role.SHIFT_LEAD
         self.membership.save(update_fields=["role"])
-        response = self.client.post(reverse("handover_status", args=[handover.pk]), {
-            "status": HandoverEntry.Status.DONE,
-        })
+        response = self.client.post(
+            reverse("handover_status", args=[handover.pk]),
+            {
+                "status": HandoverEntry.Status.DONE,
+            },
+        )
         self.assertRedirects(response, reverse("handover_detail", args=[handover.pk]))
         handover.refresh_from_db()
         self.assertEqual(handover.version, 2)
@@ -485,8 +493,12 @@ class MinimalInterfaceTests(PilotTestCase):
         self.assertContains(response, "Nächste Termine")
         # Dringende Übergaben erscheinen als erster Punkt der Aufmerksamkeitsliste.
         HandoverEntry.objects.create(
-            station=self.station, title="Dringend", details="x", category="station",
-            priority=HandoverEntry.Priority.URGENT, author=self.user,
+            station=self.station,
+            title="Dringend",
+            details="x",
+            category="station",
+            priority=HandoverEntry.Priority.URGENT,
+            author=self.user,
         )
         response = self.client.get(reverse("dashboard"))
         self.assertContains(response, reverse("handover_list") + "?ansicht=dringend")
@@ -535,15 +547,18 @@ class MinimalInterfaceTests(PilotTestCase):
         response = self.client.get(reverse("dashboard"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context["operations"], {
-            "defects_count": 1,
-            "urgent_defects_count": 1,
-            "asset_attention_count": 1,
-            "inventory_loans_count": 1,
-            "due_checklists_count": 1,
-            "task_total": 8,
-            "task_done": 0,
-        })
+        self.assertEqual(
+            response.context["operations"],
+            {
+                "defects_count": 1,
+                "urgent_defects_count": 1,
+                "asset_attention_count": 1,
+                "inventory_loans_count": 1,
+                "due_checklists_count": 1,
+                "task_total": 8,
+                "task_done": 0,
+            },
+        )
         self.assertContains(response, "Punkte brauchen Aufmerksamkeit")
         defects = next(item for item in response.context["attention_items"] if item["key"] == "defects")
         self.assertEqual((defects["value"], defects["title"]), (1, "Mangel"))
@@ -660,15 +675,16 @@ class StationTaskBoardTests(PilotTestCase):
         self.assertContains(response, "Fahrzeugcheck")
         self.assertContains(response, "Wochentagsaufgabe")
         task = StationTask.objects.get(station=self.station, title="Fahrzeugcheck")
-        done = self.client.post(reverse("task_toggle", args=[task.pk]), {
-            "tag": timezone.localdate().isoformat(),
-            "erledigt": "1",
-            "next": reverse("tasks_today"),
-        })
-        self.assertRedirects(done, reverse("tasks_today"))
-        self.assertTrue(
-            StationTaskCompletion.objects.filter(task=task, work_date=timezone.localdate()).exists()
+        done = self.client.post(
+            reverse("task_toggle", args=[task.pk]),
+            {
+                "tag": timezone.localdate().isoformat(),
+                "erledigt": "1",
+                "next": reverse("tasks_today"),
+            },
         )
+        self.assertRedirects(done, reverse("tasks_today"))
+        self.assertTrue(StationTaskCompletion.objects.filter(task=task, work_date=timezone.localdate()).exists())
         self.assertTrue(AuditEvent.objects.filter(action="station_task.completed").exists())
 
     def test_week_board_and_manage_permissions(self):
@@ -692,11 +708,14 @@ class StationTaskBoardTests(PilotTestCase):
     def _toggle(self, next_value):
         self.client.get(reverse("tasks_today"))
         task = StationTask.objects.get(station=self.station, title="Fahrzeugcheck")
-        return self.client.post(reverse("task_toggle", args=[task.pk]), {
-            "tag": timezone.localdate().isoformat(),
-            "erledigt": "1",
-            "next": next_value,
-        })
+        return self.client.post(
+            reverse("task_toggle", args=[task.pk]),
+            {
+                "tag": timezone.localdate().isoformat(),
+                "erledigt": "1",
+                "next": next_value,
+            },
+        )
 
     def test_task_toggle_accepts_safe_local_next_url(self):
         safe = reverse("tasks_week")
@@ -719,20 +738,26 @@ class StationTaskBoardTests(PilotTestCase):
     def test_task_toggle_defaults_when_next_missing(self):
         self.client.get(reverse("tasks_today"))
         task = StationTask.objects.get(station=self.station, title="Fahrzeugcheck")
-        response = self.client.post(reverse("task_toggle", args=[task.pk]), {
-            "tag": timezone.localdate().isoformat(),
-            "erledigt": "1",
-        })
+        response = self.client.post(
+            reverse("task_toggle", args=[task.pk]),
+            {
+                "tag": timezone.localdate().isoformat(),
+                "erledigt": "1",
+            },
+        )
         self.assertRedirects(response, reverse("tasks_today"))
 
 
 class BirthdayAndCoffeeTests(PilotTestCase):
     def test_birthday_is_opt_in_and_stores_no_year(self):
-        response = self.client.post(reverse("birthday_settings"), {
-            "day": 14,
-            "month": 6,
-            "consent": "on",
-        })
+        response = self.client.post(
+            reverse("birthday_settings"),
+            {
+                "day": 14,
+                "month": 6,
+                "consent": "on",
+            },
+        )
         self.assertRedirects(response, reverse("birthdays"))
         preference = BirthdayPreference.objects.get(user=self.user, station=self.station)
         self.assertTrue(preference.is_visible)
@@ -740,10 +765,13 @@ class BirthdayAndCoffeeTests(PilotTestCase):
         self.assertEqual(preference.month, 6)
         self.assertFalse(hasattr(preference, "year"))
 
-        response = self.client.post(reverse("birthday_settings"), {
-            "day": 14,
-            "month": 6,
-        })
+        response = self.client.post(
+            reverse("birthday_settings"),
+            {
+                "day": 14,
+                "month": 6,
+            },
+        )
         self.assertRedirects(response, reverse("birthdays"))
         preference.refresh_from_db()
         self.assertFalse(preference.is_visible)
@@ -753,10 +781,13 @@ class BirthdayAndCoffeeTests(PilotTestCase):
         self.assertIsNotNone(preference.withdrawn_at)
 
     def test_birthday_without_consent_does_not_persist_date(self):
-        response = self.client.post(reverse("birthday_settings"), {
-            "day": 14,
-            "month": 6,
-        })
+        response = self.client.post(
+            reverse("birthday_settings"),
+            {
+                "day": 14,
+                "month": 6,
+            },
+        )
         self.assertRedirects(response, reverse("birthdays"))
         preference = BirthdayPreference.objects.get(user=self.user, station=self.station)
         self.assertFalse(preference.is_visible)
@@ -765,11 +796,14 @@ class BirthdayAndCoffeeTests(PilotTestCase):
         self.assertIsNone(preference.consented_at)
 
     def test_birthday_rejects_impossible_calendar_date(self):
-        response = self.client.post(reverse("birthday_settings"), {
-            "day": 31,
-            "month": 2,
-            "consent": "on",
-        })
+        response = self.client.post(
+            reverse("birthday_settings"),
+            {
+                "day": 31,
+                "month": 2,
+                "consent": "on",
+            },
+        )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "kein gültiges Datum")
         self.assertFalse(
@@ -810,23 +844,29 @@ class BirthdayAndCoffeeTests(PilotTestCase):
             entry.delete()
 
     def test_only_cashier_can_create_coffee_entry(self):
-        response = self.client.post(reverse("coffee_create"), {
-            "member": self.user.pk,
-            "direction": "credit",
-            "amount_eur": Decimal("3.50"),
-            "reason": "Einzahlung",
-        })
+        response = self.client.post(
+            reverse("coffee_create"),
+            {
+                "member": self.user.pk,
+                "direction": "credit",
+                "amount_eur": Decimal("3.50"),
+                "reason": "Einzahlung",
+            },
+        )
         self.assertEqual(response.status_code, 403)
         self.assertEqual(CoffeeEntry.objects.count(), 0)
 
         self.membership.role = Membership.Role.CASHIER
         self.membership.save(update_fields=["role"])
-        response = self.client.post(reverse("coffee_create"), {
-            "member": self.user.pk,
-            "direction": "credit",
-            "amount_eur": Decimal("3.50"),
-            "reason": "Einzahlung",
-        })
+        response = self.client.post(
+            reverse("coffee_create"),
+            {
+                "member": self.user.pk,
+                "direction": "credit",
+                "amount_eur": Decimal("3.50"),
+                "reason": "Einzahlung",
+            },
+        )
         self.assertRedirects(response, reverse("coffee"))
         self.assertEqual(CoffeeEntry.objects.get().amount_cents, 350)
 
@@ -868,13 +908,19 @@ class BirthdayAndCoffeeTests(PilotTestCase):
             reason="Einzahlung",
             created_by=self.user,
         )
-        first = self.client.post(reverse("coffee_correct", args=[original.pk]), {
-            "reason": "Falscher Betrag",
-        })
+        first = self.client.post(
+            reverse("coffee_correct", args=[original.pk]),
+            {
+                "reason": "Falscher Betrag",
+            },
+        )
         self.assertRedirects(first, reverse("coffee"))
-        second = self.client.post(reverse("coffee_correct", args=[original.pk]), {
-            "reason": "Nochmals",
-        })
+        second = self.client.post(
+            reverse("coffee_correct", args=[original.pk]),
+            {
+                "reason": "Nochmals",
+            },
+        )
         self.assertRedirects(second, reverse("coffee"))
         self.assertEqual(CoffeeEntry.objects.filter(correction_of=original).count(), 1)
 
@@ -1072,9 +1118,10 @@ class FeedTests(PilotTestCase):
             locality="Test",
             attribution="Test",
         )
-        with patch("core.feed_sync.socket.getaddrinfo") as lookup, patch(
-            "core.feed_sync.urllib3.HTTPSConnectionPool"
-        ) as pool_class:
+        with (
+            patch("core.feed_sync.socket.getaddrinfo") as lookup,
+            patch("core.feed_sync.urllib3.HTTPSConnectionPool") as pool_class,
+        ):
             lookup.return_value = [(2, 1, 6, "", ("93.184.216.34", 443))]
             response = pool_class.return_value.request.return_value
             response.status = 200
@@ -1140,10 +1187,13 @@ class TeamAndAuditTests(PilotTestCase):
 
     def test_station_admin_assigns_pending_local_user(self):
         pending = User.objects.create_user("pending@example.org", first_name="Pia")
-        response = self.client.post(reverse("team_create"), {
-            "user": pending.pk,
-            "role": Membership.Role.SHIFT_LEAD,
-        })
+        response = self.client.post(
+            reverse("team_create"),
+            {
+                "user": pending.pk,
+                "role": Membership.Role.SHIFT_LEAD,
+            },
+        )
         self.assertRedirects(response, reverse("team"))
         assigned = Membership.objects.get(user=pending)
         self.assertEqual(assigned.station, self.station)
@@ -1158,10 +1208,13 @@ class TeamAndAuditTests(PilotTestCase):
             role=Membership.Role.MEMBER,
             is_active=False,
         )
-        response = self.client.post(reverse("team_create"), {
-            "user": pending.pk,
-            "role": Membership.Role.CASHIER,
-        })
+        response = self.client.post(
+            reverse("team_create"),
+            {
+                "user": pending.pk,
+                "role": Membership.Role.CASHIER,
+            },
+        )
         self.assertRedirects(response, reverse("team"))
         membership = Membership.objects.get(user=pending, station=self.station)
         self.assertTrue(membership.is_active)
@@ -1190,20 +1243,25 @@ class TeamAndAuditTests(PilotTestCase):
         self.assertEqual(self.client.get(reverse("dashboard")).status_code, 403)
 
     def test_admin_configures_station_modules_with_audit_event(self):
-        response = self.client.post(reverse("station_settings"), {
-            "name": "Wache Nord",
-            "calendar_enabled": "on",
-            "coffee_enabled": "on",
-        })
+        response = self.client.post(
+            reverse("station_settings"),
+            {
+                "name": "Wache Nord",
+                "calendar_enabled": "on",
+                "coffee_enabled": "on",
+            },
+        )
         self.assertRedirects(response, reverse("station_settings"))
         self.station.refresh_from_db()
         self.assertEqual(self.station.name, "Wache Nord")
         self.assertFalse(self.station.birthdays_enabled)
         self.assertFalse(self.station.feeds_enabled)
-        self.assertTrue(AuditEvent.objects.filter(
-            action="station.settings_updated",
-            station=self.station,
-        ).exists())
+        self.assertTrue(
+            AuditEvent.objects.filter(
+                action="station.settings_updated",
+                station=self.station,
+            ).exists()
+        )
 
     def test_disabled_module_is_hidden_and_returns_not_found(self):
         self.station.coffee_enabled = False
@@ -1213,10 +1271,13 @@ class TeamAndAuditTests(PilotTestCase):
         self.assertEqual(self.client.get(reverse("coffee")).status_code, 404)
 
     def test_admin_cannot_remove_own_admin_role(self):
-        response = self.client.post(reverse("membership_update", args=[self.membership.pk]), {
-            "role": Membership.Role.MEMBER,
-            "is_active": "on",
-        })
+        response = self.client.post(
+            reverse("membership_update", args=[self.membership.pk]),
+            {
+                "role": Membership.Role.MEMBER,
+                "is_active": "on",
+            },
+        )
         self.assertEqual(response.status_code, 200)
         self.membership.refresh_from_db()
         self.assertEqual(self.membership.role, Membership.Role.ADMIN)
@@ -1260,9 +1321,12 @@ class RetentionAuditExitAndMfaTests(PilotTestCase):
             is_visible=True,
             consented_at=timezone.now(),
         )
-        response = self.client.post(reverse("membership_update", args=[target.pk]), {
-            "role": Membership.Role.MEMBER,
-        })
+        response = self.client.post(
+            reverse("membership_update", args=[target.pk]),
+            {
+                "role": Membership.Role.MEMBER,
+            },
+        )
         self.assertRedirects(response, reverse("team"))
         pref = BirthdayPreference.objects.get(user=member, station=self.station)
         self.assertFalse(pref.is_visible)
@@ -1285,16 +1349,24 @@ class RetentionAuditExitAndMfaTests(PilotTestCase):
         HandoverRevision.objects.create(
             handover=handover,
             version=1,
-            snapshot={"category": "station", "priority": "normal", "status": "open",
-                      "title": "Alter Titel", "details": "Alter Text"},
+            snapshot={
+                "category": "station",
+                "priority": "normal",
+                "status": "open",
+                "title": "Alter Titel",
+                "details": "Alter Text",
+            },
             changed_by=self.user,
         )
-        response = self.client.post(reverse("handover_edit", args=[handover.pk]), {
-            "category": HandoverEntry.Category.TASK,
-            "priority": HandoverEntry.Priority.IMPORTANT,
-            "title": "Neuer Titel",
-            "details": "Neuer geheimer Freitext",
-        })
+        response = self.client.post(
+            reverse("handover_edit", args=[handover.pk]),
+            {
+                "category": HandoverEntry.Category.TASK,
+                "priority": HandoverEntry.Priority.IMPORTANT,
+                "title": "Neuer Titel",
+                "details": "Neuer geheimer Freitext",
+            },
+        )
         self.assertRedirects(response, reverse("handover_detail", args=[handover.pk]))
         handover.refresh_from_db()
         self.assertEqual(handover.version, 2)
@@ -1326,8 +1398,9 @@ class RetentionAuditExitAndMfaTests(PilotTestCase):
             title="Neu",
             last_seen_at=timezone.now(),
         )
-        from django.core.management import call_command
         from io import StringIO
+
+        from django.core.management import call_command
 
         out = StringIO()
         call_command("apply_retention", stdout=out)
@@ -1361,12 +1434,15 @@ class RetentionAuditExitAndMfaTests(PilotTestCase):
     def test_station_settings_audit_contains_structure_diff(self):
         self.membership.role = Membership.Role.ADMIN
         self.membership.save(update_fields=["role"])
-        response = self.client.post(reverse("station_settings"), {
-            "name": "Wache Diff",
-            "calendar_enabled": "on",
-            "coffee_enabled": "on",
-            "tasks_enabled": "on",
-        })
+        response = self.client.post(
+            reverse("station_settings"),
+            {
+                "name": "Wache Diff",
+                "calendar_enabled": "on",
+                "coffee_enabled": "on",
+                "tasks_enabled": "on",
+            },
+        )
         self.assertRedirects(response, reverse("station_settings"))
         event = AuditEvent.objects.filter(action="station.settings_updated").latest("created_at")
         self.assertIn("name", event.metadata["changes"])
@@ -1375,14 +1451,17 @@ class RetentionAuditExitAndMfaTests(PilotTestCase):
     def test_station_settings_audit_redacts_payment_values(self):
         self.membership.role = Membership.Role.ADMIN
         self.membership.save(update_fields=["role"])
-        response = self.client.post(reverse("station_settings"), {
-            "name": self.station.name,
-            "calendar_enabled": "on",
-            "coffee_enabled": "on",
-            "iban": "DE89370400440532013000",
-            "bic": "COBADEFFXXX",
-            "payment_note": "Verwendungszweck: Kaffeekasse",
-        })
+        response = self.client.post(
+            reverse("station_settings"),
+            {
+                "name": self.station.name,
+                "calendar_enabled": "on",
+                "coffee_enabled": "on",
+                "iban": "DE89370400440532013000",
+                "bic": "COBADEFFXXX",
+                "payment_note": "Verwendungszweck: Kaffeekasse",
+            },
+        )
         self.assertRedirects(response, reverse("station_settings"))
         event = AuditEvent.objects.filter(action="station.settings_updated").latest("created_at")
         payload = json.dumps(event.metadata)
@@ -1411,18 +1490,24 @@ class RetentionAuditExitAndMfaTests(PilotTestCase):
             confirmed_at=timezone.now(),
         )
         self.client.logout()
-        response = self.client.post(reverse("login"), {
-            "username": "mfa@example.org",
-            "password": password,
-        })
+        response = self.client.post(
+            reverse("login"),
+            {
+                "username": "mfa@example.org",
+                "password": password,
+            },
+        )
         self.assertRedirects(response, reverse("mfa_verify"))
         self.assertNotIn("_auth_user_id", self.client.session)
         bad = self.client.post(reverse("mfa_verify"), {"token": "000000"})
         self.assertEqual(bad.status_code, 200)
         self.assertContains(bad, "ungültig")
-        good = self.client.post(reverse("mfa_verify"), {
-            "token": pyotp.TOTP(secret).now(),
-        })
+        good = self.client.post(
+            reverse("mfa_verify"),
+            {
+                "token": pyotp.TOTP(secret).now(),
+            },
+        )
         self.assertEqual(good.status_code, 302)
         self.assertIn("_auth_user_id", self.client.session)
 
@@ -1455,10 +1540,13 @@ class PasskeyPushCalendarTests(PilotTestCase):
         self.assertIn("Probe", feed.content.decode())
         self.membership.role = Membership.Role.ADMIN
         self.membership.save(update_fields=["role"])
-        create = self.client.post(reverse("calendar_feed_manage"), {
-            "action": "create",
-            "label": "Tablet",
-        })
+        create = self.client.post(
+            reverse("calendar_feed_manage"),
+            {
+                "action": "create",
+                "label": "Tablet",
+            },
+        )
         self.assertRedirects(create, reverse("calendar_feed_manage"))
         token = CalendarFeedToken.objects.get(station=self.station)
         self.client.logout()
@@ -1477,10 +1565,12 @@ class PasskeyPushCalendarTests(PilotTestCase):
     def test_push_subscription_can_be_stored(self):
         response = self.client.post(
             reverse("push_settings"),
-            data=json.dumps({
-                "endpoint": "https://fcm.googleapis.com/fcm/send/abc123",
-                "keys": {"p256dh": "abc", "auth": "def"},
-            }),
+            data=json.dumps(
+                {
+                    "endpoint": "https://fcm.googleapis.com/fcm/send/abc123",
+                    "keys": {"p256dh": "abc", "auth": "def"},
+                }
+            ),
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 200)
@@ -1494,20 +1584,24 @@ class PasskeyPushCalendarTests(PilotTestCase):
     def test_push_subscription_rejects_endpoint_outside_allowlist(self):
         response = self.client.post(
             reverse("push_settings"),
-            data=json.dumps({
-                "endpoint": "http://169.254.169.254/latest/meta-data",
-                "keys": {"p256dh": "abc", "auth": "def"},
-            }),
+            data=json.dumps(
+                {
+                    "endpoint": "http://169.254.169.254/latest/meta-data",
+                    "keys": {"p256dh": "abc", "auth": "def"},
+                }
+            ),
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 400)
         self.assertFalse(PushSubscription.objects.filter(user=self.user).exists())
         internal = self.client.post(
             reverse("push_settings"),
-            data=json.dumps({
-                "endpoint": "https://intern.example.local:8443/push",
-                "keys": {"p256dh": "abc", "auth": "def"},
-            }),
+            data=json.dumps(
+                {
+                    "endpoint": "https://intern.example.local:8443/push",
+                    "keys": {"p256dh": "abc", "auth": "def"},
+                }
+            ),
             content_type="application/json",
         )
         self.assertEqual(internal.status_code, 400)
@@ -1544,14 +1638,17 @@ class RegistrationAccountChatTests(PilotTestCase):
     @override_settings(REGISTRATION_ENABLED=True)
     def test_self_registration_waits_for_admin_approval(self):
         self.client.logout()
-        response = self.client.post(reverse("register"), {
-            "username": "neu@example.org",
-            "first_name": "Neu",
-            "preferred_station": self.station.pk,
-            "note": "Schicht Team A",
-            "password1": "StrongPass-12345",
-            "password2": "StrongPass-12345",
-        })
+        response = self.client.post(
+            reverse("register"),
+            {
+                "username": "neu@example.org",
+                "first_name": "Neu",
+                "preferred_station": self.station.pk,
+                "note": "Schicht Team A",
+                "password1": "StrongPass-12345",
+                "password2": "StrongPass-12345",
+            },
+        )
         self.assertRedirects(response, reverse("login"))
         user = User.objects.get(username="neu@example.org")
         from .models import RegistrationRequest
@@ -1563,10 +1660,13 @@ class RegistrationAccountChatTests(PilotTestCase):
         self.membership.role = Membership.Role.ADMIN
         self.membership.save(update_fields=["role"])
         self.client.force_login(self.user)
-        approve = self.client.post(reverse("team_create"), {
-            "user": user.pk,
-            "role": Membership.Role.MEMBER,
-        })
+        approve = self.client.post(
+            reverse("team_create"),
+            {
+                "user": user.pk,
+                "role": Membership.Role.MEMBER,
+            },
+        )
         self.assertRedirects(approve, reverse("team"))
         request_row.refresh_from_db()
         self.assertEqual(request_row.status, RegistrationRequest.Status.APPROVED)
@@ -1619,13 +1719,16 @@ class RegistrationAccountChatTests(PilotTestCase):
         from .models import RegistrationRequest
 
         self.client.logout()
-        response = self.client.post(reverse("register"), {
-            "username": "ohne-wache@example.org",
-            "first_name": "Ohne",
-            "note": "Bitte irgendwo zuordnen",
-            "password1": "StrongPass-12345",
-            "password2": "StrongPass-12345",
-        })
+        response = self.client.post(
+            reverse("register"),
+            {
+                "username": "ohne-wache@example.org",
+                "first_name": "Ohne",
+                "note": "Bitte irgendwo zuordnen",
+                "password1": "StrongPass-12345",
+                "password2": "StrongPass-12345",
+            },
+        )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Bitte eine Wache auswählen.")
         self.assertFalse(User.objects.filter(username="ohne-wache@example.org").exists())
@@ -1655,14 +1758,17 @@ class RegistrationAccountChatTests(PilotTestCase):
     def test_master_admin_creates_user_with_membership(self):
         self.membership.role = Membership.Role.ADMIN
         self.membership.save(update_fields=["role"])
-        response = self.client.post(reverse("team_user_create"), {
-            "username": "kollege@example.org",
-            "first_name": "Kim",
-            "last_name": "Kollege",
-            "password1": "StrongPass-12345",
-            "password2": "StrongPass-12345",
-            "role": Membership.Role.MEMBER,
-        })
+        response = self.client.post(
+            reverse("team_user_create"),
+            {
+                "username": "kollege@example.org",
+                "first_name": "Kim",
+                "last_name": "Kollege",
+                "password1": "StrongPass-12345",
+                "password2": "StrongPass-12345",
+                "role": Membership.Role.MEMBER,
+            },
+        )
         self.assertRedirects(response, reverse("team"))
         created = User.objects.get(username="kollege@example.org")
         membership = Membership.objects.get(user=created, station=self.station)
@@ -1673,12 +1779,15 @@ class RegistrationAccountChatTests(PilotTestCase):
         self.assertEqual(self.client.get(reverse("dashboard")).status_code, 200)
 
     def test_account_home_updates_profile(self):
-        response = self.client.post(reverse("account_home"), {
-            "action": "profile",
-            "profile-first_name": "Mara",
-            "profile-last_name": "Muster",
-            "profile-email": "mara@example.org",
-        })
+        response = self.client.post(
+            reverse("account_home"),
+            {
+                "action": "profile",
+                "profile-first_name": "Mara",
+                "profile-last_name": "Muster",
+                "profile-email": "mara@example.org",
+            },
+        )
         self.assertRedirects(response, reverse("account_home"))
         self.user.refresh_from_db()
         self.assertEqual(self.user.last_name, "Muster")
@@ -1694,10 +1803,13 @@ class RegistrationAccountChatTests(PilotTestCase):
         png = BytesIO()
         Image.new("RGB", (80, 80), color=(30, 90, 50)).save(png, format="PNG")
         upload = SimpleUploadedFile("avatar.png", png.getvalue(), content_type="image/png")
-        response = self.client.post(reverse("account_home"), {
-            "action": "avatar",
-            "avatar-avatar": upload,
-        })
+        response = self.client.post(
+            reverse("account_home"),
+            {
+                "action": "avatar",
+                "avatar-avatar": upload,
+            },
+        )
         self.assertRedirects(response, reverse("account_home"))
         profile = UserProfile.objects.get(user=self.user)
         self.assertTrue(profile.has_avatar)
@@ -1927,9 +2039,7 @@ class WasteCalendarTests(PilotTestCase):
         from .models import WasteCollection
         from .waste_sync import sync_station_waste
 
-        WasteCollection.objects.create(
-            station=self.station, title="Alt", starts_at=timezone.now()
-        )
+        WasteCollection.objects.create(station=self.station, title="Alt", starts_at=timezone.now())
         with patch("core.waste_sync.fetch_waste_calendar") as fetch:
             fetch.return_value = self._ics(
                 ("Restmuell", "20260905T060000", "20260905T070000"),
@@ -1958,9 +2068,10 @@ class WasteCalendarTests(PilotTestCase):
     def test_redirect_is_rejected(self):
         from .waste_sync import fetch_waste_calendar
 
-        with patch("core.waste_sync.socket.getaddrinfo") as lookup, patch(
-            "core.waste_sync.urllib3.HTTPSConnectionPool"
-        ) as pool_class:
+        with (
+            patch("core.waste_sync.socket.getaddrinfo") as lookup,
+            patch("core.waste_sync.urllib3.HTTPSConnectionPool") as pool_class,
+        ):
             lookup.return_value = [(2, 1, 6, "", ("93.184.216.34", 443))]
             response = pool_class.return_value.request.return_value
             response.status = 302
@@ -1984,8 +2095,8 @@ class WasteCalendarTests(PilotTestCase):
         self.assertIn("wachbuch-waste-", feed.content.decode())
 
     def test_disabled_waste_calendar_hides_from_agenda(self):
-        from .models import WasteCollection
         from .holidays import station_agenda
+        from .models import WasteCollection
 
         self.station.waste_calendar_enabled = False
         self.station.save(update_fields=["waste_calendar_enabled"])
@@ -2027,6 +2138,7 @@ class WasteCalendarTests(PilotTestCase):
 
     def test_host_outside_allowlist_is_rejected(self):
         from core.forms import StationSettingsForm
+
         from .waste_sync import fetch_waste_calendar
 
         with self.assertRaises(ValueError):
@@ -2135,20 +2247,26 @@ class ApiMobileFoundationTests(PilotTestCase):
         self.assertEqual(ok.json()["results"][0]["title"], "Material nachlegen")
 
     def test_account_ui_creates_revocable_token(self):
-        create = self.client.post(reverse("api_tokens_manage"), {
-            "action": "create",
-            "label": "iOS",
-        })
+        create = self.client.post(
+            reverse("api_tokens_manage"),
+            {
+                "action": "create",
+                "label": "iOS",
+            },
+        )
         self.assertEqual(create.status_code, 200)
         self.assertIsNotNone(create.context["plaintext_token"])
         self.assertTrue(create.context["mobile_setup_url"])
         from .models import ApiToken
 
         token = ApiToken.objects.get(user=self.user, label="iOS")
-        revoke = self.client.post(reverse("api_tokens_manage"), {
-            "action": "revoke",
-            "token_id": token.pk,
-        })
+        revoke = self.client.post(
+            reverse("api_tokens_manage"),
+            {
+                "action": "revoke",
+                "token_id": token.pk,
+            },
+        )
         self.assertRedirects(revoke, reverse("api_tokens_manage"))
         token.refresh_from_db()
         self.assertFalse(token.is_active)
@@ -2196,12 +2314,14 @@ class ApiUnifiedContractTests(PilotTestCase):
         raw = self._token()
         response = self.client.post(
             reverse("api_v1_uebergaben"),
-            data=json.dumps({
-                "category": HandoverEntry.Category.STATION,
-                "priority": HandoverEntry.Priority.NORMAL,
-                "title": "Funkgerät laden",
-                "details": "Ohne Patientendaten",
-            }),
+            data=json.dumps(
+                {
+                    "category": HandoverEntry.Category.STATION,
+                    "priority": HandoverEntry.Priority.NORMAL,
+                    "title": "Funkgerät laden",
+                    "details": "Ohne Patientendaten",
+                }
+            ),
             content_type="application/json",
             **self._auth(raw),
         )
@@ -2250,12 +2370,14 @@ class ApiUnifiedContractTests(PilotTestCase):
         starts = (timezone.localtime() + timedelta(days=2)).replace(hour=10, minute=0, second=0, microsecond=0)
         created = self.client.post(
             reverse("api_v1_kalender"),
-            data=json.dumps({
-                "title": "Dienstbesprechung",
-                "description": "",
-                "starts_at": starts.strftime("%Y-%m-%dT%H:%M"),
-                "ends_at": (starts + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M"),
-            }),
+            data=json.dumps(
+                {
+                    "title": "Dienstbesprechung",
+                    "description": "",
+                    "starts_at": starts.strftime("%Y-%m-%dT%H:%M"),
+                    "ends_at": (starts + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M"),
+                }
+            ),
             content_type="application/json",
             **self._auth(raw),
         )
@@ -2265,12 +2387,14 @@ class ApiUnifiedContractTests(PilotTestCase):
         self.membership.save(update_fields=["role"])
         coffee = self.client.post(
             reverse("api_v1_kaffeekasse"),
-            data=json.dumps({
-                "member": self.user.pk,
-                "direction": "credit",
-                "amount_eur": "5.00",
-                "reason": "Einzahlung",
-            }),
+            data=json.dumps(
+                {
+                    "member": self.user.pk,
+                    "direction": "credit",
+                    "amount_eur": "5.00",
+                    "reason": "Einzahlung",
+                }
+            ),
             content_type="application/json",
             **self._auth(raw),
         )
@@ -2295,9 +2419,7 @@ class ApiUnifiedContractTests(PilotTestCase):
 
         self.station.checklists_enabled = True
         self.station.save(update_fields=["checklists_enabled"])
-        checklist = Checklist.objects.create(
-            station=self.station, title="Fahrzeugcheck", description="Täglich"
-        )
+        checklist = Checklist.objects.create(station=self.station, title="Fahrzeugcheck", description="Täglich")
         tyres = ChecklistItem.objects.create(checklist=checklist, text="Reifen", position=0)
         listed = self.client.get(reverse("api_v1_checklisten"), **self._auth(raw))
         self.assertEqual(listed.status_code, 200)
@@ -2419,12 +2541,15 @@ class ApiUnifiedContractTests(PilotTestCase):
         self.client.force_login(self.user)
         raw = self._token()
         self.assertTrue(ApiToken.objects.filter(user=self.user, is_active=True).exists())
-        changed = self.client.post(reverse("account_home"), {
-            "action": "password",
-            "password-old_password": password,
-            "password-new_password1": "Completely-New-Pass-99",
-            "password-new_password2": "Completely-New-Pass-99",
-        })
+        changed = self.client.post(
+            reverse("account_home"),
+            {
+                "action": "password",
+                "password-old_password": password,
+                "password-new_password1": "Completely-New-Pass-99",
+                "password-new_password2": "Completely-New-Pass-99",
+            },
+        )
         self.assertRedirects(changed, reverse("account_home"))
         self.assertFalse(ApiToken.objects.filter(user=self.user, is_active=True).exists())
         denied = self.client.get(reverse("api_v1_me"), **self._auth(raw))
@@ -2655,9 +2780,7 @@ class DemoModeTests(TestCase):
         membership = Membership.objects.get(user=admin, is_active=True)
         self.assertEqual(membership.role, Membership.Role.ADMIN)
         self.assertTrue(membership.station.checklists_enabled)
-        self.assertGreaterEqual(
-            HandoverEntry.objects.filter(title__startswith=DEMO_MARKER).count(), 3
-        )
+        self.assertGreaterEqual(HandoverEntry.objects.filter(title__startswith=DEMO_MARKER).count(), 3)
         self.assertTrue(CoffeeEntry.objects.filter(reason__startswith=DEMO_MARKER).exists())
         self.assertTrue(Checklist.objects.filter(title__startswith=DEMO_MARKER).exists())
 
@@ -2665,9 +2788,7 @@ class DemoModeTests(TestCase):
         self.assertTrue(again.skipped)
         count = HandoverEntry.objects.filter(title__startswith=DEMO_MARKER).count()
         load_demo_data(reset=True)
-        self.assertEqual(
-            HandoverEntry.objects.filter(title__startswith=DEMO_MARKER).count(), count
-        )
+        self.assertEqual(HandoverEntry.objects.filter(title__startswith=DEMO_MARKER).count(), count)
 
         call_command("load_demo_data")
         landing = self.client.get(reverse("landing"))
@@ -2746,10 +2867,7 @@ class DatabaseRoleLeastPrivilegeTests(TestCase):
         )
         for forbidden in ("INSERT", "UPDATE", "DELETE"):
             self.assertFalse(
-                any(
-                    f"GRANT {forbidden}" in statement and "TO rwsth_backup" in statement
-                    for statement in executed
-                ),
+                any(f"GRANT {forbidden}" in statement and "TO rwsth_backup" in statement for statement in executed),
                 f"Backup-Rolle darf kein {forbidden} bekommen: {executed}",
             )
 
@@ -2775,16 +2893,14 @@ class DatabaseRoleLeastPrivilegeTests(TestCase):
         executed = self._run_grant({}, [])
         self.assertTrue(
             any(
-                statement
-                == "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO rwsth_app"
+                statement == "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO rwsth_app"
                 for statement in executed
             ),
             executed,
         )
         self.assertTrue(
             any(
-                statement
-                == "REVOKE UPDATE, DELETE ON core_coffeeentry, core_coffeecashmovement, core_auditevent, "
+                statement == "REVOKE UPDATE, DELETE ON core_coffeeentry, core_coffeecashmovement, core_auditevent, "
                 "core_handoverrevision, core_handoverresponse, core_checklistcompletion, core_stockmovement, "
                 "core_maintenancelog, core_deviceroutinecheck, core_devicetrainingrecord, "
                 "core_vehiclehandover, core_disinfectionprotocol, core_sopreceipt, core_soprevision, "
@@ -2800,19 +2916,12 @@ class DatabaseRoleLeastPrivilegeTests(TestCase):
 
         vendor = connection.vendor
         if vendor != "postgresql":
-            self.skipTest(
-                "Live-Privileg-Pruefung nur gegen PostgreSQL aussagekraeftig; "
-                f"vendor={vendor}."
-            )
+            self.skipTest(f"Live-Privileg-Pruefung nur gegen PostgreSQL aussagekraeftig; vendor={vendor}.")
         database_name = str(connection.settings_dict.get("NAME") or "")
         if database_name.startswith("test_"):
-            self.skipTest(
-                "Produktionsrollen-Grants sind in der isolierten Django-Testdatenbank nicht gesetzt."
-            )
+            self.skipTest("Produktionsrollen-Grants sind in der isolierten Django-Testdatenbank nicht gesetzt.")
         with connection.cursor() as cursor:
-            cursor.execute(
-                "SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'rwsth_backup'"
-            )
+            cursor.execute("SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'rwsth_backup'")
             row = cursor.fetchone()
         if not row:
             self.skipTest("Backup-Rolle ist nur in der PostgreSQL-Live-Umgebung vorhanden.")
@@ -2828,6 +2937,8 @@ class DatabaseRoleLeastPrivilegeTests(TestCase):
         self.assertFalse(insert_priv)
         self.assertFalse(update_priv)
         self.assertFalse(delete_priv)
+
+
 WEB_PUSH_SETTINGS = {
     "WEB_PUSH_ENABLED": True,
     "VAPID_PUBLIC_KEY": "BPtest",
@@ -2846,14 +2957,18 @@ class _PushOutboxBase(TransactionTestCase):
         Membership.objects.create(user=self.author, station=self.station, role=Membership.Role.MEMBER)
         Membership.objects.create(user=self.other, station=self.station, role=Membership.Role.SHIFT_LEAD)
         self.sub_author = PushSubscription.objects.create(
-            user=self.author, station=self.station,
+            user=self.author,
+            station=self.station,
             endpoint="https://push.example/author/1",
-            p256dh="p1", auth="a1",
+            p256dh="p1",
+            auth="a1",
         )
         self.sub_other = PushSubscription.objects.create(
-            user=self.other, station=self.station,
+            user=self.other,
+            station=self.station,
             endpoint="https://push.example/other/1",
-            p256dh="p2", auth="a2",
+            p256dh="p2",
+            auth="a2",
         )
 
     def make_handover(self, title="Dringend"):
@@ -3036,9 +3151,7 @@ class PushOutboxWorkerTests(_PushOutboxBase):
         outbox = PushOutbox.objects.get()
         self.assertEqual(outbox.attempts, PushOutbox.MAX_ATTEMPTS)
         self.assertEqual(outbox.status, PushOutbox.Status.DISCARDED)
-        self.assertTrue(
-            AuditEvent.objects.filter(action="push.outbox_failed").exists()
-        )
+        self.assertTrue(AuditEvent.objects.filter(action="push.outbox_failed").exists())
 
     @override_settings(**WEB_PUSH_SETTINGS)
     def test_worker_drops_subscription_on_404(self):
@@ -3067,8 +3180,10 @@ class PushOutboxWorkerTests(_PushOutboxBase):
         from .models import PushOutbox
 
         outbox = PushOutbox(
-            station=self.station, user=self.other,
-            subscription=self.sub_other, payload="{}",
+            station=self.station,
+            user=self.other,
+            subscription=self.sub_other,
+            payload="{}",
         )
         self.assertEqual(outbox.next_backoff_seconds, PushOutbox.BACKOFF_SECONDS[0])
         outbox.attempts = 1
@@ -3082,8 +3197,10 @@ class PushOutboxRetentionTests(_PushOutboxBase):
         from .models import PushOutbox
 
         out = PushOutbox.objects.create(
-            station=self.station, user=self.other,
-            subscription=self.sub_other, payload="{}",
+            station=self.station,
+            user=self.other,
+            subscription=self.sub_other,
+            payload="{}",
             status=status,
         )
         PushOutbox.objects.filter(pk=out.pk).update(
@@ -3096,8 +3213,10 @@ class PushOutboxRetentionTests(_PushOutboxBase):
 
         old = self._create_old(PushOutbox.Status.SENT)
         fresh = PushOutbox.objects.create(
-            station=self.station, user=self.other,
-            subscription=self.sub_other, payload="{}",
+            station=self.station,
+            user=self.other,
+            subscription=self.sub_other,
+            payload="{}",
             status=PushOutbox.Status.SENT,
         )
         old_pending = self._create_old(PushOutbox.Status.PENDING)

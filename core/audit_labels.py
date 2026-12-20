@@ -5,6 +5,7 @@ Gespeichert bleibt der technische Code (``handover.status_changed``,
 erscheinen unverändert. Bewusst keine Objektnamen oder Titel: Auditoren
 erhalten keine fachlichen Freitexte (AGENTS.md, Abschnitt 4).
 """
+
 from __future__ import annotations
 
 from typing import TypedDict
@@ -249,7 +250,7 @@ def _model(object_type: str):
     for label in OWN_APP_LABELS:
         try:
             return apps.get_model(label, object_type)
-        except (LookupError, ValueError):
+        except LookupError, ValueError:
             continue
     return None
 
@@ -316,11 +317,13 @@ def _change_rows(model, metadata: dict) -> list[ChangeRow]:
             continue
         label = field_label(model, name)
         if "from" in diff or "to" in diff:
-            rows.append({
-                "field": label,
-                "from": value_label(model, name, diff.get("from")),
-                "to": value_label(model, name, diff.get("to")),
-            })
+            rows.append(
+                {
+                    "field": label,
+                    "from": value_label(model, name, diff.get("from")),
+                    "to": value_label(model, name, diff.get("to")),
+                }
+            )
         else:
             rows.append({"field": label, "changed": True})
     return rows

@@ -23,12 +23,13 @@ Neue Modelle oder Felder: hier eintragen, dann
 ``python manage.py data_catalog --write`` und den Unterschied in
 ``docs/DATENKATALOG.md`` mit committen.
 """
+
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from collections.abc import Callable
 
 from django.conf import settings
 
@@ -62,7 +63,10 @@ ROLE_LEGEND = (
     ("Master-Admin", "Rolle `admin`, Verwaltung der Wache"),
     ("Auditor", "Rolle `auditor`, liest nur das Audit-Protokoll, keine fachlichen Freitexte"),
     ("die Person selbst", "nur die eigenen Einträge"),
-    ("Wachenterminal (Dienstkonto)", "gemeinsames Gerät an der Wache, Rolle Mitglied, nur Alltagsbereiche (docs/PI-WACHENTERMINAL.md)"),
+    (
+        "Wachenterminal (Dienstkonto)",
+        "gemeinsames Gerät an der Wache, Rolle Mitglied, nur Alltagsbereiche (docs/PI-WACHENTERMINAL.md)",
+    ),
     ("Wachen-Display", "Bildschirm mit Display-Link, ohne Anmeldung"),
     ("öffentlich", "ohne Anmeldung erreichbar"),
     ("Superuser (Django-Admin)", "technischer Betrieb unter `/django-admin/`, ohne Bindung an eine Wache"),
@@ -84,8 +88,14 @@ CHANNEL_LABELS = {
 CHANNEL_LEGEND = (
     ("Web", "Weboberfläche nach Anmeldung, immer an die eigene Wache gebunden"),
     ("App (API)", "App-Zugang über `/api/v1/` mit persönlichem App-Token"),
-    ("Wachenterminal", "Alltagsmodus am registrierten Terminal unter dem Dienstkonto; geprüft gegen `core/terminal.py` (OPEN_MODE_PATHS)"),
-    ("Display", "Wachen-Display sowie Sperrbildschirm und Startseite des Wachenterminals: nur Titel, Zählwerte und Ampeln, ohne Anmeldung sichtbar; geprüft gegen die Abfragen von `core/display.py`"),
+    (
+        "Wachenterminal",
+        "Alltagsmodus am registrierten Terminal unter dem Dienstkonto; geprüft gegen `core/terminal.py` (OPEN_MODE_PATHS)",
+    ),
+    (
+        "Display",
+        "Wachen-Display sowie Sperrbildschirm und Startseite des Wachenterminals: nur Titel, Zählwerte und Ampeln, ohne Anmeldung sichtbar; geprüft gegen die Abfragen von `core/display.py`",
+    ),
     ("öffentliche Seite", "Impressum, Datenschutz und Anmeldung ohne Konto"),
     ("Export/Datei", "CSV-, ICS- oder Druckausgabe"),
     ("E-Mail", "Versand über den eingetragenen SMTP-Server (nur wenn eingerichtet)"),
@@ -150,80 +160,102 @@ RETENTION_RULES = {
     rule.key: rule
     for rule in (
         RetentionRule(
-            "sessions", "Sitzung",
+            "sessions",
+            "Sitzung",
             "läuft nach 12 Stunden ab; abgelaufene Sitzungen löscht `housekeeping` stündlich",
-            lambda: f"läuft nach {_session_hours()} Stunden ab (SESSION_COOKIE_AGE); abgelaufene Sitzungen löscht `housekeeping` stündlich",
+            lambda: (
+                f"läuft nach {_session_hours()} Stunden ab (SESSION_COOKIE_AGE); abgelaufene Sitzungen löscht `housekeeping` stündlich"
+            ),
             automatic=True,
         ),
         RetentionRule(
-            "login_log", "Anmeldeprotokoll",
+            "login_log",
+            "Anmeldeprotokoll",
             "30 Tage (LOGIN_LOG_RETENTION_DAYS, `housekeeping`)",
             lambda: f"{_days(_login_log_days())} (LOGIN_LOG_RETENTION_DAYS, `housekeeping`)",
             automatic=True,
         ),
         RetentionRule(
-            "login_attempts", "Sperrzähler",
+            "login_attempts",
+            "Sperrzähler",
             "django-axes entfernt den Zähler nach erfolgreicher Anmeldung und nach Ablauf der Sperrzeit (1 Stunde) beim nächsten Anmeldeversuch",
             automatic=True,
         ),
         RetentionRule(
-            "error_events", "Fehlerereignis",
+            "error_events",
+            "Fehlerereignis",
             "30 Tage (ERROR_EVENT_RETENTION_DAYS, `housekeeping`)",
             lambda: f"{_days(_error_days())} (ERROR_EVENT_RETENTION_DAYS, `housekeeping`)",
             automatic=True,
         ),
         RetentionRule(
-            "qr_login_24h", "QR-Anmeldung",
+            "qr_login_24h",
+            "QR-Anmeldung",
             "abgeschlossene oder abgelaufene Vorgänge nach 24 Stunden (`housekeeping`)",
             automatic=True,
         ),
         RetentionRule(
-            "terminal_pairing", "Kopplungscode",
+            "terminal_pairing",
+            "Kopplungscode",
             "gilt 120 Sekunden; abgelaufene Codes löscht die nächste Kopplung nach einem Tag",
             automatic=True,
         ),
         RetentionRule(
-            "push_outbox", "Push-Warteschlange",
+            "push_outbox",
+            "Push-Warteschlange",
             "versendete oder verworfene Nachrichten nach 30 Tagen (`housekeeping`)",
             lambda: f"versendete oder verworfene Nachrichten nach {_days(_push_days())} (`housekeeping`)",
             automatic=True,
         ),
         RetentionRule(
-            "signal_outbox", "Signal-Warteschlange",
+            "signal_outbox",
+            "Signal-Warteschlange",
             "gesendete Nachrichten nach 30 Tagen (Signal-Worker)",
             lambda: f"gesendete Nachrichten nach {_days(_signal_days())} (Signal-Worker)",
             automatic=True,
         ),
         RetentionRule(
-            "feed", "Meldungen",
+            "feed",
+            "Meldungen",
             "90 Tage nach dem letzten Abruf (RETENTION_FEED_DAYS, `housekeeping`)",
-            lambda: f"{_days(getattr(settings, 'RETENTION_FEED_DAYS', 0))} nach dem letzten Abruf (RETENTION_FEED_DAYS, `housekeeping`)",
+            lambda: (
+                f"{_days(getattr(settings, 'RETENTION_FEED_DAYS', 0))} nach dem letzten Abruf (RETENTION_FEED_DAYS, `housekeeping`)"
+            ),
             automatic=True,
         ),
         RetentionRule(
-            "feedback", "Rückmeldung",
+            "feedback",
+            "Rückmeldung",
             "365 Tage (FEEDBACK_RETENTION_DAYS, `housekeeping`); vorher von Hand löschbar",
-            lambda: f"{_days(getattr(settings, 'FEEDBACK_RETENTION_DAYS', 0))} (FEEDBACK_RETENTION_DAYS, `housekeeping`); vorher von Hand löschbar",
+            lambda: (
+                f"{_days(getattr(settings, 'FEEDBACK_RETENTION_DAYS', 0))} (FEEDBACK_RETENTION_DAYS, `housekeeping`); vorher von Hand löschbar"
+            ),
             automatic=True,
         ),
         RetentionRule(
-            "audit", "Audit",
+            "audit",
+            "Audit",
             "unbegrenzt, solange RETENTION_AUDIT_DAYS = 0 (Standard); sonst löscht `apply_retention` mit den Rechten des Datenbank-Eigentümers",
-            lambda: f"{_days(getattr(settings, 'RETENTION_AUDIT_DAYS', 0))} (RETENTION_AUDIT_DAYS, `apply_retention` mit den Rechten des Datenbank-Eigentümers)",
+            lambda: (
+                f"{_days(getattr(settings, 'RETENTION_AUDIT_DAYS', 0))} (RETENTION_AUDIT_DAYS, `apply_retention` mit den Rechten des Datenbank-Eigentümers)"
+            ),
             automatic=True,
         ),
         RetentionRule(
-            "checklist_draft", "Checklisten-Zwischenstand",
+            "checklist_draft",
+            "Checklisten-Zwischenstand",
             "der Abschluss des Laufs löscht ihn; sonst nach 30 Tagen ohne Änderung (`housekeeping`)",
             automatic=True,
         ),
         RetentionRule(
-            "rate_limit", "Rate-Limit-Zähler",
+            "rate_limit",
+            "Rate-Limit-Zähler",
             "abgelaufene Zähler stündlich (`housekeeping`); gespeichert ist nur ein Hash",
             automatic=True,
         ),
         RetentionRule(
-            "demo", "Demo-Besuch",
+            "demo",
+            "Demo-Besuch",
             "beim Abmelden, nach 30 Minuten ohne Aktivität oder spätestens nach 120 Minuten (DEMO_SANDBOX_IDLE_MINUTES, DEMO_SANDBOX_MAX_MINUTES)",
             lambda: (
                 f"beim Abmelden, nach {getattr(settings, 'DEMO_SANDBOX_IDLE_MINUTES', 30)} Minuten ohne Aktivität "
@@ -232,61 +264,74 @@ RETENTION_RULES = {
             automatic=True,
         ),
         RetentionRule(
-            "waste_replace", "Abholtermine",
+            "waste_replace",
+            "Abholtermine",
             "werden bei jedem Abgleich des Müllkalenders ersetzt",
             automatic=True,
         ),
         RetentionRule(
-            "withdrawal", "Freiwillige Angabe",
+            "withdrawal",
+            "Freiwillige Angabe",
             "beim Widerruf sofort entfernt (Geburtstag: Tag und Monat geleert; Signal: Nummer gelöscht)",
             automatic=True,
         ),
         RetentionRule(
-            "device_unregister", "Gerätebindung",
+            "device_unregister",
+            "Gerätebindung",
             "beim Abmelden des Geräts oder wenn der Push-Dienst die Adresse als ungültig meldet",
             automatic=True,
         ),
         RetentionRule(
-            "token", "Zugangsschlüssel",
+            "token",
+            "Zugangsschlüssel",
             "gilt bis Ablauf oder Widerruf; widerrufene und abgelaufene Einträge bleiben ohne technische Löschung",
             gap=True,
         ),
         RetentionRule(
-            "account", "Konto",
+            "account",
+            "Konto",
             "solange das Konto besteht; Deaktivieren oder Löschen durch Master-Admin bzw. Superuser",
         ),
         RetentionRule(
-            "evidence", "Nachweis",
+            "evidence",
+            "Nachweis",
             "keine automatische Löschung; Web und App bieten kein Löschen an; Aufbewahrung laut Löschkonzept",
         ),
         RetentionRule(
-            "training_replace", "Einweisung",
+            "training_replace",
+            "Einweisung",
             "keine automatische Löschung; eine neue Einweisung derselben Person am selben Gerät ersetzt die vorige "
             "(Einzeleinweisung löscht sie, Gruppenschulung überschreibt sie); Aufbewahrung laut Löschkonzept",
         ),
         RetentionRule(
-            "task_reopen", "Erledigt-Vermerk",
+            "task_reopen",
+            "Erledigt-Vermerk",
             "keine automatische Löschung; „Wieder öffnen“ löscht den Vermerk (Audit station_task.reopened)",
         ),
         RetentionRule(
-            "organisational", "Organisationsdaten",
+            "organisational",
+            "Organisationsdaten",
             "keine automatische Löschung; bleibt, bis die Wache den Eintrag nicht mehr braucht",
         ),
         RetentionRule(
-            "attachment", "Anhang",
+            "attachment",
+            "Anhang",
             "keine automatische Löschung; Löschung zusammen mit dem Vorgang laut Löschkonzept",
             gap=True,
         ),
         RetentionRule(
-            "config", "Einstellung",
+            "config",
+            "Einstellung",
             "solange die Installation besteht; Änderung durch Master-Admin",
         ),
         RetentionRule(
-            "technical", "Technische Tabelle",
+            "technical",
+            "Technische Tabelle",
             "ohne Personenbezug; bleibt, solange die Installation besteht",
         ),
         RetentionRule(
-            "gap", "Lücke",
+            "gap",
+            "Lücke",
             "keine technische Löschung (siehe docs/LOESCHKONZEPT.md, Lücken)",
             gap=True,
         ),
@@ -384,389 +429,1024 @@ BACKFILL_PERSON_FIELD_NOTE = "bei einem Nachtrag vom Papierbogen die Person, die
 
 MODULES = (
     ModuleSpec(
-        "konto", "Konten, Anmeldung und Rollen",
+        "konto",
+        "Konten, Anmeldung und Rollen",
         "Anmeldung, Zwei-Faktor-Schutz, Rollen je Wache und App-Zugänge.",
-        flag=None, web_prefixes=("/konto/", "/team/", "/anmelden/", "/registrieren/", "/aktivieren/", "/abmelden/", "/sprache/"),
+        flag=None,
+        web_prefixes=("/konto/", "/team/", "/anmelden/", "/registrieren/", "/aktivieren/", "/abmelden/", "/sprache/"),
         entry_url="account_home",
         evaluations=(
             EvaluationSpec("team", "Teamliste mit Namen, Rollen und Zwei-Faktor-Stand", ("admin",), True),
             EvaluationSpec("team_invites", "Offene Einladungen mit Namen", ("admin",), True),
         ),
         models=(
-            ModelSpec("auth.User", "Benutzerkonto: Anmeldename, Name, E-Mail, Passwort-Hash", ("self", "admin", "auditor", "display", "superuser"), ("self", "admin", "superuser"), ("web", "app", "display"), "account",
-                      note="Andere Inhaltsrollen sehen Vor- und Nachnamen dort, wo Einträge einer Person zugeordnet sind; der Auditor sieht Namen im Audit-Protokoll; "
-                           "Display und Sperrbildschirm zeigen am Geburtstag Vorname und Anfangsbuchstaben (nur mit Einwilligung)."),
-            ModelSpec("auth.Group", "Django-Gruppen (in Staffeta ungenutzt)", ("superuser",), ("superuser",), (), "technical"),
-            ModelSpec("auth.Permission", "Django-Rechte für den Django-Admin", ("superuser",), ("system",), (), "technical"),
-            ModelSpec("core.UserProfile", "Sprache und Profilbild", ("self", "member", "shift_lead", "cashier", "admin", "terminal"), ("self",), ("web", "app", "terminal"), "account",
-                      note="Profilbilder sehen Inhaltsrollen derselben Wache und das Wachenterminal (nur Anzeige)."),
-            ModelSpec("core.Membership", "Rolle einer Person in einer Wache, Funktionen, Abo der Fristen-Erinnerungen", ("self", "admin"), ("self", "admin"), ("web", "app"), "account",
-                      note="Die eigene Rolle sieht jede Person; die Teamliste nur der Master-Admin. Rolle, Zugang und Funktionen "
-                           "setzt der Master-Admin; das Wachenterminal-Konto bekommt keine Funktion. Welche Bereiche der "
-                           "Fristen-Erinnerungen eine Person bekommt und ob zusätzlich per E-Mail (Standard aus), stellt nur "
-                           "die Person selbst unter Mein Konto → Erinnerungen ein."),
-            ModelSpec("core.TotpDevice", "Zwei-Faktor-Schlüssel (TOTP), verschlüsselt gespeichert", ("self",), ("self", "admin"), ("web",), "account",
-                      note="Der Master-Admin kann den zweiten Faktor zurücksetzen, aber nicht lesen."),
-            ModelSpec("core.WebAuthnCredential", "Passkeys (öffentlicher Schlüssel, Gerätename)", ("self",), ("self",), ("web",), "account"),
-            ModelSpec("core.QrLoginRequest", "Anmeldung per QR-Code (Hashes, Status, Herkunft)", ("system",), ("self", "system"), ("web",), "qr_login_24h"),
-            ModelSpec("core.QrTotpUse", "Schutz gegen doppelt benutzte TOTP-Codes", ("system",), ("system",), (), "qr_login_24h"),
-            ModelSpec("core.ApiToken", "App-Zugänge (nur Hash und Präfix gespeichert)", ("self",), ("self",), ("web", "app"), "token"),
-            ModelSpec("core.RegistrationRequest", "Selbstregistrierung mit Wunschwache und Notiz", ("admin",), ("public", "admin"), ("web", "public"), "gap"),
-            ModelSpec("core.EmployeeActivation", "Einladungen zur Kontoaktivierung (nur Hash)", ("admin",), ("admin",), ("web",), "gap"),
+            ModelSpec(
+                "auth.User",
+                "Benutzerkonto: Anmeldename, Name, E-Mail, Passwort-Hash",
+                ("self", "admin", "auditor", "display", "superuser"),
+                ("self", "admin", "superuser"),
+                ("web", "app", "display"),
+                "account",
+                note="Andere Inhaltsrollen sehen Vor- und Nachnamen dort, wo Einträge einer Person zugeordnet sind; der Auditor sieht Namen im Audit-Protokoll; "
+                "Display und Sperrbildschirm zeigen am Geburtstag Vorname und Anfangsbuchstaben (nur mit Einwilligung).",
+            ),
+            ModelSpec(
+                "auth.Group", "Django-Gruppen (in Staffeta ungenutzt)", ("superuser",), ("superuser",), (), "technical"
+            ),
+            ModelSpec(
+                "auth.Permission", "Django-Rechte für den Django-Admin", ("superuser",), ("system",), (), "technical"
+            ),
+            ModelSpec(
+                "core.UserProfile",
+                "Sprache und Profilbild",
+                ("self", "member", "shift_lead", "cashier", "admin", "terminal"),
+                ("self",),
+                ("web", "app", "terminal"),
+                "account",
+                note="Profilbilder sehen Inhaltsrollen derselben Wache und das Wachenterminal (nur Anzeige).",
+            ),
+            ModelSpec(
+                "core.Membership",
+                "Rolle einer Person in einer Wache, Funktionen, Abo der Fristen-Erinnerungen",
+                ("self", "admin"),
+                ("self", "admin"),
+                ("web", "app"),
+                "account",
+                note="Die eigene Rolle sieht jede Person; die Teamliste nur der Master-Admin. Rolle, Zugang und Funktionen "
+                "setzt der Master-Admin; das Wachenterminal-Konto bekommt keine Funktion. Welche Bereiche der "
+                "Fristen-Erinnerungen eine Person bekommt und ob zusätzlich per E-Mail (Standard aus), stellt nur "
+                "die Person selbst unter Mein Konto → Erinnerungen ein.",
+            ),
+            ModelSpec(
+                "core.TotpDevice",
+                "Zwei-Faktor-Schlüssel (TOTP), verschlüsselt gespeichert",
+                ("self",),
+                ("self", "admin"),
+                ("web",),
+                "account",
+                note="Der Master-Admin kann den zweiten Faktor zurücksetzen, aber nicht lesen.",
+            ),
+            ModelSpec(
+                "core.WebAuthnCredential",
+                "Passkeys (öffentlicher Schlüssel, Gerätename)",
+                ("self",),
+                ("self",),
+                ("web",),
+                "account",
+            ),
+            ModelSpec(
+                "core.QrLoginRequest",
+                "Anmeldung per QR-Code (Hashes, Status, Herkunft)",
+                ("system",),
+                ("self", "system"),
+                ("web",),
+                "qr_login_24h",
+            ),
+            ModelSpec(
+                "core.QrTotpUse",
+                "Schutz gegen doppelt benutzte TOTP-Codes",
+                ("system",),
+                ("system",),
+                (),
+                "qr_login_24h",
+            ),
+            ModelSpec(
+                "core.ApiToken",
+                "App-Zugänge (nur Hash und Präfix gespeichert)",
+                ("self",),
+                ("self",),
+                ("web", "app"),
+                "token",
+            ),
+            ModelSpec(
+                "core.RegistrationRequest",
+                "Selbstregistrierung mit Wunschwache und Notiz",
+                ("admin",),
+                ("public", "admin"),
+                ("web", "public"),
+                "gap",
+            ),
+            ModelSpec(
+                "core.EmployeeActivation",
+                "Einladungen zur Kontoaktivierung (nur Hash)",
+                ("admin",),
+                ("admin",),
+                ("web",),
+                "gap",
+            ),
         ),
     ),
     ModuleSpec(
-        "anmeldeschutz", "Sitzungen und Anmeldeschutz",
+        "anmeldeschutz",
+        "Sitzungen und Anmeldeschutz",
         "Sitzungen, Sperre nach Fehlversuchen und Begrenzung der Anfragen.",
         models=(
-            ModelSpec("sessions.Session", "Angemeldete Sitzungen (Inhalt verschlüsselt signiert)", ("system",), ("system",), (), "sessions"),
-            ModelSpec("axes.AccessAttempt", "Fehlgeschlagene Anmeldungen je Benutzername und IP-Adresse (Sperrzähler)", ("superuser",), ("system",), (), "login_attempts"),
-            ModelSpec("axes.AccessAttemptExpiration", "Ablaufzeit der Sperre", ("system",), ("system",), (), "login_attempts"),
-            ModelSpec("axes.AccessLog", "Anmeldeprotokoll: Benutzername, IP-Adresse, Browser, Zeit", ("superuser",), ("system",), (), "login_log"),
-            ModelSpec("axes.AccessFailureLog", "Protokoll fehlgeschlagener Anmeldungen", ("superuser",), ("system",), (), "login_log"),
-            ModelSpec("core.RateLimit", "Zähler gegen zu viele Anfragen (nur Hash des Schlüssels)", ("system",), ("system",), (), "rate_limit"),
+            ModelSpec(
+                "sessions.Session",
+                "Angemeldete Sitzungen (Inhalt verschlüsselt signiert)",
+                ("system",),
+                ("system",),
+                (),
+                "sessions",
+            ),
+            ModelSpec(
+                "axes.AccessAttempt",
+                "Fehlgeschlagene Anmeldungen je Benutzername und IP-Adresse (Sperrzähler)",
+                ("superuser",),
+                ("system",),
+                (),
+                "login_attempts",
+            ),
+            ModelSpec(
+                "axes.AccessAttemptExpiration", "Ablaufzeit der Sperre", ("system",), ("system",), (), "login_attempts"
+            ),
+            ModelSpec(
+                "axes.AccessLog",
+                "Anmeldeprotokoll: Benutzername, IP-Adresse, Browser, Zeit",
+                ("superuser",),
+                ("system",),
+                (),
+                "login_log",
+            ),
+            ModelSpec(
+                "axes.AccessFailureLog",
+                "Protokoll fehlgeschlagener Anmeldungen",
+                ("superuser",),
+                ("system",),
+                (),
+                "login_log",
+            ),
+            ModelSpec(
+                "core.RateLimit",
+                "Zähler gegen zu viele Anfragen (nur Hash des Schlüssels)",
+                ("system",),
+                ("system",),
+                (),
+                "rate_limit",
+            ),
         ),
     ),
     ModuleSpec(
-        "wache", "Wache, Betreiber und Datenschutzkontakt",
+        "wache",
+        "Wache, Betreiber und Datenschutzkontakt",
         "Stammdaten der Wache, Impressum und Datenschutzinformation, Modulschalter.",
         web_prefixes=("/einstellungen/", "/datenschutz/", "/impressum/", "/setup/"),
         entry_url="station_settings",
         note="Stammdaten-Import (`/einstellungen/import/`, nur Master-Admin): Die CSV-Datei wird nur im Arbeitsspeicher "
-             "gelesen und nie gespeichert; im Audit stehen nur Art, Anzahl, Kodierung, Trennzeichen und Prüfsumme der Datei "
-             "(docs/STAMMDATEN-IMPORT.md).",
+        "gelesen und nie gespeichert; im Audit stehen nur Art, Anzahl, Kodierung, Trennzeichen und Prüfsumme der Datei "
+        "(docs/STAMMDATEN-IMPORT.md).",
         models=(
-            ModelSpec("core.Station", "Wache: Name, Adresse, Modulschalter, Zahlungsangaben der Kaffeekasse", C + ("superuser",), ("admin", "superuser"), ("web", "app", "display"), "config",
-                      note="Der Auditor sieht nur den Namen der Wache. Zahlungsangaben (IBAN, BIC, Verwendungszweck) sehen Inhaltsrollen auf der Seite Kaffeekasse. "
-                           "„Namen bei Lesebestätigungen anzeigen“ (Standard aus) schaltet nur der Master-Admin, wenn eine "
-                           "Vereinbarung mit der Beschäftigtenvertretung das erlaubt; die Änderung steht im Audit."),
-            ModelSpec("core.SiteProfile", "Betreiberangaben für Impressum und Datenschutzinformation", ("public",), ("admin",), ("public", "terminal"), "config"),
-            ModelSpec("core.IntegrationConfig", "Anbindungen: SMTP-Zugang, Empfänger für Störungsmeldungen, Signal-Absendernummer", ("admin",), ("admin",), ("web",), "config",
-                      note="Das SMTP-Passwort liegt verschlüsselt in der Datenbank und wird nie angezeigt; Änderungen stehen ohne Werte im Audit. "
-                           "Werte aus der Datei .env haben Vorrang."),
-            ModelSpec("core.DataProtectionOfficer", "Kontakt der Datenschutzbeauftragten", ("public", "admin", "superuser"), ("admin", "superuser"), ("public", "terminal"), "config",
-                      note="Öffentlich nur, wenn „in der Datenschutzinformation veröffentlichen“ gesetzt ist; interne Notizen nie."),
-            ModelSpec("core.InstallationSetup", "Abschluss der Ersteinrichtung", ("system",), ("system",), (), "config"),
-            ModelSpec("core.AppVersion", "Aktuelle App-Versionen für die Update-Prüfung", ("public",), ("superuser",), ("app",), "technical"),
+            ModelSpec(
+                "core.Station",
+                "Wache: Name, Adresse, Modulschalter, Zahlungsangaben der Kaffeekasse",
+                C + ("superuser",),
+                ("admin", "superuser"),
+                ("web", "app", "display"),
+                "config",
+                note="Der Auditor sieht nur den Namen der Wache. Zahlungsangaben (IBAN, BIC, Verwendungszweck) sehen Inhaltsrollen auf der Seite Kaffeekasse. "
+                "„Namen bei Lesebestätigungen anzeigen“ (Standard aus) schaltet nur der Master-Admin, wenn eine "
+                "Vereinbarung mit der Beschäftigtenvertretung das erlaubt; die Änderung steht im Audit.",
+            ),
+            ModelSpec(
+                "core.SiteProfile",
+                "Betreiberangaben für Impressum und Datenschutzinformation",
+                ("public",),
+                ("admin",),
+                ("public", "terminal"),
+                "config",
+            ),
+            ModelSpec(
+                "core.IntegrationConfig",
+                "Anbindungen: SMTP-Zugang, Empfänger für Störungsmeldungen, Signal-Absendernummer",
+                ("admin",),
+                ("admin",),
+                ("web",),
+                "config",
+                note="Das SMTP-Passwort liegt verschlüsselt in der Datenbank und wird nie angezeigt; Änderungen stehen ohne Werte im Audit. "
+                "Werte aus der Datei .env haben Vorrang.",
+            ),
+            ModelSpec(
+                "core.DataProtectionOfficer",
+                "Kontakt der Datenschutzbeauftragten",
+                ("public", "admin", "superuser"),
+                ("admin", "superuser"),
+                ("public", "terminal"),
+                "config",
+                note="Öffentlich nur, wenn „in der Datenschutzinformation veröffentlichen“ gesetzt ist; interne Notizen nie.",
+            ),
+            ModelSpec(
+                "core.InstallationSetup", "Abschluss der Ersteinrichtung", ("system",), ("system",), (), "config"
+            ),
+            ModelSpec(
+                "core.AppVersion",
+                "Aktuelle App-Versionen für die Update-Prüfung",
+                ("public",),
+                ("superuser",),
+                ("app",),
+                "technical",
+            ),
         ),
     ),
     ModuleSpec(
-        "audit", "Audit, Fehler und Verwaltungsprotokoll",
+        "audit",
+        "Audit, Fehler und Verwaltungsprotokoll",
         "Nachvollziehbarkeit von Änderungen und Betrieb ohne fachliche Freitexte.",
         web_prefixes=("/audit/", "/system/", "/django-admin/"),
         entry_url="audit_log",
         evaluations=(
-            EvaluationSpec("audit_log", "Audit-Protokoll mit Person, Zeit, Aktion und geänderten Feldern", ("auditor", "admin"), True),
-            EvaluationSpec("audit_report", "Prüfbericht für Begehungen als Druckansicht", ("auditor", "admin"), False,
-                           "MP-Buch, Bestandsverzeichnis, Desinfektionen, Fristen und Lesequoten je Dienstanweisung. "
-                           "Keine Personenlisten. Auditoren sehen Objekt-IDs ohne fachliche Freitexte, "
-                           "Stufe und Einwirkzeit nur für Master-Admins (Entscheidung D2)."),
+            EvaluationSpec(
+                "audit_log",
+                "Audit-Protokoll mit Person, Zeit, Aktion und geänderten Feldern",
+                ("auditor", "admin"),
+                True,
+            ),
+            EvaluationSpec(
+                "audit_report",
+                "Prüfbericht für Begehungen als Druckansicht",
+                ("auditor", "admin"),
+                False,
+                "MP-Buch, Bestandsverzeichnis, Desinfektionen, Fristen und Lesequoten je Dienstanweisung. "
+                "Keine Personenlisten. Auditoren sehen Objekt-IDs ohne fachliche Freitexte, "
+                "Stufe und Einwirkzeit nur für Master-Admins (Entscheidung D2).",
+            ),
             EvaluationSpec("error_events", "Fehlerereignisse ohne Personenbezug", ("admin",), False),
-            EvaluationSpec("support_export", "Supportbericht (Fehlercodes, Version, ohne Personen)", ("admin",), False,
-                           "Felder siehe SUPPORT_EXPORT_FIELDS in core/diagnostics_export.py"),
+            EvaluationSpec(
+                "support_export",
+                "Supportbericht (Fehlercodes, Version, ohne Personen)",
+                ("admin",),
+                False,
+                "Felder siehe SUPPORT_EXPORT_FIELDS in core/diagnostics_export.py",
+            ),
         ),
         models=(
-            ModelSpec("core.AuditEvent", "Audit: wer hat wann was an welchem Objekt geändert", ("auditor", "admin", "superuser"), ("system",), ("web",), "audit", evidence=True,
-                      note="Append-only. Enthält Feldnamen und Statuswerte, keine fachlichen Freitexte. Einzige Ausnahme: die einmalige "
-                           "Altdaten-Bereinigung `cleanup_legacy_data` (0.27, Eigentümerrechte) schreibt frühere Einsatzphasen in "
-                           "Einträgen zum Fahrzeugzustand um und hält das je Wache im Audit fest."),
-            ModelSpec("core.ErrorEvent", "Fehlerereignisse (Route, Kategorie, Status, Version)", ("admin",), ("system",), ("web", "export"), "error_events"),
-            ModelSpec("admin.LogEntry", "Änderungsprotokoll des Django-Admin", ("superuser",), ("superuser",), (), "gap"),
-            ModelSpec("contenttypes.ContentType", "Technische Liste der Datentypen", ("system",), ("system",), (), "technical"),
+            ModelSpec(
+                "core.AuditEvent",
+                "Audit: wer hat wann was an welchem Objekt geändert",
+                ("auditor", "admin", "superuser"),
+                ("system",),
+                ("web",),
+                "audit",
+                evidence=True,
+                note="Append-only. Enthält Feldnamen und Statuswerte, keine fachlichen Freitexte. Einzige Ausnahme: die einmalige "
+                "Altdaten-Bereinigung `cleanup_legacy_data` (0.27, Eigentümerrechte) schreibt frühere Einsatzphasen in "
+                "Einträgen zum Fahrzeugzustand um und hält das je Wache im Audit fest.",
+            ),
+            ModelSpec(
+                "core.ErrorEvent",
+                "Fehlerereignisse (Route, Kategorie, Status, Version)",
+                ("admin",),
+                ("system",),
+                ("web", "export"),
+                "error_events",
+            ),
+            ModelSpec(
+                "admin.LogEntry", "Änderungsprotokoll des Django-Admin", ("superuser",), ("superuser",), (), "gap"
+            ),
+            ModelSpec(
+                "contenttypes.ContentType", "Technische Liste der Datentypen", ("system",), ("system",), (), "technical"
+            ),
         ),
     ),
     ModuleSpec(
-        "uebergaben", "Übergaben",
+        "uebergaben",
+        "Übergaben",
         "Informationen von Schicht zu Schicht mit Quittierung.",
-        web_prefixes=("/uebergaben/",), entry_url="handover_list",
+        web_prefixes=("/uebergaben/",),
+        entry_url="handover_list",
         evaluations=(
-            EvaluationSpec("handover_detail", "Lesebestätigungen, Rückbestätigungen und Änderungsverlauf einer Übergabe mit Namen und Zeit", C + ("terminal",), True,
-                           "für alle Inhaltsrollen und am Wachenterminal sichtbar"),
+            EvaluationSpec(
+                "handover_detail",
+                "Lesebestätigungen, Rückbestätigungen und Änderungsverlauf einer Übergabe mit Namen und Zeit",
+                C + ("terminal",),
+                True,
+                "für alle Inhaltsrollen und am Wachenterminal sichtbar",
+            ),
             EvaluationSpec("api_v1_handover_acks", "Lesebestätigungen mit Namen und Zeit (App)", C, True),
-            EvaluationSpec("api_v1_handover_detail", "Autorin oder Autor sowie Rückbestätigungen mit Namen und Zeit (App)", C, True),
-            EvaluationSpec("api_v1_uebergabe_detail", "Autorin oder Autor sowie Rückbestätigungen mit Namen und Zeit (App, deutscher Alias)", C, True),
+            EvaluationSpec(
+                "api_v1_handover_detail", "Autorin oder Autor sowie Rückbestätigungen mit Namen und Zeit (App)", C, True
+            ),
+            EvaluationSpec(
+                "api_v1_uebergabe_detail",
+                "Autorin oder Autor sowie Rückbestätigungen mit Namen und Zeit (App, deutscher Alias)",
+                C,
+                True,
+            ),
         ),
         models=(
-            ModelSpec("core.HandoverEntry", "Übergabe: Titel, Text, Kategorie, Priorität, Status, Autor, Markierung für Folgeschicht", C + ("terminal", "display"), C + ("terminal",), ("web", "app", "terminal", "display"),
-                      "evidence", evidence=True,
-                      note="Display: nur die Zahl dringender offener Übergaben, ohne Nachträge vom Papierbogen. Status und Bearbeitung: "
-                           "Schichtleitung und Master-Admin; jede Änderung bleibt als Version in core.HandoverRevision erhalten. "
-                           f"{BACKFILL_NOTE}"),
-            ModelSpec("core.HandoverRevision", "Versionen einer Übergabe (Schnappschuss, Person)", C, ("system",), ("web",), "evidence", evidence=True),
-            ModelSpec("core.HandoverAttachment", "Anhänge (Bild ohne Metadaten oder PDF)", C + ("terminal",), C + ("terminal",), ("web", "app", "terminal"), "attachment", evidence=True),
-            ModelSpec("core.HandoverAck", "Lesebestätigung: Person und Zeit", C + ("terminal",), C, ("web", "app", "terminal"), "evidence", evidence=True),
-            ModelSpec("core.HandoverResponse", "Rückbestätigung der Folgeschicht: Art (verstanden/Rückfrage), optionaler Kurztext bei Rückfrage, Person und Zeit", C + ("terminal",), C, ("web", "app", "terminal"), "evidence", evidence=True,
-                      note="Das Wachenterminal kann keine Rückbestätigung erfassen. Der Text einer Rückfrage erscheint nicht im Audit-Log."),
+            ModelSpec(
+                "core.HandoverEntry",
+                "Übergabe: Titel, Text, Kategorie, Priorität, Status, Autor, Markierung für Folgeschicht",
+                C + ("terminal", "display"),
+                C + ("terminal",),
+                ("web", "app", "terminal", "display"),
+                "evidence",
+                evidence=True,
+                note="Display: nur die Zahl dringender offener Übergaben, ohne Nachträge vom Papierbogen. Status und Bearbeitung: "
+                "Schichtleitung und Master-Admin; jede Änderung bleibt als Version in core.HandoverRevision erhalten. "
+                f"{BACKFILL_NOTE}",
+            ),
+            ModelSpec(
+                "core.HandoverRevision",
+                "Versionen einer Übergabe (Schnappschuss, Person)",
+                C,
+                ("system",),
+                ("web",),
+                "evidence",
+                evidence=True,
+            ),
+            ModelSpec(
+                "core.HandoverAttachment",
+                "Anhänge (Bild ohne Metadaten oder PDF)",
+                C + ("terminal",),
+                C + ("terminal",),
+                ("web", "app", "terminal"),
+                "attachment",
+                evidence=True,
+            ),
+            ModelSpec(
+                "core.HandoverAck",
+                "Lesebestätigung: Person und Zeit",
+                C + ("terminal",),
+                C,
+                ("web", "app", "terminal"),
+                "evidence",
+                evidence=True,
+            ),
+            ModelSpec(
+                "core.HandoverResponse",
+                "Rückbestätigung der Folgeschicht: Art (verstanden/Rückfrage), optionaler Kurztext bei Rückfrage, Person und Zeit",
+                C + ("terminal",),
+                C,
+                ("web", "app", "terminal"),
+                "evidence",
+                evidence=True,
+                note="Das Wachenterminal kann keine Rückbestätigung erfassen. Der Text einer Rückfrage erscheint nicht im Audit-Log.",
+            ),
         ),
     ),
     ModuleSpec(
-        "neuigkeiten", "Neuigkeiten mit Lesebestätigung",
+        "neuigkeiten",
+        "Neuigkeiten mit Lesebestätigung",
         "Mitteilungen der Wachleitung, die alle quittieren.",
-        web_prefixes=("/neuigkeiten/",), entry_url="news_index",
+        web_prefixes=("/neuigkeiten/",),
+        entry_url="news_index",
         evaluations=(
-            EvaluationSpec("news_detail", "Lesestand einer Neuigkeit als Anzahl („3 von 8 haben gelesen“)", C + ("terminal",), False,
-                           "keine Namen; bei sehr kleinen Wachen lässt die Zahl Rückschlüsse zu"),
+            EvaluationSpec(
+                "news_detail",
+                "Lesestand einer Neuigkeit als Anzahl („3 von 8 haben gelesen“)",
+                C + ("terminal",),
+                False,
+                "keine Namen; bei sehr kleinen Wachen lässt die Zahl Rückschlüsse zu",
+            ),
         ),
         models=(
-            ModelSpec("core.NewsPost", "Neuigkeit: Titel, Text, Autor", C + ("terminal", "display"), CS, ("web", "terminal", "display")),
-            ModelSpec("core.NewsAcknowledgement", "Quittierung: Person und Zeit", ("self",), ("self",), ("web",),
-                      note="Lesestatus, kein Nachweis. Andere sehen nur die Anzahl. Das Wachenterminal kann nicht quittieren."),
-            ModelSpec("core.NewsAttachment", "Anhänge (Bild ohne Metadaten oder PDF)", C + ("terminal",), CS, ("web", "terminal"), "attachment", evidence=True),
+            ModelSpec(
+                "core.NewsPost",
+                "Neuigkeit: Titel, Text, Autor",
+                C + ("terminal", "display"),
+                CS,
+                ("web", "terminal", "display"),
+            ),
+            ModelSpec(
+                "core.NewsAcknowledgement",
+                "Quittierung: Person und Zeit",
+                ("self",),
+                ("self",),
+                ("web",),
+                note="Lesestatus, kein Nachweis. Andere sehen nur die Anzahl. Das Wachenterminal kann nicht quittieren.",
+            ),
+            ModelSpec(
+                "core.NewsAttachment",
+                "Anhänge (Bild ohne Metadaten oder PDF)",
+                C + ("terminal",),
+                CS,
+                ("web", "terminal"),
+                "attachment",
+                evidence=True,
+            ),
         ),
     ),
     ModuleSpec(
-        "wiki", "Wachen-Wiki",
+        "wiki",
+        "Wachen-Wiki",
         "Wissen der Wache mit Versionsverlauf.",
-        web_prefixes=("/wiki/",), entry_url="wiki_index",
+        web_prefixes=("/wiki/",),
+        entry_url="wiki_index",
         evaluations=(
-            EvaluationSpec("wiki_detail", "Versionsverlauf eines Artikels mit Vorname der bearbeitenden Person", C, True),
+            EvaluationSpec(
+                "wiki_detail", "Versionsverlauf eines Artikels mit Vorname der bearbeitenden Person", C, True
+            ),
         ),
         models=(
             ModelSpec("wiki.WikiArticle", "Artikel: Titel, Text, Autor", C, ("admin",), ("web",)),
-            ModelSpec("wiki.WikiRevision", "Versionen mit bearbeitender Person", C, ("system",), ("web",), "evidence", evidence=True),
+            ModelSpec(
+                "wiki.WikiRevision",
+                "Versionen mit bearbeitender Person",
+                C,
+                ("system",),
+                ("web",),
+                "evidence",
+                evidence=True,
+            ),
         ),
     ),
     ModuleSpec(
-        "maengel", "Mängel",
+        "maengel",
+        "Mängel",
         "Mängel an Fahrzeugen, Geräten und Gebäude mit Frist und Verlauf.",
-        web_prefixes=("/maengel/",), entry_url="defects_web",
+        web_prefixes=("/maengel/",),
+        entry_url="defects_web",
         evaluations=(
             EvaluationSpec("defects_web", "Mängelliste mit Vorname der zuständigen Person", C + ("terminal",), True),
-            EvaluationSpec("defect_detail_web", "Verlauf und Anhänge eines Mangels mit Vorname der handelnden Person", C + ("terminal",), True),
+            EvaluationSpec(
+                "defect_detail_web",
+                "Verlauf und Anhänge eines Mangels mit Vorname der handelnden Person",
+                C + ("terminal",),
+                True,
+            ),
             EvaluationSpec("api_v1_defects", "Mängelliste mit Benutzername der zuständigen Person (App)", C, True),
-            EvaluationSpec("api_v1_defect_detail", "Mangel mit Verlauf und Anhängen, jeweils mit Benutzername (App)", C, True),
-            EvaluationSpec("api_v1_defect_attachments", "Anhänge eines Mangels mit Benutzername der hochladenden Person (App)", C, True),
+            EvaluationSpec(
+                "api_v1_defect_detail", "Mangel mit Verlauf und Anhängen, jeweils mit Benutzername (App)", C, True
+            ),
+            EvaluationSpec(
+                "api_v1_defect_attachments",
+                "Anhänge eines Mangels mit Benutzername der hochladenden Person (App)",
+                C,
+                True,
+            ),
         ),
         models=(
-            ModelSpec("core.Defect", "Mangel: Titel, Beschreibung, Priorität, Status, zuständige Person, Bezug (Text, Fahrzeug oder Medizingerät)", C + ("terminal",), C + ("terminal",), ("web", "app", "terminal"),
-                      "evidence", evidence=True, note="Bearbeitung möglich; Statuswechsel stehen im Verlauf core.DefectEvent. "
-                      "Der Bezug verweist auf ein Fahrzeug oder Medizingerät der Wache (keine Personen); ein Gerätemangel sperrt das Gerät. "
-                      "Das Wachenterminal wählt keine Medizingeräte."),
-            ModelSpec("core.DefectEvent", "Verlauf: Statuswechsel mit Person", C + ("terminal",), ("system",), ("web", "app", "terminal"), "evidence", evidence=True),
-            ModelSpec("core.DefectAttachment", "Fotos zum Mangel (Metadaten entfernt)", C + ("terminal",), C + ("terminal",), ("web", "app", "terminal"), "attachment", evidence=True),
+            ModelSpec(
+                "core.Defect",
+                "Mangel: Titel, Beschreibung, Priorität, Status, zuständige Person, Bezug (Text, Fahrzeug oder Medizingerät)",
+                C + ("terminal",),
+                C + ("terminal",),
+                ("web", "app", "terminal"),
+                "evidence",
+                evidence=True,
+                note="Bearbeitung möglich; Statuswechsel stehen im Verlauf core.DefectEvent. "
+                "Der Bezug verweist auf ein Fahrzeug oder Medizingerät der Wache (keine Personen); ein Gerätemangel sperrt das Gerät. "
+                "Das Wachenterminal wählt keine Medizingeräte.",
+            ),
+            ModelSpec(
+                "core.DefectEvent",
+                "Verlauf: Statuswechsel mit Person",
+                C + ("terminal",),
+                ("system",),
+                ("web", "app", "terminal"),
+                "evidence",
+                evidence=True,
+            ),
+            ModelSpec(
+                "core.DefectAttachment",
+                "Fotos zum Mangel (Metadaten entfernt)",
+                C + ("terminal",),
+                C + ("terminal",),
+                ("web", "app", "terminal"),
+                "attachment",
+                evidence=True,
+            ),
         ),
     ),
     ModuleSpec(
-        "geraete", "Geräte, Status und Ausgabe",
+        "geraete",
+        "Geräte, Status und Ausgabe",
         "Einsatzbereitschaft von Geräten und Ausgabe von Gegenständen (Funk, Schlüssel).",
-        web_prefixes=("/geraete/", "/auswertung/"), entry_url="assets_inventory_web",
+        web_prefixes=("/geraete/", "/auswertung/"),
+        entry_url="assets_inventory_web",
         evaluations=(
             EvaluationSpec("assets_inventory_web", "Ausgabeliste: wer hat welchen Gegenstand", C, True),
             EvaluationSpec("api_v1_inventory", "Ausgabeliste mit Namen (App)", C, True),
-            EvaluationSpec("wachalltag_reports_web", "Kennzahlen der Wache; je Person nur die eigenen Quittierungen", C, False),
+            EvaluationSpec(
+                "wachalltag_reports_web", "Kennzahlen der Wache; je Person nur die eigenen Quittierungen", C, False
+            ),
             EvaluationSpec("api_v1_reports", "Kennzahlen der Wache (App)", C, False),
         ),
         models=(
-            ModelSpec("core.StationAsset", "Gerät mit Status und Notiz", C, CS + ("system",), ("web", "app"),
-                      note="Anlegen und Statuswechsel: Schichtleitung und Master-Admin. Bei Medizingeräten übernimmt Staffeta den Status aus dem Modul Medizinprodukte."),
-            ModelSpec("core.AssetEvent", "Statusverlauf mit Person", C, ("system",), ("web",), "evidence", evidence=True),
-            ModelSpec("core.InventoryItem", "Ausgabegegenstand mit aktueller Inhaberin oder aktuellem Inhaber", C, CS, ("web", "app"),
-                      note="Anlegen: Schichtleitung und Master-Admin. Ausgabe und Rückgabe (Inhaberin oder Inhaber) tragen alle Inhaltsrollen ein."),
-            ModelSpec("core.InventoryEvent", "Ausgabe und Rückgabe mit Person", C, ("system",), ("web",), "evidence", evidence=True),
+            ModelSpec(
+                "core.StationAsset",
+                "Gerät mit Status und Notiz",
+                C,
+                CS + ("system",),
+                ("web", "app"),
+                note="Anlegen und Statuswechsel: Schichtleitung und Master-Admin. Bei Medizingeräten übernimmt Staffeta den Status aus dem Modul Medizinprodukte.",
+            ),
+            ModelSpec(
+                "core.AssetEvent", "Statusverlauf mit Person", C, ("system",), ("web",), "evidence", evidence=True
+            ),
+            ModelSpec(
+                "core.InventoryItem",
+                "Ausgabegegenstand mit aktueller Inhaberin oder aktuellem Inhaber",
+                C,
+                CS,
+                ("web", "app"),
+                note="Anlegen: Schichtleitung und Master-Admin. Ausgabe und Rückgabe (Inhaberin oder Inhaber) tragen alle Inhaltsrollen ein.",
+            ),
+            ModelSpec(
+                "core.InventoryEvent",
+                "Ausgabe und Rückgabe mit Person",
+                C,
+                ("system",),
+                ("web",),
+                "evidence",
+                evidence=True,
+            ),
         ),
     ),
     ModuleSpec(
-        "kalender", "Kalender",
+        "kalender",
+        "Kalender",
         "Termine der Wache, auch als Kalender-Abo.",
-        flag="calendar_enabled", web_prefixes=("/kalender/",), entry_url="calendar",
+        flag="calendar_enabled",
+        web_prefixes=("/kalender/",),
+        entry_url="calendar",
         evaluations=(
             EvaluationSpec("calendar_feed_ics", "Kalender als ICS-Datei", C, False),
-            EvaluationSpec("calendar_feed_token_ics", "Kalender-Abo über geheimen Link (ohne Anmeldung)", ("public",), False,
-                           "Termine der Wache ohne Personen; der Link wirkt wie ein Passwort"),
+            EvaluationSpec(
+                "calendar_feed_token_ics",
+                "Kalender-Abo über geheimen Link (ohne Anmeldung)",
+                ("public",),
+                False,
+                "Termine der Wache ohne Personen; der Link wirkt wie ein Passwort",
+            ),
             EvaluationSpec("calendar_event_ics", "Einzeltermin als ICS-Datei", C, False),
         ),
         models=(
-            ModelSpec("core.CalendarEvent", "Termin: Titel, Beschreibung, Zeit, Autor", C + ("terminal", "display"), CS, ("web", "app", "terminal", "display", "export"), "gap"),
+            ModelSpec(
+                "core.CalendarEvent",
+                "Termin: Titel, Beschreibung, Zeit, Autor",
+                C + ("terminal", "display"),
+                CS,
+                ("web", "app", "terminal", "display", "export"),
+                "gap",
+            ),
             ModelSpec("core.CalendarFeedToken", "Geheime Links für Kalender-Abos", CS, CS, ("web",), "token"),
         ),
     ),
     ModuleSpec(
-        "muellkalender", "Müllkalender",
+        "muellkalender",
+        "Müllkalender",
         "Abholtermine aus einer ICS-Adresse der Gemeinde.",
         flag="waste_calendar_enabled",
         models=(
-            ModelSpec("core.WasteCollection", "Abholtermin: Titel und Zeit", C + ("display",), ("system",), ("web", "display"), "waste_replace"),
+            ModelSpec(
+                "core.WasteCollection",
+                "Abholtermin: Titel und Zeit",
+                C + ("display",),
+                ("system",),
+                ("web", "display"),
+                "waste_replace",
+            ),
         ),
     ),
     ModuleSpec(
-        "geburtstage", "Geburtstage (freiwillig)",
+        "geburtstage",
+        "Geburtstage (freiwillig)",
         "Freiwillige Anzeige von Tag und Monat, nie das Geburtsjahr.",
-        flag="birthdays_enabled", web_prefixes=("/geburtstage/",), entry_url="birthdays",
-        evaluations=(
-            EvaluationSpec("birthdays", "Liste der freigegebenen Geburtstage mit Namen", C, True),
-        ),
+        flag="birthdays_enabled",
+        web_prefixes=("/geburtstage/",),
+        entry_url="birthdays",
+        evaluations=(EvaluationSpec("birthdays", "Liste der freigegebenen Geburtstage mit Namen", C, True),),
         models=(
-            ModelSpec("core.BirthdayPreference", "Tag und Monat mit Einwilligung und Widerruf", C + ("display",), ("self",), ("web", "display"), "withdrawal",
-                      note="Display und Sperrbildschirm des Terminals: Vorname und Anfangsbuchstabe am Tag selbst."),
+            ModelSpec(
+                "core.BirthdayPreference",
+                "Tag und Monat mit Einwilligung und Widerruf",
+                C + ("display",),
+                ("self",),
+                ("web", "display"),
+                "withdrawal",
+                note="Display und Sperrbildschirm des Terminals: Vorname und Anfangsbuchstabe am Tag selbst.",
+            ),
         ),
     ),
     ModuleSpec(
-        "kaffeekasse", "Kaffeekasse (freiwillig)",
+        "kaffeekasse",
+        "Kaffeekasse (freiwillig)",
         "Gemeinschaftskasse mit Monatsbeiträgen und Kassenbuch (docs/KAFFEEKASSE.md).",
-        flag="coffee_enabled", web_prefixes=("/kaffeekasse/",), entry_url="coffee",
+        flag="coffee_enabled",
+        web_prefixes=("/kaffeekasse/",),
+        entry_url="coffee",
         evaluations=(
             EvaluationSpec("coffee_book", "Mappe: Stand aller Teilnehmenden", ("cashier",), True),
             EvaluationSpec("coffee_ledger", "Buchungen aller Teilnehmenden", ("cashier",), True),
             EvaluationSpec("coffee_participants", "Teilnehmendenliste", ("cashier", "admin"), True),
             EvaluationSpec("coffee_export", "Export aller Buchungen als CSV", ("cashier",), True),
-            EvaluationSpec("api_v1_kaffeekasse", "Buchungen aller Teilnehmenden mit vollem Namen (App)", ("cashier",), True,
-                           "andere Inhaltsrollen erhalten nur ihre eigenen Buchungen"),
+            EvaluationSpec(
+                "api_v1_kaffeekasse",
+                "Buchungen aller Teilnehmenden mit vollem Namen (App)",
+                ("cashier",),
+                True,
+                "andere Inhaltsrollen erhalten nur ihre eigenen Buchungen",
+            ),
         ),
         models=(
-            ModelSpec("core.CoffeeEntry", "Buchung: Person, Betrag, Art, Monat, erfasst von", ("self", "cashier"), ("cashier", "self"), ("web", "app", "export"), "evidence", evidence=True,
-                      note="Append-only. Jede Person sieht ihre eigenen Buchungen, der Kassenwart alle."),
-            ModelSpec("core.CoffeeFund", "Einstellungen der Kasse (Beitrag, Kontoinhaber, Erinnerungen)", C, ("cashier", "admin"), ("web", "app")),
-            ModelSpec("core.CoffeeParticipant", "Teilnahme mit Zeitraum und E-Mail-Wunsch", ("self", "cashier", "admin"), ("cashier", "admin", "self"), ("web", "email"),
-                      note="Austritt setzt nur das Ende der Teilnahme: ab dem Folgemonat kein Beitrag mehr. Die bisherigen Buchungen "
-                           "(core.CoffeeEntry, core.CoffeeCashMovement) bleiben als Kassennachweis erhalten (append-only)."),
-            ModelSpec("core.CoffeeCashMovement", "Kassenbewegung und Kassensturz mit Person", C, ("cashier",) + C, ("web", "export"), "evidence", evidence=True,
-                      note="Append-only. Einkäufe können alle Inhaltsrollen erfassen."),
+            ModelSpec(
+                "core.CoffeeEntry",
+                "Buchung: Person, Betrag, Art, Monat, erfasst von",
+                ("self", "cashier"),
+                ("cashier", "self"),
+                ("web", "app", "export"),
+                "evidence",
+                evidence=True,
+                note="Append-only. Jede Person sieht ihre eigenen Buchungen, der Kassenwart alle.",
+            ),
+            ModelSpec(
+                "core.CoffeeFund",
+                "Einstellungen der Kasse (Beitrag, Kontoinhaber, Erinnerungen)",
+                C,
+                ("cashier", "admin"),
+                ("web", "app"),
+            ),
+            ModelSpec(
+                "core.CoffeeParticipant",
+                "Teilnahme mit Zeitraum und E-Mail-Wunsch",
+                ("self", "cashier", "admin"),
+                ("cashier", "admin", "self"),
+                ("web", "email"),
+                note="Austritt setzt nur das Ende der Teilnahme: ab dem Folgemonat kein Beitrag mehr. Die bisherigen Buchungen "
+                "(core.CoffeeEntry, core.CoffeeCashMovement) bleiben als Kassennachweis erhalten (append-only).",
+            ),
+            ModelSpec(
+                "core.CoffeeCashMovement",
+                "Kassenbewegung und Kassensturz mit Person",
+                C,
+                ("cashier",) + C,
+                ("web", "export"),
+                "evidence",
+                evidence=True,
+                note="Append-only. Einkäufe können alle Inhaltsrollen erfassen.",
+            ),
         ),
     ),
     ModuleSpec(
-        "aufgaben", "Tagesaufgaben",
+        "aufgaben",
+        "Tagesaufgaben",
         "Wiederkehrende Aufgaben der Wache mit Erledigt-Vermerk.",
-        flag="tasks_enabled", web_prefixes=("/aufgaben/",), entry_url="tasks_today",
+        flag="tasks_enabled",
+        web_prefixes=("/aufgaben/",),
+        entry_url="tasks_today",
         evaluations=(
-            EvaluationSpec("tasks_today", "Tagesansicht mit Vorname der erledigenden Person und Uhrzeit", C + ("terminal",), True),
+            EvaluationSpec(
+                "tasks_today", "Tagesansicht mit Vorname der erledigenden Person und Uhrzeit", C + ("terminal",), True
+            ),
             EvaluationSpec("tasks_week", "Wochenansicht mit erledigender Person", C + ("terminal",), True),
         ),
         models=(
-            ModelSpec("core.StationTask", "Aufgabe mit Wiederholung", C + ("terminal", "display"), CS, ("web", "terminal", "display")),
-            ModelSpec("core.StationTaskCompletion", "Erledigt-Vermerk: Person, Tag, Uhrzeit, Notiz", C + ("terminal", "display"), C + ("terminal",), ("web", "terminal", "display"), "task_reopen",
-                      note="Kein Nachweis. Display: nur Zählwerte. Am Wachenterminal erledigte Aufgaben tragen das Dienstkonto, keine Person."),
+            ModelSpec(
+                "core.StationTask",
+                "Aufgabe mit Wiederholung",
+                C + ("terminal", "display"),
+                CS,
+                ("web", "terminal", "display"),
+            ),
+            ModelSpec(
+                "core.StationTaskCompletion",
+                "Erledigt-Vermerk: Person, Tag, Uhrzeit, Notiz",
+                C + ("terminal", "display"),
+                C + ("terminal",),
+                ("web", "terminal", "display"),
+                "task_reopen",
+                note="Kein Nachweis. Display: nur Zählwerte. Am Wachenterminal erledigte Aufgaben tragen das Dienstkonto, keine Person.",
+            ),
         ),
     ),
     ModuleSpec(
-        "checklisten", "Checklisten und Prüfintervalle",
+        "checklisten",
+        "Checklisten und Prüfintervalle",
         "Checklisten mit Abschluss und Fälligkeit.",
-        flag="checklists_enabled", web_prefixes=("/checklisten/",), entry_url="checklists",
+        flag="checklists_enabled",
+        web_prefixes=("/checklisten/",),
+        entry_url="checklists",
         evaluations=(
-            EvaluationSpec("checklists", "Letzter Lauf und offener Zwischenstand je Checkliste mit Vorname und Zeit", C + ("terminal",), True,
-                           "Schichtleitung und Master-Admin sehen dazu den Anteil der Läufe mit Ergebnis je Punkt (30 Tage, Summe der Wache, keine Werte je Person)"),
-            EvaluationSpec("api_v1_checklisten", "Letzter Lauf und offener Zwischenstand je Checkliste mit vollem Namen und Zeit (App)", C, True),
-            EvaluationSpec("api_v1_checkliste_zwischenstand", "Zwischenstand einer Checkliste mit vollem Namen der letzten Bearbeitung (App)", C, True),
-            EvaluationSpec("checklist_history", "Verlauf der Läufe einer Checkliste mit Vorname, Zeit und Zahl der Ergebnisse", C, True,
-                           "nicht am Wachenterminal"),
-            EvaluationSpec("checklist_run_detail", "Ein Lauf mit Vorname, Ergebnis, Messwert, Grenzwerten und Begründung je Prüfpunkt", C, True,
-                           "nicht am Wachenterminal"),
-            EvaluationSpec("checklist_runs_export", "Läufe eines Zeitraums als CSV mit vollem Namen, Ergebnis, Messwert, Grenzwerten und Begründung je Prüfpunkt (z. B. Temperaturprotokoll)", CS, True,
-                           "Zellen, die mit = + - @ oder Tab/Zeilenumbruch beginnen, bekommen ein Apostroph vorangestellt"),
+            EvaluationSpec(
+                "checklists",
+                "Letzter Lauf und offener Zwischenstand je Checkliste mit Vorname und Zeit",
+                C + ("terminal",),
+                True,
+                "Schichtleitung und Master-Admin sehen dazu den Anteil der Läufe mit Ergebnis je Punkt (30 Tage, Summe der Wache, keine Werte je Person)",
+            ),
+            EvaluationSpec(
+                "api_v1_checklisten",
+                "Letzter Lauf und offener Zwischenstand je Checkliste mit vollem Namen und Zeit (App)",
+                C,
+                True,
+            ),
+            EvaluationSpec(
+                "api_v1_checkliste_zwischenstand",
+                "Zwischenstand einer Checkliste mit vollem Namen der letzten Bearbeitung (App)",
+                C,
+                True,
+            ),
+            EvaluationSpec(
+                "checklist_history",
+                "Verlauf der Läufe einer Checkliste mit Vorname, Zeit und Zahl der Ergebnisse",
+                C,
+                True,
+                "nicht am Wachenterminal",
+            ),
+            EvaluationSpec(
+                "checklist_run_detail",
+                "Ein Lauf mit Vorname, Ergebnis, Messwert, Grenzwerten und Begründung je Prüfpunkt",
+                C,
+                True,
+                "nicht am Wachenterminal",
+            ),
+            EvaluationSpec(
+                "checklist_runs_export",
+                "Läufe eines Zeitraums als CSV mit vollem Namen, Ergebnis, Messwert, Grenzwerten und Begründung je Prüfpunkt (z. B. Temperaturprotokoll)",
+                CS,
+                True,
+                "Zellen, die mit = + - @ oder Tab/Zeilenumbruch beginnen, bekommen ein Apostroph vorangestellt",
+            ),
         ),
         models=(
-            ModelSpec("core.Checklist", "Checkliste mit Beschreibung", C + ("terminal",), ("superuser",), ("web", "app", "terminal", "export"),
-                      note="Anlegen und Bearbeiten (auch „Erfordert persönliche Anmeldung“) nur im Django-Admin; Web und App zeigen Checklisten nur an."),
-            ModelSpec("core.ChecklistItem", "Punkte einer Checkliste", C + ("terminal",), ("superuser",), ("web", "app", "terminal", "export"),
-                      note="Anlegen und Bearbeiten nur im Django-Admin. Jeder Lauf speichert eine Kopie von Text, Einheit, Grenzwerten und Pflicht."),
-            ModelSpec("core.ChecklistCompletion", "Lauf: Person, Zeit, Notiz, Ergebnis und Messwert je Prüfpunkt mit Begründung", C + ("terminal",), C + ("terminal",), ("web", "app", "terminal", "export"), "evidence", evidence=True,
-                      note="Append-only: ein Lauf entsteht mit einem INSERT. Nachtrag vom Papierbogen mit Ereigniszeit und Eingabezeit. "
-                           "Läufe mit Nachweischarakter und Nachträge nicht über das Dienstkonto Wachenterminal; Verlauf, Einzellauf und Export nicht am Wachenterminal."),
-            ModelSpec("core.ChecklistDraft", "Zwischenstand: Ergebnisse je Prüfpunkt, Notiz, wer ihn angelegt und zuletzt bearbeitet hat", C + ("terminal",), C + ("terminal",), ("web", "app", "terminal"), "checklist_draft",
-                      note="Kein Nachweis und veränderbar: höchstens einer je Checkliste und Wache, die Besatzung setzt ihn gemeinsam fort."),
-            ModelSpec("core.ChecklistSchedule", "Prüfintervall und nächste Fälligkeit", C + ("terminal",), CS, ("web", "app", "terminal"),
-                      note="Die Seite /checklisten/intervalle/ hängt nicht am Modulschalter."),
+            ModelSpec(
+                "core.Checklist",
+                "Checkliste mit Beschreibung",
+                C + ("terminal",),
+                ("superuser",),
+                ("web", "app", "terminal", "export"),
+                note="Anlegen und Bearbeiten (auch „Erfordert persönliche Anmeldung“) nur im Django-Admin; Web und App zeigen Checklisten nur an.",
+            ),
+            ModelSpec(
+                "core.ChecklistItem",
+                "Punkte einer Checkliste",
+                C + ("terminal",),
+                ("superuser",),
+                ("web", "app", "terminal", "export"),
+                note="Anlegen und Bearbeiten nur im Django-Admin. Jeder Lauf speichert eine Kopie von Text, Einheit, Grenzwerten und Pflicht.",
+            ),
+            ModelSpec(
+                "core.ChecklistCompletion",
+                "Lauf: Person, Zeit, Notiz, Ergebnis und Messwert je Prüfpunkt mit Begründung",
+                C + ("terminal",),
+                C + ("terminal",),
+                ("web", "app", "terminal", "export"),
+                "evidence",
+                evidence=True,
+                note="Append-only: ein Lauf entsteht mit einem INSERT. Nachtrag vom Papierbogen mit Ereigniszeit und Eingabezeit. "
+                "Läufe mit Nachweischarakter und Nachträge nicht über das Dienstkonto Wachenterminal; Verlauf, Einzellauf und Export nicht am Wachenterminal.",
+            ),
+            ModelSpec(
+                "core.ChecklistDraft",
+                "Zwischenstand: Ergebnisse je Prüfpunkt, Notiz, wer ihn angelegt und zuletzt bearbeitet hat",
+                C + ("terminal",),
+                C + ("terminal",),
+                ("web", "app", "terminal"),
+                "checklist_draft",
+                note="Kein Nachweis und veränderbar: höchstens einer je Checkliste und Wache, die Besatzung setzt ihn gemeinsam fort.",
+            ),
+            ModelSpec(
+                "core.ChecklistSchedule",
+                "Prüfintervall und nächste Fälligkeit",
+                C + ("terminal",),
+                CS,
+                ("web", "app", "terminal"),
+                note="Die Seite /checklisten/intervalle/ hängt nicht am Modulschalter.",
+            ),
         ),
     ),
     ModuleSpec(
-        "lage", "Meldungen, Verkehr und Wetter",
+        "lage",
+        "Meldungen, Verkehr und Wetter",
         "Öffentliche Meldungen aus eingetragenen Quellen.",
-        flag="feeds_enabled", web_prefixes=("/lage/",), entry_url="feeds",
+        flag="feeds_enabled",
+        web_prefixes=("/lage/",),
+        entry_url="feeds",
         models=(
             ModelSpec("core.FeedSource", "Quelle: Name, Adresse, Abrufstatus", C, ("superuser",), ("web",), "config"),
             ModelSpec("core.FeedItem", "Meldung aus einer Quelle", C, ("system",), ("web",), "feed"),
         ),
     ),
     ModuleSpec(
-        "pinnwand", "Pinnwand",
+        "pinnwand",
+        "Pinnwand",
         "Aushänge der Wache.",
-        flag="pinboard_enabled", web_prefixes=("/pinnwand/",), entry_url="pinboard",
+        flag="pinboard_enabled",
+        web_prefixes=("/pinnwand/",),
+        entry_url="pinboard",
         models=(
-            ModelSpec("core.PinboardNote", "Aushang: Titel, Text, Kategorie, Autor", C + ("terminal", "display"), C + ("terminal",), ("web", "app", "terminal", "display"), "gap",
-                      note="Anpinnen: Schichtleitung und Master-Admin. Archivierte Aushänge bleiben gespeichert. Display: nur Titel angepinnter Aushänge."),
-            ModelSpec("core.PinboardAttachment", "Anhänge (Bild ohne Metadaten oder PDF)", C + ("terminal",), C + ("terminal",), ("web", "terminal"), "attachment", evidence=True),
+            ModelSpec(
+                "core.PinboardNote",
+                "Aushang: Titel, Text, Kategorie, Autor",
+                C + ("terminal", "display"),
+                C + ("terminal",),
+                ("web", "app", "terminal", "display"),
+                "gap",
+                note="Anpinnen: Schichtleitung und Master-Admin. Archivierte Aushänge bleiben gespeichert. Display: nur Titel angepinnter Aushänge.",
+            ),
+            ModelSpec(
+                "core.PinboardAttachment",
+                "Anhänge (Bild ohne Metadaten oder PDF)",
+                C + ("terminal",),
+                C + ("terminal",),
+                ("web", "terminal"),
+                "attachment",
+                evidence=True,
+            ),
         ),
     ),
     ModuleSpec(
-        "chat", "Wachenchat, Privatnachrichten und Post (E2EE)",
+        "chat",
+        "Wachenchat, Privatnachrichten und Post (E2EE)",
         "Nachrichten unter Kolleginnen und Kollegen, Ende-zu-Ende-verschlüsselt (docs/SECURITY-PRIVACY.md).",
-        flag="chat_enabled", web_prefixes=("/chat/", "/post/", "/konto/crypto/"), entry_url="chat",
+        flag="chat_enabled",
+        web_prefixes=("/chat/", "/post/", "/konto/crypto/"),
+        entry_url="chat",
         note="Der Server speichert verschlüsselte Inhalte; der ausgelieferte Webclient und der Server bleiben Teil des Vertrauensmodells. "
-             "Für die Empfängerauswahl sehen alle Inhaltsrollen die Mitglieder der Wache mit Namen.",
+        "Für die Empfängerauswahl sehen alle Inhaltsrollen die Mitglieder der Wache mit Namen.",
         models=(
-            ModelSpec("core.UserCryptoIdentity", "Schlüsselpaar (privater Schlüssel nur verschlüsselt)", ("self",) + C, ("self",), ("web", "app"), "account",
-                      note="Den öffentlichen Schlüssel sehen Inhaltsrollen derselben Wache."),
-            ModelSpec("core.ChatMessage", "Wachenchat-Nachricht (verschlüsselt, Autor, Zeit)", C, C, ("web", "app"), "gap",
-                      note="Ausblenden: Schichtleitung und Master-Admin."),
-            ModelSpec("core.PrivateConversation", "Privater Verlauf zwischen zwei Personen", ("self",), ("self",), ("web", "app"), "gap"),
-            ModelSpec("core.PrivateMessage", "Privatnachricht (verschlüsselt)", ("self",), ("self",), ("web", "app"), "gap"),
+            ModelSpec(
+                "core.UserCryptoIdentity",
+                "Schlüsselpaar (privater Schlüssel nur verschlüsselt)",
+                ("self",) + C,
+                ("self",),
+                ("web", "app"),
+                "account",
+                note="Den öffentlichen Schlüssel sehen Inhaltsrollen derselben Wache.",
+            ),
+            ModelSpec(
+                "core.ChatMessage",
+                "Wachenchat-Nachricht (verschlüsselt, Autor, Zeit)",
+                C,
+                C,
+                ("web", "app"),
+                "gap",
+                note="Ausblenden: Schichtleitung und Master-Admin.",
+            ),
+            ModelSpec(
+                "core.PrivateConversation",
+                "Privater Verlauf zwischen zwei Personen",
+                ("self",),
+                ("self",),
+                ("web", "app"),
+                "gap",
+            ),
+            ModelSpec(
+                "core.PrivateMessage", "Privatnachricht (verschlüsselt)", ("self",), ("self",), ("web", "app"), "gap"
+            ),
             ModelSpec("core.SecureMail", "Post (verschlüsselt) mit Absender", ("self",), C, ("web", "app"), "gap"),
-            ModelSpec("core.SecureMailRecipient", "Empfänger und Lesezeit", ("self",), ("system",), ("web", "app"), "gap"),
+            ModelSpec(
+                "core.SecureMailRecipient", "Empfänger und Lesezeit", ("self",), ("system",), ("web", "app"), "gap"
+            ),
             ModelSpec("core.ChatGroup", "Gruppe: Name und anlegende Person", ("self",), C, ("web", "app"), "gap"),
             ModelSpec("core.ChatGroupMember", "Gruppenmitglieder", ("self",), C, ("web", "app"), "gap"),
-            ModelSpec("core.GroupMessage", "Gruppennachricht (verschlüsselt)", ("self",), ("self",), ("web", "app"), "gap"),
+            ModelSpec(
+                "core.GroupMessage", "Gruppennachricht (verschlüsselt)", ("self",), ("self",), ("web", "app"), "gap"
+            ),
         ),
     ),
     ModuleSpec(
-        "benachrichtigungen", "Benachrichtigungen und Push",
+        "benachrichtigungen",
+        "Benachrichtigungen und Push",
         "Hinweise im Posteingang, Push an Browser und App.",
-        web_prefixes=("/benachrichtigungen/", "/hinweise/"), entry_url="push_settings",
+        web_prefixes=("/benachrichtigungen/", "/hinweise/"),
+        entry_url="push_settings",
         models=(
-            ModelSpec("core.UserNotification", "Persönlicher Hinweis: Titel, Text, Link, gelesen", ("self",), ("system",), ("web", "app", "push", "signal", "email"), "gap",
-                      note="Fristen-Erinnerungen und Wochenübersicht (Arten deadline_due, sop_due) gehen an Schichtleitung, "
-                           "Master-Admin und Personen mit passender Funktion nach eigenem Abo, Lesefristen persönlich an die offenen "
-                           "Personen der Zielgruppe; nie an Auditor oder Wachenterminal. Sie nennen Gerät, Fahrzeug, Charge, "
-                           "Mangel oder Dienstanweisung, aber keine anderen Personen. Per E-Mail nur nach eigener Wahl der Person. "
-                           "Zeitgesteuert nur zwischen 06:00 und 22:00 Uhr (Ruhezeit). "
-                           "Technische Hinweise zum Server (Art system_health, Host-Überwachung) erhalten nur Master-Admins echter Wachen: "
-                           "übersetzte Codes, Zeiten und Zahlen, keine Inhalte aus Staffeta. Neben Posteingang und Push gehen sie an "
-                           "bestätigte Signal-Nummern und, wenn E-Mail eingerichtet ist, an die E-Mail-Adresse der Master-Admins und an "
-                           "HEALTH_ALERT_EMAIL (docs/BETRIEB-PI-LAN.md)."),
-            ModelSpec("core.MobilePushDevice", "App-Gerät für Push (Plattform, Geräte-Token, App-Version)", ("self",), ("self",), ("app",), "device_unregister"),
-            ModelSpec("core.PushSubscription", "Browser-Push-Abo (Adresse beim Browserhersteller, Schlüssel, Browser)", ("self",), ("self",), ("web",), "device_unregister"),
-            ModelSpec("core.PushOutbox", "Warteschlange für Push-Nachrichten", ("system",), ("system",), ("push",), "push_outbox"),
-            ModelSpec("core.WorkerJobState", "Zeitplan des notify-workers: letzter Lauf der Fristen-Erinnerungen, Woche der letzten Wochenübersicht", ("admin",), ("system",), ("web",), "technical",
-                      note="Nur Zeitpunkte und Anzahlen, keine Personen; der Master-Admin echter Wachen sieht den Stand "
-                           "unter System (ohne Anzahl, nicht in der öffentlichen Demo)."),
+            ModelSpec(
+                "core.UserNotification",
+                "Persönlicher Hinweis: Titel, Text, Link, gelesen",
+                ("self",),
+                ("system",),
+                ("web", "app", "push", "signal", "email"),
+                "gap",
+                note="Fristen-Erinnerungen und Wochenübersicht (Arten deadline_due, sop_due) gehen an Schichtleitung, "
+                "Master-Admin und Personen mit passender Funktion nach eigenem Abo, Lesefristen persönlich an die offenen "
+                "Personen der Zielgruppe; nie an Auditor oder Wachenterminal. Sie nennen Gerät, Fahrzeug, Charge, "
+                "Mangel oder Dienstanweisung, aber keine anderen Personen. Per E-Mail nur nach eigener Wahl der Person. "
+                "Zeitgesteuert nur zwischen 06:00 und 22:00 Uhr (Ruhezeit). "
+                "Technische Hinweise zum Server (Art system_health, Host-Überwachung) erhalten nur Master-Admins echter Wachen: "
+                "übersetzte Codes, Zeiten und Zahlen, keine Inhalte aus Staffeta. Neben Posteingang und Push gehen sie an "
+                "bestätigte Signal-Nummern und, wenn E-Mail eingerichtet ist, an die E-Mail-Adresse der Master-Admins und an "
+                "HEALTH_ALERT_EMAIL (docs/BETRIEB-PI-LAN.md).",
+            ),
+            ModelSpec(
+                "core.MobilePushDevice",
+                "App-Gerät für Push (Plattform, Geräte-Token, App-Version)",
+                ("self",),
+                ("self",),
+                ("app",),
+                "device_unregister",
+            ),
+            ModelSpec(
+                "core.PushSubscription",
+                "Browser-Push-Abo (Adresse beim Browserhersteller, Schlüssel, Browser)",
+                ("self",),
+                ("self",),
+                ("web",),
+                "device_unregister",
+            ),
+            ModelSpec(
+                "core.PushOutbox",
+                "Warteschlange für Push-Nachrichten",
+                ("system",),
+                ("system",),
+                ("push",),
+                "push_outbox",
+            ),
+            ModelSpec(
+                "core.WorkerJobState",
+                "Zeitplan des notify-workers: letzter Lauf der Fristen-Erinnerungen, Woche der letzten Wochenübersicht",
+                ("admin",),
+                ("system",),
+                ("web",),
+                "technical",
+                note="Nur Zeitpunkte und Anzahlen, keine Personen; der Master-Admin echter Wachen sieht den Stand "
+                "unter System (ohne Anzahl, nicht in der öffentlichen Demo).",
+            ),
         ),
     ),
     ModuleSpec(
-        "signal", "Signal-Benachrichtigungen",
+        "signal",
+        "Signal-Benachrichtigungen",
         "Erinnerungen über Signal an Personen, die ihre Nummer selbst bestätigt haben (docs/SIGNAL.md).",
-        gate="signal", web_prefixes=("/konto/signal/", "/einstellungen/signal/"), entry_url="signal_account",
+        gate="signal",
+        web_prefixes=("/konto/signal/", "/einstellungen/signal/"),
+        entry_url="signal_account",
         models=(
-            ModelSpec("core.SignalContact", "Signal-Nummer mit Bestätigung", ("self",), ("self",), ("web",), "withdrawal"),
-            ModelSpec("core.SignalOutbox", "Warteschlange: Empfänger und Nachrichtentext", ("superuser",), ("system",), ("signal",), "signal_outbox"),
+            ModelSpec(
+                "core.SignalContact", "Signal-Nummer mit Bestätigung", ("self",), ("self",), ("web",), "withdrawal"
+            ),
+            ModelSpec(
+                "core.SignalOutbox",
+                "Warteschlange: Empfänger und Nachrichtentext",
+                ("superuser",),
+                ("system",),
+                ("signal",),
+                "signal_outbox",
+            ),
         ),
     ),
     ModuleSpec(
-        "mpg", "Medizinprodukte (MPBetreibV)",
+        "mpg",
+        "Medizinprodukte (MPBetreibV)",
         "Bestandsverzeichnis, Prüffristen, Funktionskontrollen und Einweisungen.",
-        flag="mpg_enabled", web_prefixes=("/mpg/",), entry_url="mpg_dashboard",
+        flag="mpg_enabled",
+        web_prefixes=("/mpg/",),
+        entry_url="mpg_dashboard",
         evaluations=(
             EvaluationSpec("mpg_dashboard", "Letzte Prüfungen und Funktionskontrollen mit Namen", C, True),
             EvaluationSpec("mpg_device_detail", "Einweisungen und Kontrollen eines Geräts mit Namen", C, True),
-            EvaluationSpec("mpg_geraetepass", "Einweisungsmatrix aller Mitglieder mit Quote je Person", C, True,
-                           "für alle Inhaltsrollen sichtbar"),
+            EvaluationSpec(
+                "mpg_geraetepass",
+                "Einweisungsmatrix aller Mitglieder mit Quote je Person",
+                C,
+                True,
+                "für alle Inhaltsrollen sichtbar",
+            ),
             EvaluationSpec("mpg_export_bestandsverzeichnis", "Bestandsverzeichnis als CSV (ohne Personen)", C, False),
         ),
         models=(
-            ModelSpec("core.MedicalDevice", "Medizingerät mit Fristen und Status", C + ("display",), CS + ("system",), ("web", "display", "export"),
-                      note="Stammdaten, Bearbeitung möglich. Anlegen, Bearbeiten und Freigabe: Schichtleitung und Master-Admin; Anlegen auch "
-                           "über den Stammdaten-Import (Master-Admin, setzt „Aus Altbestand übernommen am“). "
-                           "Den Status ändern alle Inhaltsrollen über Funktionskontrollen und Mängelmeldungen; Prüfungen setzen die Fristen neu. "
-                           "Nicht löschen, sondern außer Betrieb nehmen (Schichtleitung und Master-Admin); die Nachweise bleiben."),
-            ModelSpec("core.MaintenanceLog", "STK/MTK/DGUV-Prüfung mit prüfender Stelle", C, CS, ("web",), "evidence", evidence=True),
-            ModelSpec("core.DeviceTrainingRecord", "Einweisung: Person, einweisende Person, Datum", C, CS, ("web",), "evidence", evidence=True),
-            ModelSpec("core.DeviceRoutineCheck", "Funktionskontrolle mit Person und Ergebnis", C, C, ("web",), "evidence", evidence=True,
-                      note=f"{BACKFILL_NOTE} {BACKFILL_PERSON_NOTE} Ein Nachtrag prüft deshalb keine Geräteeinweisung. "
-                           "Ein nachgetragenes „Nein“ sperrt das Gerät nur, wenn keine neuere Kontrolle vorliegt. "
-                           "Das 5-Minuten-Storno zählt ab der Erfassung."),
+            ModelSpec(
+                "core.MedicalDevice",
+                "Medizingerät mit Fristen und Status",
+                C + ("display",),
+                CS + ("system",),
+                ("web", "display", "export"),
+                note="Stammdaten, Bearbeitung möglich. Anlegen, Bearbeiten und Freigabe: Schichtleitung und Master-Admin; Anlegen auch "
+                "über den Stammdaten-Import (Master-Admin, setzt „Aus Altbestand übernommen am“). "
+                "Den Status ändern alle Inhaltsrollen über Funktionskontrollen und Mängelmeldungen; Prüfungen setzen die Fristen neu. "
+                "Nicht löschen, sondern außer Betrieb nehmen (Schichtleitung und Master-Admin); die Nachweise bleiben.",
+            ),
+            ModelSpec(
+                "core.MaintenanceLog",
+                "STK/MTK/DGUV-Prüfung mit prüfender Stelle",
+                C,
+                CS,
+                ("web",),
+                "evidence",
+                evidence=True,
+            ),
+            ModelSpec(
+                "core.DeviceTrainingRecord",
+                "Einweisung: Person, einweisende Person, Datum",
+                C,
+                CS,
+                ("web",),
+                "evidence",
+                evidence=True,
+            ),
+            ModelSpec(
+                "core.DeviceRoutineCheck",
+                "Funktionskontrolle mit Person und Ergebnis",
+                C,
+                C,
+                ("web",),
+                "evidence",
+                evidence=True,
+                note=f"{BACKFILL_NOTE} {BACKFILL_PERSON_NOTE} Ein Nachtrag prüft deshalb keine Geräteeinweisung. "
+                "Ein nachgetragenes „Nein“ sperrt das Gerät nur, wenn keine neuere Kontrolle vorliegt. "
+                "Das 5-Minuten-Storno zählt ab der Erfassung.",
+            ),
         ),
     ),
     ModuleSpec(
-        "lager", "Lager und Material",
+        "lager",
+        "Lager und Material",
         "Artikel, Chargen, Bestände und Bewegungen (FEFO, Kühlware, Rückruf).",
-        flag="warehouse_enabled", web_prefixes=("/lager/",), entry_url="warehouse_dashboard",
+        flag="warehouse_enabled",
+        web_prefixes=("/lager/",),
+        entry_url="warehouse_dashboard",
         evaluations=(
             EvaluationSpec("warehouse_dashboard", "Letzte Bewegungen mit Namen", C, True),
             EvaluationSpec("warehouse_item_detail", "Bewegungen eines Artikels mit Namen", C, True),
@@ -774,150 +1454,369 @@ MODULES = (
             EvaluationSpec("warehouse_reorder_proposal", "Nachbestellvorschlag (ohne Personen)", C, False),
         ),
         models=(
-            ModelSpec("core.StorageLocation", "Lagerort", C, ("system", "admin"), ("web", "export"),
-                      note="Die Standardlagerorte legt Staffeta beim ersten Aufruf des Lagers an; weitere Lagerorte nur über den "
-                           "Stammdaten-Import (Master-Admin). Eine Oberfläche zum Bearbeiten gibt es nicht."),
-            ModelSpec("core.MedicalItem", "Artikel mit Mindestbestand", C + ("display",), CS, ("web", "display", "export"),
-                      note="Anlegen: Schichtleitung und Master-Admin, auch über den Stammdaten-Import (Master-Admin)."),
-            ModelSpec("core.ItemBatch", "Charge mit Verfall und Rückruf", C + ("display",), C, ("web", "display", "export"),
-                      note="Stammdaten der Charge; Rückruf und Entnahme aus der Kühlung ändern sie. Die Bewegungen stehen in core.StockMovement."),
-            ModelSpec("core.StockItem", "Bestand je Lagerort", C + ("display",), C, ("web", "display", "export"),
-                      note="Display: nur Summe für den Mindestbestand."),
-            ModelSpec("core.StockMovement", "Bewegung: Menge, Art, Person", C, C, ("web",), "evidence", evidence=True,
-                      note="Append-only. Nur Bestand, kein Verbrauch je Einsatz. Der Stammdaten-Import bucht den Anfangsbestand "
-                           "als „Übernahme Altbestand“ mit der importierenden Person."),
+            ModelSpec(
+                "core.StorageLocation",
+                "Lagerort",
+                C,
+                ("system", "admin"),
+                ("web", "export"),
+                note="Die Standardlagerorte legt Staffeta beim ersten Aufruf des Lagers an; weitere Lagerorte nur über den "
+                "Stammdaten-Import (Master-Admin). Eine Oberfläche zum Bearbeiten gibt es nicht.",
+            ),
+            ModelSpec(
+                "core.MedicalItem",
+                "Artikel mit Mindestbestand",
+                C + ("display",),
+                CS,
+                ("web", "display", "export"),
+                note="Anlegen: Schichtleitung und Master-Admin, auch über den Stammdaten-Import (Master-Admin).",
+            ),
+            ModelSpec(
+                "core.ItemBatch",
+                "Charge mit Verfall und Rückruf",
+                C + ("display",),
+                C,
+                ("web", "display", "export"),
+                note="Stammdaten der Charge; Rückruf und Entnahme aus der Kühlung ändern sie. Die Bewegungen stehen in core.StockMovement.",
+            ),
+            ModelSpec(
+                "core.StockItem",
+                "Bestand je Lagerort",
+                C + ("display",),
+                C,
+                ("web", "display", "export"),
+                note="Display: nur Summe für den Mindestbestand.",
+            ),
+            ModelSpec(
+                "core.StockMovement",
+                "Bewegung: Menge, Art, Person",
+                C,
+                C,
+                ("web",),
+                "evidence",
+                evidence=True,
+                note="Append-only. Nur Bestand, kein Verbrauch je Einsatz. Der Stammdaten-Import bucht den Anfangsbestand "
+                "als „Übernahme Altbestand“ mit der importierenden Person.",
+            ),
         ),
     ),
     ModuleSpec(
-        "fuhrpark", "Fuhrpark",
+        "fuhrpark",
+        "Fuhrpark",
         "Fahrzeuge, Fristen, Übernahme und Desinfektion.",
-        flag="fleet_enabled", web_prefixes=("/fuhrpark/",), entry_url="fleet_dashboard",
+        flag="fleet_enabled",
+        web_prefixes=("/fuhrpark/",),
+        entry_url="fleet_dashboard",
         evaluations=(
-            EvaluationSpec("fleet_dashboard", "Letzte Desinfektionen mit Namen", C, True,
-                           "ohne Stufe, Einwirkzeit und Bemerkung, für alle Rollen (Entscheidung D2)"),
-            EvaluationSpec("fleet_vehicle_detail", "Übernahmen und Desinfektionen eines Fahrzeugs mit Namen", C, True,
-                           "Stufe, Einwirkzeit und Bemerkung einer Desinfektion nur für die durchführende Person, Schichtleitung "
-                           "und Master-Admin (Entscheidung D2)"),
+            EvaluationSpec(
+                "fleet_dashboard",
+                "Letzte Desinfektionen mit Namen",
+                C,
+                True,
+                "ohne Stufe, Einwirkzeit und Bemerkung, für alle Rollen (Entscheidung D2)",
+            ),
+            EvaluationSpec(
+                "fleet_vehicle_detail",
+                "Übernahmen und Desinfektionen eines Fahrzeugs mit Namen",
+                C,
+                True,
+                "Stufe, Einwirkzeit und Bemerkung einer Desinfektion nur für die durchführende Person, Schichtleitung "
+                "und Master-Admin (Entscheidung D2)",
+            ),
             EvaluationSpec("fleet_export_csv", "Fahrzeugliste als CSV (ohne Personen)", C, False),
         ),
         models=(
-            ModelSpec("core.Vehicle", "Fahrzeug mit Fahrzeugzustand, Füllständen und Fristen", C + ("display",), CS, ("web", "app", "display", "export"),
-                      note="Stammdaten, Bearbeitung möglich. Anlegen und Bearbeiten: Schichtleitung und Master-Admin. "
-                           "Fahrzeugzustand, Kilometerstand und Füllstände ändern alle Inhaltsrollen über Zustandswechsel, Übernahme, "
-                           "Desinfektion und Mängelmeldung. Nicht löschen, sondern außer Betrieb nehmen (Schichtleitung und "
-                           "Master-Admin); Übernahmen und Desinfektionen bleiben."),
-            ModelSpec("core.DisinfectantMaster", "Desinfektionsmittel", C, ("system", "superuser"), ("web", "export"), "config",
-                      note="Das Standardmittel legt Staffeta beim ersten Aufruf des Fuhrparks an; weitere Mittel nur im Django-Admin. "
-                           "Nicht löschen, sondern „In Gebrauch“ abwählen; ein Mittel bleibt immer in Gebrauch."),
-            ModelSpec("core.DisinfectionLevel", "Stufe des Desinfektionsplans: Name, Mittel, Freigaberegel, Einwirkzeit, Bestätigung",
-                      C, ("system",), ("web",),
-                      note="Kein Nachweis. Die Standardstufen legt Staffeta an (Migration und erster Aufruf des Fuhrparks); eine "
-                           "Oberfläche zum Bearbeiten des Plans gibt es noch nicht. Die Namen der Stufen sehen alle Inhaltsrollen in "
-                           "der Auswahl des Protokolls; welche Stufe eine Desinfektion hatte, sehen nur die durchführende Person, "
-                           "Schichtleitung und Master-Admin (Entscheidung D2). Nicht löschen, sondern „In Verwendung“ abwählen."),
-            ModelSpec("core.DisinfectionProtocol", "Desinfektion: Fahrzeug, Mittel, Stufe, Person, Beginn, Einwirkzeit", C, C, ("web",), "evidence", evidence=True,
-                      note="Entscheidung D2: Stufe, Einwirkzeit, Sperre und Bemerkung sehen nur die durchführende Person, "
-                           "Schichtleitung und Master-Admin; alle anderen Inhaltsrollen sehen „Desinfektion“ mit Datum, Mittel und "
-                           "Person. Display, Sperrbildschirm, Wachenterminal, App und CSV nennen nie eine Stufe. "
-                           f"{BACKFILL_NOTE} {BACKFILL_PERSON_NOTE} Bei einem Nachtrag ist „Beginn Desinfektion“ die Erfassung; der "
-                           "Beginn laut Bogen steht in der Ereigniszeit, und für Nachträge gilt dieselbe Sichtbarkeit (Entscheidung D2). "
-                           "Der Bogen nennt keine Stufe: Bei einem Nachtrag ist sie freiwillig, die Einwirkzeit ergibt sich aus "
-                           "„Frei ab“ laut Bogen."),
-            ModelSpec("core.VehicleHandover", "Fahrzeugübernahme: Person, Kilometerstand, Füllstände, Prüfpunkte", C, C, ("web",), "evidence", evidence=True,
-                      note=f"{BACKFILL_NOTE} {BACKFILL_PERSON_NOTE} Ein Nachtrag zählt niemanden zur Besatzung für Benachrichtigungen."),
+            ModelSpec(
+                "core.Vehicle",
+                "Fahrzeug mit Fahrzeugzustand, Füllständen und Fristen",
+                C + ("display",),
+                CS,
+                ("web", "app", "display", "export"),
+                note="Stammdaten, Bearbeitung möglich. Anlegen und Bearbeiten: Schichtleitung und Master-Admin. "
+                "Fahrzeugzustand, Kilometerstand und Füllstände ändern alle Inhaltsrollen über Zustandswechsel, Übernahme, "
+                "Desinfektion und Mängelmeldung. Nicht löschen, sondern außer Betrieb nehmen (Schichtleitung und "
+                "Master-Admin); Übernahmen und Desinfektionen bleiben.",
+            ),
+            ModelSpec(
+                "core.DisinfectantMaster",
+                "Desinfektionsmittel",
+                C,
+                ("system", "superuser"),
+                ("web", "export"),
+                "config",
+                note="Das Standardmittel legt Staffeta beim ersten Aufruf des Fuhrparks an; weitere Mittel nur im Django-Admin. "
+                "Nicht löschen, sondern „In Gebrauch“ abwählen; ein Mittel bleibt immer in Gebrauch.",
+            ),
+            ModelSpec(
+                "core.DisinfectionLevel",
+                "Stufe des Desinfektionsplans: Name, Mittel, Freigaberegel, Einwirkzeit, Bestätigung",
+                C,
+                ("system",),
+                ("web",),
+                note="Kein Nachweis. Die Standardstufen legt Staffeta an (Migration und erster Aufruf des Fuhrparks); eine "
+                "Oberfläche zum Bearbeiten des Plans gibt es noch nicht. Die Namen der Stufen sehen alle Inhaltsrollen in "
+                "der Auswahl des Protokolls; welche Stufe eine Desinfektion hatte, sehen nur die durchführende Person, "
+                "Schichtleitung und Master-Admin (Entscheidung D2). Nicht löschen, sondern „In Verwendung“ abwählen.",
+            ),
+            ModelSpec(
+                "core.DisinfectionProtocol",
+                "Desinfektion: Fahrzeug, Mittel, Stufe, Person, Beginn, Einwirkzeit",
+                C,
+                C,
+                ("web",),
+                "evidence",
+                evidence=True,
+                note="Entscheidung D2: Stufe, Einwirkzeit, Sperre und Bemerkung sehen nur die durchführende Person, "
+                "Schichtleitung und Master-Admin; alle anderen Inhaltsrollen sehen „Desinfektion“ mit Datum, Mittel und "
+                "Person. Display, Sperrbildschirm, Wachenterminal, App und CSV nennen nie eine Stufe. "
+                f"{BACKFILL_NOTE} {BACKFILL_PERSON_NOTE} Bei einem Nachtrag ist „Beginn Desinfektion“ die Erfassung; der "
+                "Beginn laut Bogen steht in der Ereigniszeit, und für Nachträge gilt dieselbe Sichtbarkeit (Entscheidung D2). "
+                "Der Bogen nennt keine Stufe: Bei einem Nachtrag ist sie freiwillig, die Einwirkzeit ergibt sich aus "
+                "„Frei ab“ laut Bogen.",
+            ),
+            ModelSpec(
+                "core.VehicleHandover",
+                "Fahrzeugübernahme: Person, Kilometerstand, Füllstände, Prüfpunkte",
+                C,
+                C,
+                ("web",),
+                "evidence",
+                evidence=True,
+                note=f"{BACKFILL_NOTE} {BACKFILL_PERSON_NOTE} Ein Nachtrag zählt niemanden zur Besatzung für Benachrichtigungen.",
+            ),
         ),
     ),
     ModuleSpec(
-        "orga", "Dienstanweisungen und Telefonbuch",
+        "orga",
+        "Dienstanweisungen und Telefonbuch",
         "Dienstanweisungen mit Version und Lesequittung, Telefonbuch der Wache.",
-        flag="orga_enabled", web_prefixes=("/orga/",), entry_url="orga_dashboard",
+        flag="orga_enabled",
+        web_prefixes=("/orga/",),
+        entry_url="orga_dashboard",
         evaluations=(
-            EvaluationSpec("sop_detail", "Quittierungsliste einer Dienstanweisung mit Namen", CS, True,
-                           "Namen nur mit Vereinbarung (Station: „Namen bei Lesebestätigungen anzeigen“, Standard aus); "
-                           "ohne Vereinbarung nur Anzahl und Quote der Zielgruppe. Bei einer Zielgruppe von ein oder zwei "
-                           "Personen lässt auch die Quote auf Einzelne schließen (docs/MITBESTIMMUNG-VORLAGE.md)"),
-            EvaluationSpec("sop_export_audit", "Quittierungsnachweis als CSV mit Namen", CS, True,
-                           "Namen nur mit Vereinbarung; ohne Vereinbarung nur Anzahl der Lesebestätigungen je Version"),
+            EvaluationSpec(
+                "sop_detail",
+                "Quittierungsliste einer Dienstanweisung mit Namen",
+                CS,
+                True,
+                "Namen nur mit Vereinbarung (Station: „Namen bei Lesebestätigungen anzeigen“, Standard aus); "
+                "ohne Vereinbarung nur Anzahl und Quote der Zielgruppe. Bei einer Zielgruppe von ein oder zwei "
+                "Personen lässt auch die Quote auf Einzelne schließen (docs/MITBESTIMMUNG-VORLAGE.md)",
+            ),
+            EvaluationSpec(
+                "sop_export_audit",
+                "Quittierungsnachweis als CSV mit Namen",
+                CS,
+                True,
+                "Namen nur mit Vereinbarung; ohne Vereinbarung nur Anzahl der Lesebestätigungen je Version",
+            ),
         ),
         models=(
-            ModelSpec("core.SOPDocument", "Dienstanweisung: Nummer, Titel, Status, Fristen, Zielgruppe nach Rolle und Funktion", C, CS, ("web", "app", "export"),
-                      note="Stammdaten, Bearbeitung möglich; die Texte stehen versioniert in core.SOPRevision. Nicht löschen, "
-                           "sondern außer Kraft setzen; Versionen und Quittierungen bleiben."),
-            ModelSpec("core.SOPRevision", "Version mit Text, Prüfsumme und Freigabe", C, CS, ("web",), "evidence", evidence=True),
-            ModelSpec("core.SOPReceipt", "Lesequittung: Person, Version, Zeit", ("self",) + CS, ("self",), ("web", "app", "export"), "evidence", evidence=True,
-                      note="Mitglieder sehen nur ihren eigenen Stand (auch in der App). Namen sieht die Leitung nur mit Vereinbarung. "
-                           "Nicht am Wachenterminal und nicht für Auditoren."),
-            ModelSpec("core.StationContact", "Telefonbuch: Einrichtung, Ansprechperson, Nummern", C, CS, ("web", "export")),
+            ModelSpec(
+                "core.SOPDocument",
+                "Dienstanweisung: Nummer, Titel, Status, Fristen, Zielgruppe nach Rolle und Funktion",
+                C,
+                CS,
+                ("web", "app", "export"),
+                note="Stammdaten, Bearbeitung möglich; die Texte stehen versioniert in core.SOPRevision. Nicht löschen, "
+                "sondern außer Kraft setzen; Versionen und Quittierungen bleiben.",
+            ),
+            ModelSpec(
+                "core.SOPRevision",
+                "Version mit Text, Prüfsumme und Freigabe",
+                C,
+                CS,
+                ("web",),
+                "evidence",
+                evidence=True,
+            ),
+            ModelSpec(
+                "core.SOPReceipt",
+                "Lesequittung: Person, Version, Zeit",
+                ("self",) + CS,
+                ("self",),
+                ("web", "app", "export"),
+                "evidence",
+                evidence=True,
+                note="Mitglieder sehen nur ihren eigenen Stand (auch in der App). Namen sieht die Leitung nur mit Vereinbarung. "
+                "Nicht am Wachenterminal und nicht für Auditoren.",
+            ),
+            ModelSpec(
+                "core.StationContact", "Telefonbuch: Einrichtung, Ansprechperson, Nummern", C, CS, ("web", "export")
+            ),
         ),
     ),
     ModuleSpec(
-        "safety", "Arbeitssicherheit",
+        "safety",
+        "Arbeitssicherheit",
         "Formularvorlagen und Unterweisungen mit Terminen, Nachweisen und Fristen.",
-        flag="safety_enabled", web_prefixes=("/arbeitssicherheit/",), entry_url="safety_dashboard",
+        flag="safety_enabled",
+        web_prefixes=("/arbeitssicherheit/",),
+        entry_url="safety_dashboard",
         models=(
-            ModelSpec("safety.SafetyForm", "Formularvorlage: Titel, Rechtsgrundlage, Wiederholung, Status", C, CS, ("web",),
-                      note="Stammdaten; der Wortlaut steht versioniert in safety.SafetyFormRevision. Nicht löschen, sondern außer Kraft setzen."),
-            ModelSpec("safety.SafetyFormRevision", "Version einer Formularvorlage mit Text und Feldliste", C, CS, ("web",), "evidence", evidence=True),
-            ModelSpec("safety.SafetySession", "Termin einer mündlichen Unterweisung: Datum und unterweisende Person", C, CS, ("web",), "evidence", evidence=True,
-                      note="Frist: 5 Jahre empfohlen, vom Betreiber festzulegen."),
-            ModelSpec("safety.SafetyRecord", "Nachweis: Person, Version, Antworten und Zeit der Bestätigung", ("self",) + CS, ("self",), ("web",), "evidence", evidence=True,
-                      note="Mitglieder sehen nur ihre eigenen Nachweise. Frist: 5 Jahre empfohlen, vom Betreiber festzulegen. "
-                           "Nicht am Wachenterminal und nicht für Auditoren."),
+            ModelSpec(
+                "safety.SafetyForm",
+                "Formularvorlage: Titel, Rechtsgrundlage, Wiederholung, Status",
+                C,
+                CS,
+                ("web",),
+                note="Stammdaten; der Wortlaut steht versioniert in safety.SafetyFormRevision. Nicht löschen, sondern außer Kraft setzen.",
+            ),
+            ModelSpec(
+                "safety.SafetyFormRevision",
+                "Version einer Formularvorlage mit Text und Feldliste",
+                C,
+                CS,
+                ("web",),
+                "evidence",
+                evidence=True,
+            ),
+            ModelSpec(
+                "safety.SafetySession",
+                "Termin einer mündlichen Unterweisung: Datum und unterweisende Person",
+                C,
+                CS,
+                ("web",),
+                "evidence",
+                evidence=True,
+                note="Frist: 5 Jahre empfohlen, vom Betreiber festzulegen.",
+            ),
+            ModelSpec(
+                "safety.SafetyRecord",
+                "Nachweis: Person, Version, Antworten und Zeit der Bestätigung",
+                ("self",) + CS,
+                ("self",),
+                ("web",),
+                "evidence",
+                evidence=True,
+                note="Mitglieder sehen nur ihre eigenen Nachweise. Frist: 5 Jahre empfohlen, vom Betreiber festzulegen. "
+                "Nicht am Wachenterminal und nicht für Auditoren.",
+            ),
         ),
     ),
     ModuleSpec(
-        "papier", "Papier-Rückfallebene",
+        "papier",
+        "Papier-Rückfallebene",
         "Druckansichten für den Ausfall des Wachbuchs: leere Formulare, Fristenliste und Telefonbuch (docs/OFFLINE-BETRIEB.md).",
-        web_prefixes=("/papier/",), entry_url="paper_hub",
+        web_prefixes=("/papier/",),
+        entry_url="paper_hub",
         note="Keine eigenen Tabellen; liest nur Daten der Module Fuhrpark, Medizinprodukte, Lager, Dienstanweisungen und "
-             "Checklisten (Zugriffsweg Export/Datei). Kein Zugang für Auditoren und nicht am Wachenterminal. Ausgefüllte "
-             "Blätter sind Nachweise auf Papier und bleiben bei der Wachleitung.",
+        "Checklisten (Zugriffsweg Export/Datei). Kein Zugang für Auditoren und nicht am Wachenterminal. Ausgefüllte "
+        "Blätter sind Nachweise auf Papier und bleiben bei der Wachleitung.",
         evaluations=(
-            EvaluationSpec("paper_deadlines", "Fristen der Woche: Fahrzeuge, Medizingeräte, Dienstanweisungen, Material (ohne Personen)", C, False),
-            EvaluationSpec("paper_phonebook", "Telefonbuch zum Ausdrucken mit Ansprechpersonen und Rufnummern", C, True,
-                           "Kontakte wie im Telefonbuch der Wache; keine Konten"),
+            EvaluationSpec(
+                "paper_deadlines",
+                "Fristen der Woche: Fahrzeuge, Medizingeräte, Dienstanweisungen, Material (ohne Personen)",
+                C,
+                False,
+            ),
+            EvaluationSpec(
+                "paper_phonebook",
+                "Telefonbuch zum Ausdrucken mit Ansprechpersonen und Rufnummern",
+                C,
+                True,
+                "Kontakte wie im Telefonbuch der Wache; keine Konten",
+            ),
             EvaluationSpec("paper_checklists", "Leere Checklisten zum Abhaken", C, False),
             EvaluationSpec("paper_vehicle_handover", "Leeres Blatt Fahrzeugübernahme je Fahrzeug", C, False),
-            EvaluationSpec("paper_disinfection", "Leeres Desinfektionsblatt je Fahrzeug, ohne Spalten für Stufe, Einwirkzeit und Bemerkung", C, False,
-                           "Entscheidung D2; das Blatt liegt offen im Fahrzeug"),
+            EvaluationSpec(
+                "paper_disinfection",
+                "Leeres Desinfektionsblatt je Fahrzeug, ohne Spalten für Stufe, Einwirkzeit und Bemerkung",
+                C,
+                False,
+                "Entscheidung D2; das Blatt liegt offen im Fahrzeug",
+            ),
             EvaluationSpec("paper_device_checks", "Leere Funktionskontrolle der Medizingeräte je Standort", C, False),
         ),
         models=(),
     ),
     ModuleSpec(
-        "display", "Wachen-Display",
+        "display",
+        "Wachen-Display",
         "Anzeige für einen Monitor in der Wache über einen Display-Link.",
-        flag="display_enabled", web_prefixes=("/display/", "/einstellungen/display/"), entry_url="display_tokens",
+        flag="display_enabled",
+        web_prefixes=("/display/", "/einstellungen/display/"),
+        entry_url="display_tokens",
         models=(
-            ModelSpec("core.DisplayToken", "Display-Link (nur Hash) mit Anzeigeauswahl", ("admin",), ("admin",), ("web",), "token"),
+            ModelSpec(
+                "core.DisplayToken",
+                "Display-Link (nur Hash) mit Anzeigeauswahl",
+                ("admin",),
+                ("admin",),
+                ("web",),
+                "token",
+            ),
         ),
     ),
     ModuleSpec(
-        "terminal", "Wachenterminal",
+        "terminal",
+        "Wachenterminal",
         "Gemeinsames Touch-Gerät an der Wache mit Wachen-Code (docs/PI-WACHENTERMINAL.md).",
-        gate="terminal", web_prefixes=("/terminal/", "/team/terminal/"), entry_url="terminal_admin",
+        gate="terminal",
+        web_prefixes=("/terminal/", "/team/terminal/"),
+        entry_url="terminal_admin",
         models=(
-            ModelSpec("core.StationTerminal", "Registriertes Terminal (nur Hash), Fehlversuche, letzte Nutzung", ("admin",), ("admin", "system"), ("web", "terminal"), "token"),
-            ModelSpec("core.StationTerminalCode", "Wachen-Code (nur Hash) und Dienstkonto", ("admin",), ("admin",), ("web",), "config"),
-            ModelSpec("core.TerminalPairing", "Einmaliger Code zum Koppeln eines Handys", ("system",), ("self", "system"), ("web", "app"), "terminal_pairing"),
+            ModelSpec(
+                "core.StationTerminal",
+                "Registriertes Terminal (nur Hash), Fehlversuche, letzte Nutzung",
+                ("admin",),
+                ("admin", "system"),
+                ("web", "terminal"),
+                "token",
+            ),
+            ModelSpec(
+                "core.StationTerminalCode",
+                "Wachen-Code (nur Hash) und Dienstkonto",
+                ("admin",),
+                ("admin",),
+                ("web",),
+                "config",
+            ),
+            ModelSpec(
+                "core.TerminalPairing",
+                "Einmaliger Code zum Koppeln eines Handys",
+                ("system",),
+                ("self", "system"),
+                ("web", "app"),
+                "terminal_pairing",
+            ),
         ),
     ),
     ModuleSpec(
-        "demo", "Öffentliche Demo",
+        "demo",
+        "Öffentliche Demo",
         "Zeitlich begrenzte Demo-Wache je Besuch.",
-        gate="demo_sandbox", web_prefixes=("/demo/", "/demo-einstieg/"),
+        gate="demo_sandbox",
+        web_prefixes=("/demo/", "/demo-einstieg/"),
         models=(
             ModelSpec("core.DemoSandbox", "Demo-Besuch mit eigener Demo-Wache", ("system",), ("system",), (), "demo"),
-            ModelSpec("core.DemoDailyStat", "Tageszähler der Demo ohne Personenbezug", ("superuser",), ("system",), (), "technical"),
+            ModelSpec(
+                "core.DemoDailyStat",
+                "Tageszähler der Demo ohne Personenbezug",
+                ("superuser",),
+                ("system",),
+                (),
+                "technical",
+            ),
         ),
     ),
     ModuleSpec(
-        "feedback", "Rückmeldungen",
+        "feedback",
+        "Rückmeldungen",
         "Rückmeldungen über ein öffentliches Formular, Name und E-Mail freiwillig.",
-        gate="feedback", web_prefixes=("/feedback/", "/einstellungen/feedback/"), entry_url="feedback_inbox",
+        gate="feedback",
+        web_prefixes=("/feedback/", "/einstellungen/feedback/"),
+        entry_url="feedback_inbox",
         models=(
-            ModelSpec("core.Feedback", "Rückmeldung mit Text, Bewertung, freiwillig Name und E-Mail", ("admin",), ("public", "admin"), ("public", "web"), "feedback",
-                      note="Lesen nur der Master-Admin der Betreiber-Wache."),
+            ModelSpec(
+                "core.Feedback",
+                "Rückmeldung mit Text, Bewertung, freiwillig Name und E-Mail",
+                ("admin",),
+                ("public", "admin"),
+                ("public", "web"),
+                "feedback",
+                note="Lesen nur der Master-Admin der Betreiber-Wache.",
+            ),
         ),
     ),
 )
@@ -948,9 +1847,18 @@ FIELD_OVERRIDES = {
     "core.SiteProfile.content_responsible": ("Kontakt/Name", "öffentlich im Impressum"),
     "core.SignalContact.number": ("Kontakt/Name", "Telefonnummer, erst nach Bestätigung genutzt"),
     "core.SignalOutbox.recipient": ("Kontakt/Name", "Telefonnummer oder Gruppen-ID"),
-    "core.SOPReceipt.ip_address": (None, "seit 0.26.1 nicht mehr befüllt; Altwerte entfernt der einmalige Befehl `cleanup_legacy_data`; Sicherungen behalten sie bis zum Ablauf"),
-    "core.SOPReceipt.user_agent": (None, "seit 0.26.1 nicht mehr befüllt; Altwerte entfernt der einmalige Befehl `cleanup_legacy_data`; Sicherungen behalten sie bis zum Ablauf"),
-    "core.AuditEvent.metadata": ("strukturierte Angaben", "Feldnamen, Statuswerte, vereinzelt Benutzernamen; keine fachlichen Freitexte"),
+    "core.SOPReceipt.ip_address": (
+        None,
+        "seit 0.26.1 nicht mehr befüllt; Altwerte entfernt der einmalige Befehl `cleanup_legacy_data`; Sicherungen behalten sie bis zum Ablauf",
+    ),
+    "core.SOPReceipt.user_agent": (
+        None,
+        "seit 0.26.1 nicht mehr befüllt; Altwerte entfernt der einmalige Befehl `cleanup_legacy_data`; Sicherungen behalten sie bis zum Ablauf",
+    ),
+    "core.AuditEvent.metadata": (
+        "strukturierte Angaben",
+        "Feldnamen, Statuswerte, vereinzelt Benutzernamen; keine fachlichen Freitexte",
+    ),
     "core.SOPRevision.content_hash": ("Wert", "SHA-256 des Dokumenttexts, kein Geheimnis"),
     "core.WebAuthnCredential.credential_id": ("Kennung", "Kennung des Passkeys, kein Geheimnis"),
     "core.ApiToken.token_prefix": ("Kennung", "erste Zeichen zur Wiedererkennung, kein Geheimnis"),
@@ -964,7 +1872,10 @@ FIELD_OVERRIDES = {
     "core.QrLoginRequest.origin": ("Netzwerk/Gerät", "Adresse des anfragenden Browsers"),
     "core.MobilePushDevice.token": ("Geheimnis/Prüfwert", "Geräte-Token für Apple oder Google"),
     "core.UserProfile.avatar": (None, "für Inhaltsrollen und am Wachenterminal sichtbar"),
-    "core.ChatMessage.body": ("Freitext", "nur bei unverschlüsselten Altnachrichten; neue Nachrichten stehen verschlüsselt in ciphertext"),
+    "core.ChatMessage.body": (
+        "Freitext",
+        "nur bei unverschlüsselten Altnachrichten; neue Nachrichten stehen verschlüsselt in ciphertext",
+    ),
     "core.Station.iban": ("Kontakt/Name", "Zahlungsangabe der Kaffeekasse"),
     "core.Station.bic": ("Wert", "Zahlungsangabe der Kaffeekasse"),
     "core.Station.latitude": ("Wert", "auf 4 Nachkommastellen gerundet, Standort der Wache"),
@@ -977,30 +1888,54 @@ FIELD_OVERRIDES = {
     "axes.AccessLog.path_info": ("Wert", "aufgerufene Anmeldeadresse"),
     "axes.AccessFailureLog.http_accept": ("Netzwerk/Gerät", ""),
     "axes.AccessFailureLog.path_info": ("Wert", "aufgerufene Anmeldeadresse"),
-    "core.DisinfectionProtocol.level": (None, f"{D2_NOTE}; bei einem Nachtrag vom Papierbogen freiwillig (der Bogen nennt keine Stufe)"),
+    "core.DisinfectionProtocol.level": (
+        None,
+        f"{D2_NOTE}; bei einem Nachtrag vom Papierbogen freiwillig (der Bogen nennt keine Stufe)",
+    ),
     "core.DisinfectionProtocol.performed_by": (None, BACKFILL_PERSON_FIELD_NOTE),
     "core.VehicleHandover.crew_member": (None, BACKFILL_PERSON_FIELD_NOTE),
     "core.DeviceRoutineCheck.performed_by": (None, BACKFILL_PERSON_FIELD_NOTE),
     "core.DisinfectionProtocol.exposure_minutes": (None, D2_NOTE),
     "core.DisinfectionProtocol.lock_timer_applied": (None, D2_NOTE),
-    "core.DisinfectionProtocol.notes": (None, f"{D2_NOTE}; Bemerkungen von vor Migration 0067 (Feld „Transportgrund“) leert der einmalige Befehl `cleanup_legacy_data`"),
+    "core.DisinfectionProtocol.notes": (
+        None,
+        f"{D2_NOTE}; Bemerkungen von vor Migration 0067 (Feld „Transportgrund“) leert der einmalige Befehl `cleanup_legacy_data`",
+    ),
     "core.DisinfectionLevel.name": ("Wert", "Umfang oder Wirkbereich, nie ein Erreger (Prüfung beim Speichern)"),
     "core.DisinfectionLevel.rule_confirmed_by": (None, "bestätigt den Plan; eine Oberfläche dafür gibt es noch nicht"),
     "core.DisinfectantMaster.is_active": (None, "nicht löschen, sondern aus dem Gebrauch nehmen"),
-    "core.MedicalDevice.legacy_imported_at": (None, "nur beim Stammdaten-Import gesetzt; frühere Prüfungen liegen auf Papier"),
-    "core.MedicalDevice.decommissioned_at": (None, "Datum der Außerbetriebnahme; das Gerät bleibt mit seinen Nachweisen erhalten"),
+    "core.MedicalDevice.legacy_imported_at": (
+        None,
+        "nur beim Stammdaten-Import gesetzt; frühere Prüfungen liegen auf Papier",
+    ),
+    "core.MedicalDevice.decommissioned_at": (
+        None,
+        "Datum der Außerbetriebnahme; das Gerät bleibt mit seinen Nachweisen erhalten",
+    ),
     "core.Vehicle.is_active": (None, "aus: außer Betrieb genommen; Übernahmen und Desinfektionen bleiben erhalten"),
-    "core.ChecklistCompletion.item_results": ("Freitext", "Ergebnis und Messwert je Prüfpunkt mit Begründung (Freitext bis 500 Zeichen) und Kopie des Prüfpunkts"),
-    "core.ChecklistDraft.item_results": ("Freitext", "Ergebnis und Messwert je Prüfpunkt mit Begründung (Freitext bis 500 Zeichen) und Kopie des Prüfpunkts"),
+    "core.ChecklistCompletion.item_results": (
+        "Freitext",
+        "Ergebnis und Messwert je Prüfpunkt mit Begründung (Freitext bis 500 Zeichen) und Kopie des Prüfpunkts",
+    ),
+    "core.ChecklistDraft.item_results": (
+        "Freitext",
+        "Ergebnis und Messwert je Prüfpunkt mit Begründung (Freitext bis 500 Zeichen) und Kopie des Prüfpunkts",
+    ),
     "core.Defect.source_checklist_run": (None, "Lauf, der den Mangel angelegt hat"),
     "core.Defect.source_item_text": (None, "Kopie des Prüfpunkts aus der Checkliste, kein Eintrag der Person"),
     "core.Vehicle.last_disinfection": (None, "nach Beginn laut Bogen, wenn die neueste Desinfektion ein Nachtrag ist"),
-    "core.MedicalDevice.last_routine_check": (None, "nach Zeit laut Bogen, wenn die neueste Kontrolle ein Nachtrag ist"),
+    "core.MedicalDevice.last_routine_check": (
+        None,
+        "nach Zeit laut Bogen, wenn die neueste Kontrolle ein Nachtrag ist",
+    ),
     "core.HandoverEntry.occurred_at": (None, BACKFILL_TIME_NOTE),
     "core.VehicleHandover.occurred_at": (None, BACKFILL_TIME_NOTE),
     "core.VehicleHandover.performed_at": (None, "Erfassung im Wachbuch"),
     "core.DisinfectionProtocol.occurred_at": (None, BACKFILL_TIME_NOTE),
-    "core.DisinfectionProtocol.started_at": (None, "Erfassung im Wachbuch; bei einem Nachtrag steht der Beginn laut Bogen in der Ereigniszeit"),
+    "core.DisinfectionProtocol.started_at": (
+        None,
+        "Erfassung im Wachbuch; bei einem Nachtrag steht der Beginn laut Bogen in der Ereigniszeit",
+    ),
     "core.DeviceRoutineCheck.occurred_at": (None, BACKFILL_TIME_NOTE),
     "core.DeviceRoutineCheck.checked_at": (None, "Erfassung im Wachbuch; danach richtet sich das 5-Minuten-Storno"),
     "admin.LogEntry.object_repr": ("Freitext", "Bezeichnung des geänderten Objekts"),
@@ -1089,7 +2024,10 @@ def _verbose(model, f) -> str:
 # ---- Prüfbare Konstanten ----------------------------------------------------
 
 STATION_FLAGS_WITHOUT_OWN_DATA = (
-    "holidays_enabled", "weather_enabled", "traffic_enabled", "traffic_local_sources",
+    "holidays_enabled",
+    "weather_enabled",
+    "traffic_enabled",
+    "traffic_local_sources",
     "safety_trainings_enabled",  # Unterschalter von safety_enabled; Tabellen stehen im Modul „safety“
 )
 
@@ -1151,9 +2089,25 @@ DB_APPEND_ONLY = (
 )
 
 _FORBIDDEN_TOKENS = (
-    "patient", "patienten", "diagnose", "diagnosis", "mission", "einsatz", "alarmierung", "dispatch",
-    "disposition", "pathogen", "erreger", "infection", "infektion", "disease", "krankheit", "symptom",
-    "triage", "vital", "vitals",
+    "patient",
+    "patienten",
+    "diagnose",
+    "diagnosis",
+    "mission",
+    "einsatz",
+    "alarmierung",
+    "dispatch",
+    "disposition",
+    "pathogen",
+    "erreger",
+    "infection",
+    "infektion",
+    "disease",
+    "krankheit",
+    "symptom",
+    "triage",
+    "vital",
+    "vitals",
 )
 FORBIDDEN_FIELD_NAME_RE = re.compile(r"(?:^|_)(?:" + "|".join(_FORBIDDEN_TOKENS) + r")(?:_|$)")
 
@@ -1168,14 +2122,44 @@ NOT_EVALUATIONS = {
 # Seiten, die andere Personen namentlich auflisten. Jede muss im Katalog als
 # Auswertung mit Personenbezug stehen.
 PERSON_LIST_VIEWS = (
-    "handover_detail", "api_v1_handover_acks", "api_v1_handover_detail", "api_v1_uebergabe_detail", "sop_detail", "sop_export_audit",
-    "coffee_book", "coffee_ledger", "coffee_participants", "coffee_export", "api_v1_kaffeekasse",
-    "tasks_today", "tasks_week", "checklists", "api_v1_checklisten", "api_v1_checkliste_zwischenstand",
-    "checklist_history", "checklist_run_detail", "checklist_runs_export", "birthdays", "team", "team_invites", "audit_log",
-    "assets_inventory_web", "api_v1_inventory", "wiki_detail",
-    "defects_web", "defect_detail_web", "api_v1_defects", "api_v1_defect_detail", "api_v1_defect_attachments",
-    "mpg_dashboard", "mpg_device_detail", "mpg_geraetepass",
-    "warehouse_dashboard", "warehouse_item_detail", "fleet_dashboard", "fleet_vehicle_detail",
+    "handover_detail",
+    "api_v1_handover_acks",
+    "api_v1_handover_detail",
+    "api_v1_uebergabe_detail",
+    "sop_detail",
+    "sop_export_audit",
+    "coffee_book",
+    "coffee_ledger",
+    "coffee_participants",
+    "coffee_export",
+    "api_v1_kaffeekasse",
+    "tasks_today",
+    "tasks_week",
+    "checklists",
+    "api_v1_checklisten",
+    "api_v1_checkliste_zwischenstand",
+    "checklist_history",
+    "checklist_run_detail",
+    "checklist_runs_export",
+    "birthdays",
+    "team",
+    "team_invites",
+    "audit_log",
+    "assets_inventory_web",
+    "api_v1_inventory",
+    "wiki_detail",
+    "defects_web",
+    "defect_detail_web",
+    "api_v1_defects",
+    "api_v1_defect_detail",
+    "api_v1_defect_attachments",
+    "mpg_dashboard",
+    "mpg_device_detail",
+    "mpg_geraetepass",
+    "warehouse_dashboard",
+    "warehouse_item_detail",
+    "fleet_dashboard",
+    "fleet_vehicle_detail",
 )
 
 # App-Schnittstellen, die andere Personen nennen, ohne Auswertung zu sein:
@@ -1365,7 +2349,9 @@ def deletion_guard_text(model) -> str:
         return "verknüpfte Einträge lassen sich nicht löschen, solange dieser Nachweis besteht (PROTECT)"
     parts = []
     if cascade:
-        parts.append(f"wird mitgelöscht, wenn der verknüpfte Eintrag in {' oder '.join(cascade)} gelöscht wird (CASCADE)")
+        parts.append(
+            f"wird mitgelöscht, wenn der verknüpfte Eintrag in {' oder '.join(cascade)} gelöscht wird (CASCADE)"
+        )
     if released:
         parts.append(f"die Verknüpfung {' und '.join(released)} wird gelöst, wenn der verknüpfte Eintrag gelöscht wird")
     return "; ".join(parts)
@@ -1444,15 +2430,33 @@ def _device_section() -> list[str]:
     rows = (
         (f"`{settings.SESSION_COOKIE_NAME}`", "Cookie, HttpOnly", f"Anmeldung; {session_hours} Stunden"),
         (f"`{settings.CSRF_COOKIE_NAME}`", "Cookie, HttpOnly", f"Schutz vor gefälschten Formularen; {csrf_days} Tage"),
-        (f"`{settings.LANGUAGE_COOKIE_NAME}`", "Cookie, HttpOnly",
-         f"gewählte Sprache; {language_days} Tage; gesetzt beim Sprachwechsel und bei der Anmeldung, wenn im Profil eine Sprache hinterlegt ist"),
+        (
+            f"`{settings.LANGUAGE_COOKIE_NAME}`",
+            "Cookie, HttpOnly",
+            f"gewählte Sprache; {language_days} Tage; gesetzt beim Sprachwechsel und bei der Anmeldung, wenn im Profil eine Sprache hinterlegt ist",
+        ),
         ("`wb_theme`", "Cookie, per JavaScript lesbar", "helle oder dunkle Darstellung; 365 Tage"),
-        (f"`{TERMINAL_COOKIE}`", "Cookie, HttpOnly", "Gerätegeheimnis eines registrierten Wachenterminals; 5 Jahre; nur auf Terminals"),
+        (
+            f"`{TERMINAL_COOKIE}`",
+            "Cookie, HttpOnly",
+            "Gerätegeheimnis eines registrierten Wachenterminals; 5 Jahre; nur auf Terminals",
+        ),
         (f"`{DISPLAY_COOKIE}`", "Cookie, HttpOnly", "Display-Link; 365 Tage; nur auf Display-Geräten"),
-        ("`rwsth-installed`, `rwsth-install-dismissed`", "localStorage", "Hinweis zur Installation als App ausgeblendet"),
-        ("privater Chat-Schlüssel", "sessionStorage", "nur während der Sitzung im Browser, nur bei eingeschaltetem Chat"),
-        ("Service Worker", "Browser-Cache",
-         "Programmdateien, Offline-Seite und zuletzt aufgerufene Seiten für die Anzeige ohne Netz; Abmelden leert den Cache; auf Wachenterminals gesperrt"),
+        (
+            "`rwsth-installed`, `rwsth-install-dismissed`",
+            "localStorage",
+            "Hinweis zur Installation als App ausgeblendet",
+        ),
+        (
+            "privater Chat-Schlüssel",
+            "sessionStorage",
+            "nur während der Sitzung im Browser, nur bei eingeschaltetem Chat",
+        ),
+        (
+            "Service Worker",
+            "Browser-Cache",
+            "Programmdateien, Offline-Seite und zuletzt aufgerufene Seiten für die Anzeige ohne Netz; Abmelden leert den Cache; auf Wachenterminals gesperrt",
+        ),
         ("App", "Gerät", "App-Token im sicheren Speicher; Lesecache ab App 1.1 laut docs/CLIENT-OFFLINE-CONTRACT.md"),
     )
     lines = [

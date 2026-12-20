@@ -1,6 +1,6 @@
 import re
 from datetime import date
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 from urllib.parse import urlparse
 
 from django import forms
@@ -11,7 +11,17 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from .coffee_models import CoffeeCashMovement, CoffeeFund, CoffeeParticipant
-from .models import BirthdayPreference, CalendarEvent, CoffeeEntry, EmployeeActivation, HandoverEntry, Membership, PinboardNote, Station, StationTask
+from .models import (
+    BirthdayPreference,
+    CalendarEvent,
+    CoffeeEntry,
+    EmployeeActivation,
+    HandoverEntry,
+    Membership,
+    PinboardNote,
+    Station,
+    StationTask,
+)
 from .paper_backfill import DateTimeLocalInput, PaperBackfillFormMixin
 from .site_profile import SiteProfile
 
@@ -131,11 +141,13 @@ class TotpConfirmForm(forms.Form):
     token = forms.CharField(
         max_length=8,
         label=_("Einmalcode"),
-        widget=forms.TextInput(attrs={
-            "inputmode": "numeric",
-            "autocomplete": "one-time-code",
-            "pattern": "[0-9]*",
-        }),
+        widget=forms.TextInput(
+            attrs={
+                "inputmode": "numeric",
+                "autocomplete": "one-time-code",
+                "pattern": "[0-9]*",
+            }
+        ),
     )
 
 
@@ -215,12 +227,11 @@ class CoffeeEntryForm(forms.Form):
     )
     method = forms.ChoiceField(
         choices=(("", _("– keine Einzahlung –")),) + tuple(CoffeeEntry.Method.choices),
-        required=False, label=_("Zahlungsweg"),
+        required=False,
+        label=_("Zahlungsweg"),
         help_text=_("Nur bei echten Einzahlungen; Bargeld zählt dann zum Bestand der Kasse."),
     )
-    amount_eur = forms.DecimalField(
-        min_value=Decimal("0.01"), max_digits=8, decimal_places=2, label=_("Betrag in EUR")
-    )
+    amount_eur = forms.DecimalField(min_value=Decimal("0.01"), max_digits=8, decimal_places=2, label=_("Betrag in EUR"))
     reason = forms.CharField(max_length=200, required=False, label=_("Grund"))
 
     def __init__(self, *args, station, **kwargs):
@@ -261,15 +272,21 @@ class CoffeePaymentForm(forms.Form):
     """Selbst abhaken: „Ich habe bezahlt“ – wie das Kreuz in der Mappe."""
 
     method = forms.ChoiceField(
-        choices=CoffeeEntry.Method.choices, initial=CoffeeEntry.Method.CASH,
-        widget=forms.RadioSelect, label=_("Wie hast du bezahlt?"),
+        choices=CoffeeEntry.Method.choices,
+        initial=CoffeeEntry.Method.CASH,
+        widget=forms.RadioSelect,
+        label=_("Wie hast du bezahlt?"),
     )
     amount_eur = forms.DecimalField(
-        min_value=Decimal("0.01"), max_value=Decimal("500"), max_digits=6, decimal_places=2,
+        min_value=Decimal("0.01"),
+        max_value=Decimal("500"),
+        max_digits=6,
+        decimal_places=2,
         label=_("Betrag in EUR"),
     )
-    note = forms.CharField(max_length=120, required=False, label=_("Notiz (optional)"),
-                           help_text=_("z. B. „für Januar bis März“"))
+    note = forms.CharField(
+        max_length=120, required=False, label=_("Notiz (optional)"), help_text=_("z. B. „für Januar bis März“")
+    )
 
     def __init__(self, *args, methods=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -282,7 +299,10 @@ class CoffeePaymentForm(forms.Form):
 
 class CoffeeFundForm(forms.ModelForm):
     monthly_fee_eur = forms.DecimalField(
-        min_value=Decimal("0"), max_value=Decimal("100"), max_digits=5, decimal_places=2,
+        min_value=Decimal("0"),
+        max_value=Decimal("100"),
+        max_digits=5,
+        decimal_places=2,
         label=_("Monatsbeitrag in EUR"),
         help_text=_("0 = kein Monatsbeitrag. Änderungen gelten ab dem nächsten neu gebuchten Monat."),
     )
@@ -294,8 +314,16 @@ class CoffeeFundForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["monthly_fee_eur"].initial = Decimal(self.instance.monthly_fee_cents) / 100
-        self.order_fields(["monthly_fee_eur", "reminder_day", "account_holder", "email_reminder",
-                           "signal_group_reminder", "signal_group_counts"])
+        self.order_fields(
+            [
+                "monthly_fee_eur",
+                "reminder_day",
+                "account_holder",
+                "email_reminder",
+                "signal_group_reminder",
+                "signal_group_counts",
+            ]
+        )
         from .coffee import email_enabled
         from .signal_messenger import signal_enabled
 
@@ -359,10 +387,15 @@ class CoffeePurchaseForm(forms.Form):
     """Einkauf aus der Kasse (z. B. Kaffee, Milch) – alle sehen, wofür Geld ausgegeben wird."""
 
     what = forms.CharField(max_length=160, label=_("Was wurde gekauft?"))
-    amount_eur = forms.DecimalField(min_value=Decimal("0.01"), max_value=Decimal("1000"), max_digits=7,
-                                    decimal_places=2, label=_("Betrag in EUR"))
-    pot = forms.ChoiceField(choices=CoffeeCashMovement.Pot.choices, initial=CoffeeCashMovement.Pot.CASH,
-                            widget=forms.RadioSelect, label=_("Bezahlt aus"))
+    amount_eur = forms.DecimalField(
+        min_value=Decimal("0.01"), max_value=Decimal("1000"), max_digits=7, decimal_places=2, label=_("Betrag in EUR")
+    )
+    pot = forms.ChoiceField(
+        choices=CoffeeCashMovement.Pot.choices,
+        initial=CoffeeCashMovement.Pot.CASH,
+        widget=forms.RadioSelect,
+        label=_("Bezahlt aus"),
+    )
 
     def amount_cents(self):
         return _euro_cents(self.cleaned_data["amount_eur"])
@@ -371,15 +404,23 @@ class CoffeePurchaseForm(forms.Form):
 class CoffeeMovementForm(forms.Form):
     """Kassenwart: Bargeld aufs Konto, Startbestand, Spende, sonstige Auszahlung."""
 
-    kind = forms.ChoiceField(choices=(
-        ("deposit", _("Bargeld aus der Kasse aufs Konto eingezahlt")),
-        ("in", _("Sonstige Einnahme (z. B. Startbestand, Spende)")),
-        ("out", _("Sonstige Ausgabe")),
-    ), label=_("Art"))
-    pot = forms.ChoiceField(choices=CoffeeCashMovement.Pot.choices, initial=CoffeeCashMovement.Pot.CASH,
-                            label=_("Topf"), help_text=_("Bei „aufs Konto eingezahlt“ immer die Kasse."))
-    amount_eur = forms.DecimalField(min_value=Decimal("0.01"), max_value=Decimal("10000"), max_digits=7,
-                                    decimal_places=2, label=_("Betrag in EUR"))
+    kind = forms.ChoiceField(
+        choices=(
+            ("deposit", _("Bargeld aus der Kasse aufs Konto eingezahlt")),
+            ("in", _("Sonstige Einnahme (z. B. Startbestand, Spende)")),
+            ("out", _("Sonstige Ausgabe")),
+        ),
+        label=_("Art"),
+    )
+    pot = forms.ChoiceField(
+        choices=CoffeeCashMovement.Pot.choices,
+        initial=CoffeeCashMovement.Pot.CASH,
+        label=_("Topf"),
+        help_text=_("Bei „aufs Konto eingezahlt“ immer die Kasse."),
+    )
+    amount_eur = forms.DecimalField(
+        min_value=Decimal("0.01"), max_value=Decimal("10000"), max_digits=7, decimal_places=2, label=_("Betrag in EUR")
+    )
     reason = forms.CharField(max_length=200, label=_("Grund"))
 
     def movement_kwargs(self):
@@ -387,16 +428,27 @@ class CoffeeMovementForm(forms.Form):
         kind = self.cleaned_data["kind"]
         if kind == "deposit":
             return {"kind": CoffeeCashMovement.Kind.DEPOSIT, "pot": CoffeeCashMovement.Pot.CASH, "amount_cents": -cents}
-        return {"kind": CoffeeCashMovement.Kind.OTHER, "pot": self.cleaned_data["pot"],
-                "amount_cents": cents if kind == "in" else -cents}
+        return {
+            "kind": CoffeeCashMovement.Kind.OTHER,
+            "pot": self.cleaned_data["pot"],
+            "amount_cents": cents if kind == "in" else -cents,
+        }
 
 
 class CoffeeCountForm(forms.Form):
-    counted_eur = forms.DecimalField(min_value=Decimal("0"), max_value=Decimal("100000"), max_digits=8,
-                                     decimal_places=2, label=_("Gezähltes Bargeld in EUR"))
-    witness = forms.ModelChoiceField(queryset=User.objects.none(), required=False,
-                                     label=_("Mitgezählt von (optional)"),
-                                     help_text=_("Vier-Augen-Prinzip: eine zweite Person zählt mit."))
+    counted_eur = forms.DecimalField(
+        min_value=Decimal("0"),
+        max_value=Decimal("100000"),
+        max_digits=8,
+        decimal_places=2,
+        label=_("Gezähltes Bargeld in EUR"),
+    )
+    witness = forms.ModelChoiceField(
+        queryset=User.objects.none(),
+        required=False,
+        label=_("Mitgezählt von (optional)"),
+        help_text=_("Vier-Augen-Prinzip: eine zweite Person zählt mit."),
+    )
     note = forms.CharField(max_length=160, required=False, label=_("Notiz (optional)"))
 
     def __init__(self, *args, station, user, **kwargs):
@@ -502,8 +554,7 @@ class TrafficConfigMixin:
             roads = parse_roads(value)
         except ValueError:
             raise ValidationError(
-                _("Nur Kennungen wie A2, A33 oder B61 (höchstens %(max)s), durch Komma getrennt.")
-                % {"max": MAX_ROADS}
+                _("Nur Kennungen wie A2, A33 oder B61 (höchstens %(max)s), durch Komma getrennt.") % {"max": MAX_ROADS}
             ) from None
         return ", ".join(roads)
 
@@ -512,9 +563,7 @@ class TrafficConfigMixin:
 
         areas = split_areas(self.cleaned_data.get("traffic_warning_areas") or "")
         if len(areas) > MAX_WARNING_AREAS:
-            raise ValidationError(
-                _("Höchstens %(max)s Gebiete, durch Komma getrennt.") % {"max": MAX_WARNING_AREAS}
-            )
+            raise ValidationError(_("Höchstens %(max)s Gebiete, durch Komma getrennt.") % {"max": MAX_WARNING_AREAS})
         return ", ".join(areas)
 
     def clean_traffic_radius_km(self):
@@ -619,22 +668,32 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
             ),
             "holidays_enabled": _("Gesetzliche Feiertage des ausgewählten Bundeslandes im Kalender anzeigen."),
             "holiday_state": _("Bestimmt die gesetzlichen Feiertage für den Wachenkalender und ICS-Export."),
-            "weather_enabled": _("5-Tage-Wetter am Wachenstandort über Open-Meteo abrufen. Erfordert eine hinterlegte Adresse."),
+            "weather_enabled": _(
+                "5-Tage-Wetter am Wachenstandort über Open-Meteo abrufen. Erfordert eine hinterlegte Adresse."
+            ),
             "street": _("Straße und Hausnummer der Wache für die Wetterabfrage."),
             "postal_code": _("Postleitzahl der Wache."),
             "city": _("Ort der Wache für die Wetterabfrage."),
             "traffic_roads": _("Kommagetrennt, z. B. A2, A33 (höchstens 6). Benötigt Koordinaten der Wache."),
             "traffic_radius_km": _("Baustellen weiter entfernt werden ausgeblendet (1–200 km)."),
-            "traffic_warning_areas": _("Kommagetrennte Orts- oder Kreisnamen für BBK-Warnungen. Leer: Ort der Wache; ohne Ort keine Warnungen."),
-            "traffic_local_sources": _("Nur für Wachen im Kreis Gütersloh sinnvoll: liest die Baustellenseiten der Gemeinde Steinhagen und des Kreises Gütersloh."),
-            "latitude": _("Dezimalgrad, z. B. 52.0200. Wird bei aktivierter Wettervorhersage aus der Anschrift ermittelt; nur zusammen mit dem Längengrad."),
+            "traffic_warning_areas": _(
+                "Kommagetrennte Orts- oder Kreisnamen für BBK-Warnungen. Leer: Ort der Wache; ohne Ort keine Warnungen."
+            ),
+            "traffic_local_sources": _(
+                "Nur für Wachen im Kreis Gütersloh sinnvoll: liest die Baustellenseiten der Gemeinde Steinhagen und des Kreises Gütersloh."
+            ),
+            "latitude": _(
+                "Dezimalgrad, z. B. 52.0200. Wird bei aktivierter Wettervorhersage aus der Anschrift ermittelt; nur zusammen mit dem Längengrad."
+            ),
             "longitude": _("Dezimalgrad, z. B. 8.4200."),
             "paypal_me_url": _("Vollständige https://paypal.me/…-URL."),
             "wero_link": _("Vollständige https://…-URL zum Wero-Profil."),
             "iban": _("Deutsche IBAN (DE + 20 Ziffern), nur für die Anzeige."),
             "bic": _("Optional, 8 oder 11 Zeichen."),
             "payment_note": _("Freitext, z. B. Verwendungszweck oder Ansprechpartner."),
-            "waste_calendar_url": _("Vollständige https://…-URL zu einer ICS-Datei. Der Host muss in FEED_ALLOWED_HOSTS stehen."),
+            "waste_calendar_url": _(
+                "Vollständige https://…-URL zu einer ICS-Datei. Der Host muss in FEED_ALLOWED_HOSTS stehen."
+            ),
             "signal_group_url": _("Link der Signal-Gruppe, z. B. https://signal.group/#…"),
         }
 
@@ -696,9 +755,7 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
         if port not in {None, 443}:
             raise forms.ValidationError(_("Müllkalender-URLs dürfen nur HTTPS-Port 443 verwenden."))
         if host not in settings.FEED_ALLOWED_HOSTS:
-            raise forms.ValidationError(
-                "Der Host muss zuerst in FEED_ALLOWED_HOSTS freigegeben werden."
-            )
+            raise forms.ValidationError("Der Host muss zuerst in FEED_ALLOWED_HOSTS freigegeben werden.")
         return value
 
     def clean(self):
@@ -766,7 +823,9 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
             if not has_coordinates:
                 self.add_error(
                     "latitude",
-                    _("Autobahnen im Umkreis brauchen Koordinaten der Wache (Wettervorhersage mit Anschrift oder Breiten- und Längengrad)."),
+                    _(
+                        "Autobahnen im Umkreis brauchen Koordinaten der Wache (Wettervorhersage mit Anschrift oder Breiten- und Längengrad)."
+                    ),
                 )
         return cleaned
 
@@ -828,9 +887,7 @@ class RegistrationForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["preferred_station"].queryset = Station.objects.filter(
-            is_active=True
-        ).order_by("name")
+        self.fields["preferred_station"].queryset = Station.objects.filter(is_active=True).order_by("name")
 
     def clean_username(self):
         username = self.cleaned_data["username"].strip()
@@ -894,11 +951,13 @@ class ChatMessageForm(forms.Form):
     body = forms.CharField(
         max_length=500,
         label=_("Kurze Nachricht"),
-        widget=forms.Textarea(attrs={
-            "rows": 2,
-            "maxlength": 500,
-            "placeholder": "Kurze Nachricht an die Kollegen …",
-        }),
+        widget=forms.Textarea(
+            attrs={
+                "rows": 2,
+                "maxlength": 500,
+                "placeholder": "Kurze Nachricht an die Kollegen …",
+            }
+        ),
     )
 
 
@@ -912,11 +971,13 @@ class PinboardNoteForm(forms.ModelForm):
             "category": "Art",
         }
         widgets = {
-            "body": forms.Textarea(attrs={
-                "rows": 5,
-                "maxlength": 2000,
-                "placeholder": "Kurzer Aushang für die Wache …",
-            }),
+            "body": forms.Textarea(
+                attrs={
+                    "rows": 5,
+                    "maxlength": 2000,
+                    "placeholder": "Kurzer Aushang für die Wache …",
+                }
+            ),
         }
 
 
@@ -993,10 +1054,12 @@ class StationTaskForm(forms.ModelForm):
             "is_active",
         ]
         widgets = {
-            "color": forms.TextInput(attrs={
-                "type": "color",
-                "class": "color-input",
-            }),
+            "color": forms.TextInput(
+                attrs={
+                    "type": "color",
+                    "class": "color-input",
+                }
+            ),
             "start_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "end_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "due_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
@@ -1005,9 +1068,7 @@ class StationTaskForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.instance and self.instance.pk:
-            self.fields["weekdays_selected"].initial = [
-                str(day) for day in self.instance.weekday_list()
-            ]
+            self.fields["weekdays_selected"].initial = [str(day) for day in self.instance.weekday_list()]
             self.fields["use_band_color"].initial = not bool(self.instance.color)
         # Ein reines Farbfeld erzwingt im Browser immer einen Wert. Die
         # Bereichsfarbe bleibt Standard, solange niemand eine eigene Farbe setzt.
@@ -1114,18 +1175,22 @@ class SetupWizardForm(TrafficConfigMixin, forms.Form):
     city = forms.CharField(label=_("Ort"), max_length=80, required=False)
     timezone_name = forms.ChoiceField(
         label=_("Zeitzone"),
-        choices=[("Europe/Berlin", "Europe/Berlin"), ("Europe/Vienna", "Europe/Vienna"), ("Europe/Zurich", "Europe/Zurich")],
+        choices=[
+            ("Europe/Berlin", "Europe/Berlin"),
+            ("Europe/Vienna", "Europe/Vienna"),
+            ("Europe/Zurich", "Europe/Zurich"),
+        ],
         initial="Europe/Berlin",
     )
     weather_enabled = forms.BooleanField(label=_("5-Tage-Wetter am Wachenstandort anzeigen"), required=False)
-    traffic_enabled = forms.BooleanField(
-        label=_("Verkehrslage (Baustellen und Sperrungen) anzeigen"), required=False
-    )
+    traffic_enabled = forms.BooleanField(label=_("Verkehrslage (Baustellen und Sperrungen) anzeigen"), required=False)
     traffic_roads = forms.CharField(
         label=_("Autobahnen und Bundesstraßen"),
         max_length=60,
         required=False,
-        help_text=_("Kommagetrennt, z. B. A2, A33. Benötigt Koordinaten: Wettervorschau laden oder später unter Einstellungen eintragen."),
+        help_text=_(
+            "Kommagetrennt, z. B. A2, A33. Benötigt Koordinaten: Wettervorschau laden oder später unter Einstellungen eintragen."
+        ),
     )
     traffic_radius_km = forms.IntegerField(
         label=_("Umkreis in km"), min_value=1, max_value=200, initial=25, required=False
@@ -1141,7 +1206,9 @@ class SetupWizardForm(TrafficConfigMixin, forms.Form):
     admin_last_name = forms.CharField(label=_("Nachname"), max_length=150, required=False)
     admin_email = forms.EmailField(label=_("E-Mail (optional)"), required=False)
     password1 = forms.CharField(label=_("Passwort"), widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
-    password2 = forms.CharField(label=_("Passwort wiederholen"), widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
+    password2 = forms.CharField(
+        label=_("Passwort wiederholen"), widget=forms.PasswordInput(attrs={"autocomplete": "new-password"})
+    )
 
     # Betreiber und Impressum (§ 5 DDG). Leere Felder übernehmen die Angaben der Wache.
     public_site = forms.BooleanField(
@@ -1150,39 +1217,57 @@ class SetupWizardForm(TrafficConfigMixin, forms.Form):
         help_text=_("Dann zeigt Staffeta ein Impressum; Anbieter, Anschrift und E-Mail sind Pflicht."),
     )
     operator_name = forms.CharField(
-        label=_("Anbieter (Träger, Verein oder Person)"), max_length=200, required=False,
+        label=_("Anbieter (Träger, Verein oder Person)"),
+        max_length=200,
+        required=False,
         help_text=_("Leer = Name der Wache."),
     )
     operator_represented_by = forms.CharField(
-        label=_("Vertreten durch"), max_length=200, required=False,
+        label=_("Vertreten durch"),
+        max_length=200,
+        required=False,
         help_text=_("Bei Vereinen und Gesellschaften: Vorstand oder Geschäftsführung."),
     )
     operator_street = forms.CharField(
-        label=_("Anschrift des Anbieters: Straße und Hausnummer"), max_length=120, required=False,
+        label=_("Anschrift des Anbieters: Straße und Hausnummer"),
+        max_length=120,
+        required=False,
         help_text=_("Leer = Anschrift der Wache."),
     )
     operator_postal_code = forms.CharField(label=_("Postleitzahl des Anbieters"), max_length=10, required=False)
     operator_city = forms.CharField(label=_("Ort des Anbieters"), max_length=80, required=False)
     operator_email = forms.EmailField(
-        label=_("E-Mail des Anbieters"), required=False, help_text=_("Leer = E-Mail des Admin-Kontos."),
+        label=_("E-Mail des Anbieters"),
+        required=False,
+        help_text=_("Leer = E-Mail des Admin-Kontos."),
     )
     operator_phone = forms.CharField(label=_("Telefon des Anbieters (optional)"), max_length=60, required=False)
 
     # Datenschutz-Information (Art. 13 DSGVO)
     dpo_name = forms.CharField(
-        label=_("Datenschutzbeauftragte/r (falls bestellt)"), max_length=160, required=False,
+        label=_("Datenschutzbeauftragte/r (falls bestellt)"),
+        max_length=160,
+        required=False,
     )
     dpo_email = forms.EmailField(label=_("E-Mail der/des Datenschutzbeauftragten"), required=False)
     server_location = forms.ChoiceField(
-        label=_("Wo läuft der Server?"), choices=(), required=False,
+        label=_("Wo läuft der Server?"),
+        choices=(),
+        required=False,
     )
     hosting_provider = forms.CharField(
-        label=_("Hosting-Anbieter"), max_length=300, required=False,
-        help_text=_("Bei gemietetem Server: Name und Sitz, z. B. „Hetzner Online GmbH, Gunzenhausen“. "
-                    "Mit ihm ist ein Vertrag zur Auftragsverarbeitung nötig."),
+        label=_("Hosting-Anbieter"),
+        max_length=300,
+        required=False,
+        help_text=_(
+            "Bei gemietetem Server: Name und Sitz, z. B. „Hetzner Online GmbH, Gunzenhausen“. "
+            "Mit ihm ist ein Vertrag zur Auftragsverarbeitung nötig."
+        ),
     )
     supervisory_authority = forms.CharField(
-        label=_("Zuständige Datenschutz-Aufsichtsbehörde (optional)"), max_length=300, required=False,
+        label=_("Zuständige Datenschutz-Aufsichtsbehörde (optional)"),
+        max_length=300,
+        required=False,
         help_text=_(
             "Die Landesdatenschutzbehörde am Sitz des Anbieters. "
             "Bei kirchlichen Trägern die zuständige kirchliche Datenschutzaufsicht (z. B. nach KDG oder DSG-EKD)."
@@ -1193,9 +1278,11 @@ class SetupWizardForm(TrafficConfigMixin, forms.Form):
     mfa_required = forms.BooleanField(
         label=_("Zwei-Faktor-Anmeldung für alle Konten verpflichtend"),
         required=False,
-        help_text=_("Empfohlen, sobald Staffeta aus dem Internet erreichbar ist. Bei der nächsten Anmeldung "
-                    "richtet jede Person eine Authenticator-App ein (Google Authenticator, Microsoft "
-                    "Authenticator, Aegis, 2FAS oder die Passwörter-App des iPhones)."),
+        help_text=_(
+            "Empfohlen, sobald Staffeta aus dem Internet erreichbar ist. Bei der nächsten Anmeldung "
+            "richtet jede Person eine Authenticator-App ein (Google Authenticator, Microsoft "
+            "Authenticator, Aegis, 2FAS oder die Passwörter-App des iPhones)."
+        ),
     )
 
     def __init__(self, *args, preview_only: bool = False, **kwargs):
@@ -1237,7 +1324,9 @@ class SetupWizardForm(TrafficConfigMixin, forms.Form):
                 widget=forms.TextInput(
                     attrs={"inputmode": "numeric", "pattern": "[0-9]{4}", "autocomplete": "off", "size": 6}
                 ),
-                help_text=_("Damit entsperrt die Besatzung das Wachenterminal. Leer lassen und später unter Team → Wachenterminal festlegen."),
+                help_text=_(
+                    "Damit entsperrt die Besatzung das Wachenterminal. Leer lassen und später unter Team → Wachenterminal festlegen."
+                ),
             )
             self.fields["register_terminal"] = forms.BooleanField(
                 label=_("Dieses Gerät als Wachenterminal einrichten"),
@@ -1279,7 +1368,9 @@ class SetupWizardForm(TrafficConfigMixin, forms.Form):
         cleaned = super().clean()
         if getattr(self, "preview_only", False):
             # Partial weather POST: only the station section is validated.
-            if cleaned.get("postal_code") and not (cleaned["postal_code"].isdigit() and len(cleaned["postal_code"]) in (4, 5)):
+            if cleaned.get("postal_code") and not (
+                cleaned["postal_code"].isdigit() and len(cleaned["postal_code"]) in (4, 5)
+            ):
                 self.add_error("postal_code", _("Bitte eine vier- oder fünfstellige Postleitzahl angeben."))
             return cleaned
         password1 = cleaned.get("password1")
@@ -1299,7 +1390,9 @@ class SetupWizardForm(TrafficConfigMixin, forms.Form):
                 validate_password(password1, user=candidate_user)
             except ValidationError as exc:
                 self.add_error("password1", exc)
-        if cleaned.get("postal_code") and not (cleaned["postal_code"].isdigit() and len(cleaned["postal_code"]) in (4, 5)):
+        if cleaned.get("postal_code") and not (
+            cleaned["postal_code"].isdigit() and len(cleaned["postal_code"]) in (4, 5)
+        ):
             self.add_error("postal_code", _("Bitte eine vier- oder fünfstellige Postleitzahl angeben."))
         self._clean_operator(cleaned)
         self._clean_smtp(cleaned)
@@ -1424,8 +1517,7 @@ class EmployeeInviteForm(forms.Form):
             expires_at__gt=timezone.now(),
         ).exists():
             raise ValidationError(
-                "Für dieses Konto ist bereits ein offener Aktivierungslink vorhanden. "
-                "Bitte zuerst widerrufen."
+                "Für dieses Konto ist bereits ein offener Aktivierungslink vorhanden. Bitte zuerst widerrufen."
             )
         return username
 
@@ -1440,10 +1532,25 @@ class SiteProfileForm(forms.ModelForm):
     class Meta:
         model = SiteProfile
         fields = [
-            "public_site", "operator_name", "legal_form", "represented_by", "street", "postal_code",
-            "city", "country", "email", "phone", "register_entry", "vat_id", "content_responsible",
-            "impressum_extra", "privacy_email", "server_location", "hosting_provider",
-            "supervisory_authority", "mfa_required",
+            "public_site",
+            "operator_name",
+            "legal_form",
+            "represented_by",
+            "street",
+            "postal_code",
+            "city",
+            "country",
+            "email",
+            "phone",
+            "register_entry",
+            "vat_id",
+            "content_responsible",
+            "impressum_extra",
+            "privacy_email",
+            "server_location",
+            "hosting_provider",
+            "supervisory_authority",
+            "mfa_required",
         ]
         widgets = {"impressum_extra": forms.Textarea(attrs={"rows": 3})}
         help_texts = {

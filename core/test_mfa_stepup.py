@@ -5,6 +5,7 @@ ersetzen, das Abschalten und Passkey-Änderungen verlangten keine frische
 Anmeldung, und die Code-Prüfung beim Login zählte Fehlversuche nur in der
 Sitzung.
 """
+
 from __future__ import annotations
 
 import pyotp
@@ -38,7 +39,10 @@ class MfaBase(TestCase):
 
     def passkey(self):
         return WebAuthnCredential.objects.create(
-            user=self.user, credential_id="cred-1", public_key="pk", device_name="Diensthandy",
+            user=self.user,
+            credential_id="cred-1",
+            public_key="pk",
+            device_name="Diensthandy",
         )
 
 
@@ -111,7 +115,9 @@ class StepUpTests(MfaBase):
 
         options = self.client.get(reverse("passkey_register_options"))
         verify = self.client.post(
-            reverse("passkey_register_verify"), data="{}", content_type="application/json",
+            reverse("passkey_register_verify"),
+            data="{}",
+            content_type="application/json",
         )
 
         self.assertEqual(options.status_code, 403)

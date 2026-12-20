@@ -1,4 +1,5 @@
 """Neuigkeiten: Anlegen, Quittieren, automatische Archivierung."""
+
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
@@ -23,7 +24,9 @@ class NewsTests(TestCase):
         Membership.objects.create(user=self.admin, station=self.station, role=Membership.Role.ADMIN)
         Membership.objects.create(user=self.member, station=self.station, role=Membership.Role.MEMBER)
         self.post = NewsPost.objects.create(
-            station=self.station, title="Neue Fahrzeugordnung", body="Ab Montag gilt die neue Ordnung.",
+            station=self.station,
+            title="Neue Fahrzeugordnung",
+            body="Ab Montag gilt die neue Ordnung.",
             created_by=self.admin,
         )
 
@@ -58,11 +61,14 @@ class NewsTests(TestCase):
     def test_create_with_pdf_attachment(self):
         self.client.force_login(self.admin)
         upload = SimpleUploadedFile("ordnung.pdf", PDF, content_type="application/pdf")
-        response = self.client.post("/neuigkeiten/neu/", {
-            "title": "Neue Order",
-            "body": "Bitte lesen.",
-            "attachment": upload,
-        })
+        response = self.client.post(
+            "/neuigkeiten/neu/",
+            {
+                "title": "Neue Order",
+                "body": "Bitte lesen.",
+                "attachment": upload,
+            },
+        )
         self.assertEqual(response.status_code, 302)
         post = NewsPost.objects.get(title="Neue Order")
         attachment = NewsAttachment.objects.get(post=post)
@@ -75,8 +81,13 @@ class NewsTests(TestCase):
 
     def test_attachment_is_station_bound(self):
         attachment = NewsAttachment.objects.create(
-            post=self.post, station=self.station, filename="x.pdf",
-            content_type="application/pdf", data=PDF, size=len(PDF), uploaded_by=self.admin,
+            post=self.post,
+            station=self.station,
+            filename="x.pdf",
+            content_type="application/pdf",
+            data=PDF,
+            size=len(PDF),
+            uploaded_by=self.admin,
         )
         self.client.force_login(self.member)
         self.assertEqual(self.client.get(f"/neuigkeiten/anhaenge/{attachment.pk}/").status_code, 200)

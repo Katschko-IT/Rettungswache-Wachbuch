@@ -1,4 +1,5 @@
 """Tests für Paket C1-Rest (has_adblue) und Paket C2 (Desinfektion nach Plan Freigabe)."""
+
 from __future__ import annotations
 
 from django.contrib.auth.models import User
@@ -22,7 +23,6 @@ from core.fleet_models import (
     Vehicle,
 )
 from core.models import AuditEvent, Membership, Station
-
 
 CHECKS_YES = {
     "btm_seal_intact": "yes",
@@ -390,7 +390,11 @@ class DisinfectionPlanConfirmationTests(TestCase):
         }
         post_resp = self.client.post(confirm_url, post_data)
         self.assertEqual(post_resp.status_code, 200)
-        self.assertFormError(post_resp.context["form"], "exposure_minutes", "Bei Freigabe nach Einwirkzeit ist die Dauer in Minuten erforderlich.")
+        self.assertFormError(
+            post_resp.context["form"],
+            "exposure_minutes",
+            "Bei Freigabe nach Einwirkzeit ist die Dauer in Minuten erforderlich.",
+        )
 
     def test_disinfection_level_cross_station_isolation(self):
         other_station = Station.objects.create(name="Andere Wache", slug="andere", fleet_enabled=True)

@@ -13,6 +13,7 @@ Gespeichert werden Person, Version und Zeitpunkt, keine IP-Adresse und kein
 Browser. Beide Endpunkte brauchen den Scope ``read:me`` (persönliche Aktion
 wie ``/benachrichtigungen/<id>/gelesen/``).
 """
+
 from __future__ import annotations
 
 from django.urls import reverse
@@ -65,8 +66,9 @@ def _refuse(request):
     from ..orga_models import in_reading_audience
 
     if not in_reading_audience(request.membership):
-        return base._json_error(request, "Lesebestätigungen gibt es nur mit dem eigenen Konto.", status=403,
-                                code=ERROR_CODE_FORBIDDEN)
+        return base._json_error(
+            request, "Lesebestätigungen gibt es nur mit dem eigenen Konto.", status=403, code=ERROR_CODE_FORBIDDEN
+        )
     return None
 
 
@@ -85,9 +87,14 @@ def sop_list(request):
     only_open = str(request.GET.get("offen") or "").lower() in {"1", "true", "ja"}
     today = timezone.localdate()
     sops = [
-        sop for sop in SOPDocument.objects.filter(
-            station=station, status=SOPDocument.Status.ACTIVE, requires_acknowledgment=True,
-        ).prefetch_related("revisions").order_by("ack_due_date", "doc_number")
+        sop
+        for sop in SOPDocument.objects.filter(
+            station=station,
+            status=SOPDocument.Status.ACTIVE,
+            requires_acknowledgment=True,
+        )
+        .prefetch_related("revisions")
+        .order_by("ack_due_date", "doc_number")
         if sop.latest_revision is not None and sop.matches_target(request.membership)
     ]
     receipts = {
@@ -131,8 +138,9 @@ def sop_ack(request, pk):
             return base._json_error(request, "revision muss eine Zahl sein.", status=400, code=ERROR_CODE_VALIDATION)
         if expected != latest.pk:
             # Inzwischen gibt es eine neue Version: erst lesen, dann bestätigen.
-            return base._json_error(request, "Es gibt eine neuere Version dieser Dienstanweisung.", status=409,
-                                    code=ERROR_CODE_CONFLICT)
+            return base._json_error(
+                request, "Es gibt eine neuere Version dieser Dienstanweisung.", status=409, code=ERROR_CODE_CONFLICT
+            )
     receipt, created = record_acknowledgement(sop, request.user)
     data = _sop_json(sop, request.user, receipt, timezone.localdate(), sop.is_target_member(request.membership))
     return base.JsonResponse({"ok": True, "created": created, **data}, status=201 if created else 200)

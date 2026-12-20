@@ -5,6 +5,7 @@ erreichen: Ergebnisse wären nicht reproduzierbar und würden bei WAN-Ausfall
 oder in isolierten CI-Runnern zufällig fehlschlagen. Loopback bleibt erlaubt,
 damit z. B. ein lokaler Redis/PostgreSQL-Testdienst nutzbar ist.
 """
+
 from __future__ import annotations
 
 import ipaddress

@@ -25,11 +25,11 @@ from .mfa import mfa_enabled, mfa_required, user_has_confirmed_mfa, user_has_pas
 from .models import Membership, QrLoginRequest, Station
 from .qr_login import (
     approve_qr_request,
-    get_approval_freshness,
     check_qr_rate_limit,
     create_qr_login_request,
     deny_qr_request,
     exchange_qr_request,
+    get_approval_freshness,
     get_external_state,
     hash_manual_code,
     is_qr_login_enabled,
@@ -72,6 +72,7 @@ def qr_form_page_headers(response: HttpResponse) -> HttpResponse:
 
 def qr_endpoint(view_func):
     """Decorator ensuring security headers and feature gate check."""
+
     @wraps(view_func)
     def wrapped(request, *args, **kwargs):
         resp = view_func(request, *args, **kwargs)
@@ -145,9 +146,7 @@ def qr_login_start(request: HttpRequest) -> JsonResponse:
         station = Station.get_default()
 
     try:
-        qr_req, secret, manual_code, check_word, qr_url, qr_image = create_qr_login_request(
-            request, station=station
-        )
+        qr_req, secret, manual_code, check_word, qr_url, qr_image = create_qr_login_request(request, station=station)
     except ValueError:
         return qr_error("qr_disabled", 503)
 
@@ -218,14 +217,12 @@ def qr_login_manual(request: HttpRequest) -> HttpResponse:
             status = 429
         else:
             code = (request.POST.get("manual_code") or "").strip()
-            qr_req = (
-                QrLoginRequest.objects.filter(
-                    manual_code_hash=hash_manual_code(code),
-                    station=membership.station,
-                    state__in=[QrLoginRequest.State.CREATED, QrLoginRequest.State.SCANNED],
-                    expires_at__gt=timezone.now(),
-                ).first()
-            )
+            qr_req = QrLoginRequest.objects.filter(
+                manual_code_hash=hash_manual_code(code),
+                station=membership.station,
+                state__in=[QrLoginRequest.State.CREATED, QrLoginRequest.State.SCANNED],
+                expires_at__gt=timezone.now(),
+            ).first()
             if qr_req is None:
                 error = "Code unbekannt oder abgelaufen. Bitte am wartenden Bildschirm erneuern."
                 status = 400
@@ -293,9 +290,7 @@ def qr_login_confirm(request: HttpRequest, login_id: str) -> HttpResponse:
         auth_time = get_auth_time(request)
         now_ts = int(now.timestamp())
         auth_age = (now_ts - auth_time) if auth_time is not None else 999999
-        is_fresh = get_auth_method(request) != "qr" and (
-            (0 <= auth_age <= 300) if has_mfa else (0 <= auth_age <= 600)
-        )
+        is_fresh = get_auth_method(request) != "qr" and ((0 <= auth_age <= 300) if has_mfa else (0 <= auth_age <= 600))
 
         context = {
             "qr_req": qr_req,
@@ -324,29 +319,17 @@ def qr_login_confirm(request: HttpRequest, login_id: str) -> HttpResponse:
 
     secret = _get_request_secret(request)
     body = _json_body(request) if request.content_type == "application/json" else {}
-    manual_code = (
-        request.POST.get("manual_code")
-        or body.get("manual_code")
-        or ""
-    ).strip()
+    manual_code = (request.POST.get("manual_code") or body.get("manual_code") or "").strip()
 
-    if not verify_possession(qr_req, secret, manual_code) and not _manual_grant_valid(
-        request, qr_req.pk
-    ):
+    if not verify_possession(qr_req, secret, manual_code) and not _manual_grant_valid(request, qr_req.pk):
         QrLoginRequest.objects.filter(pk=qr_req.pk).update(attempts=F("attempts") + 1)
         return qr_error("qr_forbidden", 403)
 
     totp_token = (
-        request.POST.get("totp_code")
-        or request.POST.get("token")
-        or body.get("totp_code")
-        or body.get("token")
-        or ""
+        request.POST.get("totp_code") or request.POST.get("token") or body.get("totp_code") or body.get("token") or ""
     ).strip()
 
-    ok, totp_step, _freshness = get_approval_freshness(
-        request, request.user, totp_token=totp_token, qr_request=qr_req
-    )
+    ok, totp_step, _freshness = get_approval_freshness(request, request.user, totp_token=totp_token, qr_request=qr_req)
     if not ok:
         return qr_error("qr_forbidden", 403)
 
@@ -551,13 +534,19 @@ def qr_login_exchange(request: HttpRequest, login_id: str) -> JsonResponse:
     if not user or not membership:
         qr_req.state = QrLoginRequest.State.REVOKED
         qr_req.save(update_fields=["state"])
-        audit(user, qr_req.station, "qr_login.revoked", qr_req, {
-            "login_id_prefix": str(qr_req.id)[:8],
-            "state": "revoked",
-            "origin_host": urlparse(qr_req.origin).netloc or qr_req.origin,
-            "station_id": qr_req.station_id,
-            "role": "",
-        })
+        audit(
+            user,
+            qr_req.station,
+            "qr_login.revoked",
+            qr_req,
+            {
+                "login_id_prefix": str(qr_req.id)[:8],
+                "state": "revoked",
+                "origin_host": urlparse(qr_req.origin).netloc or qr_req.origin,
+                "station_id": qr_req.station_id,
+                "role": "",
+            },
+        )
         return qr_error("qr_forbidden", 403)
 
     # Log in user with ModelBackend
@@ -574,13 +563,19 @@ def qr_login_exchange(request: HttpRequest, login_id: str) -> JsonResponse:
     request.session.pop("mfa_next", None)
     request.session.pop("mfa_failures", None)
 
-    audit(user, qr_req.station, "qr_login.consumed", qr_req, {
-        "login_id_prefix": str(qr_req.id)[:8],
-        "state": "consumed",
-        "origin_host": urlparse(qr_req.origin).netloc or qr_req.origin,
-        "station_id": qr_req.station_id,
-        "role": membership.role,
-    })
+    audit(
+        user,
+        qr_req.station,
+        "qr_login.consumed",
+        qr_req,
+        {
+            "login_id_prefix": str(qr_req.id)[:8],
+            "state": "consumed",
+            "origin_host": urlparse(qr_req.origin).netloc or qr_req.origin,
+            "station_id": qr_req.station_id,
+            "role": membership.role,
+        },
+    )
 
     redirect_to = reverse("landing")
     if mfa_enabled() and mfa_required() and not user_has_confirmed_mfa(user):

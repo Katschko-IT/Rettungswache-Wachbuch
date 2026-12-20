@@ -1,4 +1,5 @@
 """Signal-Benachrichtigungen über signal-cli-rest-api (ohne Netzwerk, Aufrufe gemockt)."""
+
 from __future__ import annotations
 
 import re
@@ -39,20 +40,26 @@ class SignalFixture(TestCase):
         self.admin = User.objects.create_user("chef", first_name="Wachen", last_name="Leitung")
         self.member = User.objects.create_user("mara", first_name="Mara", last_name="Muster")
         self.cashier = User.objects.create_user("kasse", first_name="Karla")
-        for user, role in ((self.admin, Membership.Role.ADMIN), (self.member, Membership.Role.MEMBER),
-                           (self.cashier, Membership.Role.CASHIER)):
+        for user, role in (
+            (self.admin, Membership.Role.ADMIN),
+            (self.member, Membership.Role.MEMBER),
+            (self.cashier, Membership.Role.CASHIER),
+        ):
             Membership.objects.create(user=user, station=self.station, role=role)
 
 
 class OutboxTests(SignalFixture):
     def test_personal_messages_only_for_verified_numbers(self):
-        note = UserNotification.objects.create(station=self.station, user=self.member, kind="coffee_due",
-                                               title="T", dedupe_key="k")
+        note = UserNotification.objects.create(
+            station=self.station, user=self.member, kind="coffee_due", title="T", dedupe_key="k"
+        )
         self.assertFalse(signal.enqueue_for_user(note, {"title": "T"}))
         SignalContact.objects.create(user=self.member, number="+491712345678")  # unbestätigt
         self.assertFalse(signal.enqueue_for_user(note, {"title": "T"}))
         SignalContact.objects.filter(user=self.member).update(verified_at=timezone.now())
-        self.assertTrue(signal.enqueue_for_user(note, {"title": "Kaffeekasse", "body": "Offen", "url": "/kaffeekasse/"}))
+        self.assertTrue(
+            signal.enqueue_for_user(note, {"title": "Kaffeekasse", "body": "Offen", "url": "/kaffeekasse/"})
+        )
         item = SignalOutbox.objects.get()
         self.assertEqual(item.recipient, "+491712345678")
         self.assertEqual(item.message, "Kaffeekasse\nOffen\nhttps://rwsth.de/kaffeekasse/")
@@ -91,8 +98,13 @@ class OutboxTests(SignalFixture):
 class CoffeeSignalTests(SignalFixture):
     def setUp(self):
         super().setUp()
-        self.fund = CoffeeFund.objects.create(station=self.station, monthly_fee_cents=500, reminder_day=1,
-                                              signal_group_reminder=True, signal_group_counts=True)
+        self.fund = CoffeeFund.objects.create(
+            station=self.station,
+            monthly_fee_cents=500,
+            reminder_day=1,
+            signal_group_reminder=True,
+            signal_group_counts=True,
+        )
         month = logic.month_start(logic.station_today(self.station))
         CoffeeParticipant.objects.create(station=self.station, user=self.member, since=month)
         CoffeeParticipant.objects.create(station=self.station, user=self.cashier, since=month)
@@ -136,7 +148,11 @@ class CoffeeSignalTests(SignalFixture):
     def test_personal_reminders_deliver_web_push_and_relay_once_alongside_signal(self):
         SignalContact.objects.create(user=self.member, number="+491712345678", verified_at=timezone.now())
         PushSubscription.objects.create(
-            user=self.member, station=self.station, endpoint="https://fcm.googleapis.com/a", p256dh="k", auth="a",
+            user=self.member,
+            station=self.station,
+            endpoint="https://fcm.googleapis.com/a",
+            p256dh="k",
+            auth="a",
         )
         MobilePushDevice.objects.create(user=self.cashier, station=self.station, platform="ios", token="t1")
         logic.remind_open_fees()
@@ -162,7 +178,9 @@ class SignalAccountViewTests(SignalFixture):
         recipients, text = send.call_args[0]
         self.assertEqual(recipients, ["+491712345678"])
         code = re.search(r"\b(\d{6})\b", text).group(1)
-        self.client.post(reverse("signal_account"), {"action": "confirm", "code": "000000" if code != "000000" else "111111"})
+        self.client.post(
+            reverse("signal_account"), {"action": "confirm", "code": "000000" if code != "000000" else "111111"}
+        )
         self.assertIsNone(SignalContact.objects.get().verified_at)
         self.client.post(reverse("signal_account"), {"action": "confirm", "code": code})
         self.assertIsNotNone(SignalContact.objects.get().verified_at)
@@ -188,8 +206,10 @@ class SignalAdminViewTests(SignalFixture):
         self.client.force_login(self.member)
         self.assertEqual(self.client.get(reverse("signal_admin")).status_code, 403)
         self.client.force_login(self.admin)
-        with mock.patch.object(signal, "is_linked", return_value=True), \
-                mock.patch.object(signal, "groups", return_value=groups):
+        with (
+            mock.patch.object(signal, "is_linked", return_value=True),
+            mock.patch.object(signal, "groups", return_value=groups),
+        ):
             page = self.client.get(reverse("signal_admin"))
             self.assertContains(page, "Wache Nord")
             self.client.post(reverse("signal_admin"), {"action": "group", "group_id": "group.fremd"})
@@ -201,9 +221,13 @@ class SignalAdminViewTests(SignalFixture):
 
     def test_unlinked_service_shows_link_qr(self):
         self.client.force_login(self.admin)
-        with mock.patch.object(signal, "is_linked", return_value=False), \
-                mock.patch.object(signal, "link_qr_png", return_value=b"\x89PNG"):
+        with (
+            mock.patch.object(signal, "is_linked", return_value=False),
+            mock.patch.object(signal, "link_qr_png", return_value=b"\x89PNG"),
+        ):
             self.assertContains(self.client.get(reverse("signal_admin")), "data:image/png;base64,")
-        with mock.patch.object(signal, "is_linked", return_value=False), \
-                mock.patch.object(signal, "link_qr_png", side_effect=signal.SignalError("offline")):
+        with (
+            mock.patch.object(signal, "is_linked", return_value=False),
+            mock.patch.object(signal, "link_qr_png", side_effect=signal.SignalError("offline")),
+        ):
             self.assertContains(self.client.get(reverse("signal_admin")), "offline")

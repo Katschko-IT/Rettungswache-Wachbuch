@@ -448,7 +448,7 @@ class LocalAssetTests(TestCase):
                 )
 
             # 2. Pruefung aller src= Attribute
-            for src in re.findall(r'''src=["']([^"']+)["']''', content):
+            for src in re.findall(r"""src=["']([^"']+)["']""", content):
                 if src.startswith(("http://", "https://", "//")):
                     url_to_parse = src if "://" in src else f"http:{src}"
                     host = urlparse(url_to_parse).hostname
@@ -459,8 +459,8 @@ class LocalAssetTests(TestCase):
                     )
 
             # 3. Pruefung aller <link ... href=...> Tags (Stylesheets, Fonts, Icons)
-            for link_tag in re.findall(r'''<link\s+[^>]*>''', content):
-                match = re.search(r'''href=["']([^"']+)["']''', link_tag)
+            for link_tag in re.findall(r"""<link\s+[^>]*>""", content):
+                match = re.search(r"""href=["']([^"']+)["']""", link_tag)
                 if match:
                     href = match.group(1)
                     if href.startswith(("http://", "https://", "//")):

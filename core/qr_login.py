@@ -25,22 +25,134 @@ from .services import audit
 CROCKFORD_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 
 CHECK_WORDS = (
-    "ADLER", "ALPEN", "AMSEL", "ANKER", "APFEL", "ATLAS", "BACHE", "BAUM",
-    "BERGE", "BIRKE", "BLITZ", "BLUME", "BOGEN", "BUCHE", "DACHS", "DISTEL",
-    "DOLDE", "DRACHE", "DOHLE", "DROSSEL", "EICHE", "ELCH", "ENZIAN", "ESCHE",
-    "EULE", "FALKE", "FASAN", "FELDER", "FICHTE", "FINKE", "FLUSS", "FOEHRE",
-    "FORELLE", "FUCHS", "GINSTER", "GIPFEL", "GLOCKE", "GRANIT", "HABICHT", "HASE",
-    "HEIDE", "HERBST", "HIRSCH", "HOLZ", "HORST", "HUEGEL", "IGEL", "INSEL",
-    "JASMIN", "KIEFER", "KLEE", "KLIPPE", "KOECHER", "KRANICH", "KUCKUCK", "LAVENDEL",
-    "LERCHE", "LIBELLE", "LINDE", "LOEWE", "LUCHS", "MARDER", "MEISE", "MERKUR",
-    "MOEWE", "MOOR", "MOOS", "MORGEN", "MURMEL", "NELKE", "OTTER", "PANTHER",
-    "PAPAGEI", "PELIKAN", "PFAU", "PFEIL", "PAPPEL", "QUELLE", "RABE", "REGEN",
-    "REIHER", "ROBBE", "ROSE", "SALBEI", "SCHILF", "SCHWAN", "SEEADLER", "SILBER",
-    "SPECHT", "STEIN", "STERNE", "STORCH", "STURM", "TALWEG", "TANNEN", "TAUBE",
-    "TEICH", "TIGER", "TULPE", "UHU", "VEILCHEN", "WALD", "WASSER", "WEIDE",
-    "WELLE", "WESPE", "WIESE", "WIND", "WOLKE", "ZEBRA", "ZEISIG", "ZEDER",
-    "ZIRBE", "ACHAT", "BASALT", "KIESEL", "KORALLE", "QUARZ", "RUBIN", "SMARAGD",
-    "TOPAS", "BERYL", "JASPIS", "OPAL", "METEOR", "KOMET", "POLAR", "AURORA",
+    "ADLER",
+    "ALPEN",
+    "AMSEL",
+    "ANKER",
+    "APFEL",
+    "ATLAS",
+    "BACHE",
+    "BAUM",
+    "BERGE",
+    "BIRKE",
+    "BLITZ",
+    "BLUME",
+    "BOGEN",
+    "BUCHE",
+    "DACHS",
+    "DISTEL",
+    "DOLDE",
+    "DRACHE",
+    "DOHLE",
+    "DROSSEL",
+    "EICHE",
+    "ELCH",
+    "ENZIAN",
+    "ESCHE",
+    "EULE",
+    "FALKE",
+    "FASAN",
+    "FELDER",
+    "FICHTE",
+    "FINKE",
+    "FLUSS",
+    "FOEHRE",
+    "FORELLE",
+    "FUCHS",
+    "GINSTER",
+    "GIPFEL",
+    "GLOCKE",
+    "GRANIT",
+    "HABICHT",
+    "HASE",
+    "HEIDE",
+    "HERBST",
+    "HIRSCH",
+    "HOLZ",
+    "HORST",
+    "HUEGEL",
+    "IGEL",
+    "INSEL",
+    "JASMIN",
+    "KIEFER",
+    "KLEE",
+    "KLIPPE",
+    "KOECHER",
+    "KRANICH",
+    "KUCKUCK",
+    "LAVENDEL",
+    "LERCHE",
+    "LIBELLE",
+    "LINDE",
+    "LOEWE",
+    "LUCHS",
+    "MARDER",
+    "MEISE",
+    "MERKUR",
+    "MOEWE",
+    "MOOR",
+    "MOOS",
+    "MORGEN",
+    "MURMEL",
+    "NELKE",
+    "OTTER",
+    "PANTHER",
+    "PAPAGEI",
+    "PELIKAN",
+    "PFAU",
+    "PFEIL",
+    "PAPPEL",
+    "QUELLE",
+    "RABE",
+    "REGEN",
+    "REIHER",
+    "ROBBE",
+    "ROSE",
+    "SALBEI",
+    "SCHILF",
+    "SCHWAN",
+    "SEEADLER",
+    "SILBER",
+    "SPECHT",
+    "STEIN",
+    "STERNE",
+    "STORCH",
+    "STURM",
+    "TALWEG",
+    "TANNEN",
+    "TAUBE",
+    "TEICH",
+    "TIGER",
+    "TULPE",
+    "UHU",
+    "VEILCHEN",
+    "WALD",
+    "WASSER",
+    "WEIDE",
+    "WELLE",
+    "WESPE",
+    "WIESE",
+    "WIND",
+    "WOLKE",
+    "ZEBRA",
+    "ZEISIG",
+    "ZEDER",
+    "ZIRBE",
+    "ACHAT",
+    "BASALT",
+    "KIESEL",
+    "KORALLE",
+    "QUARZ",
+    "RUBIN",
+    "SMARAGD",
+    "TOPAS",
+    "BERYL",
+    "JASPIS",
+    "OPAL",
+    "METEOR",
+    "KOMET",
+    "POLAR",
+    "AURORA",
 )
 
 DEFAULT_RATE_LIMITS = {
@@ -60,11 +172,7 @@ def get_canonical_origin(request) -> str | None:
     # fail-open gehen. Deshalb zaehlt nur der direkte Transport (WSGI-Scheme)
     # oder ein ausdruecklich vertrauenswuerdiger Proxy.
     direct_secure = request.META.get("wsgi.url_scheme") == "https"
-    proto_header = (
-        request.META.get("HTTP_X_FORWARDED_PROTO", "")
-        if getattr(settings, "TRUSTED_PROXY", False)
-        else ""
-    )
+    proto_header = request.META.get("HTTP_X_FORWARDED_PROTO", "") if getattr(settings, "TRUSTED_PROXY", False) else ""
     forwarded_secure = proto_header.split(",")[0].strip().lower() == "https"
     is_secure = direct_secure or forwarded_secure
     if not is_secure and not allow_insecure:
@@ -249,9 +357,7 @@ def check_approval_freshness(
     Zeitschritt verbrennen (Q3). Aufrufer, die nur pruefen, duerfen den
     zurueckgegebenen Schritt nicht separat konsumieren.
     """
-    ok, _totp_step, _reason = get_approval_freshness(
-        request, user, totp_token=totp_token, qr_request=qr_request
-    )
+    ok, _totp_step, _reason = get_approval_freshness(request, user, totp_token=totp_token, qr_request=qr_request)
     return ok
 
 
@@ -311,13 +417,19 @@ def create_qr_login_request(request, station: Station | None = None) -> tuple[Qr
     qr_url = f"{origin}/anmelden/qr/{login_id}/bestaetigen/#secret={qr_secret}"
     qr_image = make_qr_data_uri(qr_url)
 
-    audit(None, station, "qr_login.created", qr_request, {
-        "login_id_prefix": str(login_id)[:8],
-        "state": "created",
-        "origin_host": urlparse(origin).netloc or origin,
-        "station_id": station.pk,
-        "role": "",
-    })
+    audit(
+        None,
+        station,
+        "qr_login.created",
+        qr_request,
+        {
+            "login_id_prefix": str(login_id)[:8],
+            "state": "created",
+            "origin_host": urlparse(origin).netloc or origin,
+            "station_id": station.pk,
+            "role": "",
+        },
+    )
 
     return qr_request, qr_secret, manual_code, check_word, qr_url, qr_image
 
@@ -333,9 +445,8 @@ def verify_browser_session(request, qr_request: QrLoginRequest) -> bool:
         return False
     expected_session_hash = compute_browser_session_hash(session_key, nonce)
     expected_nonce_hash = hash_nonce(nonce)
-    return (
-        hmac.compare_digest(qr_request.browser_session_hash, expected_session_hash)
-        and hmac.compare_digest(qr_request.browser_nonce_hash, expected_nonce_hash)
+    return hmac.compare_digest(qr_request.browser_session_hash, expected_session_hash) and hmac.compare_digest(
+        qr_request.browser_nonce_hash, expected_nonce_hash
     )
 
 
@@ -416,13 +527,19 @@ def approve_qr_request(
     qr_request.state = QrLoginRequest.State.APPROVED
     qr_request.approved_at = now
     qr_request.approved_by = user
-    audit(user, qr_request.station, "qr_login.approved", qr_request, {
-        "login_id_prefix": str(qr_request.id)[:8],
-        "state": "approved",
-        "origin_host": urlparse(qr_request.origin).netloc or qr_request.origin,
-        "station_id": qr_request.station_id,
-        "role": membership.role,
-    })
+    audit(
+        user,
+        qr_request.station,
+        "qr_login.approved",
+        qr_request,
+        {
+            "login_id_prefix": str(qr_request.id)[:8],
+            "state": "approved",
+            "origin_host": urlparse(qr_request.origin).netloc or qr_request.origin,
+            "station_id": qr_request.station_id,
+            "role": membership.role,
+        },
+    )
     return True
 
 
@@ -436,13 +553,19 @@ def deny_qr_request(qr_request: QrLoginRequest, user: User | None = None) -> boo
     ).update(state=QrLoginRequest.State.DENIED)
     if updated:
         qr_request.state = QrLoginRequest.State.DENIED
-        audit(user, qr_request.station, "qr_login.denied", qr_request, {
-            "login_id_prefix": str(qr_request.id)[:8],
-            "state": "denied",
-            "origin_host": urlparse(qr_request.origin).netloc or qr_request.origin,
-            "station_id": qr_request.station_id,
-            "role": "",
-        })
+        audit(
+            user,
+            qr_request.station,
+            "qr_login.denied",
+            qr_request,
+            {
+                "login_id_prefix": str(qr_request.id)[:8],
+                "state": "denied",
+                "origin_host": urlparse(qr_request.origin).netloc or qr_request.origin,
+                "station_id": qr_request.station_id,
+                "role": "",
+            },
+        )
         return True
     return False
 
@@ -483,11 +606,17 @@ def revoke_open_requests_for_user(user: User) -> int:
         ).update(state=QrLoginRequest.State.REVOKED)
         if updated:
             count += 1
-            audit(user, req.station, "qr_login.revoked", req, {
-                "login_id_prefix": str(req.id)[:8],
-                "state": "revoked",
-                "origin_host": urlparse(req.origin).netloc or req.origin,
-                "station_id": req.station_id,
-                "role": "",
-            })
+            audit(
+                user,
+                req.station,
+                "qr_login.revoked",
+                req,
+                {
+                    "login_id_prefix": str(req.id)[:8],
+                    "state": "revoked",
+                    "origin_host": urlparse(req.origin).netloc or req.origin,
+                    "station_id": req.station_id,
+                    "role": "",
+                },
+            )
     return count

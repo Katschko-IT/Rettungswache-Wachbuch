@@ -9,6 +9,7 @@ Datenbankrechte des Web-Prozesses das erlauben – gleich gelöscht. Sonst und
 nach Leerlauf oder Höchstdauer löscht ``purge_demo_sandboxes`` (mit den
 Rechten des Datenbank-Eigentümers) alles, was zu der Wache gehört.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -29,8 +30,8 @@ from django.db.models.fields.files import FieldFile
 from django.db.models.functions import Length
 from django.shortcuts import redirect
 from django.urls import Resolver404, resolve, reverse
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -56,28 +57,30 @@ STATION_NAME = "Demo-Wache Musterstadt"
 ROLE_KEYS = tuple(account["username"].split("-", 1)[1] for account in DEMO_ACCOUNTS)
 # Bereiche, die über die eigene Demo-Wache hinaus wirken (Impressum der ganzen
 # Installation, öffentliche Links, Geräte, E-Mail-Einladungen).
-BLOCKED_URL_NAMES = frozenset({
-    "legal_settings",
-    "display_token_create",
-    # Abo-Links liefern Kalendertexte ohne Anmeldung an jeden mit dem Link aus.
-    "calendar_feed_manage",
-    "terminal_admin",
-    "team_invite_create",
-    "feedback_inbox",
-    "feedback_status",
-    "feedback_delete",
-    # Würde Konten außerhalb der Demo-Wache hereinholen oder verändern.
-    "team_create",
-    "membership_mfa_reset",
-    # App-Zugänge überdauern die Sitzung und umgehen die Grenzen unten.
-    "api_tokens_manage",
-    "mobile_setup_qr",
-    "terminal_pair",
-    "terminal_pair_qr",
-    # Stammdatenimport: legt viele Zeilen auf einmal an (alle Methoden gesperrt,
-    # also auch die Spaltenbeschreibung je Art; Übersicht und Vorlagen bleiben).
-    "masterdata_import_run",
-})
+BLOCKED_URL_NAMES = frozenset(
+    {
+        "legal_settings",
+        "display_token_create",
+        # Abo-Links liefern Kalendertexte ohne Anmeldung an jeden mit dem Link aus.
+        "calendar_feed_manage",
+        "terminal_admin",
+        "team_invite_create",
+        "feedback_inbox",
+        "feedback_status",
+        "feedback_delete",
+        # Würde Konten außerhalb der Demo-Wache hereinholen oder verändern.
+        "team_create",
+        "membership_mfa_reset",
+        # App-Zugänge überdauern die Sitzung und umgehen die Grenzen unten.
+        "api_tokens_manage",
+        "mobile_setup_qr",
+        "terminal_pair",
+        "terminal_pair_qr",
+        # Stammdatenimport: legt viele Zeilen auf einmal an (alle Methoden gesperrt,
+        # also auch die Spaltenbeschreibung je Art; Übersicht und Vorlagen bleiben).
+        "masterdata_import_run",
+    }
+)
 
 # Abmelden und Rollenwechsel bleiben auch nach dem Änderungslimit möglich.
 WRITE_EXEMPT_URL_NAMES = frozenset({"logout", "demo_switch_role"})
@@ -160,7 +163,8 @@ def sandbox_user_ids(station_ids) -> list[int]:
         ).values_list("user_id", flat=True)
     )
     elsewhere = set(
-        Membership.objects.filter(user_id__in=candidates).exclude(station_id__in=station_ids)
+        Membership.objects.filter(user_id__in=candidates)
+        .exclude(station_id__in=station_ids)
         .values_list("user_id", flat=True)
     )
     return sorted(candidates - elsewhere)
@@ -182,10 +186,12 @@ def _check_limits(request) -> None:
         cache.set(key, 1, timeout=3600)
         count = 1
     if count > settings.DEMO_SANDBOX_PER_IP_HOUR:
-        raise DemoUnavailable(_(
-            "Von diesem Anschluss wurden in der letzten Stunde schon viele Demos gestartet. "
-            "In spätestens einer Stunde geht es wieder – bis dahin zeigt die Vorführung alle Funktionen ohne Anmeldung."
-        ))
+        raise DemoUnavailable(
+            _(
+                "Von diesem Anschluss wurden in der letzten Stunde schon viele Demos gestartet. "
+                "In spätestens einer Stunde geht es wieder – bis dahin zeigt die Vorführung alle Funktionen ohne Anmeldung."
+            )
+        )
 
 
 @transaction.atomic
@@ -231,9 +237,14 @@ def create_sandbox() -> tuple[DemoSandbox, dict[str, User]]:
     memberships = []
     for key, account in accounts:
         user = by_name[sandbox_username(sandbox, key)]
-        memberships.append(Membership(
-            user=user, station=station, role=account.get("role", Membership.Role.MEMBER), is_active=True,
-        ))
+        memberships.append(
+            Membership(
+                user=user,
+                station=station,
+                role=account.get("role", Membership.Role.MEMBER),
+                is_active=True,
+            )
+        )
         users[account.get("username") or f"demo-{key}"] = user
     Membership.objects.bulk_create(memberships)
     _seed_content(station, users, marker="", fresh=True)
@@ -246,7 +257,7 @@ def current_role_key(request, sandbox: DemoSandbox) -> str:
     """Rolle des Demo-Kontos, mit dem der Besuch gerade angemeldet ist."""
     prefix = f"demo-{sandbox.token}-"
     username = getattr(request.user, "username", "")
-    return username[len(prefix):] if username.startswith(prefix) else ""
+    return username[len(prefix) :] if username.startswith(prefix) else ""
 
 
 def home_for_role(role_key: str) -> str:
@@ -369,13 +380,17 @@ def _referencing_rows(station_ids, user_ids) -> dict:
                 if field.target_field.primary_key:
                     values = list(target_pks)
                 else:
-                    values = list(target._base_manager.filter(pk__in=list(target_pks))
-                                  .values_list(field.target_field.attname, flat=True))
+                    values = list(
+                        target._base_manager.filter(pk__in=list(target_pks)).values_list(
+                            field.target_field.attname, flat=True
+                        )
+                    )
                 found = set()
                 for start in range(0, len(values), 500):
                     found |= set(
-                        model._base_manager.filter(**{f"{field.attname}__in": values[start:start + 500]})
-                        .values_list("pk", flat=True)
+                        model._base_manager.filter(**{f"{field.attname}__in": values[start : start + 500]}).values_list(
+                            "pk", flat=True
+                        )
                     )
                 new = found - collected.setdefault(model, set())
                 if new:
@@ -430,11 +445,17 @@ def sandbox_upload_bytes(sandbox: DemoSandbox) -> int:
     for model in apps.get_models():
         fields = {field.name: field for field in model._meta.concrete_fields}
         if "station" in fields and "size" in fields and isinstance(fields.get("data"), models.BinaryField):
-            total += model._base_manager.filter(station_id=sandbox.station_id).aggregate(
-                total=models.Sum("size"))["total"] or 0
-    total += UserProfile.objects.filter(
-        user__station_memberships__station_id=sandbox.station_id, avatar__isnull=False,
-    ).aggregate(total=models.Sum(Length("avatar")))["total"] or 0
+            total += (
+                model._base_manager.filter(station_id=sandbox.station_id).aggregate(total=models.Sum("size"))["total"]
+                or 0
+            )
+    total += (
+        UserProfile.objects.filter(
+            user__station_memberships__station_id=sandbox.station_id,
+            avatar__isnull=False,
+        ).aggregate(total=models.Sum(Length("avatar")))["total"]
+        or 0
+    )
     return total
 
 
@@ -456,7 +477,9 @@ def write_refusal(request, sandbox: DemoSandbox) -> str | None:
             cache.set(key, 1, timeout=timeout)
             count = 1
         if count > budget:
-            return _("Diese Demo hat ihr Limit an Änderungen erreicht. Melde dich ab und starte einfach eine neue Demo.")
+            return _(
+                "Diese Demo hat ihr Limit an Änderungen erreicht. Melde dich ab und starte einfach eine neue Demo."
+            )
     # Djangos ausgewerteter Medientyp ist klein geschrieben; der Multipart-Parser
     # nimmt jeden Untertyp von multipart/ an (auch „multipart/Form-Data“).
     if (request.content_type or "").startswith("multipart/"):
@@ -466,7 +489,9 @@ def write_refusal(request, sandbox: DemoSandbox) -> str | None:
             incoming = 0
         limit = settings.DEMO_SANDBOX_MAX_UPLOAD_MB * 1024 * 1024
         if sandbox_upload_bytes(sandbox) + incoming > limit:
-            return _("Der Speicher dieser Demo ist voll (höchstens %(mb)s MB Dateien). Starte eine neue Demo, um weitere Dateien hochzuladen.") % {
+            return _(
+                "Der Speicher dieser Demo ist voll (höchstens %(mb)s MB Dateien). Starte eine neue Demo, um weitere Dateien hochzuladen."
+            ) % {
                 "mb": settings.DEMO_SANDBOX_MAX_UPLOAD_MB,
             }
     return None
@@ -493,7 +518,7 @@ def purge_stations(station_ids) -> int:
             _delete_files(model, pks)
             pk_list = list(pks)
             for start in range(0, len(pk_list), 500):
-                total += model._base_manager.filter(pk__in=pk_list[start:start + 500])._raw_delete(connection.alias)
+                total += model._base_manager.filter(pk__in=pk_list[start : start + 500])._raw_delete(connection.alias)
     return total
 
 
@@ -514,7 +539,7 @@ def purge_station_batches(station_ids) -> int:
     station_ids = list(station_ids)
     purged = 0
     for start in range(0, len(station_ids), PURGE_BATCH):
-        chunk = station_ids[start:start + PURGE_BATCH]
+        chunk = station_ids[start : start + PURGE_BATCH]
         try:
             purge_stations(chunk)
             purged += len(chunk)
@@ -582,9 +607,11 @@ class DemoSandboxMiddleware:
             role = current_role_key(request, request.demo_sandbox)
             account = ROLE_ACCOUNTS.get(role)
             if account is not None:
-                messages.info(request, _(
-                    "Diese Seite gibt es für die Rolle „%(role)s“ nicht – du bist jetzt auf deiner Startseite."
-                ) % {"role": _role_label(account["role"])})
+                messages.info(
+                    request,
+                    _("Diese Seite gibt es für die Rolle „%(role)s“ nicht – du bist jetzt auf deiner Startseite.")
+                    % {"role": _role_label(account["role"])},
+                )
             return redirect(home_for_role(role))
         return response
 
@@ -596,7 +623,8 @@ class DemoSandboxMiddleware:
             return None
         if sandbox_id is not None:
             sandbox = DemoSandbox.objects.filter(
-                pk=sandbox_id, station__memberships__user_id=request.user.pk,
+                pk=sandbox_id,
+                station__memberships__user_id=request.user.pk,
             ).first()
             if sandbox is not None:
                 return sandbox
@@ -611,7 +639,9 @@ class DemoSandboxMiddleware:
             return None
         name = match.url_name if match else None
         if name in BLOCKED_URL_NAMES:
-            messages.info(request, _("Dieser Bereich ist in der Demo gesperrt, weil er über die eigene Demo-Wache hinaus wirkt."))
+            messages.info(
+                request, _("Dieser Bereich ist in der Demo gesperrt, weil er über die eigene Demo-Wache hinaus wirkt.")
+            )
             return self._back(request, sandbox)
         if request.method == "POST" and name not in WRITE_EXEMPT_URL_NAMES:
             refusal = write_refusal(request, sandbox)
@@ -681,23 +711,36 @@ TOUR_DEVICE_SLUG = "demo-defi-rtw1"
 
 def _tour_flags(sandbox: DemoSandbox) -> dict:
     """Welche Schritte erledigt sind – eine Abfrage für alle fünf."""
-    from .mpg_models import DeviceRoutineCheck
     from .models import CoffeeEntry, HandoverEntry
+    from .mpg_models import DeviceRoutineCheck
     from .wachalltag_models import Defect, HandoverAck
 
     since = sandbox.ready_at
     station = OuterRef("pk")
-    row = Station.objects.filter(pk=sandbox.station_id).annotate(
-        handover=Exists(HandoverEntry.objects.filter(station=station, created_at__gt=since)),
-        # Nur eine Lesebestätigung durch jemand anderen als den Autor zählt.
-        ack=Exists(HandoverAck.objects.filter(station=station, created_at__gt=since)
-                   .exclude(user_id=F("handover__author_id"))),
-        device=Exists(DeviceRoutineCheck.objects.filter(station=station, checked_at__gt=since)),
-        defect=Exists(Defect.objects.filter(station=station, created_at__gt=since)),
-        coffee=Exists(CoffeeEntry.objects.filter(
-            station=station, kind=CoffeeEntry.Kind.PAYMENT, created_at__gt=since,
-        )),
-    ).values(*TOUR_FLAGS).first() or {}
+    row = (
+        Station.objects.filter(pk=sandbox.station_id)
+        .annotate(
+            handover=Exists(HandoverEntry.objects.filter(station=station, created_at__gt=since)),
+            # Nur eine Lesebestätigung durch jemand anderen als den Autor zählt.
+            ack=Exists(
+                HandoverAck.objects.filter(station=station, created_at__gt=since).exclude(
+                    user_id=F("handover__author_id")
+                )
+            ),
+            device=Exists(DeviceRoutineCheck.objects.filter(station=station, checked_at__gt=since)),
+            defect=Exists(Defect.objects.filter(station=station, created_at__gt=since)),
+            coffee=Exists(
+                CoffeeEntry.objects.filter(
+                    station=station,
+                    kind=CoffeeEntry.Kind.PAYMENT,
+                    created_at__gt=since,
+                )
+            ),
+        )
+        .values(*TOUR_FLAGS)
+        .first()
+        or {}
+    )
     return {key: bool(row.get(key)) for key in TOUR_FLAGS}
 
 
@@ -739,7 +782,9 @@ def build_tour(request, sandbox: DemoSandbox, state: dict) -> dict:
             "key": "overview",
             "title": _("Übersicht lesen"),
             "short": _("Übersicht lesen"),
-            "text": _("Oben steht, was die Schicht wissen muss: dringende Übergaben, fällige Fristen, knappes Material."),
+            "text": _(
+                "Oben steht, was die Schicht wissen muss: dringende Übergaben, fällige Fristen, knappes Material."
+            ),
             "url": reverse("dashboard"),
             "done": True,
         },
@@ -747,7 +792,9 @@ def build_tour(request, sandbox: DemoSandbox, state: dict) -> dict:
             "key": "handover",
             "title": _("Übergabe für die nächste Schicht anlegen"),
             "short": _("Übergabe anlegen"),
-            "text": _("Das Formular ist schon ausgefüllt: „Sauerstoff RTW 83-2 fast leer“, Dringlichkeit „Dringend“. Einfach speichern."),
+            "text": _(
+                "Das Formular ist schon ausgefüllt: „Sauerstoff RTW 83-2 fast leer“, Dringlichkeit „Dringend“. Einfach speichern."
+            ),
             "url": f"{reverse('handover_create')}?vorlage=sauerstoff",
             "done": flags["handover"],
         },
@@ -755,7 +802,9 @@ def build_tour(request, sandbox: DemoSandbox, state: dict) -> dict:
             "key": "ack",
             "title": _("Als Kollegin quittieren"),
             "short": _("Als Kollegin quittieren"),
-            "text": _("Als Mara (Mitglied) die Übergabe öffnen und „Gelesen – quittieren“ antippen. Den Rollenwechsel erledigt der Rundgang."),
+            "text": _(
+                "Als Mara (Mitglied) die Übergabe öffnen und „Gelesen – quittieren“ antippen. Den Rollenwechsel erledigt der Rundgang."
+            ),
             "url": state.get("ack_url") or reverse("handover_list"),
             "role": "mitglied",
             "done": flags["ack"],
@@ -764,7 +813,9 @@ def build_tour(request, sandbox: DemoSandbox, state: dict) -> dict:
             "key": "device",
             "title": _("Medizingerät prüfen"),
             "short": _("Gerät prüfen"),
-            "text": _("Beim Defibrillator von RTW 83-1 die Funktionskontrolle bestätigen – so entsteht nebenbei der Nachweis für die nächste Prüfung."),
+            "text": _(
+                "Beim Defibrillator von RTW 83-1 die Funktionskontrolle bestätigen – so entsteht nebenbei der Nachweis für die nächste Prüfung."
+            ),
             "url": reverse("mpg_device_detail", args=[TOUR_DEVICE_SLUG]),
             "done": flags["device"],
         },
@@ -772,7 +823,9 @@ def build_tour(request, sandbox: DemoSandbox, state: dict) -> dict:
             "key": "defect",
             "title": _("Mangel melden"),
             "short": _("Mangel melden"),
-            "text": _("Etwas ist kaputt? Der Mangel ist schon vorbereitet – mit Frist bis morgen 12 Uhr und dir als verantwortlicher Person. Einfach speichern."),
+            "text": _(
+                "Etwas ist kaputt? Der Mangel ist schon vorbereitet – mit Frist bis morgen 12 Uhr und dir als verantwortlicher Person. Einfach speichern."
+            ),
             "url": f"{reverse('defect_create_web')}?vorlage=kamera",
             "done": flags["defect"],
         },
@@ -830,26 +883,38 @@ def _celebrate_progress(request, sandbox: DemoSandbox, before: dict) -> None:
         return
     tour = build_tour(request, sandbox, state)
     if tour["complete"]:
-        messages.success(request, _(
-            "Rundgang geschafft – alle %(total)s Schritte erledigt! Auf der Übersicht siehst du, was dabei entstanden ist."
-        ) % {"total": tour["total"]})
+        messages.success(
+            request,
+            _(
+                "Rundgang geschafft – alle %(total)s Schritte erledigt! Auf der Übersicht siehst du, was dabei entstanden ist."
+            )
+            % {"total": tour["total"]},
+        )
         account = ROLE_ACCOUNTS.get(tour["role"])
         if account is not None and tour["role"] != "admin":
             # Schritt 3 hat die Rolle gewechselt: Ohne Hinweis fehlten Team,
             # Einstellungen und Display einfach.
-            messages.info(request, _(
-                "Du bist gerade %(name)s (%(role)s). Auf der Übersicht geht es mit einem Klick als "
-                "%(admin)s weiter – mit Team, Einstellungen und Display."
-            ) % {
-                "name": account["first_name"],
-                "role": _role_label(account["role"]),
-                "admin": _role_label(Membership.Role.ADMIN),
-            })
+            messages.info(
+                request,
+                _(
+                    "Du bist gerade %(name)s (%(role)s). Auf der Übersicht geht es mit einem Klick als "
+                    "%(admin)s weiter – mit Team, Einstellungen und Display."
+                )
+                % {
+                    "name": account["first_name"],
+                    "role": _role_label(account["role"]),
+                    "admin": _role_label(Membership.Role.ADMIN),
+                },
+            )
         return
     finished = next(step for step in tour["steps"] if step["key"] == newly[-1])
-    messages.success(request, _(
-        "Rundgang: Schritt %(number)s von %(total)s geschafft. Als Nächstes: %(next)s – oben im Banner geht es weiter."
-    ) % {"number": finished["number"], "total": tour["total"], "next": tour["next"]["title"]})
+    messages.success(
+        request,
+        _(
+            "Rundgang: Schritt %(number)s von %(total)s geschafft. Als Nächstes: %(next)s – oben im Banner geht es weiter."
+        )
+        % {"number": finished["number"], "total": tour["total"], "next": tour["next"]["title"]},
+    )
 
 
 TOUR_HANDOVER_TEMPLATES = {
@@ -857,7 +922,9 @@ TOUR_HANDOVER_TEMPLATES = {
         "category": "material",
         "priority": "urgent",
         "title": _("Sauerstoff RTW 83-2 fast leer"),
-        "details": _("Reserveflasche im RTW 83-2 unter 50 bar. Bitte vor Schichtbeginn tauschen – volle Flaschen stehen im Zentrallager."),
+        "details": _(
+            "Reserveflasche im RTW 83-2 unter 50 bar. Bitte vor Schichtbeginn tauschen – volle Flaschen stehen im Zentrallager."
+        ),
     },
 }
 
@@ -872,7 +939,9 @@ def _tomorrow_noon() -> str:
 TOUR_DEFECT_TEMPLATES = {
     "kamera": lambda: {
         "title": _("Rückfahrkamera RTW 83-1 zeigt kein Bild"),
-        "description": _("Monitor bleibt beim Rückwärtsfahren schwarz. Bis zur Reparatur beim Rangieren einweisen lassen."),
+        "description": _(
+            "Monitor bleibt beim Rückwärtsfahren schwarz. Bis zur Reparatur beim Rangieren einweisen lassen."
+        ),
         "asset_ref": "RTW 1/83-1 (MU-RD 831)",
         "priority": "important",
         "category": "vehicle",

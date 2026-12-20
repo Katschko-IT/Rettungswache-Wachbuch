@@ -1,4 +1,5 @@
 """Arbeitssicherheit: mitgelieferte Unterweisungen (Entwürfe, Übernahme pro Wache)."""
+
 from unittest import mock
 
 from django.contrib.auth.models import User

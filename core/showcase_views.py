@@ -6,6 +6,7 @@ Daten der eigenen Demo-Wache. Sie meldet niemanden an, legt kein Terminal und
 kein Dienstkonto an und nimmt keine Eingaben entgegen – das Dienstkonto
 „Wachenterminal“ bleibt unberührt (AGENTS.md, Abschnitt 4).
 """
+
 from __future__ import annotations
 
 from types import SimpleNamespace
@@ -26,23 +27,23 @@ def lock_screen_preview(request):
     """Nur in einer Demo-Wache; ohne Demo antwortet die Adresse mit 404."""
     sandbox = getattr(request, "demo_sandbox", None)
     membership = get_membership(request.user) if sandbox is not None else None
-    if (
-        membership is None
-        or membership.station_id != sandbox.station_id
-        or membership.role not in CONTENT_ROLES
-    ):
+    if membership is None or membership.station_id != sandbox.station_id or membership.role not in CONTENT_ROLES:
         raise Http404
     from .terminal_views import _lock_screen_data
 
     station = membership.station
-    return render(request, "core/terminal_home.html", {
-        "terminal": SimpleNamespace(station=station),
-        "data": _lock_screen_data(station),
-        "background": background_for(timezone.localdate()),
-        "error_text": "",
-        "wifi_ssid": "",
-        "preview": True,
-    })
+    return render(
+        request,
+        "core/terminal_home.html",
+        {
+            "terminal": SimpleNamespace(station=station),
+            "data": _lock_screen_data(station),
+            "background": background_for(timezone.localdate()),
+            "error_text": "",
+            "wifi_ssid": "",
+            "preview": True,
+        },
+    )
 
 
 @require_GET

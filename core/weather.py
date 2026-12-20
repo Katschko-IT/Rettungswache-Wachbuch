@@ -14,13 +14,13 @@ from __future__ import annotations
 
 import json
 import math
-from itertools import pairwise
 import re
 import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from itertools import pairwise
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -30,11 +30,13 @@ from django.utils import timezone
 GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search"
 OSM_GEOCODE_URL = "https://nominatim.openstreetmap.org/search"
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
-ALLOWED_HOSTS = frozenset({
-    "geocoding-api.open-meteo.com",
-    "api.open-meteo.com",
-    "nominatim.openstreetmap.org",
-})
+ALLOWED_HOSTS = frozenset(
+    {
+        "geocoding-api.open-meteo.com",
+        "api.open-meteo.com",
+        "nominatim.openstreetmap.org",
+    }
+)
 TIMEOUT_SECONDS = 3.0
 MAX_RESPONSE_BYTES = 200_000
 FORECAST_CACHE_SECONDS = 3600
@@ -136,7 +138,7 @@ def _record_success() -> None:
 def _parse_coordinate(value: Any, low: float, high: float) -> float | None:
     try:
         number = float(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     if math.isfinite(number) and low <= number <= high:
         return number
@@ -246,7 +248,7 @@ def _extract_candidates(address: str) -> list[str]:
         plz, city = match.group(1).strip(), match.group(2).strip()
         candidates.append(f"{plz} {city}")
         candidates.append(city)
-        street_part = cleaned[:match.start()].strip().rstrip(",")
+        street_part = cleaned[: match.start()].strip().rstrip(",")
         if street_part:
             candidates.append(f"{street_part}, {city}")
             street_no_num = re.sub(r"\s+\d+[\s\w/-]*$", "", street_part).strip()
@@ -433,9 +435,7 @@ def _build_days(daily) -> list[dict]:
         raise WeatherUnavailable("Unvollständige Tagesvorhersage.")
     days = []
     for index in range(DAYS):
-        if not isinstance(times[index], str) or not (
-            _is_number(maxima[index]) and _is_number(minima[index])
-        ):
+        if not isinstance(times[index], str) or not (_is_number(maxima[index]) and _is_number(minima[index])):
             raise WeatherUnavailable("Ungültige Tagesvorhersage.")
         precipitation_value = precipitation[index] if index < len(precipitation) else None
         code_value = codes[index] if index < len(codes) else None
@@ -485,7 +485,7 @@ def _entry_days_valid(entry, timezone_name: str) -> bool:
         return False
     try:
         dates = [datetime.fromisoformat(str(day["date"])).date() for day in days]
-    except (KeyError, TypeError, ValueError):
+    except KeyError, TypeError, ValueError:
         return False
     if any(later != earlier + timedelta(days=1) for earlier, later in pairwise(dates)):
         return False
@@ -508,9 +508,7 @@ def _entry_fresh_usable(entry, timezone_name: str) -> bool:
 def _entry_stale_usable(entry, timezone_name: str) -> bool:
     age = _entry_age(entry)
     return bool(
-        age is not None
-        and age <= timedelta(seconds=FORECAST_STALE_SECONDS)
-        and _entry_days_valid(entry, timezone_name)
+        age is not None and age <= timedelta(seconds=FORECAST_STALE_SECONDS) and _entry_days_valid(entry, timezone_name)
     )
 
 
@@ -525,9 +523,7 @@ def _forecast_from_entry(entry, *, stale: bool, timezone_name: str) -> Forecast:
     )
 
 
-def fetch_forecast(
-    latitude: float, longitude: float, *, timezone_name: str = "Europe/Berlin"
-) -> Forecast:
+def fetch_forecast(latitude: float, longitude: float, *, timezone_name: str = "Europe/Berlin") -> Forecast:
     """Return five real local days; serve a bounded, labelled cache on failure."""
     if not (_valid_coordinate(latitude, -90, 90) and _valid_coordinate(longitude, -180, 180)):
         raise WeatherUnavailable("Ungültige Koordinaten.")

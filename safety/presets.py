@@ -5,6 +5,7 @@ Person angelegt (``install_presets``). Sie entstehen als Entwurf mit Version 1 u
 gelten erst, wenn die Wache sie in Kraft setzt. Die Texte sind Stationsdaten wie
 jede eigene Vorlage und deshalb nicht übersetzt.
 """
+
 from __future__ import annotations
 
 from django.db import IntegrityError, transaction
@@ -16,7 +17,13 @@ DRAFT_NOTE = "Entwurf: Inhalte mit Fachkraft für Arbeitssicherheit und Betriebs
 PRESET_INTERVAL_MONTHS = 12
 
 _CONFIRM_FIELDS = (
-    {"key": "verstanden", "label": "Ich habe die Inhalte verstanden.", "type": "confirm", "options": [], "required": True},
+    {
+        "key": "verstanden",
+        "label": "Ich habe die Inhalte verstanden.",
+        "type": "confirm",
+        "options": [],
+        "required": True,
+    },
     {
         "key": "ansprechpartner",
         "label": "Ich weiß, an wen ich mich bei Fragen wende.",

@@ -1,10 +1,10 @@
 import calendar
 import csv
 import hashlib
-import ipaddress
 import io
+import ipaddress
 import socket
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from urllib.parse import urlparse
 
 import certifi
@@ -129,14 +129,12 @@ def sync_rss(source, payload):
     count = 0
     for entry in parsed.entries[:100]:
         link = safe_item_url(str(entry.get("link", "")))
-        external_id = str(entry.get("id") or link or hashlib.sha256(
-            str(entry.get("title", "")).encode("utf-8")
-        ).hexdigest())[:300]
+        external_id = str(
+            entry.get("id") or link or hashlib.sha256(str(entry.get("title", "")).encode("utf-8")).hexdigest()
+        )[:300]
         published = None
         if entry.get("published_parsed"):
-            published = datetime.fromtimestamp(
-                calendar.timegm(entry.published_parsed), tz=UTC
-            )
+            published = datetime.fromtimestamp(calendar.timegm(entry.published_parsed), tz=UTC)
         upsert_feed_item(
             source,
             external_id,
@@ -157,11 +155,7 @@ def safe_item_url(value):
         port = parsed.port
     except ValueError:
         return ""
-    if (
-        parsed.scheme == "https"
-        and parsed.hostname in settings.FEED_ALLOWED_HOSTS
-        and port in {None, 443}
-    ):
+    if parsed.scheme == "https" and parsed.hostname in settings.FEED_ALLOWED_HOSTS and port in {None, 443}:
         return value[:600]
     return ""
 

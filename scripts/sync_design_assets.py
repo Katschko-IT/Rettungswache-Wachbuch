@@ -9,6 +9,7 @@ schlägt fehl, sobald eine Kopie abweicht.
     python scripts/sync_design_assets.py          # Kopien neu schreiben
     python scripts/sync_design_assets.py --check  # nur prüfen, Exit 1 bei Abweichung
 """
+
 from __future__ import annotations
 
 import argparse
@@ -26,8 +27,12 @@ def design_files() -> list[Path]:
     fonts = sorted((SOURCE / "fonts").glob("atkinson-hyperlegible-next-*.woff2"))
     # Screenshots der Oberfläche (scripts/capture_screens.py, nur Demodaten).
     screens = sorted((SOURCE / "screens").glob("*.webp"))
-    return ([SOURCE / name for name in FILES] + fonts
-            + [SOURCE / "fonts" / "LICENSE-AtkinsonHyperlegibleNext.txt"] + screens)
+    return (
+        [SOURCE / name for name in FILES]
+        + fonts
+        + [SOURCE / "fonts" / "LICENSE-AtkinsonHyperlegibleNext.txt"]
+        + screens
+    )
 
 
 def relative(path: Path) -> Path:

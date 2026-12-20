@@ -77,8 +77,13 @@ class PathRedactionUnitTests(TestCase):
     def test_formatter_redacts_percent_mapping_and_traceback(self):
         formatter = ActivationRedactingFormatter("%(message)s")
         record = logging.LogRecord(
-            "wachbuch.errors", logging.WARNING, __file__, 1,
-            "Path: %(path)s", ({"path": f"/aktivieren/{TOKEN}/"},), None,
+            "wachbuch.errors",
+            logging.WARNING,
+            __file__,
+            1,
+            "Path: %(path)s",
+            ({"path": f"/aktivieren/{TOKEN}/"},),
+            None,
         )
         self.assertNotIn(TOKEN, formatter.format(record))
 
@@ -86,8 +91,13 @@ class PathRedactionUnitTests(TestCase):
             raise ValueError(f"failed at /aktivieren/{TOKEN}/")
         except ValueError:
             record = logging.LogRecord(
-                "wachbuch.errors", logging.ERROR, __file__, 1,
-                "boom %s", (f"/aktivieren/{TOKEN}/",), __import__("sys").exc_info(),
+                "wachbuch.errors",
+                logging.ERROR,
+                __file__,
+                1,
+                "boom %s",
+                (f"/aktivieren/{TOKEN}/",),
+                __import__("sys").exc_info(),
             )
         output = formatter.format(record)
         self.assertIn("[redacted]", output)
@@ -103,9 +113,7 @@ class RealRequestRedactionTests(TestCase):
         self.user = User.objects.create_user("loguser", password=None)
         self.user.set_unusable_password()
         self.user.save()
-        self.activation, self.raw = create_activation(
-            user=self.user, station=self.station, created_by=None
-        )
+        self.activation, self.raw = create_activation(user=self.user, station=self.station, created_by=None)
 
     def _capture(self, path, *, method="get", status=200, client=None, **kwargs):
         client = client or Client()
@@ -114,9 +122,7 @@ class RealRequestRedactionTests(TestCase):
             response = getattr(client, method)(path, **kwargs)
             self.assertEqual(response.status_code, status)
             # runserver-style access record through the real configured logger
-            logging.getLogger("django.server").info(
-                '%s "%s" %s %s', "127.0.0.1", f"GET {path} HTTP/1.1", status, "-"
-            )
+            logging.getLogger("django.server").info('%s "%s" %s %s', "127.0.0.1", f"GET {path} HTTP/1.1", status, "-")
         return response, stream.getvalue()
 
     def test_200_activation_form(self):
@@ -133,7 +139,10 @@ class RealRequestRedactionTests(TestCase):
     def test_403_csrf_failure(self):
         client = CSRFClient(enforce_csrf_checks=True)
         _response, output = self._capture(
-            f"/aktivieren/{self.raw}/", method="post", status=403, client=client,
+            f"/aktivieren/{self.raw}/",
+            method="post",
+            status=403,
+            client=client,
             data={"password1": "x", "password2": "x"},
         )
         self.assertIn("[redacted]", output)
@@ -159,7 +168,8 @@ class RealRequestRedactionTests(TestCase):
     def test_500_server_error(self):
         with patch("core.setup_views.find_activation", side_effect=RuntimeError("boom")):
             _response, output = self._capture(
-                f"/aktivieren/{self.raw}/", status=500,
+                f"/aktivieren/{self.raw}/",
+                status=500,
                 client=Client(raise_request_exception=False),
             )
         self.assertIn("[redacted]", output)
@@ -169,16 +179,16 @@ class RealRequestRedactionTests(TestCase):
 
 class GunicornLoggerTests(TestCase):
     def test_access_atoms_redact_token_and_keep_fields(self):
-        from core.gunicorn_logging import RedactingGunicornLogger
-
         from gunicorn import glogging
+
+        from core.gunicorn_logging import RedactingGunicornLogger
 
         logger = RedactingGunicornLogger.__new__(RedactingGunicornLogger)
         with patch.object(
             glogging.Logger,
             "atoms",
             return_value={
-                "r": f'GET /aktivieren/{TOKEN}/ HTTP/1.1',
+                "r": f"GET /aktivieren/{TOKEN}/ HTTP/1.1",
                 "U": f"/aktivieren/{TOKEN}/",
                 "s": "200",
                 "m": "GET",

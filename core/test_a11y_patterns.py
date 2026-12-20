@@ -3,6 +3,7 @@
 Prüft Markup und die deklarativen Bausteine in ``ui.js``. Ein Screenreader-
 und Zoom-Test im Browser bleibt nach Go-live-Checkliste erforderlich.
 """
+
 from __future__ import annotations
 
 import re
@@ -70,7 +71,7 @@ class TerminalBarA11yTests(SimpleTestCase):
     def test_countdown_is_not_a_live_region(self):
         base = (Path(settings.BASE_DIR) / "templates" / "base.html").read_text(encoding="utf-8")
         self.assertNotIn('class="terminal-session-bar" role="status"', base)
-        self.assertIn("data-idle-countdown aria-hidden=\"true\"", base)
+        self.assertIn('data-idle-countdown aria-hidden="true"', base)
         self.assertIn("data-idle-warning", base)
         self.assertIn("data-idle-extend", base)
 
@@ -85,13 +86,12 @@ class TableMarkupTests(SimpleTestCase):
         for path in sorted(root.glob("*.html")):
             text = path.read_text(encoding="utf-8")
             for match in re.finditer(r"<table\b[^>]*>", text):
-                segment = text[match.start():text.find("</table>", match.start())]
+                segment = text[match.start() : text.find("</table>", match.start())]
                 yield path.name, match.group(0), segment
 
     def test_every_table_has_a_caption_or_label(self):
         missing = [
-            name for name, tag, segment in self._tables()
-            if "<caption" not in segment and "aria-label" not in tag
+            name for name, tag, segment in self._tables() if "<caption" not in segment and "aria-label" not in tag
         ]
         self.assertEqual(missing, [])
 
@@ -99,8 +99,7 @@ class TableMarkupTests(SimpleTestCase):
         import re
 
         missing = [
-            name for name, _tag, segment in self._tables()
-            if re.search(r"<th(?=[\s>])(?![^>]*\bscope=)[^>]*>", segment)
+            name for name, _tag, segment in self._tables() if re.search(r"<th(?=[\s>])(?![^>]*\bscope=)[^>]*>", segment)
         ]
         self.assertEqual(missing, [])
 
@@ -118,6 +117,7 @@ class TableMarkupTests(SimpleTestCase):
             if opened != closed or odd_tags:
                 broken.append(f"{path.relative_to(root)}: <thead {opened}, </thead> {closed}, fremd {odd_tags[:2]}")
         self.assertEqual(broken, [])
+
 
 class ChecklistProgressTests(TestCase):
     setUp = ChecklistFormA11yTests.setUp

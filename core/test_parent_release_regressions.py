@@ -1,4 +1,5 @@
 """Parent integration regressions: invitation recovery is strictly station-bound."""
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
@@ -18,9 +19,7 @@ class PendingInvitationOwnershipTests(TestCase):
         self.data = {"username": "pending-parent", "role": Membership.Role.MEMBER}
 
     def create_revoked_invite(self):
-        user, activation, _ = create_employee_invite(
-            station=self.station, created_by=self.admin, data=self.data
-        )
+        user, activation, _ = create_employee_invite(station=self.station, created_by=self.admin, data=self.data)
         revoke_activation(activation)
         return user
 

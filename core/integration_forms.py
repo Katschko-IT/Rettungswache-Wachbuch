@@ -1,4 +1,5 @@
 """Formulare der Seite Einstellungen → Anbindungen."""
+
 from __future__ import annotations
 
 import re
@@ -16,10 +17,16 @@ _HOSTNAME = re.compile(r"^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a
 
 class IntegrationEmailForm(forms.ModelForm):
     email_port = forms.TypedChoiceField(
-        label=_("SMTP-Port"), coerce=int, choices=[(port, str(port)) for port in EMAIL_PORTS], initial=587,
+        label=_("SMTP-Port"),
+        coerce=int,
+        choices=[(port, str(port)) for port in EMAIL_PORTS],
+        initial=587,
     )
     email_password = forms.CharField(
-        label=_("Passwort"), required=False, strip=False, max_length=300,
+        label=_("Passwort"),
+        required=False,
+        strip=False,
+        max_length=300,
         widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "new-password"}),
         help_text=_("Wird verschlüsselt gespeichert und nie wieder angezeigt. Leer lassen = unverändert."),
     )
@@ -39,9 +46,7 @@ class IntegrationEmailForm(forms.ModelForm):
     def clean_email_host(self):
         host = (self.cleaned_data.get("email_host") or "").strip().lower()
         if not _HOSTNAME.match(host):
-            raise forms.ValidationError(
-                _("Bitte nur den Namen des Servers eintragen, z. B. smtp.example.org.")
-            )
+            raise forms.ValidationError(_("Bitte nur den Namen des Servers eintragen, z. B. smtp.example.org."))
         return host
 
     def save(self, commit=True):
@@ -56,7 +61,9 @@ class IntegrationEmailForm(forms.ModelForm):
 
 class HealthAlertForm(forms.Form):
     health_alert_email = forms.CharField(
-        label=_("Weitere Empfänger für Störungsmeldungen"), required=False, max_length=600,
+        label=_("Weitere Empfänger für Störungsmeldungen"),
+        required=False,
+        max_length=600,
         help_text=_("Bis zu fünf E-Mail-Adressen, durch Komma getrennt. Master-Admins erhalten die Meldungen ohnehin."),
     )
 
@@ -77,7 +84,9 @@ class HealthAlertForm(forms.Form):
 
 class SignalNumberForm(forms.Form):
     signal_number = forms.CharField(
-        label=_("Signal-Absendernummer"), required=False, max_length=30,
+        label=_("Signal-Absendernummer"),
+        required=False,
+        max_length=30,
         help_text=_("Nummer des Wachen-Handys, z. B. +49 151 1234567. Leer = Signal aus."),
     )
 

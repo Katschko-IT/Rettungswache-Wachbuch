@@ -1,5 +1,6 @@
 """Schichtbuch (0.29): Schichtband, Bereitschaftszeilen, offene Quittierungen,
 Verbindungsbanner und Vorsortierung unter „Mehr“."""
+
 from datetime import timedelta
 
 from django.contrib.auth.models import User
@@ -19,12 +20,19 @@ PASSWORD = "x-test-pass-123"
 class SchichtbuchBase(TestCase):
     def setUp(self):
         self.station = Station.objects.create(
-            name="RW Band", slug="rw-band", fleet_enabled=True, mpg_enabled=True, warehouse_enabled=True,
-            orga_enabled=False, calendar_enabled=True,
+            name="RW Band",
+            slug="rw-band",
+            fleet_enabled=True,
+            mpg_enabled=True,
+            warehouse_enabled=True,
+            orga_enabled=False,
+            calendar_enabled=True,
         )
         self.user = User.objects.create_user(username="band-lead", password=PASSWORD)
         self.membership = Membership.objects.create(
-            user=self.user, station=self.station, role=Membership.Role.SHIFT_LEAD,
+            user=self.user,
+            station=self.station,
+            role=Membership.Role.SHIFT_LEAD,
         )
         self.other = User.objects.create_user(username="band-member", password=PASSWORD)
         Membership.objects.create(user=self.other, station=self.station, role=Membership.Role.MEMBER)
@@ -65,8 +73,9 @@ class UnacknowledgedHandoverTests(SchichtbuchBase):
 
     def test_other_station_is_not_counted(self):
         foreign = Station.objects.create(name="Fremd", slug="fremd")
-        HandoverEntry.objects.create(station=foreign, title="Fremd", details="x", category="material",
-                                     author=self.other)
+        HandoverEntry.objects.create(
+            station=foreign, title="Fremd", details="x", category="material", author=self.other
+        )
         self.assertEqual(unacknowledged_handovers(self.station, self.user), 0)
 
     def test_attention_rows_name_their_tone_as_text(self):
@@ -80,8 +89,13 @@ class VehicleReadinessTests(SchichtbuchBase):
     def test_rows_show_state_and_lock_time_without_disinfection_details(self):
         now = timezone.now()
         self.vehicle("rtw-1")
-        self.vehicle("rtw-2", tactical_status=Vehicle.TacticalStatus.DISINFECTION, last_disinfection=now,
-                     disinfection_locked_until=now + timedelta(minutes=30), status_note="Geheime Notiz")
+        self.vehicle(
+            "rtw-2",
+            tactical_status=Vehicle.TacticalStatus.DISINFECTION,
+            last_disinfection=now,
+            disinfection_locked_until=now + timedelta(minutes=30),
+            status_note="Geheime Notiz",
+        )
         self.vehicle("ktw-1", tactical_status=Vehicle.TacticalStatus.LIMITED)
         rows = vehicle_readiness(list(Vehicle.objects.filter(station=self.station)))
         self.assertEqual([row["name"] for row in rows], ["RTW-2", "KTW-1", "RTW-1"])
@@ -104,10 +118,19 @@ class ShiftBandTests(SchichtbuchBase):
         now = timezone.now()
         self.handover(self.user, priority=HandoverEntry.Priority.URGENT)
         self.handover(self.user, is_paper_backfill=True, occurred_at=now - timedelta(hours=1))
-        CalendarEvent.objects.create(station=self.station, title="Fortbildung", starts_at=now,
-                                     ends_at=now + timedelta(minutes=45), created_by=self.user)
-        self.vehicle("rtw-2", tactical_status=Vehicle.TacticalStatus.DISINFECTION, last_disinfection=now,
-                     disinfection_locked_until=now + timedelta(minutes=30))
+        CalendarEvent.objects.create(
+            station=self.station,
+            title="Fortbildung",
+            starts_at=now,
+            ends_at=now + timedelta(minutes=45),
+            created_by=self.user,
+        )
+        self.vehicle(
+            "rtw-2",
+            tactical_status=Vehicle.TacticalStatus.DISINFECTION,
+            last_disinfection=now,
+            disinfection_locked_until=now + timedelta(minutes=30),
+        )
         band = dashboard_band(self.station, now=now)
         self.assertEqual([mark["urgent"] for mark in band["entries"]], [True])
         self.assertEqual(len(band["events"]), 1)
@@ -121,8 +144,12 @@ class ShiftBandTests(SchichtbuchBase):
 
     def test_band_renders_without_inline_styles_and_with_text_alternative(self):
         now = timezone.now()
-        self.vehicle("rtw-2", tactical_status=Vehicle.TacticalStatus.DISINFECTION, last_disinfection=now,
-                     disinfection_locked_until=now + timedelta(minutes=30))
+        self.vehicle(
+            "rtw-2",
+            tactical_status=Vehicle.TacticalStatus.DISINFECTION,
+            last_disinfection=now,
+            disinfection_locked_until=now + timedelta(minutes=30),
+        )
         html = self.dashboard().content.decode()
         self.assertIn("data-shift-band", html)
         self.assertIn('class="sb-lock"', html)
@@ -133,10 +160,16 @@ class ShiftBandTests(SchichtbuchBase):
     def test_other_station_does_not_leak_into_the_band(self):
         foreign = Station.objects.create(name="Fremd", slug="fremd", calendar_enabled=True)
         now = timezone.now()
-        CalendarEvent.objects.create(station=foreign, title="Fremder Termin", starts_at=now,
-                                     ends_at=now + timedelta(minutes=45), created_by=self.other)
-        HandoverEntry.objects.create(station=foreign, title="Fremd", details="x", category="material",
-                                     author=self.other)
+        CalendarEvent.objects.create(
+            station=foreign,
+            title="Fremder Termin",
+            starts_at=now,
+            ends_at=now + timedelta(minutes=45),
+            created_by=self.other,
+        )
+        HandoverEntry.objects.create(
+            station=foreign, title="Fremd", details="x", category="material", author=self.other
+        )
         band = dashboard_band(self.station, now=now)
         self.assertEqual((band["entries"], band["events"], band["legend"]), ([], [], []))
 

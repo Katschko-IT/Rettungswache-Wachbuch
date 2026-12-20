@@ -1,4 +1,5 @@
 """Arbeitssicherheit: Datenmodell und Regeln (Vorlagen, Termine, Nachweise, Fristen)."""
+
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
@@ -64,9 +65,7 @@ class SafetyModelTests(TestCase):
 
     def person(self, username, role=Membership.Role.MEMBER, station=None, is_active=True, **names):
         user = User.objects.create_user(username=username, password="pw-123456789", **names)
-        Membership.objects.create(
-            user=user, station=station or self.station, role=role, is_active=is_active
-        )
+        Membership.objects.create(user=user, station=station or self.station, role=role, is_active=is_active)
         return user
 
     def membership(self, user):
@@ -113,8 +112,12 @@ class SafetyModelTests(TestCase):
     def test_revision_and_record_are_append_only(self):
         record = self.confirm_at(self.member, datetime(2026, 1, 15, 12, 0, tzinfo=BERLIN))
         session = SafetySession.objects.create(
-            station=self.station, form=self.form, revision=self.rev, held_on=date(2026, 1, 1),
-            instructor=self.lead, created_by=self.lead,
+            station=self.station,
+            form=self.form,
+            revision=self.rev,
+            held_on=date(2026, 1, 1),
+            instructor=self.lead,
+            created_by=self.lead,
         )
         for obj in (self.rev, record, session):
             with self.assertRaises(ValidationError):
@@ -169,38 +172,55 @@ class SafetyModelTests(TestCase):
 
     def test_refusal_codes(self):
         today = date(2026, 3, 1)
-        code = lambda user, form=None, **kw: (confirmation_refusal(form or self.form, self.membership(user), today=today, **kw) or ("ok",))[0]  # noqa: E731
+
+        def code(user, form=None, **kw):
+            return (confirmation_refusal(form or self.form, self.membership(user), today=today, **kw) or ("ok",))[0]
+
         self.assertEqual(code(self.member), "ok")
         self.assertEqual(code(self.auditor), "forbidden")
-        self.assertEqual(
-            (confirmation_refusal(self.form, None, today=today) or ("ok",))[0], "forbidden"
-        )
+        self.assertEqual((confirmation_refusal(self.form, None, today=today) or ("ok",))[0], "forbidden")
         draft = SafetyForm.objects.create(station=self.station, title="Entwurf", created_by=self.lead)
         self.assertEqual(code(self.member, draft), "not_active")
         draft.status = SafetyForm.Status.ACTIVE
         draft.save()
         self.assertEqual(code(self.member, draft), "no_revision")
         oral = SafetyForm.objects.create(
-            station=self.station, title="Mündlich", requires_oral_part=True,
-            status=SafetyForm.Status.ACTIVE, created_by=self.lead,
+            station=self.station,
+            title="Mündlich",
+            requires_oral_part=True,
+            status=SafetyForm.Status.ACTIVE,
+            created_by=self.lead,
         )
         oral_rev = publish_revision(oral, content="x", fields=FIELDS, user=self.lead)
         self.assertEqual(code(self.member, oral), "oral_required")
         session = SafetySession.objects.create(
-            station=self.station, form=oral, revision=oral_rev, held_on=date(2026, 3, 1),
-            instructor=self.lead, created_by=self.lead,
+            station=self.station,
+            form=oral,
+            revision=oral_rev,
+            held_on=date(2026, 3, 1),
+            instructor=self.lead,
+            created_by=self.lead,
         )
         self.assertEqual(code(self.member, oral, session=session), "ok")
         self.assertEqual(
-            (confirmation_refusal(oral, self.membership(self.member), session=session, today=date(2026, 3, 15)) or ("ok",))[0],
+            (
+                confirmation_refusal(oral, self.membership(self.member), session=session, today=date(2026, 3, 15))
+                or ("ok",)
+            )[0],
             "ok",
         )
         self.assertEqual(
-            (confirmation_refusal(oral, self.membership(self.member), session=session, today=date(2026, 3, 16)) or ("ok",))[0],
+            (
+                confirmation_refusal(oral, self.membership(self.member), session=session, today=date(2026, 3, 16))
+                or ("ok",)
+            )[0],
             "session_closed",
         )
         self.assertEqual(
-            (confirmation_refusal(oral, self.membership(self.member), session=session, today=date(2026, 2, 28)) or ("ok",))[0],
+            (
+                confirmation_refusal(oral, self.membership(self.member), session=session, today=date(2026, 2, 28))
+                or ("ok",)
+            )[0],
             "session_closed",
         )
         # Termin einer anderen Vorlage
@@ -222,7 +242,9 @@ class SafetyModelTests(TestCase):
     # --- Bestätigung ---
 
     def test_record_confirmation_stores_snapshot_in_field_order(self):
-        record = record_confirmation(self.form, self.member, {"f4": " alles klar ", "f3": "B", "f2": False, "f1": True, "zzz": "x"})
+        record = record_confirmation(
+            self.form, self.member, {"f4": " alles klar ", "f3": "B", "f2": False, "f1": True, "zzz": "x"}
+        )
         self.assertEqual(record.revision, self.rev)
         self.assertEqual(record.station, self.station)
         self.assertEqual(
@@ -254,8 +276,12 @@ class SafetyModelTests(TestCase):
 
     def test_session_confirmation_is_unique(self):
         session = SafetySession.objects.create(
-            station=self.station, form=self.form, revision=self.rev, held_on=date(2026, 3, 1),
-            instructor=self.lead, created_by=self.lead,
+            station=self.station,
+            form=self.form,
+            revision=self.rev,
+            held_on=date(2026, 3, 1),
+            instructor=self.lead,
+            created_by=self.lead,
         )
         record_confirmation(self.form, self.member, ANSWERS, session=session)
         refusal = confirmation_refusal(self.form, self.membership(self.member), session=session, today=date(2026, 3, 2))
@@ -266,8 +292,12 @@ class SafetyModelTests(TestCase):
 
     def test_session_confirmation_uses_session_revision(self):
         session = SafetySession.objects.create(
-            station=self.station, form=self.form, revision=self.rev, held_on=date(2026, 3, 1),
-            instructor=self.lead, created_by=self.lead,
+            station=self.station,
+            form=self.form,
+            revision=self.rev,
+            held_on=date(2026, 3, 1),
+            instructor=self.lead,
+            created_by=self.lead,
         )
         publish_revision(self.form, content="neu", fields=FIELDS[:1], user=self.lead)
         record = record_confirmation(self.form, self.member, ANSWERS, session=session)
@@ -353,13 +383,23 @@ class SafetyModelTests(TestCase):
 
     def test_record_must_match_its_session(self):
         session = SafetySession.objects.create(
-            station=self.station, form=self.form, revision=self.rev, held_on=date(2026, 3, 1),
-            instructor=self.lead, created_by=self.lead,
+            station=self.station,
+            form=self.form,
+            revision=self.rev,
+            held_on=date(2026, 3, 1),
+            instructor=self.lead,
+            created_by=self.lead,
         )
         other_form = SafetyForm.objects.create(station=self.station, title="Anderes", created_by=self.lead)
         other_rev = publish_revision(other_form, content="x", fields=[], user=self.lead)
         new_rev = publish_revision(self.form, content="neu", fields=FIELDS, user=self.lead)
-        base = {"station": self.station, "form": self.form, "revision": self.rev, "user": self.member, "session": session}
+        base = {
+            "station": self.station,
+            "form": self.form,
+            "revision": self.rev,
+            "user": self.member,
+            "session": session,
+        }
         SafetyRecord(**{**base, "user": self.member2}).save()
         bad = {
             "other form": {"form": other_form, "revision": other_rev},

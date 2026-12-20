@@ -6,6 +6,7 @@ eingetragen wurde (``--new-only``). Der feed-worker darf ``core_station`` nur
 spaltenweise lesen (``grant_database_access``) – deshalb ``.only()``: ohne
 fragt das ORM jede Spalte ab, auch IBAN und Signal-Gruppe.
 """
+
 from django.core.management.base import BaseCommand
 
 from core.models import Station
@@ -19,14 +20,17 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "--new-only", action="store_true",
+            "--new-only",
+            action="store_true",
             help="Nur Wachen, für die noch keine Abfuhrtermine gespeichert sind.",
         )
 
     def handle(self, *args, **options):
-        stations = Station.objects.filter(
-            waste_calendar_enabled=True, is_active=True
-        ).exclude(waste_calendar_url="").only(*STATION_COLUMNS)
+        stations = (
+            Station.objects.filter(waste_calendar_enabled=True, is_active=True)
+            .exclude(waste_calendar_url="")
+            .only(*STATION_COLUMNS)
+        )
         if options["new_only"]:
             stations = stations.filter(waste_collections__isnull=True)
         stations = list(stations)

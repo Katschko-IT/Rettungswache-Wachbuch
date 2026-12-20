@@ -162,9 +162,7 @@ class ZurueckweisenTests(CommunityBase):
     def setUp(self):
         super().setUp()
         self.applicant = User.objects.create_user("bewerber", password=PASSWORD)
-        self.request_obj = RegistrationRequest.objects.create(
-            user=self.applicant, preferred_station=self.station
-        )
+        self.request_obj = RegistrationRequest.objects.create(user=self.applicant, preferred_station=self.station)
         self.url = reverse("registration_reject", args=[self.request_obj.pk])
 
     def test_nur_admin_der_gewuenschten_wache_darf_ablehnen(self):
@@ -215,10 +213,15 @@ class KontoTests(CommunityBase):
         self.assertIn(reverse("login"), response["Location"])
 
     def test_profil_speichern_und_ungueltige_werte(self):
-        ok = self.client.post(self.url, {
-            "action": "profile", "profile-first_name": "Maria", "profile-last_name": "Muster",
-            "profile-email": "maria@example.org",
-        })
+        ok = self.client.post(
+            self.url,
+            {
+                "action": "profile",
+                "profile-first_name": "Maria",
+                "profile-last_name": "Muster",
+                "profile-email": "maria@example.org",
+            },
+        )
         self.assertRedirects(ok, self.url, fetch_redirect_response=False)
         self.mara.refresh_from_db()
         self.assertEqual((self.mara.first_name, self.mara.email), ("Maria", "maria@example.org"))
@@ -228,8 +231,11 @@ class KontoTests(CommunityBase):
         }.items():
             with self.subTest(label):
                 data = {
-                    "action": "profile", "profile-first_name": "Neu", "profile-last_name": "",
-                    "profile-email": "neu@example.org", **patch,
+                    "action": "profile",
+                    "profile-first_name": "Neu",
+                    "profile-last_name": "",
+                    "profile-email": "neu@example.org",
+                    **patch,
                 }
                 response = self.client.post(self.url, data)
                 self.assertEqual(response.status_code, 200)
@@ -248,13 +254,16 @@ class KontoTests(CommunityBase):
             "altes Passwort falsch": {"password-old_password": "falsch"},
             "neue Passwörter verschieden": {"password-new_password2": "anders-anders-1A"},
             "neues Passwort zu einfach": {
-                "password-new_password1": "12345678", "password-new_password2": "12345678",
+                "password-new_password1": "12345678",
+                "password-new_password2": "12345678",
             },
         }.items():
             with self.subTest(label):
                 data = {
-                    "action": "password", "password-old_password": PASSWORD,
-                    "password-new_password1": "Neues-Passwort-88x", "password-new_password2": "Neues-Passwort-88x",
+                    "action": "password",
+                    "password-old_password": PASSWORD,
+                    "password-new_password1": "Neues-Passwort-88x",
+                    "password-new_password2": "Neues-Passwort-88x",
                     **patch,
                 }
                 response = self.client.post(self.url, data)
@@ -268,10 +277,15 @@ class KontoTests(CommunityBase):
         active = ApiToken.objects.create(user=self.mara, label="A", token_prefix=prefix, token_hash=token_hash)
         raw2, hash2, prefix2 = generate_api_token()
         foreign_token = ApiToken.objects.create(user=self.lead, label="B", token_prefix=prefix2, token_hash=hash2)
-        response = self.client.post(self.url, {
-            "action": "password", "password-old_password": PASSWORD,
-            "password-new_password1": "Neues-Passwort-88x", "password-new_password2": "Neues-Passwort-88x",
-        })
+        response = self.client.post(
+            self.url,
+            {
+                "action": "password",
+                "password-old_password": PASSWORD,
+                "password-new_password1": "Neues-Passwort-88x",
+                "password-new_password2": "Neues-Passwort-88x",
+            },
+        )
         self.assertRedirects(response, self.url, fetch_redirect_response=False)
         active.refresh_from_db()
         foreign_token.refresh_from_db()
@@ -296,19 +310,21 @@ class KontoTests(CommunityBase):
                 self.assertTrue(response.context["avatar_form"].errors)
         neither = self.client.post(self.url, {"action": "avatar"})
         self.assertTrue(neither.context["avatar_form"].errors)
-        both = self.client.post(self.url, {
-            "action": "avatar", "avatar-clear_avatar": "on",
-            "avatar-avatar": SimpleUploadedFile("a.png", png_bytes(), "image/png"),
-        })
+        both = self.client.post(
+            self.url,
+            {
+                "action": "avatar",
+                "avatar-clear_avatar": "on",
+                "avatar-avatar": SimpleUploadedFile("a.png", png_bytes(), "image/png"),
+            },
+        )
         self.assertTrue(both.context["avatar_form"].errors)
         self.assertFalse(UserProfile.for_user(self.mara).avatar)
         self.assertFalse(AuditEvent.objects.filter(action__startswith="profile.avatar").exists())
 
     def test_profilbild_speichern_und_entfernen_mit_audit(self):
         upload = SimpleUploadedFile("a.png", png_bytes((800, 400)), "image/png")
-        self.assertEqual(
-            self.client.post(self.url, {"action": "avatar", "avatar-avatar": upload}).status_code, 302
-        )
+        self.assertEqual(self.client.post(self.url, {"action": "avatar", "avatar-avatar": upload}).status_code, 302)
         profile = UserProfile.for_user(self.mara)
         self.assertTrue(profile.avatar)
         stored = Image.open(BytesIO(bytes(profile.avatar)))
@@ -435,20 +451,38 @@ class WachenchatTests(CommunityBase):
 
     def test_verlauf_ohne_ausgeblendete_und_hoechstens_80(self):
         ChatMessage.objects.create(
-            station=self.station, author=self.lead, ciphertext="VERSTECKT", nonce="AAAA",
-            key_wraps={}, algo="x", is_encrypted=True, is_hidden=True,
+            station=self.station,
+            author=self.lead,
+            ciphertext="VERSTECKT",
+            nonce="AAAA",
+            key_wraps={},
+            algo="x",
+            is_encrypted=True,
+            is_hidden=True,
         )
         ChatMessage.objects.create(
-            station=self.other_station, author=self.foreign, ciphertext="FREMDWACHE", nonce="AAAA",
-            key_wraps={}, algo="x", is_encrypted=True,
+            station=self.other_station,
+            author=self.foreign,
+            ciphertext="FREMDWACHE",
+            nonce="AAAA",
+            key_wraps={},
+            algo="x",
+            is_encrypted=True,
         )
-        ChatMessage.objects.bulk_create([
-            ChatMessage(
-                station=self.station, author=self.lead, ciphertext=f"AAAA{i}", nonce="AAAA",
-                key_wraps={}, algo="x", is_encrypted=True,
-            )
-            for i in range(85)
-        ])
+        ChatMessage.objects.bulk_create(
+            [
+                ChatMessage(
+                    station=self.station,
+                    author=self.lead,
+                    ciphertext=f"AAAA{i}",
+                    nonce="AAAA",
+                    key_wraps={},
+                    algo="x",
+                    is_encrypted=True,
+                )
+                for i in range(85)
+            ]
+        )
         # Ein leerer Formular-POST rendert den Verlauf (Altweg), das Formular ist ungültig.
         response = self._client(self.mara).post(self.url, {})
         self.assertEqual(response.status_code, 200)
@@ -458,8 +492,13 @@ class WachenchatTests(CommunityBase):
 
     def test_ausblenden_nur_schichtleitung_und_admin_der_eigenen_wache(self):
         message = ChatMessage.objects.create(
-            station=self.station, author=self.mara, ciphertext="AAAA", nonce="AAAA",
-            key_wraps={}, algo="x", is_encrypted=True,
+            station=self.station,
+            author=self.mara,
+            ciphertext="AAAA",
+            nonce="AAAA",
+            key_wraps={},
+            algo="x",
+            is_encrypted=True,
         )
         url = reverse("chat_hide", args=[message.pk])
         for user in (self.mara, self.auditor):
@@ -472,8 +511,13 @@ class WachenchatTests(CommunityBase):
 
     def test_ausblenden_protokolliert_nur_beim_ersten_mal(self):
         message = ChatMessage.objects.create(
-            station=self.station, author=self.mara, ciphertext="AAAA", nonce="AAAA",
-            key_wraps={}, algo="x", is_encrypted=True,
+            station=self.station,
+            author=self.mara,
+            ciphertext="AAAA",
+            nonce="AAAA",
+            key_wraps={},
+            algo="x",
+            is_encrypted=True,
         )
         url = reverse("chat_hide", args=[message.pk])
         client = self._client(self.lead)

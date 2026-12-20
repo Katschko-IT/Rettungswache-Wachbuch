@@ -5,6 +5,7 @@ Person) steht im Impressum (§ 5 DDG) und ist Verantwortlicher im Sinne von
 Art. 13 DSGVO. Die Angaben werden im Einrichtungsassistenten erfasst und von
 Admins unter Einstellungen → Impressum & Datenschutz gepflegt.
 """
+
 from __future__ import annotations
 
 from django.conf import settings
@@ -25,7 +26,10 @@ class SiteProfile(models.Model):
     operator_name = models.CharField(_("Anbieter (Name oder Organisation)"), max_length=200)
     legal_form = models.CharField(_("Rechtsform"), max_length=120, blank=True, default="")
     represented_by = models.CharField(
-        _("Vertreten durch"), max_length=200, blank=True, default="",
+        _("Vertreten durch"),
+        max_length=200,
+        blank=True,
+        default="",
         help_text=_("Vertretungsberechtigte Person(en), z. B. Vorstand oder Geschäftsführung."),
     )
     street = models.CharField(_("Straße und Hausnummer"), max_length=120, blank=True, default="")
@@ -35,47 +39,72 @@ class SiteProfile(models.Model):
     email = models.EmailField(_("E-Mail"), blank=True, default="")
     phone = models.CharField(_("Telefon"), max_length=60, blank=True, default="")
     register_entry = models.CharField(
-        _("Registereintrag"), max_length=200, blank=True, default="",
+        _("Registereintrag"),
+        max_length=200,
+        blank=True,
+        default="",
         help_text=_("z. B. Amtsgericht Musterstadt, VR 1234 – leer lassen, wenn nicht vorhanden."),
     )
     vat_id = models.CharField(_("Umsatzsteuer-ID"), max_length=40, blank=True, default="")
     content_responsible = models.CharField(
-        _("Inhaltlich verantwortlich"), max_length=300, blank=True, default="",
+        _("Inhaltlich verantwortlich"),
+        max_length=300,
+        blank=True,
+        default="",
         help_text=_("Nur nötig bei redaktionellen Inhalten (§ 18 Abs. 2 MStV)."),
     )
     impressum_extra = models.TextField(_("Weitere Angaben im Impressum"), blank=True, default="")
     public_site = models.BooleanField(
-        _("Öffentlich im Internet erreichbar"), default=False,
+        _("Öffentlich im Internet erreichbar"),
+        default=False,
         help_text=_("Dann sind Impressum und vollständige Kontaktangaben Pflicht."),
     )
 
     # Datenschutz-Information (Art. 13 DSGVO)
     privacy_email = models.EmailField(
-        _("Kontakt für Datenschutzfragen"), blank=True, default="",
+        _("Kontakt für Datenschutzfragen"),
+        blank=True,
+        default="",
         help_text=_("Leer = E-Mail des Anbieters."),
     )
     hosting_provider = models.CharField(
-        _("Hosting-Anbieter"), max_length=300, blank=True, default="",
+        _("Hosting-Anbieter"),
+        max_length=300,
+        blank=True,
+        default="",
         help_text=_("Name und Sitz des Rechenzentrums (Auftragsverarbeiter), leer bei eigenem Server."),
     )
     server_location = models.CharField(
-        _("Serverstandort"), max_length=20, choices=ServerLocation.choices, default=ServerLocation.STATION,
+        _("Serverstandort"),
+        max_length=20,
+        choices=ServerLocation.choices,
+        default=ServerLocation.STATION,
     )
     supervisory_authority = models.CharField(
-        _("Zuständige Datenschutz-Aufsichtsbehörde"), max_length=300, blank=True, default="",
+        _("Zuständige Datenschutz-Aufsichtsbehörde"),
+        max_length=300,
+        blank=True,
+        default="",
         help_text=_("z. B. Die Landesbeauftragte für den Datenschutz Niedersachsen."),
     )
 
     # Sicherheit
     mfa_required = models.BooleanField(
-        _("Zwei-Faktor-Anmeldung für alle Konten"), default=False,
-        help_text=_("Jede Person richtet bei der nächsten Anmeldung eine Authenticator-App ein "
-                    "(z. B. Google Authenticator, Microsoft Authenticator, Aegis, 2FAS)."),
+        _("Zwei-Faktor-Anmeldung für alle Konten"),
+        default=False,
+        help_text=_(
+            "Jede Person richtet bei der nächsten Anmeldung eine Authenticator-App ein "
+            "(z. B. Google Authenticator, Microsoft Authenticator, Aegis, 2FAS)."
+        ),
     )
 
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
     )
 
     class Meta:
@@ -110,5 +139,5 @@ def site_mfa_required() -> bool:
     """2FA-Pflicht aus den Betreiberangaben (zusätzlich zu MFA_REQUIRED in der Umgebung)."""
     try:
         return SiteProfile.objects.filter(pk=1, mfa_required=True).exists()
-    except (OperationalError, ProgrammingError):  # Tabelle fehlt noch (vor der Migration)
+    except OperationalError, ProgrammingError:  # Tabelle fehlt noch (vor der Migration)
         return False

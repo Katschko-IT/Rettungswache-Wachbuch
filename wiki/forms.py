@@ -43,7 +43,5 @@ class WikiArticleForm(forms.Form):
             return {}
         expected = cleaned_data.get("expected_revision")
         if expected is not None and expected < 1:
-            raise ValidationError(
-                {"expected_revision": _("Die Revisionsnummer muss mindestens 1 sein.")}
-            )
+            raise ValidationError({"expected_revision": _("Die Revisionsnummer muss mindestens 1 sein.")})
         return cleaned_data

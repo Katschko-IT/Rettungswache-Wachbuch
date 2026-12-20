@@ -30,26 +30,26 @@ class Command(BaseCommand):
                 "Wache der Installation anlegen."
             )
         if not demo_mode_enabled() and not options["force"]:
-            raise CommandError(
-                "Demo-Modus ist aus. Setze DEMO_MODE=true oder nutze --force für lokale Tests."
-            )
+            raise CommandError("Demo-Modus ist aus. Setze DEMO_MODE=true oder nutze --force für lokale Tests.")
         if options["force"] and not settings.DEBUG and not demo_mode_enabled():
-            raise CommandError(
-                "--force ohne DEMO_MODE ist nur mit DJANGO_DEBUG=true erlaubt."
-            )
+            raise CommandError("--force ohne DEMO_MODE ist nur mit DJANGO_DEBUG=true erlaubt.")
 
         result = load_demo_data(reset=options["reset"], force=options["force"] or options["reset"])
         if result.skipped:
-            self.stdout.write(self.style.WARNING(
-                f"Musterdaten bereits vorhanden für {result.station.name}. "
-                "Konten/Passwörter wurden aktualisiert. Neu befüllen mit --reset."
-            ))
+            self.stdout.write(
+                self.style.WARNING(
+                    f"Musterdaten bereits vorhanden für {result.station.name}. "
+                    "Konten/Passwörter wurden aktualisiert. Neu befüllen mit --reset."
+                )
+            )
         else:
             action = "zurückgesetzt und neu befüllt" if result.reset else "befüllt"
-            self.stdout.write(self.style.SUCCESS(
-                f"Demo-Wache {result.station.name} {action}: "
-                f"{result.created_users} Konten neu, {result.created_handovers} Demo-Übergaben."
-            ))
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f"Demo-Wache {result.station.name} {action}: "
+                    f"{result.created_users} Konten neu, {result.created_handovers} Demo-Übergaben."
+                )
+            )
 
         self.stdout.write("")
         self.stdout.write(f"Gemeinsames Demo-Passwort: {demo_password()}")

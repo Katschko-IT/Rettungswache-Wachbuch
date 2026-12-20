@@ -2,10 +2,12 @@
 
 Erfüllt MPDG, MPBetreibV (§§ 6, 11-14) und DIN EN 62353.
 """
+
 from __future__ import annotations
 
 from datetime import timedelta
 from io import BytesIO
+
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Q
@@ -18,6 +20,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from .access import CONTENT_ROLES, membership_required, station_module_required
 from .csv_safety import safe_csv_writer
+from .device_status import ASSET_TO_DEVICE, DEVICE_TO_ASSET, mirror_to_asset, release_blockers
 from .evidence import RETIRE_ROLES, device_must_be_in_service, is_device_retired
 from .models import Membership
 from .mpg_forms import (
@@ -27,7 +30,6 @@ from .mpg_forms import (
     MaintenanceLogForm,
     MedicalDeviceForm,
 )
-from .device_status import ASSET_TO_DEVICE, DEVICE_TO_ASSET, mirror_to_asset, release_blockers
 from .mpg_models import DeviceRoutineCheck, DeviceTrainingRecord, MaintenanceLog, MedicalDevice
 from .paper_backfill import backfill_audit_metadata, can_backfill, newest_event_first
 from .services import audit
@@ -116,7 +118,9 @@ def mpg_dashboard(request):
     elif filter_mode == "warning":
         devices = [d for d in devices if d.urgency["level"] == "warning"]
     elif filter_mode == "oob":
-        devices = [d for d in devices if d.current_status in (MedicalDevice.Status.OOB, MedicalDevice.Status.MAINTENANCE)]
+        devices = [
+            d for d in devices if d.current_status in (MedicalDevice.Status.OOB, MedicalDevice.Status.MAINTENANCE)
+        ]
     elif filter_mode == "ok":
         devices = [d for d in devices if d.urgency["level"] == "ok" and d.current_status == MedicalDevice.Status.READY]
 
@@ -131,9 +135,7 @@ def mpg_dashboard(request):
         DeviceRoutineCheck.objects.filter(station=station).select_related("device", "performed_by"),
         "checked_at",
     )[:5]
-    recent_maint = MaintenanceLog.objects.filter(station=station).select_related(
-        "device", "created_by"
-    )[:5]
+    recent_maint = MaintenanceLog.objects.filter(station=station).select_related("device", "created_by")[:5]
 
     can_manage = request.membership.role in {Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN}
 
@@ -317,7 +319,9 @@ def mpg_routine_check(request, slug: str):
             # Nur ein einsatzklares Gerät kann pauschal „in Ordnung“ sein.
             messages.error(
                 request,
-                _("Die Schnellkontrolle gibt es nur für einsatzklare Geräte. Bitte die Kontrolle mit Details erfassen."),
+                _(
+                    "Die Schnellkontrolle gibt es nur für einsatzklare Geräte. Bitte die Kontrolle mit Details erfassen."
+                ),
             )
             return redirect("mpg_device_detail", slug=device.slug)
         check = DeviceRoutineCheck(
@@ -340,9 +344,15 @@ def mpg_routine_check(request, slug: str):
             elif "occurred_at" in form.errors or form.non_field_errors():
                 # Nachtrag vom Papierbogen: Ereigniszeit fehlt, liegt in der Zukunft oder zu weit zurück.
                 problems = [*form.errors.get("occurred_at", []), *form.non_field_errors()]
-                messages.error(request, " ".join([
-                    _("Funktionskontrolle nicht gespeichert."), *[str(problem) for problem in problems],
-                ]))
+                messages.error(
+                    request,
+                    " ".join(
+                        [
+                            _("Funktionskontrolle nicht gespeichert."),
+                            *[str(problem) for problem in problems],
+                        ]
+                    ),
+                )
             else:
                 messages.error(request, _("Funktionskontrolle nicht gespeichert. Bitte die Angaben prüfen."))
             return redirect("mpg_device_detail", slug=device.slug)
@@ -354,7 +364,9 @@ def mpg_routine_check(request, slug: str):
         if protocol:
             check.notes = f"{check.notes} | Selbsttest: {protocol}".strip(" |")[:300]
     check.save()
-    audit(request.user, station, "mpg.routine_check", device, {"passed": check.passed, **backfill_audit_metadata(check)})
+    audit(
+        request.user, station, "mpg.routine_check", device, {"passed": check.passed, **backfill_audit_metadata(check)}
+    )
 
     # Ein Nachtrag vom Papierbogen prüft keine Einweisung: Als Person steht dort,
     # wer nachträgt; geprüft hat die Person mit dem Kürzel auf dem Original.
@@ -403,19 +415,27 @@ def mpg_routine_check(request, slug: str):
 
     if not check.passed and not check.device_locked:
         # Nachtrag mit „Nein“, aber eine neuere Kontrolle liegt vor: keine Sperre.
-        messages.warning(request, _(
-            "Nachtrag vom Papierbogen gespeichert: laut Bogen nicht bestanden. Eine neuere Kontrolle liegt vor, "
-            "deshalb bleibt der Status von „%(name)s“ unverändert. Ein Mangel wurde angelegt."
-        ) % {"name": device.name})
+        messages.warning(
+            request,
+            _(
+                "Nachtrag vom Papierbogen gespeichert: laut Bogen nicht bestanden. Eine neuere Kontrolle liegt vor, "
+                "deshalb bleibt der Status von „%(name)s“ unverändert. Ein Mangel wurde angelegt."
+            )
+            % {"name": device.name},
+        )
     elif not check.passed:
         messages.warning(
             request,
             f"Funktionskontrolle nicht bestanden. '{device.name}' ist gesperrt und ein Mangel wurde angelegt.",
         )
     elif check.is_paper_backfill:
-        messages.success(request, _("Nachtrag vom Papierbogen gespeichert (Ereignis %(time)s).") % {
-            "time": timezone.localtime(check.occurred_at).strftime("%d.%m.%Y %H:%M"),
-        })
+        messages.success(
+            request,
+            _("Nachtrag vom Papierbogen gespeichert (Ereignis %(time)s).")
+            % {
+                "time": timezone.localtime(check.occurred_at).strftime("%d.%m.%Y %H:%M"),
+            },
+        )
     elif was_locked:
         messages.info(
             request,
@@ -492,7 +512,9 @@ def mpg_maintenance_create(request, slug: str):
         log.save()
         messages.success(request, f"{log.get_kind_display()} für '{device.name}' erfolgreich dokumentiert.")
     elif "passed" in form.errors:
-        messages.error(request, _("Prüfung nicht gespeichert: Bitte das Ergebnis wählen (bestanden oder nicht bestanden)."))
+        messages.error(
+            request, _("Prüfung nicht gespeichert: Bitte das Ergebnis wählen (bestanden oder nicht bestanden).")
+        )
     else:
         messages.error(request, _("Prüfung nicht gespeichert. Bitte die Angaben im Prüfungsformular prüfen."))
 
@@ -607,9 +629,11 @@ def mpg_geraetepass(request):
     user_memberships = Membership.objects.filter(station=station, is_active=True).select_related("user")
     users = [m.user for m in user_memberships]
 
-    devices = MedicalDevice.objects.filter(station=station).exclude(
-        current_status=MedicalDevice.Status.DECOMMISSIONED
-    ).order_by("category", "name")
+    devices = (
+        MedicalDevice.objects.filter(station=station)
+        .exclude(current_status=MedicalDevice.Status.DECOMMISSIONED)
+        .order_by("category", "name")
+    )
 
     # Alle Trainings für die Wache laden
     all_trainings = (
@@ -628,27 +652,27 @@ def mpg_geraetepass(request):
         for d in devices:
             rec = user_device_map.get((u.id, d.id))
             is_trained = rec is not None and rec.is_valid
-            trained_devices.append({
-                "device": d,
-                "is_trained": is_trained,
-                "record": rec,
-            })
-        matrix.append({
-            "user": u,
-            "trained_count": sum(1 for item in trained_devices if item["is_trained"]),
-            "items": trained_devices,
-        })
+            trained_devices.append(
+                {
+                    "device": d,
+                    "is_trained": is_trained,
+                    "record": rec,
+                }
+            )
+        matrix.append(
+            {
+                "user": u,
+                "trained_count": sum(1 for item in trained_devices if item["is_trained"]),
+                "items": trained_devices,
+            }
+        )
 
     # Persönlicher Gerätepass des eingeloggten Benutzers (ohne außer Betrieb
     # genommene Geräte; neueste Einweisung je Gerät).
     seen_devices = set()
     my_trainings = []
     for t in reversed(all_trainings):
-        if (
-            t.trainee_id == request.user.id
-            and not is_device_retired(t.device)
-            and t.device_id not in seen_devices
-        ):
+        if t.trainee_id == request.user.id and not is_device_retired(t.device) and t.device_id not in seen_devices:
             seen_devices.add(t.device_id)
             my_trainings.append(t)
 
@@ -693,65 +717,71 @@ def mpg_export_bestandsverzeichnis(request):
     devices = MedicalDevice.objects.filter(station=station).order_by("category", "name")
 
     response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = f'attachment; filename="MPG_Bestandsverzeichnis_{station.slug}_{timezone.localdate().isoformat()}.csv"'
+    response["Content-Disposition"] = (
+        f'attachment; filename="MPG_Bestandsverzeichnis_{station.slug}_{timezone.localdate().isoformat()}.csv"'
+    )
 
     writer = safe_csv_writer(response, delimiter=";")
-    writer.writerow([
-        "Inventarnummer",
-        "Gerätebezeichnung",
-        "Kategorie",
-        "Risikoklasse",
-        "Hersteller",
-        "Typ / Modell",
-        "Seriennummer",
-        "UDI-DI (GTIN)",
-        "CE-Kennnummer",
-        "Baujahr",
-        "Standort / Fahrzeug",
-        "Status",
-        "Anlage 1 (STK)",
-        "STK-Intervall (M)",
-        "Nächste STK",
-        "Nächste MTK",
-        "Nächste DGUV V3",
-        "Letzte Funktionskontrolle",
-        "Außerbetriebnahme",
-        # Seit 0.27 (Stammdatenimport); angehängt, damit bisherige Spalten bleiben.
-        "Anlage 2 (MTK)",
-        "MTK-Intervall (M)",
-        "DGUV-Intervall (M)",
-        "Anschaffungsdatum",
-        "Aus Altbestand übernommen am",
-    ])
+    writer.writerow(
+        [
+            "Inventarnummer",
+            "Gerätebezeichnung",
+            "Kategorie",
+            "Risikoklasse",
+            "Hersteller",
+            "Typ / Modell",
+            "Seriennummer",
+            "UDI-DI (GTIN)",
+            "CE-Kennnummer",
+            "Baujahr",
+            "Standort / Fahrzeug",
+            "Status",
+            "Anlage 1 (STK)",
+            "STK-Intervall (M)",
+            "Nächste STK",
+            "Nächste MTK",
+            "Nächste DGUV V3",
+            "Letzte Funktionskontrolle",
+            "Außerbetriebnahme",
+            # Seit 0.27 (Stammdatenimport); angehängt, damit bisherige Spalten bleiben.
+            "Anlage 2 (MTK)",
+            "MTK-Intervall (M)",
+            "DGUV-Intervall (M)",
+            "Anschaffungsdatum",
+            "Aus Altbestand übernommen am",
+        ]
+    )
 
     for d in devices:
-        writer.writerow([
-            d.inventory_number,
-            d.name,
-            d.get_category_display(),
-            d.get_risk_class_display(),
-            d.manufacturer,
-            d.model_type,
-            d.serial_number,
-            d.udi_di,
-            d.ce_notified_body,
-            d.year_of_manufacture or "",
-            d.location,
-            d.get_current_status_display(),
-            "Ja" if d.is_anlage_1 else "Nein",
-            d.stk_interval_months,
-            d.next_stk_date.isoformat() if d.next_stk_date else "",
-            d.next_mtk_date.isoformat() if d.next_mtk_date else "",
-            d.next_dguv_date.isoformat() if d.next_dguv_date else "",
-            timezone.localtime(d.last_routine_check).strftime("%d.%m.%Y %H:%M") if d.last_routine_check else "",
-            # Altbestände ohne Datum: leer, Status zeigt „Außer Betrieb genommen“.
-            d.decommissioned_at.isoformat() if d.decommissioned_at else "",
-            "Ja" if d.is_anlage_2 else "Nein",
-            d.mtk_interval_months or "",
-            d.dguv_interval_months,
-            d.acquired_at.isoformat() if d.acquired_at else "",
-            timezone.localtime(d.legacy_imported_at).strftime("%d.%m.%Y") if d.legacy_imported_at else "",
-        ])
+        writer.writerow(
+            [
+                d.inventory_number,
+                d.name,
+                d.get_category_display(),
+                d.get_risk_class_display(),
+                d.manufacturer,
+                d.model_type,
+                d.serial_number,
+                d.udi_di,
+                d.ce_notified_body,
+                d.year_of_manufacture or "",
+                d.location,
+                d.get_current_status_display(),
+                "Ja" if d.is_anlage_1 else "Nein",
+                d.stk_interval_months,
+                d.next_stk_date.isoformat() if d.next_stk_date else "",
+                d.next_mtk_date.isoformat() if d.next_mtk_date else "",
+                d.next_dguv_date.isoformat() if d.next_dguv_date else "",
+                timezone.localtime(d.last_routine_check).strftime("%d.%m.%Y %H:%M") if d.last_routine_check else "",
+                # Altbestände ohne Datum: leer, Status zeigt „Außer Betrieb genommen“.
+                d.decommissioned_at.isoformat() if d.decommissioned_at else "",
+                "Ja" if d.is_anlage_2 else "Nein",
+                d.mtk_interval_months or "",
+                d.dguv_interval_months,
+                d.acquired_at.isoformat() if d.acquired_at else "",
+                timezone.localtime(d.legacy_imported_at).strftime("%d.%m.%Y") if d.legacy_imported_at else "",
+            ]
+        )
 
     return response
 
@@ -760,9 +790,7 @@ def mpg_export_bestandsverzeichnis(request):
 @station_module_required("mpg_enabled")
 @require_POST
 @device_must_be_in_service
-def mpg_routine_check_storno(
-    request, slug: str | None = None, pk: int | None = None, check_id: int | None = None
-):
+def mpg_routine_check_storno(request, slug: str | None = None, pk: int | None = None, check_id: int | None = None):
     """5-Minuten-Storno für verklickte Funktionskontrollen (append-only als neuer Datensatz)."""
     station = request.membership.station
     if slug:

@@ -112,9 +112,19 @@ def warning_areas_for(station) -> tuple[str, ...]:
 USER_AGENT = "Wachbuch/1.0 (interner Wachenbetrieb)"
 
 _MONTHS = {
-    "januar": 1, "februar": 2, "märz": 3, "maerz": 3, "april": 4, "mai": 5,
-    "juni": 6, "juli": 7, "august": 8, "september": 9, "oktober": 10,
-    "november": 11, "dezember": 12,
+    "januar": 1,
+    "februar": 2,
+    "märz": 3,
+    "maerz": 3,
+    "april": 4,
+    "mai": 5,
+    "juni": 6,
+    "juli": 7,
+    "august": 8,
+    "september": 9,
+    "oktober": 10,
+    "november": 11,
+    "dezember": 12,
 }
 
 _UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
@@ -284,10 +294,7 @@ def parse_autobahn_period(description: list[str] | str | None) -> tuple[date | N
     Fließtext in ``description``, etwa
     ``"20.10.26 19:00 bis zum 21.10.26 05:00 Uhr."``.
     """
-    if isinstance(description, list):
-        text = " ".join(str(part) for part in description)
-    else:
-        text = str(description or "")
+    text = " ".join(str(part) for part in description) if isinstance(description, list) else str(description or "")
     if not text.strip():
         return None, None
 
@@ -385,10 +392,7 @@ def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     phi1, phi2 = math.radians(lat1), math.radians(lat2)
     delta_phi = math.radians(lat2 - lat1)
     delta_lambda = math.radians(lon2 - lon1)
-    a = (
-        math.sin(delta_phi / 2) ** 2
-        + math.cos(phi1) * math.cos(phi2) * math.sin(delta_lambda / 2) ** 2
-    )
+    a = math.sin(delta_phi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(delta_lambda / 2) ** 2
     return 2 * radius * math.asin(math.sqrt(a))
 
 
@@ -397,9 +401,7 @@ def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 # --------------------------------------------------------------------------- #
 
 
-def _autobahn_items(
-    road: str, service: str, origin: tuple[float, float]
-) -> list[TrafficItem]:
+def _autobahn_items(road: str, service: str, origin: tuple[float, float]) -> list[TrafficItem]:
     data = _fetch_json(f"{AUTOBAHN_BASE}/{road}/services/{service}")
     entries = data.get(service) or []
     if not isinstance(entries, list):
@@ -440,7 +442,11 @@ def _autobahn_items(
                 restricted=restricted,
                 distance_km=distance,
                 url=f"{AUTOBAHN_BASE}/{road}",
-                detail=_short(" ".join(entry.get("description") or []) if isinstance(entry.get("description"), list) else str(entry.get("description") or "")),
+                detail=_short(
+                    " ".join(entry.get("description") or [])
+                    if isinstance(entry.get("description"), list)
+                    else str(entry.get("description") or "")
+                ),
             )
         )
     return items
@@ -583,8 +589,14 @@ def fetch_steinhagen() -> list[TrafficItem]:
 
     # Seitenmenü, Barrierefreiheitshinweise und leere Überschriften aussortieren.
     ignored = (
-        "baustellen", "übersicht", "kontakt", "service", "öffnungszeiten",
-        "hilfe zur barrierefreiheit", "barrierefreiheit", "leichte sprache",
+        "baustellen",
+        "übersicht",
+        "kontakt",
+        "service",
+        "öffnungszeiten",
+        "hilfe zur barrierefreiheit",
+        "barrierefreiheit",
+        "leichte sprache",
     )
     usable = []
     for item in items:
@@ -631,9 +643,9 @@ def fetch_kreis_guetersloh() -> list[TrafficItem]:
     for tag, text in parser.blocks:
         if tag in {"h2", "h3"}:
             flush()
-            current_title = text if re.match(
-                r"^(ausbau|erneuerung|anlage|sanierung|neubau|brücke|bau)", text, re.I
-            ) else ""
+            current_title = (
+                text if re.match(r"^(ausbau|erneuerung|anlage|sanierung|neubau|brücke|bau)", text, re.I) else ""
+            )
         elif current_title:
             collected.append(text)
     flush()
@@ -643,6 +655,7 @@ def fetch_kreis_guetersloh() -> list[TrafficItem]:
 # --------------------------------------------------------------------------- #
 # NINA-Warnungen (BBK)
 # --------------------------------------------------------------------------- #
+
 
 def fetch_nina_warnings(areas: tuple[str, ...] = (), limit: int = 5) -> list[dict]:
     """Bevölkerungswarnungen des BBK, gefiltert auf die übergebenen Gebiete.
@@ -721,7 +734,7 @@ def _origin(station) -> tuple[float, float] | None:
 def _radius_km(station) -> float:
     try:
         value = float(getattr(station, "traffic_radius_km", None) or DEFAULT_RADIUS_KM)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return DEFAULT_RADIUS_KM
     return min(max(value, MIN_RADIUS_KM), MAX_RADIUS_KM)
 

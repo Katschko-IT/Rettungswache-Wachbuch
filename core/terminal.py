@@ -16,13 +16,14 @@ Sicherheitsmodell (docs/PI-WACHENTERMINAL.md):
   Checklisten, Pinnwand, Neuigkeiten). Auf einem Terminal gilt die
   Leerlauf-Abmeldung für jede Sitzung.
 """
+
 from __future__ import annotations
 
 import hashlib
 import re
-from itertools import pairwise
 import secrets
 from datetime import timedelta
+from itertools import pairwise
 
 from django.conf import settings
 from django.contrib import messages
@@ -155,11 +156,7 @@ def terminal_for_request(request):
     terminal = None
     raw = request.COOKIES.get(COOKIE_NAME, "")
     if raw and terminal_enabled():
-        terminal = (
-            StationTerminal.objects.select_related("station")
-            .filter(token_hash=hash_secret(raw))
-            .first()
-        )
+        terminal = StationTerminal.objects.select_related("station").filter(token_hash=hash_secret(raw)).first()
         if terminal is not None and not terminal.is_active:
             terminal = None
     request._terminal = terminal
@@ -273,9 +270,11 @@ def consume_pairing(raw: str):
     from .terminal_models import TerminalPairing
 
     now = timezone.now()
-    record = TerminalPairing.objects.select_related("membership__user", "membership__station").filter(
-        code_hash=hash_secret(raw or "")
-    ).first()
+    record = (
+        TerminalPairing.objects.select_related("membership__user", "membership__station")
+        .filter(code_hash=hash_secret(raw or ""))
+        .first()
+    )
     if record is None:
         return None
     consumed = TerminalPairing.objects.filter(pk=record.pk, used_at__isnull=True, expires_at__gt=now).update(

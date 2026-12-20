@@ -128,15 +128,11 @@ class WikiAccessTests(WikiBase):
                     403,
                 )
                 self.assertEqual(
-                    client.post(
-                        reverse("wiki_archive", args=[article.pk]), {"expected_revision": 1}
-                    ).status_code,
+                    client.post(reverse("wiki_archive", args=[article.pk]), {"expected_revision": 1}).status_code,
                     403,
                 )
                 self.assertEqual(
-                    client.post(
-                        reverse("wiki_restore", args=[archived.pk]), {"expected_revision": 1}
-                    ).status_code,
+                    client.post(reverse("wiki_restore", args=[archived.pk]), {"expected_revision": 1}).status_code,
                     403,
                 )
         article.refresh_from_db()
@@ -167,9 +163,7 @@ class WikiCreateTests(WikiBase):
         self.assertEqual(revision.edited_by, self.admin)
         self.assertEqual(revision.title, "Schlüsselübergabe")
         self.assertTrue(revision.app_version)
-        self.assertTrue(
-            AuditEvent.objects.filter(action="wiki.article_created", object_id=str(article.pk)).exists()
-        )
+        self.assertTrue(AuditEvent.objects.filter(action="wiki.article_created", object_id=str(article.pk)).exists())
 
     def test_create_rejects_empty_and_overlong_values(self):
         client = self._client(self.admin)
@@ -237,9 +231,7 @@ class WikiEditConflictTests(WikiBase):
             {"title": "Zweite Änderung", "body": "BBBB", "expected_revision": 1},
         )
         self.assertEqual(response.status_code, 409)
-        self.assertContains(
-            response, 'name="expected_revision" value="2"', status_code=409
-        )
+        self.assertContains(response, 'name="expected_revision" value="2"', status_code=409)
         self.assertContains(response, "Zweite Änderung", status_code=409)
 
         retry = self._client(self.admin).post(
@@ -297,16 +289,10 @@ class WikiEditConflictTests(WikiBase):
     def test_archive_keeps_revision_history_and_can_be_restored(self):
         article = self._article()
         before = WikiRevision.objects.filter(article=article).count()
-        self._client(self.admin).post(
-            reverse("wiki_archive", args=[article.pk]), {"expected_revision": 1}
-        )
+        self._client(self.admin).post(reverse("wiki_archive", args=[article.pk]), {"expected_revision": 1})
         self.assertEqual(WikiRevision.objects.filter(article=article).count(), before)
-        self.assertTrue(
-            AuditEvent.objects.filter(action="wiki.article_archived", object_id=str(article.pk)).exists()
-        )
-        response = self._client(self.admin).post(
-            reverse("wiki_restore", args=[article.pk]), {"expected_revision": 1}
-        )
+        self.assertTrue(AuditEvent.objects.filter(action="wiki.article_archived", object_id=str(article.pk)).exists())
+        response = self._client(self.admin).post(reverse("wiki_restore", args=[article.pk]), {"expected_revision": 1})
         self.assertEqual(response.status_code, 302)
         article.refresh_from_db()
         self.assertFalse(article.is_archived)
@@ -318,9 +304,7 @@ class WikiEditConflictTests(WikiBase):
     def test_archive_conflict_returns_409(self):
         article = self._article()
         self._article_update(article, expected=1, title="Neu", body="Neu")
-        response = self._client(self.admin).post(
-            reverse("wiki_archive", args=[article.pk]), {"expected_revision": 1}
-        )
+        response = self._client(self.admin).post(reverse("wiki_archive", args=[article.pk]), {"expected_revision": 1})
         self.assertEqual(response.status_code, 409)
         article.refresh_from_db()
         self.assertFalse(article.is_archived)

@@ -1,6 +1,7 @@
 """Demo-Schaufenster (Paket B2): Sperrbildschirm-Vorschau, Wachen-Display,
 Startseite, Seite „Für IT und Datenschutz“, lesbares Audit, Fehlerseiten,
 Umlaute in Auswahllisten und anonyme Demo-Kennzahlen."""
+
 from __future__ import annotations
 
 import re
@@ -91,7 +92,7 @@ class LockScreenAssetTests(TestCase):
 
     def test_terminal_script_does_not_poll_without_data_url(self):
         js = (STATIC / "terminal.js").read_text(encoding="utf-8")
-        poll = js[js.index("function poll()"):]
+        poll = js[js.index("function poll()") :]
         self.assertLess(poll.index("if (!url)"), poll.index("fetch(url"))
 
 
@@ -104,9 +105,15 @@ class DisplayShowcaseTests(TestCase):
     def test_news_reach_the_display_although_there_is_no_news_switch(self):
         from core.display import display_payload
 
-        NewsPost.objects.create(station=self.station, title="Neue Dienstanweisung Hygiene", body="x", created_by=self.user)
         NewsPost.objects.create(
-            station=self.station, title="Archiviert", body="x", created_by=self.user, archived_at=timezone.now(),
+            station=self.station, title="Neue Dienstanweisung Hygiene", body="x", created_by=self.user
+        )
+        NewsPost.objects.create(
+            station=self.station,
+            title="Archiviert",
+            body="x",
+            created_by=self.user,
+            archived_at=timezone.now(),
         )
         self.assertEqual(display_payload(self.station)["news"], [{"title": "Neue Dienstanweisung Hygiene"}])
 
@@ -120,8 +127,11 @@ class DisplayShowcaseTests(TestCase):
         def stock(slug, name, quantity, minimum, days, recalled=False):
             item = MedicalItem.objects.create(station=self.station, slug=slug, name=name, min_stock=minimum)
             batch = ItemBatch.objects.create(
-                item=item, station=self.station, batch_number=f"L-{slug}",
-                manufacturer_exp_date=today + timedelta(days=days), is_recalled=recalled,
+                item=item,
+                station=self.station,
+                batch_number=f"L-{slug}",
+                manufacturer_exp_date=today + timedelta(days=days),
+                is_recalled=recalled,
             )
             StockItem.objects.create(station=self.station, item=item, batch=batch, location=location, quantity=quantity)
 
@@ -142,10 +152,15 @@ class DisplayShowcaseTests(TestCase):
 
         self.client.force_login(self.user)
         html = self.client.get(reverse("display_home")).content.decode()
-        for marker in ('data-module-container="fleet"', "data-display-fleet", "data-display-mpg", "data-display-warehouse"):
+        for marker in (
+            'data-module-container="fleet"',
+            "data-display-fleet",
+            "data-display-mpg",
+            "data-display-warehouse",
+        ):
             self.assertIn(marker, html)
         js = (STATIC / "display.js").read_text(encoding="utf-8")
-        apply = js[js.index("function apply(payload)"):]
+        apply = js[js.index("function apply(payload)") :]
         for call in ("renderFleet(root, payload.fleet_vehicles)", "payload.mpg_alerts", "payload.warehouse_alerts"):
             self.assertIn(call, apply)
         self.assertNotIn(".innerHTML", js)
@@ -154,7 +169,9 @@ class DisplayShowcaseTests(TestCase):
             self.assertIn(module_id, {module["id"] for module in DEFAULT_DISPLAY_CONFIG["modules"]})
 
     def test_display_hides_modules_the_station_does_not_use(self):
-        Station.objects.filter(pk=self.station.pk).update(fleet_enabled=False, mpg_enabled=False, warehouse_enabled=False)
+        Station.objects.filter(pk=self.station.pk).update(
+            fleet_enabled=False, mpg_enabled=False, warehouse_enabled=False
+        )
         self.client.force_login(self.user)
         html = self.client.get(reverse("display_home")).content.decode()
         self.assertNotIn("data-display-fleet", html)
@@ -167,7 +184,7 @@ class LandingTests(TestCase):
         cache.clear()
 
     def _hero(self, html):
-        return html[html.index('class="pub-hero"'):html.index("</section>", html.index('class="pub-hero"'))]
+        return html[html.index('class="pub-hero"') : html.index("</section>", html.index('class="pub-hero"'))]
 
     @override_settings(**SANDBOX_ON)
     def test_public_demo_makes_demo_the_primary_action(self):
@@ -178,7 +195,7 @@ class LandingTests(TestCase):
         self.assertIn("Demo starten – ohne Konto", hero)
         self.assertNotIn(f'class="pub-button primary" href="{reverse("login")}"', hero)
         # Kopfzeile: „Demo starten“ statt „Anmelden“; die Anmeldung bleibt im Hero erreichbar.
-        header = html[html.index('class="app-header"'):html.index("</header>")]
+        header = html[html.index('class="app-header"') : html.index("</header>")]
         self.assertIn(reverse("demo_login"), header)
         self.assertNotIn("header-login", header)
         self.assertIn(reverse("login"), hero)
@@ -193,9 +210,16 @@ class LandingTests(TestCase):
     @override_settings(**SANDBOX_ON)
     def test_trust_signals_and_it_page_link(self):
         response = self.client.get(reverse("landing"))
-        for text in ("Open Source (AGPL-3.0)", "auch ohne Internet", "Eigener Server statt Cloud",
-                     "DSGVO-Vorlagen inklusive", "Keine Patientendaten", "Touch-Terminal in der Fahrzeughalle",
-                     "Kaffeekasse ohne Zettel", "core/screens/lockscreen-tablet"):
+        for text in (
+            "Open Source (AGPL-3.0)",
+            "auch ohne Internet",
+            "Eigener Server statt Cloud",
+            "DSGVO-Vorlagen inklusive",
+            "Keine Patientendaten",
+            "Touch-Terminal in der Fahrzeughalle",
+            "Kaffeekasse ohne Zettel",
+            "core/screens/lockscreen-tablet",
+        ):
             self.assertContains(response, text)
         self.assertContains(response, reverse("it_privacy"))
         self.assertTrue((STATIC / "screens" / "lockscreen-tablet.webp").exists())
@@ -218,8 +242,15 @@ class ItPrivacyPageTests(TestCase):
     def test_public_page_names_architecture_data_and_trust_model(self):
         response = self.client.get(reverse("it_privacy"))
         self.assertEqual(response.status_code, 200)
-        for text in ("Welche Daten gespeichert werden", "Keine Patienten-", "Argon2id",
-                     "Teil des Vertrauensmodells", "Art. 28 DSGVO", "VVT-TEMPLATE.md", "<svg"):
+        for text in (
+            "Welche Daten gespeichert werden",
+            "Keine Patienten-",
+            "Argon2id",
+            "Teil des Vertrauensmodells",
+            "Art. 28 DSGVO",
+            "VVT-TEMPLATE.md",
+            "<svg",
+        ):
             self.assertContains(response, text)
         self.assertContains(self.client.get(reverse("landing")), reverse("it_privacy"))
 
@@ -237,7 +268,11 @@ class AuditLogLabelTests(TestCase):
         author = User.objects.create_user("lead", password="x" * 16)
         lead = Membership.objects.create(user=author, station=self.station, role=Membership.Role.SHIFT_LEAD)
         handover = HandoverEntry.objects.create(
-            station=self.station, category="station", title="Geheimer Freitext", details="x", author=author,
+            station=self.station,
+            category="station",
+            title="Geheimer Freitext",
+            details="x",
+            author=author,
         )
         change_handover_status(handover, HandoverEntry.Status.IN_PROGRESS, lead)
         page = self.client.get(reverse("audit_log"))
@@ -249,12 +284,20 @@ class AuditLogLabelTests(TestCase):
 
     def test_older_events_and_unknown_codes_stay_readable(self):
         AuditEvent.objects.create(
-            actor=self.user, station=self.station, action="fleet.status_changed", object_type="Vehicle",
-            object_id="3", metadata={"fields": ["tactical_status"], "from": "1", "to": "disinfection"},
+            actor=self.user,
+            station=self.station,
+            action="fleet.status_changed",
+            object_type="Vehicle",
+            object_id="3",
+            metadata={"fields": ["tactical_status"], "from": "1", "to": "disinfection"},
         )
         AuditEvent.objects.create(
-            actor=self.user, station=self.station, action="station.settings_updated", object_type="Station",
-            object_id=str(self.station.pk), metadata={"changes": {"iban": {"changed": True}}},
+            actor=self.user,
+            station=self.station,
+            action="station.settings_updated",
+            object_type="Station",
+            object_id=str(self.station.pk),
+            metadata={"changes": {"iban": {"changed": True}}},
         )
         AuditEvent.objects.create(actor=self.user, station=self.station, action="test.unbekannt", object_type="Test")
         page = self.client.get(reverse("audit_log"))
@@ -287,15 +330,32 @@ class ChoiceLabelTests(TestCase):
         from core.wachalltag_models import ChecklistSchedule, Defect, InventoryEvent, InventoryItem, StationAsset
 
         labels = [
-            Defect.Category.FACILITY.label, Defect.Category.KEY.label, Defect.Category.DEVICE.label,
-            StationAsset.Kind.DEVICE.label, StationAsset.Status.LIMITED.label, StationAsset.Status.OOB.label,
-            InventoryItem.Kind.KEY.label, InventoryEvent.Action.CHECKIN.label,
-            ChecklistSchedule.Interval.DAILY.label, ChecklistSchedule.Interval.WEEKLY.label,
+            Defect.Category.FACILITY.label,
+            Defect.Category.KEY.label,
+            Defect.Category.DEVICE.label,
+            StationAsset.Kind.DEVICE.label,
+            StationAsset.Status.LIMITED.label,
+            StationAsset.Status.OOB.label,
+            InventoryItem.Kind.KEY.label,
+            InventoryEvent.Action.CHECKIN.label,
+            ChecklistSchedule.Interval.DAILY.label,
+            ChecklistSchedule.Interval.WEEKLY.label,
         ]
-        self.assertEqual(labels, [
-            "Gebäude", "Schlüssel", "Gerät", "Gerät", "Eingeschränkt", "Außer Betrieb",
-            "Schlüssel", "Rückgabe", "Täglich", "Wöchentlich",
-        ])
+        self.assertEqual(
+            labels,
+            [
+                "Gebäude",
+                "Schlüssel",
+                "Gerät",
+                "Gerät",
+                "Eingeschränkt",
+                "Außer Betrieb",
+                "Schlüssel",
+                "Rückgabe",
+                "Täglich",
+                "Wöchentlich",
+            ],
+        )
         # Die gespeicherten Werte bleiben gleich.
         self.assertEqual(Defect.Category.FACILITY.value, "facility")
 
@@ -382,7 +442,7 @@ class LockScreenPhoneTests(TestCase):
         # Am Handy lag der fest stehende Lizenzhinweis halb unter dem Knopf
         # „Zum Entsperren antippen“ (CC BY-SA verlangt eine lesbare Quelle).
         css = (STATIC / "lockscreen.css").read_text(encoding="utf-8")
-        block = css[css.index("@media (max-width: 40rem)"):]
+        block = css[css.index("@media (max-width: 40rem)") :]
         rule = re.search(r"\.is-preview \.lock-credit \{([^}]*)\}", block)
         self.assertIsNotNone(rule)
         self.assertIn("position: static", rule.group(1))
@@ -406,8 +466,12 @@ class TourLanguageTests(TestCase):
         self.assertIsInstance(Defect.Status.OPEN.label, Promise)
         with translation.override("en"):
             self.assertEqual(
-                [str(HandoverEntry.Priority.URGENT.label), str(HandoverEntry.Category.STATION.label),
-                 str(HandoverEntry.Status.OPEN.label), str(Defect.Priority.IMPORTANT.label)],
+                [
+                    str(HandoverEntry.Priority.URGENT.label),
+                    str(HandoverEntry.Category.STATION.label),
+                    str(HandoverEntry.Status.OPEN.label),
+                    str(Defect.Priority.IMPORTANT.label),
+                ],
                 ["Urgent", "Station", "Open", "Important"],
             )
         with translation.override("de"):
@@ -415,13 +479,14 @@ class TourLanguageTests(TestCase):
 
     def test_tour_handover_form_shows_the_priority_in_english(self):
         self.client.post(reverse("login"), DEMO, HTTP_ACCEPT_LANGUAGE="en")
-        form = self.client.get(f'{reverse("handover_create")}?vorlage=sauerstoff', HTTP_ACCEPT_LANGUAGE="en")
+        form = self.client.get(f"{reverse('handover_create')}?vorlage=sauerstoff", HTTP_ACCEPT_LANGUAGE="en")
         self.assertContains(form, '<option value="urgent" selected>Urgent</option>')
 
     def test_routine_check_message_uses_typographic_quotes(self):
         start_demo(self.client)
-        response = self.client.post(reverse("mpg_routine_check", args=["demo-defi-rtw1"]), {"quick_pass": "1"},
-                                    follow=True)
+        response = self.client.post(
+            reverse("mpg_routine_check", args=["demo-defi-rtw1"]), {"quick_pass": "1"}, follow=True
+        )
         self.assertContains(response, "Funktionskontrolle für „Defibrillator/Monitor RTW 83-1“ gespeichert.")
 
 

@@ -5,12 +5,13 @@ dokumentierten Wege, auf denen Daten die Installation verlassen können.
 Die Seite /datenschutz/ bindet diesen Stand ein, sodass Betreiber und
 Nutzende transparent sehen, welche externen Dienste aktiv bzw. abgeschaltet sind.
 """
+
 from __future__ import annotations
 
 import logging
 import os
-from dataclasses import dataclass
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
@@ -120,10 +121,7 @@ def _check_signal() -> bool:
 
         return bool(signal_enabled())
     except Exception:
-        return bool(
-            getattr(settings, "SIGNAL_API_URL", "")
-            and getattr(settings, "SIGNAL_NUMBER", "")
-        )
+        return bool(getattr(settings, "SIGNAL_API_URL", "") and getattr(settings, "SIGNAL_NUMBER", ""))
 
 
 def _check_email() -> bool:
@@ -157,7 +155,7 @@ def _check_health_ping() -> bool:
                             val = line.strip().split("=", 1)[1].strip("'\"")
                             if val:
                                 return True
-        except (OSError, PermissionError):
+        except OSError, PermissionError:
             pass
     return False
 

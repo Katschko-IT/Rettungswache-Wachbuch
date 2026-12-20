@@ -57,13 +57,9 @@ class QrFixBase(TestCase):
             slug=getattr(settings, "DEFAULT_STATION_SLUG", "rettungswache"),
             is_active=True,
         )
-        self.other_station = Station.objects.create(
-            name="Nebenwache", slug="nebenwache", is_active=True
-        )
+        self.other_station = Station.objects.create(name="Nebenwache", slug="nebenwache", is_active=True)
 
-        self.user_mfa = User.objects.create_user(
-            username="fix_mfa", password="synthetic-pass-1", first_name="Mfa"
-        )
+        self.user_mfa = User.objects.create_user(username="fix_mfa", password="synthetic-pass-1", first_name="Mfa")
         Membership.objects.create(
             user=self.user_mfa,
             station=self.station,
@@ -173,9 +169,7 @@ class Q1QrSessionIsNotFreshTests(QrFixBase):
         first_id, first_secret = self._start(browser)
         phone = self._phone(self.user_mfa, age_seconds=10)
         self.assertEqual(self._approve(phone, first_id, first_secret).status_code, 200)
-        exchange = browser.post(
-            reverse("qr_login_exchange", args=[first_id]), HTTP_X_QR_SECRET=first_secret
-        )
+        exchange = browser.post(reverse("qr_login_exchange", args=[first_id]), HTTP_X_QR_SECRET=first_secret)
         self.assertEqual(exchange.status_code, 200)
         self.assertEqual(browser.session["auth_method"], "qr")
 
@@ -183,9 +177,7 @@ class Q1QrSessionIsNotFreshTests(QrFixBase):
         browser.get(reverse("qr_login_confirm", args=[second_id]))
         resp = self._approve(browser, second_id, second_secret)
         self.assertEqual(resp.status_code, 403)
-        self.assertEqual(
-            QrLoginRequest.objects.get(pk=second_id).state, QrLoginRequest.State.SCANNED
-        )
+        self.assertEqual(QrLoginRequest.objects.get(pk=second_id).state, QrLoginRequest.State.SCANNED)
 
     def test_same_session_cannot_approve_its_own_qr_request(self):
         client = Client()
@@ -216,16 +208,20 @@ class Q2TlsGateTests(TestCase):
         self.assertFalse(is_qr_login_enabled(request))
 
     @override_settings(
-        QR_LOGIN_ENABLED=True, QR_LOGIN_ALLOW_INSECURE_TEST_ORIGIN=False,
-        SITE_URL="https://wachbuch.example", TRUSTED_PROXY=False,
+        QR_LOGIN_ENABLED=True,
+        QR_LOGIN_ALLOW_INSECURE_TEST_ORIGIN=False,
+        SITE_URL="https://wachbuch.example",
+        TRUSTED_PROXY=False,
     )
     def test_forwarded_proto_ignored_without_explicit_trusted_proxy(self):
         request = self._request(secure=False, forwarded="https")
         self.assertIsNone(get_canonical_origin(request))
 
     @override_settings(
-        QR_LOGIN_ENABLED=True, QR_LOGIN_ALLOW_INSECURE_TEST_ORIGIN=False,
-        SITE_URL="https://wachbuch.example", TRUSTED_PROXY=True,
+        QR_LOGIN_ENABLED=True,
+        QR_LOGIN_ALLOW_INSECURE_TEST_ORIGIN=False,
+        SITE_URL="https://wachbuch.example",
+        TRUSTED_PROXY=True,
     )
     def test_forwarded_proto_accepted_with_explicit_trusted_proxy(self):
         request = self._request(secure=False, forwarded="https")
@@ -233,8 +229,10 @@ class Q2TlsGateTests(TestCase):
         self.assertTrue(is_qr_login_enabled(request))
 
     @override_settings(
-        QR_LOGIN_ENABLED=True, QR_LOGIN_ALLOW_INSECURE_TEST_ORIGIN=False,
-        SITE_URL="https://wachbuch.example", TRUSTED_PROXY=False,
+        QR_LOGIN_ENABLED=True,
+        QR_LOGIN_ALLOW_INSECURE_TEST_ORIGIN=False,
+        SITE_URL="https://wachbuch.example",
+        TRUSTED_PROXY=False,
     )
     def test_secure_request_uses_https_origin(self):
         request = self._request(secure=True)
@@ -260,9 +258,7 @@ class Q3TotpOrderingTests(QrFixBase):
 
     def test_expired_request_does_not_consume_totp_step(self):
         login_id, secret = self._start(Client())
-        QrLoginRequest.objects.filter(pk=login_id).update(
-            expires_at=timezone.now() - timedelta(seconds=1)
-        )
+        QrLoginRequest.objects.filter(pk=login_id).update(expires_at=timezone.now() - timedelta(seconds=1))
         phone = self._phone(self.user_mfa, age_seconds=400)
         otp = pyotp.TOTP(self.totp_secret).now()
         resp = self._approve(phone, login_id, secret, totp_code=otp)
@@ -278,15 +274,11 @@ class Q3TotpOrderingTests(QrFixBase):
         otp = pyotp.TOTP(self.totp_secret).now()
         resp = self._approve(phone, login_id, secret, totp_code=otp)
         self.assertEqual(resp.status_code, 403)
-        self.assertEqual(
-            QrLoginRequest.objects.get(pk=login_id).state, QrLoginRequest.State.SCANNED
-        )
+        self.assertEqual(QrLoginRequest.objects.get(pk=login_id).state, QrLoginRequest.State.SCANNED)
 
     def test_expired_request_reports_no_approval(self):
         login_id, secret = self._start(Client())
-        QrLoginRequest.objects.filter(pk=login_id).update(
-            expires_at=timezone.now() - timedelta(seconds=1)
-        )
+        QrLoginRequest.objects.filter(pk=login_id).update(expires_at=timezone.now() - timedelta(seconds=1))
         phone = self._phone(self.user_mfa, age_seconds=10)
         resp = self._approve(phone, login_id, secret)
         self.assertEqual(resp.status_code, 410)
@@ -312,15 +304,16 @@ class Q4PasskeyBindingTests(QrFixBase):
     def test_options_reject_terminal_request(self):
         login_id, _ = self._start(Client())
         phone = self._phone(self.user_mfa, age_seconds=10)
-        self.assertEqual(phone.post(reverse("qr_login_deny", args=[login_id]), HTTP_X_REQUESTED_WITH="XMLHttpRequest").status_code, 200)
+        self.assertEqual(
+            phone.post(reverse("qr_login_deny", args=[login_id]), HTTP_X_REQUESTED_WITH="XMLHttpRequest").status_code,
+            200,
+        )
         passkey_phone = self._phone(self.user_passkey, age_seconds=10)
         self.assertEqual(self._options(passkey_phone, login_id).status_code, 409)
 
     def test_options_reject_unknown_login_id(self):
         phone = self._phone(self.user_passkey, age_seconds=10)
-        self.assertEqual(
-            self._options(phone, "00000000-0000-4000-8000-000000000000").status_code, 404
-        )
+        self.assertEqual(self._options(phone, "00000000-0000-4000-8000-000000000000").status_code, 404)
 
     def test_challenge_bound_to_login_id_and_consumed_on_failure(self):
         first_id, _ = self._start(Client())

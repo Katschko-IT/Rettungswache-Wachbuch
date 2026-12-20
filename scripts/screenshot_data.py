@@ -9,6 +9,7 @@ DEMO_MODE=true und DJANGO_DEBUG=true, damit es nie eine echte Datenbank trifft.
     DATABASE_URL=sqlite:////tmp/screens.sqlite3 DEMO_MODE=true DJANGO_DEBUG=true \
         DJANGO_SECRET_KEY=screens python scripts/screenshot_data.py
 """
+
 from __future__ import annotations
 
 import os
@@ -49,7 +50,7 @@ def main() -> None:
             if field not in {f.name for f in model._meta.get_fields()}:
                 continue
             for obj in model.objects.filter(**{f"{field}__startswith": MARKER}):
-                setattr(obj, field, getattr(obj, field)[len(MARKER):])
+                setattr(obj, field, getattr(obj, field)[len(MARKER) :])
                 try:
                     obj.save(update_fields=[field])
                 except ValidationError:

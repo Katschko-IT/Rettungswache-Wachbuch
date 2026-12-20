@@ -1,4 +1,5 @@
 """Formulare für Fuhrpark, Fahrzeugverwaltung und RKI-Desinfektionsbuch."""
+
 from __future__ import annotations
 
 from datetime import datetime, timedelta
@@ -62,8 +63,7 @@ class VehicleForm(forms.ModelForm):
         # Einsatzbereit, Eingeschränkt, Werkstatt, Außer Dienst. Einsatzphasen
         # gibt es nicht, „Desinfektion“ setzt nur das Protokoll.
         self.fields["tactical_status"].choices = [
-            (value, label) for value, label in Vehicle.TacticalStatus.choices
-            if value in Vehicle.SELECTABLE_STATUSES
+            (value, label) for value, label in Vehicle.TacticalStatus.choices if value in Vehicle.SELECTABLE_STATUSES
         ]
 
     def clean(self):
@@ -73,7 +73,9 @@ class VehicleForm(forms.ModelForm):
         if not has_adblue:
             cleaned_data["adblue_level_percent"] = 0
         elif adblue is None and "adblue_level_percent" in self.fields:
-            self.add_error("adblue_level_percent", ValidationError(_("Bitte den AdBlue-Stand angeben."), code="required"))
+            self.add_error(
+                "adblue_level_percent", ValidationError(_("Bitte den AdBlue-Stand angeben."), code="required")
+            )
         call_sign = cleaned_data.get("call_sign")
         if call_sign and not self.instance.pk:
             base_slug = slugify(call_sign)[:50] or "vehicle"
@@ -209,9 +211,13 @@ class DisinfectionProtocolForm(PaperBackfillFormMixin, forms.ModelForm):
                 if selected_level is None and hasattr(level.queryset, "filter"):
                     try:  # noqa: SIM105 – DB-Abfrage bei ungeprüfter Formular-PK; Fehlerpfad bleibt explizit
                         selected_level = level.queryset.filter(pk=level_pk).first()
-                    except (ValueError, TypeError):
+                    except ValueError, TypeError:
                         pass
-                if selected_level and getattr(selected_level, "is_rule_confirmed", False) and selected_level.disinfectant_id:
+                if (
+                    selected_level
+                    and getattr(selected_level, "is_rule_confirmed", False)
+                    and selected_level.disinfectant_id
+                ):
                     self.fields["disinfectant"].required = False
                     self.fields["exposure_minutes"].required = False
 
@@ -220,7 +226,9 @@ class DisinfectionProtocolForm(PaperBackfillFormMixin, forms.ModelForm):
         level = cleaned_data.get("level")
         cleaned_data = apply_level_defaults(cleaned_data, level)
         if not cleaned_data.get("disinfectant"):
-            self.add_error("disinfectant", ValidationError(_("Bitte ein Desinfektionsmittel auswählen."), code="required"))
+            self.add_error(
+                "disinfectant", ValidationError(_("Bitte ein Desinfektionsmittel auswählen."), code="required")
+            )
         cleaned_data = self.clean_paper_backfill(cleaned_data)
         if self.backfill_allowed and cleaned_data.get("is_paper_backfill"):
             self._clean_backfill_release(cleaned_data)
@@ -231,18 +239,26 @@ class DisinfectionProtocolForm(PaperBackfillFormMixin, forms.ModelForm):
         release_time = cleaned_data.get("released_at")
         if release_time is None:
             if not cleaned_data.get("exposure_minutes") and "exposure_minutes" not in self.errors:
-                self.add_error("exposure_minutes", ValidationError(
-                    _("Bitte „Frei ab“ laut Bogen oder die Einwirkzeit angeben."), code="required",
-                ))
+                self.add_error(
+                    "exposure_minutes",
+                    ValidationError(
+                        _("Bitte „Frei ab“ laut Bogen oder die Einwirkzeit angeben."),
+                        code="required",
+                    ),
+                )
             return
         start = cleaned_data.get("occurred_at")
         if start is None or "occurred_at" in self.errors:
             return  # Der Fehler steht an der Ereigniszeit.
         minutes = minutes_until_release(start, release_time)
         if minutes is None:
-            self.add_error("released_at", ValidationError(
-                _("„Frei ab“ muss nach dem Beginn laut Bogen liegen, höchstens 12 Stunden danach."), code="invalid",
-            ))
+            self.add_error(
+                "released_at",
+                ValidationError(
+                    _("„Frei ab“ muss nach dem Beginn laut Bogen liegen, höchstens 12 Stunden danach."),
+                    code="invalid",
+                ),
+            )
             return
         cleaned_data["exposure_minutes"] = minutes
         cleaned_data["lock_timer_applied"] = True
@@ -263,7 +279,11 @@ class YesNoField(forms.TypedChoiceField):
     def __init__(self, **kwargs):
         kwargs.setdefault("error_messages", {"required": _("Bitte Ja oder Nein wählen.")})
         super().__init__(
-            choices=YES_NO_CHOICES, coerce=lambda value: value == "yes", empty_value=None, required=True, **kwargs,
+            choices=YES_NO_CHOICES,
+            coerce=lambda value: value == "yes",
+            empty_value=None,
+            required=True,
+            **kwargs,
         )
 
 

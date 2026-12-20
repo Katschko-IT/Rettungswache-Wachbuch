@@ -64,9 +64,7 @@ TEMPLATE_BLOCK_RE = re.compile(
     r"|{%\s*blocktrans(?P<opts2>[^%]*)%}(?P<body2>.*?){%\s*endblocktrans\s*%}",
     re.DOTALL,
 )
-TEMPLATE_PLURAL_RE = re.compile(
-    r"{%\s*plural\s*%}(?P<plural>.*)$", re.DOTALL
-)
+TEMPLATE_PLURAL_RE = re.compile(r"{%\s*plural\s*%}(?P<plural>.*)$", re.DOTALL)
 
 JS_TRANS_RE = re.compile(r"gettext\(\s*(?P<q>[\"'])(?P<text>.*?)(?P=q)")
 
@@ -172,10 +170,7 @@ def blocktranslate_msgid(body: str) -> str:
 
     def replace(match: re.Match) -> str:
         expression = match.group("expr").split("|")[0].strip()
-        if PLAIN_VAR_RE.match(expression):
-            name = expression
-        else:
-            name = re.sub(r"\W", "_", expression).strip("_") or "value"
+        name = expression if PLAIN_VAR_RE.match(expression) else re.sub(r"\W", "_", expression).strip("_") or "value"
         return f"%({name})s"
 
     return BLOCK_VAR_RE.sub(replace, escaped)
@@ -338,9 +333,7 @@ def parse_po(path: Path):
                 current["msgstr"] += value
             elif active and active.startswith("msgstr["):
                 index = int(active[len("msgstr[") : -1])
-                current["msgstr_plural"][index] = (
-                    current["msgstr_plural"].get(index, "") + value
-                )
+                current["msgstr_plural"][index] = current["msgstr_plural"].get(index, "") + value
             continue
     flush()
     return entries
@@ -377,11 +370,7 @@ def _unquote(token: str) -> str:
 
 def _quote(value: str) -> str:
     escaped = (
-        value.replace("\\", "\\\\")
-        .replace('"', '\\"')
-        .replace("\n", "\\n")
-        .replace("\t", "\\t")
-        .replace("\r", "\\r")
+        value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\t", "\\t").replace("\r", "\\r")
     )
     return f'"{escaped}"'
 
@@ -428,11 +417,7 @@ def validate(entries, path: Path, *, language: str):
             problems.append(f"{path}: fuzzy-Eintrag: {msgid[:60]}")
             continue
         if entry["plural"] is not None:
-            missing = [
-                index
-                for index in range(nplurals)
-                if not entry["msgstr_plural"].get(index)
-            ]
+            missing = [index for index in range(nplurals) if not entry["msgstr_plural"].get(index)]
             if missing:
                 problems.append(f"{path}: Pluralform fehlt ({missing}) bei: {msgid[:60]}")
                 continue
@@ -440,9 +425,7 @@ def validate(entries, path: Path, *, language: str):
             for index in range(nplurals):
                 source = msgid if index == 0 else entry["plural"]
                 if placeholders(source) != placeholders(entry["msgstr_plural"][index]):
-                    problems.append(
-                        f"{path}: Platzhalter im Plural [{index}] weichen ab: {msgid[:50]}"
-                    )
+                    problems.append(f"{path}: Platzhalter im Plural [{index}] weichen ab: {msgid[:50]}")
             if expected != placeholders(entry["plural"]):
                 problems.append(f"{path}: Platzhalter im msgid_plural weichen ab: {msgid[:50]}")
         else:
@@ -532,12 +515,10 @@ def merge_po(path: Path, language: str, found: dict[tuple, list[str]]) -> tuple[
         "",
     ]
     kept = 0
-    for key in sorted(found, key=lambda item: ((item[0] or "") + "\x04" + item[1])):
+    for key in sorted(found, key=lambda item: (item[0] or "") + "\x04" + item[1]):
         context, msgid, plural = key
         entry = existing.get(key)
-        if entry and (
-            entry["msgstr"].strip() or any(value.strip() for value in entry["msgstr_plural"].values())
-        ):
+        if entry and (entry["msgstr"].strip() or any(value.strip() for value in entry["msgstr_plural"].values())):
             kept += 1
             msgstr = entry["msgstr"]
             msgstr_plural = dict(entry["msgstr_plural"])
@@ -589,10 +570,7 @@ def cmd_extract() -> int:
     print(f"{len(found)} eindeutige Strings in {files} Dateien gefunden.")
     for po, language in catalogs():
         total, kept = merge_po(po, language, found)
-        print(
-            f"{po.relative_to(BASE_DIR)}: {total} Eintraege, "
-            f"{kept} bestehende Uebersetzungen behalten."
-        )
+        print(f"{po.relative_to(BASE_DIR)}: {total} Eintraege, {kept} bestehende Uebersetzungen behalten.")
     return 0
 
 
@@ -640,10 +618,7 @@ def cmd_check() -> int:
         known = {entry_key(entry) for entry in entries if entry["msgid"]}
         missing = sorted(set(found) - known, key=str)
         if missing:
-            problems.append(
-                f"{po}: {len(missing)} markierte Strings fehlen im Katalog, "
-                f"z.B. {missing[0][1][:60]!r}"
-            )
+            problems.append(f"{po}: {len(missing)} markierte Strings fehlen im Katalog, z.B. {missing[0][1][:60]!r}")
         mo = po.with_suffix(".mo")
         if not mo.is_file():
             problems.append(f"{mo}: eingecheckte .mo fehlt")
@@ -657,14 +632,9 @@ def cmd_check() -> int:
         if actual != expected:
             only_mo = sorted(set(actual) - set(expected))[:3]
             only_po = sorted(set(expected) - set(actual))[:3]
-            changed = sorted(
-                key
-                for key in set(actual) & set(expected)
-                if actual[key] != expected[key]
-            )[:3]
+            changed = sorted(key for key in set(actual) & set(expected) if actual[key] != expected[key])[:3]
             problems.append(
-                f"{mo}: veraltet gegenueber .po "
-                f"(nur .mo: {only_mo}, nur .po: {only_po}, abweichend: {changed})"
+                f"{mo}: veraltet gegenueber .po (nur .mo: {only_mo}, nur .po: {only_po}, abweichend: {changed})"
             )
     if problems:
         print("\n".join(problems), file=sys.stderr)
@@ -674,9 +644,7 @@ def cmd_check() -> int:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("extract", "compile", "check"))
     args = parser.parse_args(argv)
     if args.command == "extract":

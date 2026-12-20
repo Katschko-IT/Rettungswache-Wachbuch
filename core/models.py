@@ -1,8 +1,8 @@
 import calendar
+import uuid
 from datetime import date, timedelta
 from typing import TypedDict
 from urllib.parse import urlparse
-import uuid
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -98,13 +98,13 @@ class Station(models.Model):
         default="",
         max_length=600,
         verbose_name="Signal-Gruppe (Einladungslink)",
-        help_text=(
-            "Einladungslink zu einer Signal-Gruppe der Wache. Der Chat läuft "
-            "bewusst außerhalb der App."
-        ),
+        help_text=("Einladungslink zu einer Signal-Gruppe der Wache. Der Chat läuft bewusst außerhalb der App."),
     )
     signal_group_id = models.CharField(
-        max_length=200, blank=True, default="", verbose_name="Signal-Gruppe für Benachrichtigungen",
+        max_length=200,
+        blank=True,
+        default="",
+        verbose_name="Signal-Gruppe für Benachrichtigungen",
         help_text="Interne Gruppen-ID (group.…) aus signal-cli; Auswahl unter Einstellungen → Signal.",
     )
     paypal_me_url = models.URLField(blank=True, default="", verbose_name="PayPal.me-Link")
@@ -112,9 +112,7 @@ class Station(models.Model):
     iban = models.CharField(max_length=34, blank=True, default="", verbose_name="IBAN")
     bic = models.CharField(max_length=12, blank=True, default="", verbose_name="BIC")
     payment_note = models.TextField(blank=True, default="", verbose_name="Zahlungshinweis")
-    employee_count = models.PositiveSmallIntegerField(
-        null=True, blank=True, verbose_name="Mitarbeiterzahl"
-    )
+    employee_count = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name="Mitarbeiterzahl")
     street = models.CharField(max_length=120, blank=True, default="", verbose_name="Straße und Hausnummer")
     postal_code = models.CharField(max_length=10, blank=True, default="", verbose_name="Postleitzahl")
     city = models.CharField(max_length=80, blank=True, default="", verbose_name="Ort")
@@ -122,9 +120,7 @@ class Station(models.Model):
     longitude = models.FloatField(null=True, blank=True, verbose_name="Längengrad")
     timezone_name = models.CharField(max_length=40, default="Europe/Berlin", verbose_name="Zeitzone")
     weather_enabled = models.BooleanField(default=False, verbose_name="Wettervorhersage aktiviert")
-    traffic_enabled = models.BooleanField(
-        default=False, verbose_name="Verkehrslage (Baustellen und Sperrungen)"
-    )
+    traffic_enabled = models.BooleanField(default=False, verbose_name="Verkehrslage (Baustellen und Sperrungen)")
     # Konfiguration der Verkehrslage je Wache. Neue Wachen starten leer;
     # ohne Koordinaten gibt es keine Autobahnquelle, ohne Gebiet keine Warnungen.
     traffic_roads = models.CharField(
@@ -134,9 +130,7 @@ class Station(models.Model):
         verbose_name="Autobahnen und Bundesstraßen",
         help_text="Kommagetrennt, z. B. A2, A33. Benötigt Koordinaten der Wache.",
     )
-    traffic_radius_km = models.PositiveSmallIntegerField(
-        default=25, verbose_name="Umkreis in km"
-    )
+    traffic_radius_km = models.PositiveSmallIntegerField(default=25, verbose_name="Umkreis in km")
     traffic_warning_areas = models.CharField(
         max_length=200,
         blank=True,
@@ -184,6 +178,7 @@ class Station(models.Model):
 
 class CallableList(list):
     """List that can also be called as a method (returning self) for dual property/method access."""
+
     def __call__(self):
         return self
 
@@ -343,9 +338,7 @@ class HandoverRevision(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=["handover", "version"], name="unique_handover_version")
-        ]
+        constraints = [models.UniqueConstraint(fields=["handover", "version"], name="unique_handover_version")]
         ordering = ["-version"]
 
     def save(self, *args, **kwargs):
@@ -363,9 +356,7 @@ class NewsPost(models.Model):
     station = models.ForeignKey(Station, on_delete=models.PROTECT, related_name="news_posts")
     title = models.CharField(max_length=160)
     body = models.TextField(max_length=4000)
-    created_by = models.ForeignKey(
-        User, on_delete=models.PROTECT, related_name="authored_news"
-    )
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="authored_news")
     created_at = models.DateTimeField(auto_now_add=True)
     archived_at = models.DateTimeField(null=True, blank=True)
 
@@ -382,17 +373,13 @@ class NewsPost(models.Model):
 
 
 class NewsAcknowledgement(models.Model):
-    post = models.ForeignKey(
-        NewsPost, on_delete=models.CASCADE, related_name="acknowledgements"
-    )
+    post = models.ForeignKey(NewsPost, on_delete=models.CASCADE, related_name="acknowledgements")
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="news_acknowledgements")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["created_at"]
-        constraints = [
-            models.UniqueConstraint(fields=["post", "user"], name="unique_news_acknowledgement")
-        ]
+        constraints = [models.UniqueConstraint(fields=["post", "user"], name="unique_news_acknowledgement")]
 
 
 class NewsAttachment(models.Model):
@@ -429,19 +416,13 @@ class NewsAttachment(models.Model):
 class PinboardAttachment(models.Model):
     """Bild- oder PDF-Anhang eines Aushangs."""
 
-    note = models.ForeignKey(
-        "PinboardNote", on_delete=models.PROTECT, related_name="attachments"
-    )
-    station = models.ForeignKey(
-        Station, on_delete=models.PROTECT, related_name="pinboard_attachments"
-    )
+    note = models.ForeignKey("PinboardNote", on_delete=models.PROTECT, related_name="attachments")
+    station = models.ForeignKey(Station, on_delete=models.PROTECT, related_name="pinboard_attachments")
     filename = models.CharField(max_length=180)
     content_type = models.CharField(max_length=40)
     data = models.BinaryField(editable=False)
     size = models.PositiveIntegerField()
-    uploaded_by = models.ForeignKey(
-        User, on_delete=models.PROTECT, related_name="pinboard_attachments"
-    )
+    uploaded_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="pinboard_attachments")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -466,28 +447,18 @@ class PinboardAttachment(models.Model):
 class HandoverAttachment(models.Model):
     """Bild- oder PDF-Anhang einer Übergabe (unveränderlich, wachengebunden)."""
 
-    handover = models.ForeignKey(
-        HandoverEntry, on_delete=models.PROTECT, related_name="attachments"
-    )
-    station = models.ForeignKey(
-        Station, on_delete=models.PROTECT, related_name="handover_attachments"
-    )
+    handover = models.ForeignKey(HandoverEntry, on_delete=models.PROTECT, related_name="attachments")
+    station = models.ForeignKey(Station, on_delete=models.PROTECT, related_name="handover_attachments")
     filename = models.CharField(max_length=180)
     content_type = models.CharField(max_length=40)
     data = models.BinaryField(editable=False)
     size = models.PositiveIntegerField()
-    uploaded_by = models.ForeignKey(
-        User, on_delete=models.PROTECT, related_name="handover_attachments"
-    )
+    uploaded_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="handover_attachments")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["created_at"]
-        indexes = [
-            models.Index(
-                fields=["station", "handover"], name="handover_att_station_idx"
-            )
-        ]
+        indexes = [models.Index(fields=["station", "handover"], name="handover_att_station_idx")]
 
     def save(self, *args, **kwargs):
         if self.pk:
@@ -553,9 +524,7 @@ class BirthdayPreference(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=["user", "station"], name="unique_station_birthday")
-        ]
+        constraints = [models.UniqueConstraint(fields=["user", "station"], name="unique_station_birthday")]
 
     def clean(self):
         if self.is_visible and (not self.day or not self.month):
@@ -642,7 +611,9 @@ class CoffeeEntry(models.Model):
             if self.correction_of.correction_of_id:
                 raise ValidationError("Eine Korrekturbuchung kann nicht erneut korrigiert werden.")
             if (self.kind, self.method, self.period) != (
-                self.correction_of.kind, self.correction_of.method, self.correction_of.period,
+                self.correction_of.kind,
+                self.correction_of.method,
+                self.correction_of.period,
             ):
                 raise ValidationError("Eine Korrektur übernimmt Art, Zahlungsweg und Monat der Buchung.")
 
@@ -687,6 +658,7 @@ class StationTask(models.Model):
         choices=WEEKDAY_LABELS,
         help_text="Nur für Wochentagsaufgaben nötig (0=Montag).",
     )
+
     class Repeat(models.TextChoices):
         ONCE = "once", "Einmalig"
         DAILY = "daily", "Täglich"
@@ -910,9 +882,7 @@ class StationTaskCompletion(models.Model):
     task = models.ForeignKey(StationTask, on_delete=models.CASCADE, related_name="completions")
     station = models.ForeignKey(Station, on_delete=models.CASCADE, related_name="task_completions")
     work_date = models.DateField()
-    completed_by = models.ForeignKey(
-        User, on_delete=models.PROTECT, related_name="station_task_completions"
-    )
+    completed_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="station_task_completions")
     completed_at = models.DateTimeField(auto_now_add=True)
     note = models.CharField(max_length=160, blank=True)
 
@@ -956,9 +926,7 @@ class FeedSource(models.Model):
         if parsed.scheme != "https" or port not in {None, 443}:
             raise ValidationError({"url": "Quellen müssen HTTPS auf Port 443 verwenden."})
         if parsed.hostname not in settings.FEED_ALLOWED_HOSTS:
-            raise ValidationError({
-                "url": "Der Host muss zuerst in FEED_ALLOWED_HOSTS freigegeben werden."
-            })
+            raise ValidationError({"url": "Der Host muss zuerst in FEED_ALLOWED_HOSTS freigegeben werden."})
 
 
 class FeedItem(models.Model):
@@ -974,9 +942,7 @@ class FeedItem(models.Model):
     last_seen_at = models.DateTimeField(default=timezone.now, db_index=True)
 
     class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=["source", "external_id"], name="unique_feed_item")
-        ]
+        constraints = [models.UniqueConstraint(fields=["source", "external_id"], name="unique_feed_item")]
         ordering = [F("published_at").desc(nulls_last=True), "-last_seen_at"]
         indexes = [models.Index(fields=["source", "-published_at"])]
 
@@ -1062,14 +1028,18 @@ class PushOutbox(models.Model):
     # SET_NULL keeps the forensic outbox row when a subscription is purged.
     # The worker nulls the reference first so the cascade never fires.
     subscription = models.ForeignKey(
-        PushSubscription, on_delete=models.SET_NULL,
-        null=True, blank=True,
+        PushSubscription,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="outbox_entries",
     )
     # Native App-Geräte (über Push-Relay); genau eines von subscription/device.
     device = models.ForeignKey(
-        "core.MobilePushDevice", on_delete=models.SET_NULL,
-        null=True, blank=True,
+        "core.MobilePushDevice",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="outbox_entries",
     )
     payload = models.JSONField()
@@ -1400,15 +1370,9 @@ class ChecklistCompletion(models.Model):
     des Laufs.
     """
 
-    station = models.ForeignKey(
-        Station, on_delete=models.PROTECT, related_name="checklist_completions"
-    )
-    checklist = models.ForeignKey(
-        Checklist, on_delete=models.PROTECT, related_name="completions"
-    )
-    completed_by = models.ForeignKey(
-        User, on_delete=models.PROTECT, related_name="checklist_completions"
-    )
+    station = models.ForeignKey(Station, on_delete=models.PROTECT, related_name="checklist_completions")
+    checklist = models.ForeignKey(Checklist, on_delete=models.PROTECT, related_name="completions")
+    completed_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="checklist_completions")
     note = models.CharField(max_length=300, blank=True)
     item_results = models.JSONField("Ergebnisse je Prüfpunkt", default=dict, blank=True)
     is_paper_backfill = models.BooleanField("Nachtrag vom Papierbogen", default=False)
@@ -1590,9 +1554,7 @@ class PinboardNote(models.Model):
         EVENT = "event", "Termin/Hinweis"
 
     station = models.ForeignKey(Station, on_delete=models.CASCADE, related_name="pinboard_notes")
-    author = models.ForeignKey(
-        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="pinboard_notes"
-    )
+    author = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="pinboard_notes")
     title = models.CharField(max_length=140)
     body = models.TextField(max_length=2000)
     category = models.CharField(max_length=20, choices=Category.choices, default=Category.INFO)
@@ -1625,43 +1587,29 @@ class AppVersion(models.Model):
         ANDROID = "android", "Android"
         IOS = "ios", "iOS"
 
-    platform = models.CharField(
-        max_length=20,
-        choices=Platform.choices,
-        verbose_name="Plattform"
-    )
+    platform = models.CharField(max_length=20, choices=Platform.choices, verbose_name="Plattform")
     version = models.CharField(max_length=20, verbose_name="Version")
-    version_code = models.PositiveIntegerField(
-        null=True, blank=True,
-        verbose_name="Versionscode"
-    )
+    version_code = models.PositiveIntegerField(null=True, blank=True, verbose_name="Versionscode")
     is_active = models.BooleanField(
-        default=True,
-        verbose_name="Aktiv",
-        help_text="Nur aktive Versionen werden für Updates angezeigt"
+        default=True, verbose_name="Aktiv", help_text="Nur aktive Versionen werden für Updates angezeigt"
     )
     release_date = models.DateField(verbose_name="Veröffentlichungsdatum")
     download_url = models.URLField(
-        max_length=500,
-        blank=True,
-        verbose_name="Download-URL",
-        help_text="URL zum Herunterladen dieser Version"
+        max_length=500, blank=True, verbose_name="Download-URL", help_text="URL zum Herunterladen dieser Version"
     )
     changelog = models.TextField(
         blank=True,
         verbose_name="Änderungsprotokoll",
-        help_text="Markdown-Format: ## Version (Datum)\n- Änderung 1\n- Änderung 2"
+        help_text="Markdown-Format: ## Version (Datum)\n- Änderung 1\n- Änderung 2",
     )
     is_forced = models.BooleanField(
-        default=False,
-        verbose_name="Erzwungenes Update",
-        help_text="Nutzer müssen diese Version installieren"
+        default=False, verbose_name="Erzwungenes Update", help_text="Nutzer müssen diese Version installieren"
     )
     min_required_version = models.CharField(
         max_length=20,
         blank=True,
         verbose_name="Mindestversion",
-        help_text="Nutzer mit älteren Versionen müssen updaten"
+        help_text="Nutzer mit älteren Versionen müssen updaten",
     )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Erstellt am")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Aktualisiert am")
@@ -1679,10 +1627,11 @@ class AppVersion(models.Model):
     def parsed_changelog(self) -> list[_ChangelogEntry]:
         """Parse the changelog text into structured data."""
         import re
+
         if not self.changelog:
             return []
 
-        lines = self.changelog.strip().split('\n')
+        lines = self.changelog.strip().split("\n")
         result: list[_ChangelogEntry] = []
         current_entry: _ChangelogEntry | None = None
 
@@ -1692,7 +1641,7 @@ class AppVersion(models.Model):
                 continue
 
             # Check if this is a version header (e.g., "## 0.15.0 (2026-08-05)")
-            version_match = re.match(r'^##\s*(\d+\.\d+\.\d+)\s*\(([^)]+)\)$', line)
+            version_match = re.match(r"^##\s*(\d+\.\d+\.\d+)\s*\(([^)]+)\)$", line)
             if version_match:
                 if current_entry is not None:
                     result.append(current_entry)
@@ -1701,15 +1650,15 @@ class AppVersion(models.Model):
                     "date": version_match.group(2),
                     "changes": [],
                 }
-            elif line.startswith(('- ', '• ', '* ')):
+            elif line.startswith(("- ", "• ", "* ")):
                 # This is a change item
                 if current_entry is not None:
-                    change_text = line[2:].strip() if line.startswith('- ') else line[1:].strip()
+                    change_text = line[2:].strip() if line.startswith("- ") else line[1:].strip()
                     current_entry["changes"].append(change_text)
             else:
                 # This is a regular line - add to last change
                 if current_entry is not None and current_entry["changes"]:
-                    current_entry["changes"][-1] += ' ' + line
+                    current_entry["changes"][-1] += " " + line
 
         if current_entry is not None:
             result.append(current_entry)
@@ -1805,11 +1754,7 @@ class EmployeeActivation(models.Model):
     def is_open(self):
         from django.utils import timezone as _tz
 
-        return (
-            self.used_at is None
-            and self.revoked_at is None
-            and self.expires_at > _tz.now()
-        )
+        return self.used_at is None and self.revoked_at is None and self.expires_at > _tz.now()
 
 
 class QrLoginRequest(models.Model):
@@ -1872,21 +1817,20 @@ class QrTotpUse(models.Model):
 
 
 # Bereinigte technische Fehlerereignisse (H4) liegen in einem eigenen Modul.
+# Kaffeekasse: Monatsbeitrag, Teilnehmende und Kassenbewegungen
+from .coffee_models import CoffeeCashMovement, CoffeeFund, CoffeeParticipant  # noqa: E402,F401
+from .demo_models import DemoSandbox  # noqa: E402,F401
 from .diagnostics_models import ErrorEvent  # noqa: E402,F401
 
 # Widerrufbare Display-Zugaenge fuer Wandmonitore liegen in einem eigenen Modul.
 from .display_models import DisplayToken  # noqa: E402,F401
-
-# Wachenterminal (Touch-Bildschirm mit gemeinsamem Wachen-Code)
-from .terminal_models import StationTerminal, StationTerminalCode, TerminalPairing  # noqa: E402,F401
+from .feedback_models import Feedback  # noqa: E402,F401
+from .integration_models import IntegrationConfig  # noqa: E402,F401
+from .notification_models import MobilePushDevice, SignalContact, SignalOutbox, UserNotification  # noqa: E402,F401
+from .orga_models import SOPDocument, SOPReceipt, SopReceipt, SOPRevision, StandardOperatingProcedure, StationContact  # noqa: E402,F401
 
 # Betreiberangaben (Impressum, Datenschutz-Information, 2FA-Pflicht)
 from .site_profile import SiteProfile  # noqa: E402,F401
-from .integration_models import IntegrationConfig  # noqa: E402,F401
 
-# Kaffeekasse: Monatsbeitrag, Teilnehmende und Kassenbewegungen
-from .coffee_models import CoffeeCashMovement, CoffeeFund, CoffeeParticipant  # noqa: E402,F401
-from .demo_models import DemoSandbox  # noqa: E402,F401
-from .feedback_models import Feedback  # noqa: E402,F401
-from .notification_models import UserNotification, MobilePushDevice, SignalContact, SignalOutbox  # noqa: E402,F401
-from .orga_models import SOPDocument, SOPRevision, SOPReceipt, StationContact, StandardOperatingProcedure, SopReceipt  # noqa: E402,F401
+# Wachenterminal (Touch-Bildschirm mit gemeinsamem Wachen-Code)
+from .terminal_models import StationTerminal, StationTerminalCode, TerminalPairing  # noqa: E402,F401

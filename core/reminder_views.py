@@ -6,13 +6,15 @@ und ob die Erinnerungen zusätzlich per E-Mail kommen. Persönliche Erinnerungen
 (Lesefrist einer Dienstanweisung, eigene Mängel) gelten immer. Nicht für das
 Dienstkonto des Wachenterminals.
 """
+
 from __future__ import annotations
 
 from django import forms
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect, render
-from django.utils.translation import gettext as _, gettext_lazy
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_http_methods
 
 from .access import CONTENT_ROLES, membership_required
@@ -25,7 +27,9 @@ class ReminderSettingsForm(forms.Form):
     reminder_email = forms.BooleanField(
         required=False,
         label=gettext_lazy("Erinnerungen zusätzlich per E-Mail"),
-        help_text=gettext_lazy("An die E-Mail-Adresse deines Kontos, eine E-Mail je Lauf mit allen neuen Erinnerungen."),
+        help_text=gettext_lazy(
+            "An die E-Mail-Adresse deines Kontos, eine E-Mail je Lauf mit allen neuen Erinnerungen."
+        ),
     )
 
     def __init__(self, *args, membership: Membership, email_available: bool, **kwargs):
@@ -76,7 +80,9 @@ def reminder_settings(request):
     email_configured = reminder_email_enabled()
     email_available = email_configured and bool(request.user.email)
     form = ReminderSettingsForm(
-        request.POST if request.method == "POST" else None, membership=membership, email_available=email_available,
+        request.POST if request.method == "POST" else None,
+        membership=membership,
+        email_available=email_available,
     )
     if request.method == "POST" and form.is_valid():
         changed = form.save()
@@ -84,9 +90,13 @@ def reminder_settings(request):
             audit(request.user, membership.station, "membership.reminders_updated", membership, {"fields": changed})
         messages.success(request, _("Einstellungen der Erinnerungen gespeichert."))
         return redirect("reminder_settings")
-    return render(request, "core/reminder_settings.html", {
-        "form": form,
-        "email_configured": email_configured,
-        "email_available": email_available,
-        "has_categories": bool(form.categories),
-    })
+    return render(
+        request,
+        "core/reminder_settings.html",
+        {
+            "form": form,
+            "email_configured": email_configured,
+            "email_available": email_available,
+            "has_categories": bool(form.categories),
+        },
+    )

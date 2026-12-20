@@ -11,6 +11,7 @@ Regeln (docs/KAFFEEKASSE.md):
 - Der Bestand der Kasse ergibt sich aus Bareinzahlungen und Kassenbewegungen.
   Der Kassensturz vergleicht ihn mit dem gezählten Bargeld.
 """
+
 from __future__ import annotations
 
 import datetime as dt
@@ -66,11 +67,20 @@ def recent_self_report(station, user, *, amount_cents: int, method: str, reason:
     so findet die zweite die Buchung der ersten.
     """
     list(Membership.objects.select_for_update().filter(station=station, user=user).values_list("pk", flat=True))
-    return CoffeeEntry.objects.filter(
-        station=station, member=user, created_by=user, kind=CoffeeEntry.Kind.PAYMENT,
-        amount_cents=amount_cents, method=method, reason=reason,
-        created_at__gte=timezone.now() - SELF_REPORT_REPEAT_WINDOW,
-    ).order_by("-created_at").first()
+    return (
+        CoffeeEntry.objects.filter(
+            station=station,
+            member=user,
+            created_by=user,
+            kind=CoffeeEntry.Kind.PAYMENT,
+            amount_cents=amount_cents,
+            method=method,
+            reason=reason,
+            created_at__gte=timezone.now() - SELF_REPORT_REPEAT_WINDOW,
+        )
+        .order_by("-created_at")
+        .first()
+    )
 
 
 def station_zone(station):
@@ -96,6 +106,7 @@ def euro(cents: int) -> str:
 
 # --- Monatsbeiträge --------------------------------------------------------
 
+
 def ensure_fees(station, today: dt.date | None = None) -> int:
     """Bucht fehlende Monatsbeiträge bis einschließlich des laufenden Monats.
 
@@ -106,18 +117,17 @@ def ensure_fees(station, today: dt.date | None = None) -> int:
     if not station.coffee_enabled or not fund.pk or not fund.monthly_fee_cents:
         return 0
     current = month_start(today or station_today(station))
-    active_users = set(
-        Membership.objects.filter(station=station, is_active=True).values_list("user_id", flat=True)
-    )
+    active_users = set(Membership.objects.filter(station=station, is_active=True).values_list("user_id", flat=True))
     participants = [
-        p for p in CoffeeParticipant.objects.filter(station=station, since__lte=current)
-        if p.user_id in active_users
+        p for p in CoffeeParticipant.objects.filter(station=station, since__lte=current) if p.user_id in active_users
     ]
     if not participants:
         return 0
     existing = defaultdict(set)
     for user_id, period in CoffeeEntry.objects.filter(
-        station=station, kind=CoffeeEntry.Kind.FEE, correction_of__isnull=True,
+        station=station,
+        kind=CoffeeEntry.Kind.FEE,
+        correction_of__isnull=True,
         member_id__in=[p.user_id for p in participants],
     ).values_list("member_id", "period"):
         existing[user_id].add(period)
@@ -138,7 +148,7 @@ def ensure_fees(station, today: dt.date | None = None) -> int:
                             period=month,
                         )
                     created += 1
-                except (IntegrityError, ValidationError):  # paralleler Lauf war schneller
+                except IntegrityError, ValidationError:  # paralleler Lauf war schneller
                     pass
             month = add_months(month, 1)
     return created
@@ -262,7 +272,7 @@ def chosen_year(raw, current: dt.date, first_year: int | None) -> int:
     first = min(first_year or current.year, current.year)
     try:
         year = int(raw)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return current.year
     return min(max(year, first), current.year)
 
@@ -288,6 +298,7 @@ def month_summary(station, month: dt.date) -> dict:
 
 
 # --- Kasse und Konto -------------------------------------------------------
+
 
 @dataclass
 class Pots:
@@ -317,7 +328,9 @@ def pots(station) -> Pots:
 
 def last_count(station):
     return (
-        CoffeeCashMovement.objects.filter(station=station, kind=CoffeeCashMovement.Kind.COUNT, correction_of__isnull=True)
+        CoffeeCashMovement.objects.filter(
+            station=station, kind=CoffeeCashMovement.Kind.COUNT, correction_of__isnull=True
+        )
         .exclude(corrections__isnull=False)
         .select_related("created_by", "witness")
         .first()
@@ -378,11 +391,18 @@ def transfer_details(station, fund, user, amount_cents: int) -> dict | None:
         payload = epc_payload(name=name, iban=station.iban, bic=station.bic, amount_cents=amount_cents, text=text)
     except ValueError:
         return None
-    return {"payload": payload, "name": name, "iban": normalize_iban(station.iban), "bic": station.bic,
-            "amount_euros": amount_cents / 100, "text": text}
+    return {
+        "payload": payload,
+        "name": name,
+        "iban": normalize_iban(station.iban),
+        "bic": station.bic,
+        "amount_euros": amount_cents / 100,
+        "text": text,
+    }
 
 
 # --- E-Mail -----------------------------------------------------------------
+
 
 class HtmlWithImages(EmailMultiAlternatives):
     """HTML-Teil als multipart/related mit eingebetteten PNG-Bildern (``cid:…``)."""
@@ -418,15 +438,23 @@ def send_reminder_email(station, user, *, fund=None, status=None) -> bool:
     site = getattr(settings, "SITE_URL", "")
     with translation.override(settings.LANGUAGE_CODE):
         context = {
-            "station": station, "person": user.get_full_name() or user.get_username(),
-            "open_euros": status.open_cents / 100, "fee_euros": fund.monthly_fee_cents / 100,
-            "open_months": [m.label for m in status.open_months], "transfer": transfer,
-            "paypal_url": station.paypal_me_url, "wero_url": station.wero_link, "note": station.payment_note,
-            "coffee_url": f"{site}{reverse('coffee')}" if site else "", "app_name": settings.APP_NAME,
+            "station": station,
+            "person": user.get_full_name() or user.get_username(),
+            "open_euros": status.open_cents / 100,
+            "fee_euros": fund.monthly_fee_cents / 100,
+            "open_months": [m.label for m in status.open_months],
+            "transfer": transfer,
+            "paypal_url": station.paypal_me_url,
+            "wero_url": station.wero_link,
+            "note": station.payment_note,
+            "coffee_url": f"{site}{reverse('coffee')}" if site else "",
+            "app_name": settings.APP_NAME,
         }
         if status.open_cents:
             subject = _("Kaffeekasse %(station)s: %(amount)s offen") % {
-                "station": station.name, "amount": euro(status.open_cents)}
+                "station": station.name,
+                "amount": euro(status.open_cents),
+            }
         else:
             subject = _("Kaffeekasse %(station)s: Zahlungsangaben") % {"station": station.name}
         text = render_to_string("emails/coffee_reminder.txt", context)
@@ -440,6 +468,7 @@ def send_reminder_email(station, user, *, fund=None, status=None) -> bool:
 
 
 # --- Erinnerung ------------------------------------------------------------
+
 
 def _is_demo_station(station) -> bool:
     """Keine Kassenmeldungen in der gemeinsamen Demo oder in einer Demo-Wache."""
@@ -462,7 +491,10 @@ def _remind_open_fees(now=None) -> int:
 
     created = 0
     funds = CoffeeFund.objects.select_related("station").filter(
-        monthly_fee_cents__gt=0, reminder_day__gt=0, station__coffee_enabled=True, station__is_active=True,
+        monthly_fee_cents__gt=0,
+        reminder_day__gt=0,
+        station__coffee_enabled=True,
+        station__is_active=True,
     )
     for fund in funds:
         station = fund.station
@@ -481,20 +513,30 @@ def _remind_open_fees(now=None) -> int:
                 continue
             months = len(status.open_months)
             title = _("Kaffeekasse: Beitrag offen")
-            body = _("Offen: %(amount)s (%(months)s Monat(e)). Bar in die Kasse oder per Überweisung, danach in Staffeta abhaken.") % {
-                "amount": euro(status.open_cents), "months": months,
+            body = _(
+                "Offen: %(amount)s (%(months)s Monat(e)). Bar in die Kasse oder per Überweisung, danach in Staffeta abhaken."
+            ) % {
+                "amount": euro(status.open_cents),
+                "months": months,
             }
             url = reverse("coffee")
             try:
                 with transaction.atomic():
                     note, was_created = UserNotification.objects.get_or_create(
-                        user=participant.user, dedupe_key=key,
-                        defaults={"station": station, "kind": UserNotification.Kind.COFFEE_DUE,
-                                  "title": title, "body": body[:300], "url": url},
+                        user=participant.user,
+                        dedupe_key=key,
+                        defaults={
+                            "station": station,
+                            "kind": UserNotification.Kind.COFFEE_DUE,
+                            "title": title,
+                            "body": body[:300],
+                            "url": url,
+                        },
                     )
                     if was_created:
-                        _enqueue_channels(note, {"title": title, "body": body[:300], "url": url,
-                                                 "notification_id": note.pk})
+                        _enqueue_channels(
+                            note, {"title": title, "body": body[:300], "url": url, "notification_id": note.pk}
+                        )
                         created += 1
             except IntegrityError:
                 continue
@@ -513,13 +555,17 @@ def _remind_group(fund, today: dt.date) -> bool:
     station = fund.station
     month = month_start(today)
     summary = month_summary(station, month)
-    text = _("☕ Kaffeekasse: Der Beitrag für %(month)s (%(fee)s) ist fällig. Bar in die Kasse oder per Überweisung, danach in Staffeta abhaken.") % {
-        "month": formats.date_format(month, "F"), "fee": euro(fund.monthly_fee_cents),
+    text = _(
+        "☕ Kaffeekasse: Der Beitrag für %(month)s (%(fee)s) ist fällig. Bar in die Kasse oder per Überweisung, danach in Staffeta abhaken."
+    ) % {
+        "month": formats.date_format(month, "F"),
+        "fee": euro(fund.monthly_fee_cents),
     }
     if summary["total"]:
         text += " " + _("%(paid)s von %(total)s haben schon bezahlt.") % summary
-    return enqueue_for_group(station, message_text(text, url=reverse("coffee")),
-                             dedupe_key=f"coffee-group:{station.pk}:{month:%Y-%m}")
+    return enqueue_for_group(
+        station, message_text(text, url=reverse("coffee")), dedupe_key=f"coffee-group:{station.pk}:{month:%Y-%m}"
+    )
 
 
 def announce_count(movement) -> bool:
@@ -541,29 +587,38 @@ def announce_count(movement) -> bool:
         if movement.amount_cents:
             diff = euro(movement.amount_cents)
             signal_text = _("☕ Kaffeekasse: Kassensturz am %(date)s – Differenz %(diff)s.") % {
-                "date": date_str, "diff": diff}
-            body = _("Kassensturz am %(date)s – Differenz %(diff)s.") % {
-                "date": date_str, "diff": diff}
+                "date": date_str,
+                "diff": diff,
+            }
+            body = _("Kassensturz am %(date)s – Differenz %(diff)s.") % {"date": date_str, "diff": diff}
         else:
-            signal_text = _("☕ Kaffeekasse: Kassensturz am %(date)s – die Kasse stimmt.") % {
-                "date": date_str}
-            body = _("Kassensturz am %(date)s – die Kasse stimmt.") % {
-                "date": date_str}
+            signal_text = _("☕ Kaffeekasse: Kassensturz am %(date)s – die Kasse stimmt.") % {"date": date_str}
+            body = _("Kassensturz am %(date)s – die Kasse stimmt.") % {"date": date_str}
         title = _("Kaffeekasse: Kassensturz")
 
     month = month_start(station_today(station))
     participant_ids = {
-        participant.user_id for participant in CoffeeParticipant.objects.filter(station=station)
+        participant.user_id
+        for participant in CoffeeParticipant.objects.filter(station=station)
         if participant.pays_in(month)
     }
     created = False
     for membership in reminder_memberships(station):
         if membership.user_id not in participant_ids:
             continue
-        if create_notification(
-            membership.user, station, dedupe_key, UserNotification.Kind.COFFEE_DUE,
-            title, body, url, include_signal=False,
-        ) is not None:
+        if (
+            create_notification(
+                membership.user,
+                station,
+                dedupe_key,
+                UserNotification.Kind.COFFEE_DUE,
+                title,
+                body,
+                url,
+                include_signal=False,
+            )
+            is not None
+        ):
             created = True
     signal_sent = enqueue_for_group(station, signal_text, dedupe_key=dedupe_key)
     return created or signal_sent

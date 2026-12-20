@@ -13,7 +13,6 @@ from django.utils.translation import gettext_lazy as _lazy
 from .models import Station, StationTask, StationTaskCompletion
 from .services import audit
 
-
 DEFAULT_TASKS = (
     # Gruene Zone: taegliche Routine
     (_lazy("Fahrzeugcheck"), StationTask.Band.DAILY, None, "", 10),
@@ -91,9 +90,7 @@ def iso_week_label(value: date) -> str:
 
 def tasks_for_date(station, work_date: date):
     tasks = list(
-        StationTask.objects.filter(station=station, is_active=True).order_by(
-            "band", "weekday", "sort_order", "title"
-        )
+        StationTask.objects.filter(station=station, is_active=True).order_by("band", "weekday", "sort_order", "title")
     )
     return [task for task in tasks if task.applies_to_date(work_date)]
 
@@ -123,11 +120,13 @@ def day_board(station, work_date: date):
             completion = task.completions.first()
         if completion:
             done_count += 1
-        groups[task.band].append({
-            "task": task,
-            "completion": completion,
-            "urgency": task.get_urgency(work_date),
-        })
+        groups[task.band].append(
+            {
+                "task": task,
+                "completion": completion,
+                "urgency": task.get_urgency(work_date),
+            }
+        )
 
     def _urgency_sort_key(item):
         is_done = 1 if item["completion"] else 0
@@ -161,9 +160,7 @@ def week_board(station, any_day: date):
     monday = week_monday(any_day)
     days = [monday + timedelta(days=offset) for offset in range(7)]
     tasks = list(
-        StationTask.objects.filter(station=station, is_active=True).order_by(
-            "band", "weekday", "sort_order", "title"
-        )
+        StationTask.objects.filter(station=station, is_active=True).order_by("band", "weekday", "sort_order", "title")
     )
     done_map = completions_for_dates(station, days)
     daily = [task for task in tasks if task.band == StationTask.Band.DAILY]
@@ -178,18 +175,22 @@ def week_board(station, any_day: date):
             completion = done_map.get((task.pk, day))
             if not completion and task.repeat == StationTask.Repeat.ONCE and task.due_date:
                 completion = task.completions.first()
-            day_tasks.append({
-                "task": task,
-                "completion": completion,
-                "urgency": task.get_urgency(day),
-            })
-        columns.append({
-            "date": day,
-            "is_today": day == timezone.localdate(),
-            "tasks": day_tasks,
-            "done_count": sum(1 for item in day_tasks if item["completion"]),
-            "total": len(day_tasks),
-        })
+            day_tasks.append(
+                {
+                    "task": task,
+                    "completion": completion,
+                    "urgency": task.get_urgency(day),
+                }
+            )
+        columns.append(
+            {
+                "date": day,
+                "is_today": day == timezone.localdate(),
+                "tasks": day_tasks,
+                "done_count": sum(1 for item in day_tasks if item["completion"]),
+                "total": len(day_tasks),
+            }
+        )
     return {
         "monday": monday,
         "week_label": iso_week_label(monday),
@@ -205,20 +206,22 @@ def month_tasks(station, any_day: date):
     first = any_day.replace(day=1)
     last_day = calendar.monthrange(first.year, first.month)[1]
     days = [first + timedelta(days=offset) for offset in range(last_day)]
-    tasks = StationTask.objects.filter(
-        station=station, is_active=True, repeat=StationTask.Repeat.MONTHLY
-    ).order_by("month_day", "sort_order", "title")
+    tasks = StationTask.objects.filter(station=station, is_active=True, repeat=StationTask.Repeat.MONTHLY).order_by(
+        "month_day", "sort_order", "title"
+    )
     done_map = completions_for_dates(station, days)
     items = []
     for task in tasks:
         for day in days:
             if task.applies_to_date(day):
-                items.append({
-                    "task": task,
-                    "date": day,
-                    "completion": done_map.get((task.pk, day)),
-                    "urgency": task.get_urgency(day),
-                })
+                items.append(
+                    {
+                        "task": task,
+                        "date": day,
+                        "completion": done_map.get((task.pk, day)),
+                        "urgency": task.get_urgency(day),
+                    }
+                )
     return items
 
 
@@ -233,9 +236,7 @@ def toggle_task_completion(*, task, membership, work_date: date, mark_done: bool
             is_active=True,
         )
         existing = (
-            StationTaskCompletion.objects.select_for_update()
-            .filter(task=locked_task, work_date=work_date)
-            .first()
+            StationTaskCompletion.objects.select_for_update().filter(task=locked_task, work_date=work_date).first()
         )
         if mark_done:
             if existing:
@@ -246,13 +247,25 @@ def toggle_task_completion(*, task, membership, work_date: date, mark_done: bool
                 work_date=work_date,
                 completed_by=membership.user,
             )
-            audit(membership.user, station, "station_task.completed", completion, {
-                "fields": ["task", "work_date"],
-            })
+            audit(
+                membership.user,
+                station,
+                "station_task.completed",
+                completion,
+                {
+                    "fields": ["task", "work_date"],
+                },
+            )
             return completion
         if existing:
-            audit(membership.user, station, "station_task.reopened", existing, {
-                "fields": ["task", "work_date"],
-            })
+            audit(
+                membership.user,
+                station,
+                "station_task.reopened",
+                existing,
+                {
+                    "fields": ["task", "work_date"],
+                },
+            )
             existing.delete()
     return None

@@ -1,4 +1,5 @@
 """Demo-Kennzahlen als Karte im Feedback-Posteingang (core/demo_stats.py)."""
+
 from django import template
 
 from core.demo_stats import operator_summary

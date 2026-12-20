@@ -92,7 +92,7 @@ def changelog_section(version, changelog):
     for start, line in enumerate(lines):
         if heading.match(line):
             body = []
-            for text in lines[start + 1:]:
+            for text in lines[start + 1 :]:
                 if text.startswith("## "):
                     break
                 body.append(text)

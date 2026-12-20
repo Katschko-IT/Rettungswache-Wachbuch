@@ -52,9 +52,7 @@ class SafetyMigrationTests(TransactionTestCase):
         )
         station = old.get_model("core", "Station").objects.create(name="Wache", slug="safety-test")
         user = old.get_model("auth", "User").objects.create(username="safety-mig-user")
-        form = old.get_model("core", "SafetyForm").objects.create(
-            station=station, title="Brandschutz", created_by=user
-        )
+        form = old.get_model("core", "SafetyForm").objects.create(station=station, title="Brandschutz", created_by=user)
         revision = old.get_model("core", "SafetyFormRevision").objects.create(
             form=form, version=1, content="Inhalt", fields=[], created_by=user
         )
@@ -175,9 +173,7 @@ class SafetyMigrationTests(TransactionTestCase):
         second_old = ContentType.objects.get(app_label="safety", model="safetyformrevision")
         MigrationExecutor(connection).migrate([self.before[0]])
         first_dup = ContentType.objects.create(app_label="safety", model="safetyform")
-        first_right = Permission.objects.create(
-            content_type=first_dup, codename="view_safetyform", name="Lesen"
-        )
+        first_right = Permission.objects.create(content_type=first_dup, codename="view_safetyform", name="Lesen")
         second_dup = ContentType.objects.create(app_label="safety", model="safetyformrevision")
         log_user = User.objects.create(username="safety-log-user")
         log_entry = LogEntry.objects.create(
@@ -196,9 +192,7 @@ class SafetyMigrationTests(TransactionTestCase):
             self.assertTrue(Permission.objects.filter(pk=first_right.pk).exists())
             self.assertEqual(ContentType.objects.get(pk=second_old.pk).app_label, "core")
             self.assertTrue(ContentType.objects.filter(pk=second_dup.pk).exists())
-            self.assertTrue(
-                LogEntry.objects.filter(pk=log_entry.pk, content_type=second_dup).exists()
-            )
+            self.assertTrue(LogEntry.objects.filter(pk=log_entry.pk, content_type=second_dup).exists())
         finally:
             log_entry.delete()
             first_dup.delete()
@@ -210,9 +204,7 @@ class SafetyMigrationTests(TransactionTestCase):
     def test_reverse_conflict_keeps_content_type_on_new_app(self):
         old = ContentType.objects.get(app_label="safety", model="safetyform")
         duplicate = ContentType.objects.create(app_label="core", model="safetyform")
-        right = Permission.objects.create(
-            content_type=duplicate, codename="view_safetyform", name="Lesen"
-        )
+        right = Permission.objects.create(content_type=duplicate, codename="view_safetyform", name="Lesen")
         perm_user = User.objects.create(username="safety-reverse-user")
         perm_user.user_permissions.add(right)
         try:

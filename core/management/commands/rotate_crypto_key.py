@@ -106,15 +106,17 @@ class Command(BaseCommand):
             pending += 1
 
         if options["dry_run"]:
-            self.stdout.write(self.style.WARNING(
-                "Dry-Run – es wurden keine Änderungen gespeichert."
-            ))
-        self.stdout.write(self.style.SUCCESS(
-            f"Geprüft: {scanned}  ·  Re-verschlüsselt: {pending}  ·  "
-            f"Legacy-Klartext: {stale}  ·  Nicht lesbar: {broken}"
-        ))
+            self.stdout.write(self.style.WARNING("Dry-Run – es wurden keine Änderungen gespeichert."))
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"Geprüft: {scanned}  ·  Re-verschlüsselt: {pending}  ·  "
+                f"Legacy-Klartext: {stale}  ·  Nicht lesbar: {broken}"
+            )
+        )
         if broken:
-            self.stderr.write(self.style.ERROR(
-                f"{broken} Geheimnis(se) konnten nicht entschlüsselt werden – "
-                "CRYPTO_PREVIOUS_MASTER_KEY prüfen oder Datensatz manuell kontrollieren."
-            ))
+            self.stderr.write(
+                self.style.ERROR(
+                    f"{broken} Geheimnis(se) konnten nicht entschlüsselt werden – "
+                    "CRYPTO_PREVIOUS_MASTER_KEY prüfen oder Datensatz manuell kontrollieren."
+                )
+            )

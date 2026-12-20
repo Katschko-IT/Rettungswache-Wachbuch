@@ -2,11 +2,13 @@
 # Neue Regelgruppen kommen nur zusammen mit der Bereinigung des Altbestands
 # dazu; offene Gruppen stehen in docs/REMEDIATION-ROADMAP-2026-08.md (R-012).
 target-version = "py315"
+line-length = 120
 
 [lint]
 select = [
     "E4", "E7", "E9",  # fehlerkritische pycodestyle-Regeln
     "F",               # Pyflakes
+    "I",               # isort: sortierte Imports
     "W",               # Leerzeichen am Zeilenende, fehlender Zeilenumbruch
     "B",               # flake8-bugbear: wahrscheinliche Fehler
     "S",               # flake8-bandit: Sicherheitsregeln (SAST)
@@ -28,7 +30,7 @@ ignore = [
 
 [lint.per-file-ignores]
 # Migrationen bleiben, wie Django sie erzeugt hat.
-"*/migrations/*" = ["F401", "W", "B", "S", "UP", "C4", "SIM", "PIE", "DJ"]
+"*/migrations/*" = ["F401", "W", "B", "S", "UP", "C4", "SIM", "PIE", "DJ", "I"]
 # Tests: assert, Testpasswörter, Hilfsfunktionen in Schleifen mit subTest, Stilregeln
 # (u. a. verschachtelte with) und feste Testdaten ohne Zeitzone.
 "core/test_*.py" = ["S", "B023", "DTZ", "SIM117", "SIM118", "SIM300"]
@@ -47,3 +49,10 @@ ignore = [
 # der Konsole.
 "scripts/**" = ["T201"]
 ".github/scripts/**" = ["T201"]
+
+[lint.isort]
+known-first-party = ["config", "core", "wiki", "safety"]
+
+[format]
+# Migrationen bleiben, wie Django sie erzeugt hat.
+exclude = ["*/migrations/*"]

@@ -15,23 +15,40 @@ from django.test import Client, TestCase
 from django.urls import reverse
 
 MOJIBAKE_MARKERS = (
-    "Ã¤", "Ã¶", "Ã¼", "ÃŸ", "â€“", "â€ž", "â€œ", "\ufffd",
-    "ÃÂ¤", "ÃÂ¶", "ÃÂ¼", "ÃÂŸ",
+    "Ã¤",
+    "Ã¶",
+    "Ã¼",
+    "ÃŸ",
+    "â€“",
+    "â€ž",
+    "â€œ",
+    "\ufffd",
+    "ÃÂ¤",
+    "ÃÂ¶",
+    "ÃÂ¼",
+    "ÃÂŸ",
 )
 
 
 class ErrorPageUtf8Tests(TestCase):
     def test_error_templates_render_expected_umlauts(self):
         cases = [
-            ("errors/400.html", {"status_code": 400, "error_label": "Ungültige Anfrage"},
-             "Bitte prüfe Eingaben oder Link."),
-            ("errors/403.html", {"status_code": 403, "error_label": "Zugriff verweigert"},
-             "keine Berechtigung für diese Seite"),
-            ("errors/404.html", {"status_code": 404, "error_label": "Nicht gefunden",
-                                 "user": SimpleNamespace(is_authenticated=True)},
-             "Zur Übersicht"),
-            ("errors/500.html", {"status_code": 500, "error_label": "Interner Fehler"},
-             "helfen können"),
+            (
+                "errors/400.html",
+                {"status_code": 400, "error_label": "Ungültige Anfrage"},
+                "Bitte prüfe Eingaben oder Link.",
+            ),
+            (
+                "errors/403.html",
+                {"status_code": 403, "error_label": "Zugriff verweigert"},
+                "keine Berechtigung für diese Seite",
+            ),
+            (
+                "errors/404.html",
+                {"status_code": 404, "error_label": "Nicht gefunden", "user": SimpleNamespace(is_authenticated=True)},
+                "Zur Übersicht",
+            ),
+            ("errors/500.html", {"status_code": 500, "error_label": "Interner Fehler"}, "helfen können"),
         ]
         for template, context, expected in cases:
             with self.subTest(template=template):
@@ -41,9 +58,7 @@ class ErrorPageUtf8Tests(TestCase):
                     self.assertNotIn(marker, rendered)
 
     def test_error_template_500_covers_all_three_umlauts(self):
-        rendered = render_to_string(
-            "errors/500.html", {"status_code": 500, "error_label": "Interner Fehler"}
-        )
+        rendered = render_to_string("errors/500.html", {"status_code": 500, "error_label": "Interner Fehler"})
         for expected in ("helfen können", "ungefähr die durchgeführte Aktion", "zurückgegeben"):
             with self.subTest(expected=expected):
                 self.assertIn(expected, rendered)

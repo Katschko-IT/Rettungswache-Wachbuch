@@ -1,4 +1,5 @@
 """Arbeitssicherheit: Schalter, Navigation, Modulseite und Karte."""
+
 from pathlib import Path
 
 from django.contrib.auth.models import User
@@ -109,9 +110,13 @@ class SafetySettingsTests(SafetyModuleBase):
     def test_settings_form_saves_switches(self):
         self.client.force_login(self.admin)
         data = {
-            "name": self.station.name, "organization_profile": self.station.organization_profile,
-            "holiday_state": self.station.holiday_state, "traffic_radius_km": 25,
-            "safety_enabled": "on", "safety_trainings_enabled": "on", "safety_names_agreed": "on",
+            "name": self.station.name,
+            "organization_profile": self.station.organization_profile,
+            "holiday_state": self.station.holiday_state,
+            "traffic_radius_km": 25,
+            "safety_enabled": "on",
+            "safety_trainings_enabled": "on",
+            "safety_names_agreed": "on",
         }
         response = self.client.post(reverse("station_settings"), data)
         self.assertEqual(response.status_code, 302)
@@ -129,8 +134,11 @@ class SafetySettingsTests(SafetyModuleBase):
     def test_settings_page_shows_labels(self):
         self.client.force_login(self.admin)
         page = self.client.get(reverse("station_settings"))
-        for label in ("Arbeitssicherheit", "Unterweisungen (Arbeitssicherheit)",
-                      "Namen offener Unterweisungen für die Leitung anzeigen"):
+        for label in (
+            "Arbeitssicherheit",
+            "Unterweisungen (Arbeitssicherheit)",
+            "Namen offener Unterweisungen für die Leitung anzeigen",
+        ):
             self.assertContains(page, label)
 
 
@@ -187,7 +195,9 @@ class SafetyCardTests(SafetyModuleBase):
 
 class NavigationIconTests(TestCase):
     def test_every_catalog_key_has_an_icon_symbol(self):
-        sprite = (Path(__file__).resolve().parents[1] / "core" / "static" / "core" / "icons.svg").read_text(encoding="utf-8")
+        sprite = (Path(__file__).resolve().parents[1] / "core" / "static" / "core" / "icons.svg").read_text(
+            encoding="utf-8"
+        )
         for key in CATALOG:
             with self.subTest(key=key):
                 self.assertIn(f'id="i-{key}"', sprite)
