@@ -9,7 +9,7 @@
 #   - das TLS-Zertifikat gilt noch mindestens CERT_MIN_DAYS Tage (entfällt
 #     bei lokaler CA)
 #   - alle Dauerdienste laufen (db, redis, web, Worker, backup und je nach
-#     Profil caddy, demo-cleaner, signal; HEALTH_SERVICES ersetzt die
+#     Profil caddy, demo-cleaner; HEALTH_SERVICES ersetzt die
 #     Grundliste, z. B. auf dem Pi); keiner ist "unhealthy" oder startet
 #     ständig neu
 #   - höchstens ERRORS_MAX_15MIN Serverfehler (5xx) in 15 Minuten
@@ -81,7 +81,7 @@ HEALTH_CA_FILE="${HEALTH_CA_FILE:-${HEALTH_CA_BUNDLE:-}}"
 OFFSITE_BACKUP_DIR="${OFFSITE_BACKUP_DIR:-${BACKUP_OFFSITE_DIR:-}}"
 BACKUP_OFFSITE_MAX_AGE_HOURS="${BACKUP_OFFSITE_MAX_AGE_HOURS:-}"
 # Ersetzt die Grundliste der Dauerdienste (Pi ohne feed-/push-worker, mit
-# proxy); Profile (https, demo, signal) kommen weiter dazu.
+# proxy); Profile (https, demo) kommen weiter dazu.
 HEALTH_SERVICES="${HEALTH_SERVICES:-}"
 CERT_MIN_DAYS="${CERT_MIN_DAYS:-14}"
 DISK_MAX_PERCENT="${DISK_MAX_PERCENT:-85}"
@@ -375,7 +375,6 @@ check_containers() {
     esac
     if has_profile https; then services="$services caddy"; fi
     if has_profile demo || [ "$(env_get DEMO_SANDBOX)" = "true" ]; then services="$services demo-cleaner"; fi
-    if has_profile signal; then services="$services signal"; fi
     # shellcheck disable=SC2086 # Dienstnamen sind geprüft: a-z, 0-9, -
     services=$(printf '%s\n' $services | awk '!seen[$0]++' | tr '\n' ' ')
     for service in $services; do

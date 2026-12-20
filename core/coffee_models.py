@@ -46,15 +46,12 @@ class CoffeeFund(models.Model):
             "Bei offenem Beitrag an die E-Mail-Adresse im Konto – mit Überweisungs-QR (GiroCode), IBAN und Betrag."
         ),
     )
-    signal_group_reminder = models.BooleanField(
-        _("Monatliche Erinnerung in die Signal-Gruppe"),
+    notify_counts = models.BooleanField(
+        _("Kassensturz-Ergebnis an Teilnehmende melden"),
         default=False,
-        help_text=_("Ohne Namen: „Der Beitrag für November ist fällig – 5 von 12 haben schon bezahlt.“"),
-    )
-    signal_group_counts = models.BooleanField(
-        _("Kassensturz-Ergebnis in die Signal-Gruppe"),
-        default=False,
-        help_text=_("Datum und ob die Kasse stimmte – ohne Namen."),
+        help_text=_(
+            "Nach einem Kassensturz eine kurze Meldung ohne Namen an aktive Teilnehmende der Kaffeekasse senden."
+        ),
     )
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")

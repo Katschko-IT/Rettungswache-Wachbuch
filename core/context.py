@@ -3,7 +3,6 @@ from django.utils.functional import SimpleLazyObject
 
 from .access import CONTENT_ROLES, get_membership
 from .models import HandoverEntry
-from .signal_messenger import signal_enabled
 
 
 def current_membership(request):
@@ -107,7 +106,6 @@ def application_metadata(request):
         "demo_tour": demo_tour(request),
         "public_data_protection_officers": public_dpo_contacts,
         "site_profile": SimpleLazyObject(_current_site_profile),
-        "signal_enabled": signal_enabled(),
     }
 
 

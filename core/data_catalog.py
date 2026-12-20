@@ -81,7 +81,6 @@ CHANNEL_LABELS = {
     "public": "öffentliche Seite",
     "export": "Export/Datei",
     "email": "E-Mail",
-    "signal": "Signal",
     "push": "Push",
 }
 
@@ -99,7 +98,6 @@ CHANNEL_LEGEND = (
     ("öffentliche Seite", "Impressum, Datenschutz und Anmeldung ohne Konto"),
     ("Export/Datei", "CSV-, ICS- oder Druckausgabe"),
     ("E-Mail", "Versand über den eingetragenen SMTP-Server (nur wenn eingerichtet)"),
-    ("Signal", "Versand über Signal (nur wenn eingerichtet)"),
     ("Push", "Benachrichtigung an Browser oder App (nur wenn eingerichtet)"),
     ("Django-Admin", "aus `admin.site` abgeleitet: Superuser lesen oder ändern ohne Bindung an eine Wache"),
 )
@@ -129,12 +127,6 @@ def _push_days() -> int:
     from core.models import PushOutbox
 
     return PushOutbox.RETENTION_DAYS
-
-
-def _signal_days() -> int:
-    from core.signal_messenger import OUTBOX_RETENTION_DAYS
-
-    return OUTBOX_RETENTION_DAYS
 
 
 def _error_days() -> int:
@@ -208,13 +200,6 @@ RETENTION_RULES = {
             automatic=True,
         ),
         RetentionRule(
-            "signal_outbox",
-            "Signal-Warteschlange",
-            "gesendete Nachrichten nach 30 Tagen (Signal-Worker)",
-            lambda: f"gesendete Nachrichten nach {_days(_signal_days())} (Signal-Worker)",
-            automatic=True,
-        ),
-        RetentionRule(
             "feed",
             "Meldungen",
             "90 Tage nach dem letzten Abruf (RETENTION_FEED_DAYS, `housekeeping`)",
@@ -272,7 +257,7 @@ RETENTION_RULES = {
         RetentionRule(
             "withdrawal",
             "Freiwillige Angabe",
-            "beim Widerruf sofort entfernt (Geburtstag: Tag und Monat geleert; Signal: Nummer gelöscht)",
+            "beim Widerruf sofort entfernt (Geburtstag: Tag und Monat geleert)",
             automatic=True,
         ),
         RetentionRule(
@@ -383,12 +368,6 @@ def _gate_terminal() -> bool:
     return bool(getattr(settings, "TERMINAL_ENABLED", False))
 
 
-def _gate_signal() -> bool:
-    from core.signal_messenger import signal_enabled
-
-    return signal_enabled()
-
-
 def _gate_demo() -> bool:
     from core.demo_sandbox import sandbox_enabled
 
@@ -403,7 +382,6 @@ def _gate_feedback() -> bool:
 
 GATES = {
     "terminal": ("TERMINAL_ENABLED", _gate_terminal),
-    "signal": ("SIGNAL_API_URL und SIGNAL_NUMBER", _gate_signal),
     "demo_sandbox": ("DEMO_SANDBOX", _gate_demo),
     "feedback": ("FEEDBACK_ENABLED", _gate_feedback),
 }
@@ -617,7 +595,7 @@ MODULES = (
             ),
             ModelSpec(
                 "core.IntegrationConfig",
-                "Anbindungen: SMTP-Zugang, Empfänger für Störungsmeldungen, Signal-Absendernummer",
+                "Anbindungen: SMTP-Zugang, Empfänger für Störungsmeldungen",
                 ("admin",),
                 ("admin",),
                 ("web",),
@@ -1308,7 +1286,7 @@ MODULES = (
                 "Persönlicher Hinweis: Titel, Text, Link, gelesen",
                 ("self",),
                 ("system",),
-                ("web", "app", "push", "signal", "email"),
+                ("web", "app", "push", "email"),
                 "gap",
                 note="Fristen-Erinnerungen und Wochenübersicht (Arten deadline_due, sop_due) gehen an Schichtleitung, "
                 "Master-Admin und Personen mit passender Funktion nach eigenem Abo, Lesefristen persönlich an die offenen "
@@ -1316,8 +1294,8 @@ MODULES = (
                 "Mangel oder Dienstanweisung, aber keine anderen Personen. Per E-Mail nur nach eigener Wahl der Person. "
                 "Zeitgesteuert nur zwischen 06:00 und 22:00 Uhr (Ruhezeit). "
                 "Technische Hinweise zum Server (Art system_health, Host-Überwachung) erhalten nur Master-Admins echter Wachen: "
-                "übersetzte Codes, Zeiten und Zahlen, keine Inhalte aus Staffeta. Neben Posteingang und Push gehen sie an "
-                "bestätigte Signal-Nummern und, wenn E-Mail eingerichtet ist, an die E-Mail-Adresse der Master-Admins und an "
+                "übersetzte Codes, Zeiten und Zahlen, keine Inhalte aus Staffeta. Neben Posteingang und Push gehen sie, "
+                "wenn E-Mail eingerichtet ist, an die E-Mail-Adresse der Master-Admins und an "
                 "HEALTH_ALERT_EMAIL (docs/BETRIEB-PI-LAN.md).",
             ),
             ModelSpec(
@@ -1353,27 +1331,6 @@ MODULES = (
                 "technical",
                 note="Nur Zeitpunkte und Anzahlen, keine Personen; der Master-Admin echter Wachen sieht den Stand "
                 "unter System (ohne Anzahl, nicht in der öffentlichen Demo).",
-            ),
-        ),
-    ),
-    ModuleSpec(
-        "signal",
-        "Signal-Benachrichtigungen",
-        "Erinnerungen über Signal an Personen, die ihre Nummer selbst bestätigt haben (docs/SIGNAL.md).",
-        gate="signal",
-        web_prefixes=("/konto/signal/", "/einstellungen/signal/"),
-        entry_url="signal_account",
-        models=(
-            ModelSpec(
-                "core.SignalContact", "Signal-Nummer mit Bestätigung", ("self",), ("self",), ("web",), "withdrawal"
-            ),
-            ModelSpec(
-                "core.SignalOutbox",
-                "Warteschlange: Empfänger und Nachrichtentext",
-                ("superuser",),
-                ("system",),
-                ("signal",),
-                "signal_outbox",
             ),
         ),
     ),
@@ -1845,8 +1802,6 @@ FIELD_OVERRIDES = {
     "core.Feedback.name": ("Kontakt/Name", "freiwillig"),
     "core.SiteProfile.represented_by": ("Kontakt/Name", "öffentlich im Impressum"),
     "core.SiteProfile.content_responsible": ("Kontakt/Name", "öffentlich im Impressum"),
-    "core.SignalContact.number": ("Kontakt/Name", "Telefonnummer, erst nach Bestätigung genutzt"),
-    "core.SignalOutbox.recipient": ("Kontakt/Name", "Telefonnummer oder Gruppen-ID"),
     "core.SOPReceipt.ip_address": (
         None,
         "seit 0.26.1 nicht mehr befüllt; Altwerte entfernt der einmalige Befehl `cleanup_legacy_data`; Sicherungen behalten sie bis zum Ablauf",
@@ -1951,8 +1906,6 @@ NAME_FIELDS = (
     "core.Feedback.name",
     "core.SiteProfile.represented_by",
     "core.SiteProfile.content_responsible",
-    "core.SignalContact.number",
-    "core.SignalOutbox.recipient",
 )
 
 PERSON_KINDS = ("Person (Konto)", "Kontakt/Name", "Netzwerk/Gerät", "persönliche Angabe")

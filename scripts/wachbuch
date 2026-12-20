@@ -91,7 +91,21 @@ dc() {
 }
 # Mit jedem Profil aus docker-compose.yml (ersetzt COMPOSE_PROFILES): sieht
 # auch Dienste, deren Profil gerade aus ist.
-dc_all() { dc --profile ops --profile https --profile demo --profile signal "$@"; }
+dc_all() { dc --profile ops --profile https --profile demo "$@"; }
+
+cleanup_legacy_signal() {
+    # Entfernt einen evtl. noch laufenden Signal-Container aus 0.28.x, ohne
+    # das Volume signal-data ungefragt zu löschen (docs/SIGNAL.md).
+    legacy=$(docker ps -a --filter "label=com.docker.compose.service=signal" --format "{{.ID}} {{.Names}}" 2>/dev/null || true)
+    [ -n "$legacy" ] || return 0
+    printf '%s\n' "$legacy" | while read -r cid cname; do
+        [ -n "$cid" ] || continue
+        docker stop "$cid" >/dev/null 2>&1 || true
+        docker rm "$cid" >/dev/null 2>&1 || true
+        say "Alter Signal-Container entfernt: $cname"
+    done
+    warn "Signal entfällt ab 0.29. Bitte das verknüpfte Gerät am Wachen-Handy entfernen (Signal -> Einstellungen -> Verknüpfte Geräte). Das alte Volume signal-data wurde nicht automatisch gelöscht (siehe docs/SIGNAL.md)."
+}
 
 env_get() {
     value=$(sed -n "s/^$1=//p" .env | tail -n 1)
@@ -482,6 +496,7 @@ Migrationen von $current; die alte Version kann daran scheitern. Danach mit
         warn "Datenbank läuft nicht – Update ohne vorheriges Backup; startet eine neue Version nicht, gibt es keinen Rollback."
     fi
     start_or_roll_back || die "Update auf $target fehlgeschlagen (Meldungen oben)."
+    cleanup_legacy_signal
     cmd_status
 }
 

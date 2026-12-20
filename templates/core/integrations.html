@@ -71,28 +71,6 @@
   {% if not email_active %}<p class="field-hint">{% translate "Wirkt erst, wenn E-Mail eingerichtet ist." %}</p>{% endif %}
 </section>
 
-<section class="form-card narrow integration-card" aria-labelledby="int-signal">
-  <div class="integration-head">
-    <h2 id="int-signal">{% translate "Signal" %}</h2>
-    {% if signal_service and signal_number %}<span class="status-label status-done">{% translate "Eingerichtet" %}</span>
-    {% elif signal_number %}<span class="status-label warning">{% translate "Signal-Dienst läuft nicht" %}</span>
-    {% else %}<span class="status-label neutral">{% translate "Nicht eingerichtet" %}</span>{% endif %}
-  </div>
-  <p>{% translate "Erinnerungen und Hinweise über ein Signal-Konto der Wache." %}</p>
-  {% if signal_env %}
-    <p class="field-hint">{% translate "Die Absendernummer steht in der Datei .env auf dem Server (SIGNAL_NUMBER) und wird dort geändert." %}</p>
-  {% else %}
-    <form method="post">
-      {% csrf_token %}
-      <input type="hidden" name="action" value="signal">
-      {% include "core/_setup_field.html" with field=signal_form.signal_number %}
-      <p class="form-actions"><button class="button primary" type="submit"{% if demo %} disabled{% endif %}>{% translate "Speichern" %}</button></p>
-    </form>
-  {% endif %}
-  {% if not signal_service %}<p class="field-hint">{% translate "Der Signal-Dienst ist ein eigener Container und wird auf dem Server gestartet (SIGNAL_API_URL in der Datei .env, Anleitung: docs/SIGNAL.md)." %}</p>{% endif %}
-  <p class="form-actions"><a class="button secondary" href="{% url 'signal_admin' %}">{% translate "Koppeln und Wachengruppe wählen" %}</a></p>
-</section>
-
 <section class="form-card narrow integration-card" aria-labelledby="int-station">
   <h2 id="int-station">{% translate "Dienste der Wache" %}</h2>
   <p>{% translate "Diese Dienste werden in den Einstellungen der Wache ein- und ausgeschaltet." %}</p>
@@ -111,7 +89,6 @@
   <ul class="integration-list">
     <li><span>{% translate "Push-Benachrichtigungen im Browser" %} <code>WEB_PUSH_ENABLED</code></span>{% include "core/_integration_state.html" with on=web_push %}</li>
     <li><span>{% translate "Push-Benachrichtigungen in der App" %} <code>PUSH_RELAY_URL</code></span>{% include "core/_integration_state.html" with on=push_relay %}</li>
-    <li><span>{% translate "Signal-Dienst" %} <code>SIGNAL_API_URL</code></span>{% include "core/_integration_state.html" with on=signal_service %}</li>
     <li><span>{% translate "Erlaubte Quellen für externe Meldungen" %} <code>FEED_ALLOWED_HOSTS</code></span>
       {% if feed_hosts %}<span class="status-label status-done">{{ feed_hosts|length }}</span>{% else %}<span class="status-label neutral">{% translate "Keine" %}</span>{% endif %}</li>
   </ul>

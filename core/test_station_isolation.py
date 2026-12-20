@@ -725,7 +725,6 @@ AUSNAHMEN: dict[str, str] = {
     "qr_login_manual": "Manuelle Code-Eingabe in der eigenen Wache (station=membership.station).",
     "qr_login_wait_id": "Öffentliche Warteseite mit UUID; liefert keine Daten der Wache.",
     "push_settings": "Persönliche Push-Subscription in der eigenen Wache.",
-    "signal_account": "Persönliche Signal-Benachrichtigungseinstellung.",
     "reminder_settings": "Persönliche Fristenerinnerungen.",
     "birthday_settings": "Eigene Geburtstagssichtbarkeit.",
     "coffee_email_preference": "Eigene E-Mail-Erinnerung der Kaffeekasse.",
@@ -736,7 +735,7 @@ AUSNAHMEN: dict[str, str] = {
     "display_start": "Display-Starttoken setzt nur Cookie für den zum Token gehörenden Monitor.",
     "terminal_start": "Terminal-Starttoken setzt nur Cookie für das zum Token gehörende Terminal.",
     "calendar_feed_token_ics": "Abo-Token authentifiziert die Wache; zusätzlich separat in Testmethode geprüft.",
-    # Ersteinrichtung, Demo, Display-/Terminal-Laufzeit und Signal-QR
+    # Ersteinrichtung, Demo, Display-/Terminal-Laufzeit
     "setup_wizard": "Ersteinrichtung der Installation.",
     "setup_weather_preview": "Wettervorschau der Ersteinrichtung.",
     "setup_done": "Abschlussseite der Ersteinrichtung.",
@@ -754,7 +753,6 @@ AUSNAHMEN: dict[str, str] = {
     "terminal_menu": "Terminal-Alltagsmenü für eigene Wache.",
     "terminal_pair": "Kopplung eines Geräts am eigenen Terminal.",
     "terminal_pair_qr": "Kopplungs-QR für eigenes Terminal.",
-    "chat_signal_qr": "Signal-Gruppen-QR der eigenen Wache.",
     # Parameterlose Erstell-, Verwaltungs- und Einstellungsrouten (wirken nur auf eigene Wache)
     "handover_create": "Erstellt Übergabe nur in request.membership.station.",
     "defect_create_web": "Erstellt Mangel nur in request.membership.station.",
@@ -787,7 +785,6 @@ AUSNAHMEN: dict[str, str] = {
     "legal_settings": "Impressum/Datenschutz-Ansprechpartner der eigenen Wache.",
     "presentation_settings": "Leisten-Sortierung nur für request.membership.station.",
     "integrations": "Anbindungen nur für request.membership.station.",
-    "signal_admin": "Signal-Gruppenkonfiguration nur für request.membership.station.",
     "terminal_admin": "Terminalverwaltung nur für request.membership.station.",
     "masterdata_import": "Stammdatenimport-Übersicht für eigene Wache.",
     "masterdata_import_run": "Stammdatenimport-Assistent (kind ist fixer Importtyp, kein Wachenobjekt).",

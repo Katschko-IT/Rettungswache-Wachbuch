@@ -971,24 +971,21 @@ class ScheduledWorkerStepTests(_StationMixin, TestCase):
         ):
             _notify_crew_one_watch_pass()
 
-    def test_signal_goes_out_before_the_reminders_and_one_shot_runs_none(self):
+    def test_one_shot_runs_no_scheduled_reminders(self):
         """Ersatzlauf von wachwerk-health (ohne --watch, mit Zeitlimit): nur zustellen."""
-        order: list[str] = []
+        called: list[str] = []
 
         def reminders():
-            order.append("reminders")
+            called.append("reminders")
             return 0
 
-        with (
-            mock.patch(f"{NOTIFY}.deliver_signal", side_effect=lambda: order.append("signal")),
-            mock.patch(f"{NOTIFY}.run_scheduled_reminders", side_effect=reminders),
-        ):
+        with mock.patch(f"{NOTIFY}.run_scheduled_reminders", side_effect=reminders):
             _notify_crew_one_watch_pass()
-            self.assertEqual(order, ["signal", "reminders"])
-            order.clear()
+            self.assertEqual(called, ["reminders"])
+            called.clear()
             with mock.patch(f"{NOTIFY}.close_old_connections"), mock.patch(f"{NOTIFY}.signal.signal"):
                 call_command("notify_crew", stdout=io.StringIO())
-            self.assertEqual(order, ["signal"])
+            self.assertEqual(called, [])
         self.assertFalse(WorkerJobState.objects.exists())
 
     def test_quiet_hours_from_22_to_6(self):

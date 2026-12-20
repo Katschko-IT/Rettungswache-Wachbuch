@@ -40,7 +40,6 @@ Server und zu den Push-Diensten der Browserhersteller
 | [Müllkalender](#müllkalender) | Gemeinde bzw. Entsorger | nein | `Station.waste_calendar_enabled` (aus) | nach Entscheidung |
 | [Web-Push](#web-push) | Push-Dienst des Browserherstellers | ja | `WEB_PUSH_ENABLED` (aus) | aus |
 | [Push-Relay](#push-relay) | Betreiber des Relays, Apple, Google | ja | `PUSH_RELAY_URL` (leer) | aus |
-| [Signal](#signal) | Signal Messenger LLC (USA) | ja | `SIGNAL_API_URL`, `SIGNAL_NUMBER` (leer) | aus |
 | [E-Mail](#e-mail) | SMTP-Anbieter des Betreibers | ja | `EMAIL_HOST` (leer) | nach Entscheidung |
 | [Images und Updates](#images-und-updates) | GitHub (ghcr.io, api.github.com) | nein (IP des Servers) | Update-Modus der Installation | manuell, Wartungsfenster |
 | [Healthcheck-Ping](#healthcheck-ping) | Dienst hinter `PING_URL` | gering (Hostname, Fehlertexte) | `PING_URL` (leer) | aus |
@@ -48,7 +47,7 @@ Server und zu den Push-Diensten der Browserhersteller
 | [Zertifikate](#zertifikate) | Let's Encrypt | nein (Domainname) | Modus `domain` | nicht nötig (Modus `lan`) |
 | [Betriebssystem](#betriebssystem) | Paketquellen, Zeitserver, DNS | nein (IP des Servers) | Host | nach Betreiber |
 | [Hosting](#hosting) | Hoster (`SiteProfile.hosting_provider`) | ja | Betriebsweg | Pi/LAN vor Ort |
-| [Links für Nutzende](#links-für-nutzende) | PayPal, Wero, Signal, Kalender-Apps | nur durch die Person selbst | einzelne Einstellungen | nach Entscheidung |
+| [Links für Nutzende](#links-für-nutzende) | PayPal, Wero, Kalender-Apps | nur durch die Person selbst | einzelne Einstellungen | nach Entscheidung |
 | [App-Stores](#app-stores) | Apple, Google, F-Droid | ja (Konto im Store) | Verteilung der App | nach Entscheidung |
 | [Supportbericht](#supportbericht) | Empfänger, dem der Admin ihn schickt | nein | manuell | nur bei Bedarf |
 
@@ -142,18 +141,6 @@ jeder Schlüssel dort hat hier einen Abschnitt mit `<!-- flow: KEY -->`.
 - **Drittland:** Apple und Google: USA **[prüfen]**.
 - **Empfehlung Pilot:** aus; die App plant Erinnerungen lokal.
 
-### Signal
-
-<!-- flow: signal -->
-
-- **Empfänger und Rolle:** Signal Messenger LLC, USA, über den lokalen Container `signal-cli-rest-api` (verknüpftes Gerät eines Wachen-Handys, kein Port nach außen). Eigenständig verantwortlich **[prüfen]**.
-- **Daten:** Nachrichtentext Ende-zu-Ende-verschlüsselt; Telefonnummern der Personen, die ihre Nummer selbst bestätigt haben, bzw. die ID der Wachengruppe; Metadaten (Zeitpunkt, Empfänger) beim Signal-Dienst (`docs/SIGNAL.md`).
-- **Personenbezug:** ja.
-- **Auslöser:** Hinweise aus dem Posteingang an bestätigte Nummern; Erinnerungen der Kaffeekasse an die Wachengruppe, wenn eingeschaltet.
-- **Schalter und Standard:** `SIGNAL_API_URL` und `SIGNAL_NUMBER`, Standard leer; je Person freiwillig. In der öffentlichen Demo immer aus.
-- **Drittland:** USA **[prüfen]**.
-- **Empfehlung Pilot:** aus, solange nicht entschieden.
-
 ### E-Mail
 
 <!-- flow: email -->
@@ -232,7 +219,7 @@ nicht selbst; sie stehen deshalb nur hier.
 
 <!-- flow: user_links -->
 
-- **Empfänger:** PayPal (PayPal.me-Link), Wero, Signal (Einladungslink der Wachengruppe), die Bank der Person (GiroCode), Kalender-Apps oder Kalenderdienste, in denen jemand das Kalender-Abo einträgt.
+- **Empfänger:** PayPal (PayPal.me-Link), Wero, die Bank der Person (GiroCode), Kalender-Apps oder Kalenderdienste, in denen jemand das Kalender-Abo einträgt.
 - **Daten:** Nur was die Person selbst überträgt, wenn sie den Link öffnet oder das Abo einträgt. Das Kalender-Abo enthält Termine der Wache ohne Personen; sein Link wirkt wie ein Passwort.
 - **Personenbezug:** nur durch die Person selbst.
 - **Empfehlung Pilot:** Kalender-Abo nur für Geräte der Wache; Zahlungslinks nach Entscheidung der Kasse.

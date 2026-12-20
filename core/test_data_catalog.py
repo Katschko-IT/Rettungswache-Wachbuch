@@ -581,25 +581,15 @@ class StationCatalogTests(TestCase):
     def test_settings_gated_modules(self):
         def anchors():
             text = dc.station_markdown(self.station)
-            return {key for key in ("terminal", "signal", "demo", "feedback") if f'<a id="modul-{key}"></a>' in text}
+            return {key for key in ("terminal", "demo", "feedback") if f'<a id="modul-{key}"></a>' in text}
 
-        with override_settings(
-            TERMINAL_ENABLED=False, SIGNAL_API_URL="", SIGNAL_NUMBER="", DEMO_SANDBOX=False, FEEDBACK_ENABLED=False
-        ):
+        with override_settings(TERMINAL_ENABLED=False, DEMO_SANDBOX=False, FEEDBACK_ENABLED=False):
             self.assertEqual(anchors(), set())
-        with override_settings(TERMINAL_ENABLED=True, SIGNAL_API_URL="", DEMO_SANDBOX=False, FEEDBACK_ENABLED=False):
+        with override_settings(TERMINAL_ENABLED=True, DEMO_SANDBOX=False, FEEDBACK_ENABLED=False):
             self.assertEqual(anchors(), {"terminal"})
-        with override_settings(
-            TERMINAL_ENABLED=False,
-            SIGNAL_API_URL="http://signal:8080",
-            SIGNAL_NUMBER="+4915112345678",
-            DEMO_SANDBOX=False,
-            FEEDBACK_ENABLED=False,
-        ):
-            self.assertEqual(anchors(), {"signal"})
-        with override_settings(TERMINAL_ENABLED=False, SIGNAL_API_URL="", DEMO_SANDBOX=True, FEEDBACK_ENABLED=False):
+        with override_settings(TERMINAL_ENABLED=False, DEMO_SANDBOX=True, FEEDBACK_ENABLED=False):
             self.assertEqual(anchors(), {"demo"})
-        with override_settings(TERMINAL_ENABLED=False, SIGNAL_API_URL="", DEMO_SANDBOX=False, FEEDBACK_ENABLED=True):
+        with override_settings(TERMINAL_ENABLED=False, DEMO_SANDBOX=False, FEEDBACK_ENABLED=True):
             self.assertEqual(anchors(), {"feedback"})
 
     def test_station_output_contains_no_row_contents(self):

@@ -93,20 +93,6 @@ class Station(models.Model):
         verbose_name="Reihenfolge der Hauptnavigation",
         help_text="Kommagetrennte Liste der Bereiche in gewünschter Reihenfolge.",
     )
-    signal_group_url = models.URLField(
-        blank=True,
-        default="",
-        max_length=600,
-        verbose_name="Signal-Gruppe (Einladungslink)",
-        help_text=("Einladungslink zu einer Signal-Gruppe der Wache. Der Chat läuft bewusst außerhalb der App."),
-    )
-    signal_group_id = models.CharField(
-        max_length=200,
-        blank=True,
-        default="",
-        verbose_name="Signal-Gruppe für Benachrichtigungen",
-        help_text="Interne Gruppen-ID (group.…) aus signal-cli; Auswahl unter Einstellungen → Signal.",
-    )
     paypal_me_url = models.URLField(blank=True, default="", verbose_name="PayPal.me-Link")
     wero_link = models.URLField(blank=True, default="", verbose_name="Wero-Link")
     iban = models.CharField(max_length=34, blank=True, default="", verbose_name="IBAN")
@@ -1826,7 +1812,7 @@ from .diagnostics_models import ErrorEvent  # noqa: E402,F401
 from .display_models import DisplayToken  # noqa: E402,F401
 from .feedback_models import Feedback  # noqa: E402,F401
 from .integration_models import IntegrationConfig  # noqa: E402,F401
-from .notification_models import MobilePushDevice, SignalContact, SignalOutbox, UserNotification  # noqa: E402,F401
+from .notification_models import MobilePushDevice, UserNotification  # noqa: E402,F401
 from .orga_models import SOPDocument, SOPReceipt, SopReceipt, SOPRevision, StandardOperatingProcedure, StationContact  # noqa: E402,F401
 
 # Betreiberangaben (Impressum, Datenschutz-Information, 2FA-Pflicht)

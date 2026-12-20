@@ -42,7 +42,6 @@ class IntegrationConfig(models.Model):
         blank=True,
         default="",
     )
-    signal_number = models.CharField(_("Signal-Absendernummer"), max_length=20, blank=True, default="")
 
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(

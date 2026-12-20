@@ -309,7 +309,7 @@ class CoffeeFundForm(forms.ModelForm):
 
     class Meta:
         model = CoffeeFund
-        fields = ["reminder_day", "account_holder", "email_reminder", "signal_group_reminder", "signal_group_counts"]
+        fields = ["reminder_day", "account_holder", "email_reminder", "notify_counts"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -320,20 +320,13 @@ class CoffeeFundForm(forms.ModelForm):
                 "reminder_day",
                 "account_holder",
                 "email_reminder",
-                "signal_group_reminder",
-                "signal_group_counts",
+                "notify_counts",
             ]
         )
         from .coffee import email_enabled
-        from .signal_messenger import signal_enabled
 
         if not email_enabled():
             del self.fields["email_reminder"]
-
-        if not (signal_enabled() and self.instance.station.signal_group_id):
-            # Ohne verbundene Signal-Gruppe gibt es nichts zu senden.
-            del self.fields["signal_group_reminder"]
-            del self.fields["signal_group_counts"]
 
     def clean_reminder_day(self):
         value = self.cleaned_data["reminder_day"]
@@ -619,7 +612,6 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
             "longitude",
             "waste_calendar_enabled",
             "waste_calendar_url",
-            "signal_group_url",
             "paypal_me_url",
             "wero_link",
             "iban",
@@ -694,7 +686,6 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
             "waste_calendar_url": _(
                 "Vollständige https://…-URL zu einer ICS-Datei. Der Host muss in FEED_ALLOWED_HOSTS stehen."
             ),
-            "signal_group_url": _("Link der Signal-Gruppe, z. B. https://signal.group/#…"),
         }
 
     waste_calendar_file = forms.FileField(
