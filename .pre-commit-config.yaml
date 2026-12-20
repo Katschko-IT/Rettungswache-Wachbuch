@@ -2,7 +2,7 @@ repos:
   # Python: dieselbe Ruff-Version und dieselben Regeln wie die CI (ruff.toml,
   # requirements-ci.in). Formatierung mit Ruff folgt als eigener Schritt (R-012).
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+    rev: v0.17.7
     hooks:
       - id: ruff-check
         files: ^((config|core|wiki|safety|scripts|\.github/scripts)/|manage\.py$)
