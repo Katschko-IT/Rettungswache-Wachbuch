@@ -2834,3 +2834,13 @@ fieldset.chip-fieldset > legend {
 
 /* Keine einzelnen Wörter in der letzten Zeile (Impeccable: straggler). */
 p, .row-content small, .lead { text-wrap: pretty; }
+
+/* Lokale Freitext-Grenzwarnung (boundary_guard.js, Roadmap 0.30). */
+.boundary-guard-warning {
+  color: var(--warning);
+  background: var(--warning-soft);
+  border-left: 3px solid var(--warning-accent);
+  padding: .5rem .75rem;
+  margin: .35rem 0 0;
+  font-size: .9rem;
+}
