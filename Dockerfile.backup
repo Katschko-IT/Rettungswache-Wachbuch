@@ -12,7 +12,7 @@
 # Datenvolume postgres<Version>-data und das nur lesbare Vorgänger-Volume im
 # Dienst db (docker-compose.yml). core/test_postgres_major_upgrade.py prüft das.
 
-FROM postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73 AS pgbase
+FROM postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325 AS pgbase
 
 # Sicherheitsupdates der Alpine-Pakete bei jedem Bau – auch beim wöchentlichen
 # Neubau eines Releases (.github/workflows/refresh-images.yml).
