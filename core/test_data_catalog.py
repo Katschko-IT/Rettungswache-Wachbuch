@@ -47,6 +47,7 @@ from core.models import (
     HandoverEntry,
     Membership,
     PinboardNote,
+    PrivateConversation,
     Station,
     StationTask,
     StationTaskCompletion,
@@ -893,6 +894,8 @@ class ApiPersonListTests(TestCase):
         ChecklistCompletion.objects.create(station=station, checklist=checklist, completed_by=erika)
         ChecklistDraft.objects.create(station=station, checklist=checklist, created_by=erika, updated_by=erika)
         PinboardNote.objects.create(station=station, title="Aushang", body="Text", author=erika)
+        low, high = sorted((viewer, erika), key=lambda user: user.pk)
+        PrivateConversation.objects.create(station=station, user_low=low, user_high=high)
         CalendarEvent.objects.create(
             station=station,
             title="Termin",

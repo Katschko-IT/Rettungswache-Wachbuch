@@ -8,7 +8,9 @@ Seitencache bleiben, deshalb überall ``no-store``.
 from __future__ import annotations
 
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import F
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -16,10 +18,10 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import chat_service
+from . import chat_service, chat_threads
 from .access import CONTENT_ROLES, membership_required, station_module_required
 from .messaging import public_keys_for_users, station_content_users
-from .models import ChatMedia, ChatMessage, Membership
+from .models import ChatMedia, ChatMessage, ChatReport, Membership
 from .services import audit
 
 MODERATORS = {Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN}
@@ -100,6 +102,41 @@ def chat_hide(request, pk):
         return JsonResponse({"ok": True})
     messages.success(request, _("Nachricht wurde ausgeblendet."))
     return redirect("chat")
+
+
+# --- Meldungen (Verwaltung) -----------------------------------------------------
+
+
+@membership_required({Membership.Role.ADMIN})
+@station_module_required("chat_enabled")
+@never_cache
+@require_GET
+def administration_chat_reports(request):
+    """Gemeldete Nachrichten der eigenen Wache, offene zuerst. Den Wortlaut sehen nur Master-Admins."""
+    reports = (
+        ChatReport.objects.filter(station=request.membership.station)
+        .select_related("reporter", "reported", "handled_by")
+        .order_by(F("handled_at").desc(nulls_first=True), "-created_at", "-pk")
+    )
+    return render(
+        request,
+        "core/administration_chat_reports.html",
+        {
+            "page": Paginator(reports, 50).get_page(request.GET.get("seite")),
+            "done_days": ChatReport.DONE_RETENTION_DAYS,
+            "days": ChatReport.RETENTION_DAYS,
+        },
+    )
+
+
+@membership_required({Membership.Role.ADMIN})
+@station_module_required("chat_enabled")
+@require_POST
+def administration_chat_report_close(request, pk):
+    report = get_object_or_404(ChatReport, pk=pk, station=request.membership.station)
+    chat_threads.close_report(report, request.user)
+    messages.success(request, _("Meldung ist erledigt."))
+    return redirect("administration_chat_reports")
 
 
 # --- Gruppen --------------------------------------------------------------------

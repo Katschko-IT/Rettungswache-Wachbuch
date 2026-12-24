@@ -8,10 +8,12 @@ sieht nur Chiffrat, siehe ``core/messaging.py``.
 from __future__ import annotations
 
 import json
+import re
+import uuid
 from typing import TYPE_CHECKING, Any
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, QuerySet
 from django.http import HttpRequest, JsonResponse
 from django.utils import timezone
@@ -23,6 +25,7 @@ from .chat_delivery import deliver_message
 from .chat_identity import notify_group_members
 from .chat_media import RATE_WINDOW_SECONDS, ChatMediaError
 from .messaging import (
+    conversation_blockers,
     parse_user_ids,
     public_keys_for_users,
     serialize_message_for_client,
@@ -67,10 +70,10 @@ def person_name(user: User | None) -> str:
 # --- Verlauf ------------------------------------------------------------------
 
 
-def visible_messages(
+def thread_messages(
     station: Station, *, conversation: PrivateConversation | None = None, group: ChatGroup | None = None
 ) -> QuerySet[Any]:
-    """Sichtbare Nachrichten einer Unterhaltung, neueste zuerst; ohne Angabe der Wachenchat."""
+    """Alle Nachrichten einer Unterhaltung, auch ausgeblendete; ohne Angabe der Wachenchat."""
     rows: QuerySet[Any]
     if conversation is not None:
         rows = PrivateMessage.objects.filter(conversation=conversation, conversation__station=station)
@@ -78,23 +81,62 @@ def visible_messages(
         rows = GroupMessage.objects.filter(group=group, group__station=station)
     else:
         rows = ChatMessage.objects.filter(station=station)
-    return rows.filter(is_hidden=False).select_related("author").order_by("-created_at", "-pk")
+    return rows.order_by("-created_at", "-pk")
+
+
+def visible_messages(
+    station: Station, *, conversation: PrivateConversation | None = None, group: ChatGroup | None = None
+) -> QuerySet[Any]:
+    """Sichtbare Nachrichten einer Unterhaltung, neueste zuerst; ohne Angabe der Wachenchat."""
+    rows = thread_messages(station, conversation=conversation, group=group)
+    return rows.filter(is_hidden=False).select_related("author")
+
+
+def find_message(rows: QuerySet[Any], raw: object) -> Any:
+    """Nachricht mit dieser Nummer in ``rows``; Fremdes und Unbekanntes antwortet gleich."""
+    if isinstance(raw, str) and re.fullmatch(r"[0-9]{1,40}", raw):
+        raw = int(raw)
+    if not isinstance(raw, int) or isinstance(raw, bool):
+        raise ChatError(_("Nachricht (ID) ist ungültig."))
+    message = rows.filter(pk=raw).first() if 0 < raw <= MAX_CURSOR else None
+    if message is None:
+        raise ChatError(_("Nicht gefunden."), status=404)
+    return message
 
 
 def feed_item(message: Any, viewer: User) -> dict[str, Any]:
     data = serialize_message_for_client(message, viewer.pk)
     data["author_name"] = person_name(message.author)
     data["is_own"] = message.author_id == viewer.pk
+    data["reply_to"] = message.reply_to_id
     return data
 
 
-def latest_feed(messages: QuerySet[Any], viewer: User) -> list[dict[str, Any]]:
-    """Die neuesten Nachrichten, älteste zuerst."""
-    return [feed_item(item, viewer) for item in reversed(messages[:HISTORY_LIMIT])]
+def history_page(
+    station: Station,
+    *,
+    before: object = None,
+    conversation: PrivateConversation | None = None,
+    group: ChatGroup | None = None,
+) -> tuple[list[Any], bool]:
+    """Die neuesten Nachrichten oder die vor ``before``, älteste zuerst, und ob es noch ältere gibt."""
+    rows = visible_messages(station, conversation=conversation, group=group)
+    if before is not None:
+        # Auch eine inzwischen gelöschte Nachricht bleibt ein gültiger Startpunkt.
+        start = find_message(thread_messages(station, conversation=conversation, group=group), before)
+        rows = rows.filter(created_at__lte=start.created_at).exclude(created_at=start.created_at, pk__gte=start.pk)
+    page = list(rows[: HISTORY_LIMIT + 1])
+    return page[HISTORY_LIMIT - 1 :: -1], len(page) > HISTORY_LIMIT
+
+
+def history(viewer: User, station: Station, **thread: Any) -> dict[str, Any]:
+    """Verlauf für die Token-API; Angaben wie ``history_page``."""
+    rows, has_more = history_page(station, **thread)
+    return {"results": [feed_item(item, viewer) for item in rows], "has_more": has_more}
 
 
 def web_feed(messages: QuerySet[Any], viewer: User) -> list[dict[str, Any]]:
-    """Wie ``latest_feed``, dazu Initialen und Profilbild für die Webseite."""
+    """Die neuesten Nachrichten wie ``history``, dazu Initialen und Profilbild für die Webseite."""
     rows = list(reversed(messages[:HISTORY_LIMIT]))
     # Nur die IDs: Die Bilder selbst blieben sonst bei jedem Nachladen im Speicher.
     with_avatar = set(
@@ -166,9 +208,23 @@ def send_message(
 ) -> ChatMessage | PrivateMessage | GroupMessage:
     """Umschläge genau für die Empfänger der Unterhaltung verlangen und speichern.
 
+    ``body`` ist das JSON aus App oder Web: Chiffrat und, falls gewünscht,
+    ``media_ids``, ``client_id`` und ``reply_to``. Schickt ein Gerät dieselbe
+    ``client_id`` noch einmal, kommt die schon gespeicherte Nachricht zurück.
     Wirft ``ChatError`` oder, wenn die Datei nicht passt, ``ChatMediaError``.
     """
+    thread = thread_messages(station, conversation=conversation, group=group)
+    client_id = _client_id(body.get("client_id"))
+    # Zuerst: Empfänger, Sperre oder Datei können sich seit dem ersten Versuch geändert haben.
+    known = _already_sent(thread, user, client_id)
+    if known is not None:
+        return known
     if conversation is not None:
+        blockers = conversation_blockers(conversation)
+        if user.pk in blockers:
+            raise ChatError(_("Du hast diese Person blockiert. Gib sie frei, um ihr zu schreiben."), status=403)
+        if blockers:
+            raise ChatError(_("Die Nachricht kann nicht zugestellt werden."), status=403)
         required = {user.pk, conversation.other_user(user).pk}
     else:
         members = group_member_users(group) if group is not None else list(station_content_users(station))
@@ -179,14 +235,45 @@ def send_message(
         payload = validate_encrypted_payload(body, required_recipient_ids=required)
     except ValidationError as exc:
         raise ChatError(" ".join(exc.messages)) from exc
-    return deliver_message(
-        user=user,
-        station=station,
-        payload=payload,
-        media_ids=body.get("media_ids"),
-        conversation=conversation,
-        group=group,
-    )
+    try:
+        return deliver_message(
+            user=user,
+            station=station,
+            payload=payload,
+            media_ids=body.get("media_ids"),
+            conversation=conversation,
+            group=group,
+            client_id=client_id,
+            reply_to_id=_reply_to(thread, body.get("reply_to")),
+        )
+    except IntegrityError, ChatMediaError:
+        # Derselbe Versuch lief gleichzeitig und war schneller; er hat auch die Datei gebunden.
+        known = _already_sent(thread, user, client_id)
+        if known is None:
+            raise
+        return known
+
+
+def _client_id(value: object) -> uuid.UUID | None:
+    if value is None:
+        return None
+    try:
+        return uuid.UUID(value)  # type: ignore[arg-type]
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise ChatError(_("Kennung der Nachricht (client_id) ist ungültig.")) from exc
+
+
+def _already_sent(thread: QuerySet[Any], user: User, client_id: uuid.UUID | None) -> Any:
+    return thread.filter(author=user, client_id=client_id).first() if client_id is not None else None
+
+
+def _reply_to(thread: QuerySet[Any], value: object) -> int | None:
+    if value is None:
+        return None
+    try:
+        return find_message(thread.filter(is_hidden=False), value).pk
+    except ChatError as exc:
+        raise ChatError(_("Die Nachricht, auf die du antwortest, gibt es hier nicht mehr.")) from exc
 
 
 def _error(message: str, status: int = 400) -> JsonResponse:

@@ -2,6 +2,26 @@
 
 ## [Unveröffentlicht]
 
+## [0.30.0] - 2026-12-24
+
+- **Chat schneller und bequemer, Serverteil für App 1.4**
+  ([`docs/adr/0005-chat-schneller-und-bequemer.md`](docs/adr/0005-chat-schneller-und-bequemer.md)):
+  neue Adressen für Stand, Übersicht mit ungelesenen Nachrichten, Lesestand, Löschen, Melden
+  und Blockieren. Verläufe lassen sich mit `?before=` zurückblättern, Nachrichten können auf
+  eine andere antworten, und mit `client_id` kommt eine Nachricht nach verlorener Antwort
+  nicht doppelt an. Der Schalter heißt `chat_plus`. App 1.3 läuft unverändert weiter.
+- **Keine Lesebestätigung:** Den Lesestand sieht nur die Person selbst, nicht der Chat, nicht
+  die Verwaltung und nicht das Audit. Nach dem Update gelten bisherige Nachrichten als gelesen.
+- **Eigene Nachrichten löschen** leert Text, Schlüssel und Datei für alle.
+- **Blockieren** gilt nur für den Einzelchat, in beide Richtungen und ohne Push. Die andere
+  Person erfährt es nicht.
+- **Gemeldete Chatnachrichten** stehen für Master-Admins unter Verwaltung → Inhalte. Der
+  Wortlaut kommt vom Gerät der meldenden Person und ist unbewiesen; im Audit steht er nicht.
+  `housekeeping` löscht erledigte Meldungen nach 30 und alle nach 180 Tagen.
+- **Längere Nachrichten:** Der Server nimmt Chattexte bis 2.000 Zeichen an.
+- Migrationen: `0092_chat_schneller_und_bequemer` (additiv) und
+  `0093_chat_lesestand_beginnt_jetzt` (Lesestände, wiederholbar).
+
 ## [0.29.0] - 2026-12-24
 
 - **Übergabe mit offenen Punkten für die Folgeschicht (Roadmap 0.30):** Übergaben lassen sich als

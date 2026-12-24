@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Gemeldete Chatnachrichten" %} | {{ app_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'core/administration.css' %}">{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'administration' %}">{% translate "Zurück zur Verwaltung" %}</a>
+<header class="page-heading">
+  <h1>{% translate "Gemeldete Chatnachrichten" %}</h1>
+  <p class="lead">{% translate "Den Wortlaut hat das Gerät der meldenden Person geschickt. Er ist nicht bewiesen: Der Server kann ihn nicht mit der verschlüsselten Nachricht vergleichen." %}</p>
+  <p class="context-line">{% blocktranslate %}Nur Master-Admins eurer Wache sehen diese Seite. Erledigte Meldungen werden nach {{ done_days }} Tagen gelöscht, alle spätestens nach {{ days }} Tagen.{% endblocktranslate %}</p>
+</header>
+{% if page.object_list %}
+<ul class="feedback-list">
+  {% for report in page.object_list %}
+  <li class="feedback-entry status-{% if report.handled_at %}done{% else %}new{% endif %}">
+    <p class="feedback-meta">
+      <strong>{{ report.get_reason_display }}</strong>
+      · {{ report.get_scope_display }}
+      · <span class="status-label">{% if report.handled_at %}{% translate "Erledigt" %}{% else %}{% translate "Offen" %}{% endif %}</span>
+    </p>
+    <p class="feedback-meta">{% blocktranslate with name=report.reported.first_name|default:report.reported.username date=report.message_created_at|date:"d.m.Y H:i" %}Nachricht von {{ name }}, {{ date }}{% endblocktranslate %}<br>
+      {% blocktranslate with name=report.reporter.first_name|default:report.reporter.username date=report.created_at|date:"d.m.Y H:i" %}Gemeldet von {{ name }}, {{ date }}{% endblocktranslate %}</p>
+    <p class="feedback-message">{% if report.text %}{{ report.text|linebreaksbr }}{% else %}{% translate "Ohne Text gemeldet, zum Beispiel ein Bild. Dateien werden nicht mitgeschickt." %}{% endif %}</p>
+    {% if not report.handled_at %}
+    <div class="form-actions">
+      <form method="post" action="{% url 'administration_chat_report_close' report.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="button secondary">{% translate "Als erledigt markieren" %}</button>
+      </form>
+    </div>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% if page.has_other_pages %}
+<p class="pagination">
+  {% if page.has_previous %}<a href="?seite={{ page.previous_page_number }}">{% translate "Zurück" %}</a>{% endif %}
+  {% blocktranslate with number=page.number total=page.paginator.num_pages %}Seite {{ number }} von {{ total }}{% endblocktranslate %}
+  {% if page.has_next %}<a href="?seite={{ page.next_page_number }}">{% translate "Weiter" %}</a>{% endif %}
+</p>
+{% endif %}
+{% else %}
+<p class="empty-state">{% translate "Niemand hat eine Nachricht gemeldet." %}</p>
+{% endif %}
+{% endblock %}

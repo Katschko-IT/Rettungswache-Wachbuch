@@ -24,6 +24,8 @@ Gelöscht werden:
   (``core/password_reset.py``)
 - verschlüsselte Bilder und Videos im Chat nach ``CHAT_MEDIA_RETENTION_DAYS``,
   nie gesendete nach 24 Stunden (``core/chat_media.py``)
+- gemeldete Chatnachrichten 30 Tage nach dem Erledigen, alle nach 180 Tagen
+  (``core/chat_threads.py``)
 
 Der Dienst nutzt die App-Datenbankrolle: Sie darf all das löschen, aber
 nichts aus den append-only Tabellen (Audit, Kaffeekasse, Checklisten-
@@ -46,6 +48,7 @@ from django.db import connection, connections, transaction
 from django.utils import timezone
 
 from core.chat_media import purge_chat_media
+from core.chat_threads import purge_chat_reports
 from core.diagnostics_models import ErrorEvent
 from core.feedback import apply_feedback_retention
 from core.management.commands._watch import run_watch_loop
@@ -112,6 +115,7 @@ STEPS = (
     ("Checklisten-Zwischenstände", _checklist_drafts),
     ("Einmalpasswörter und Konto-E-Mails", lambda now: purge_password_resets(now=now)),
     ("Chat-Medien", lambda now: purge_chat_media(now=now)),
+    ("Chat-Meldungen", lambda now: purge_chat_reports(now=now)),
 )
 
 

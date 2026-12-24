@@ -51,6 +51,7 @@ Abhängigkeiten sind nur nach unten zulässig (höhere Ebene darf niedrigere Ebe
 | `core.chat_identity` | `chat` | 2 Fachmodule |
 | `core.chat_media` | `chat` | 2 Fachmodule |
 | `core.chat_service` | `chat` | 2 Fachmodule |
+| `core.chat_threads` | `chat` | 2 Fachmodule |
 | `core.chat_views` | `chat` | 2 Fachmodule |
 | `core.messaging` | `chat` | 2 Fachmodule |
 | `core.secure_views` | `chat` | 2 Fachmodule |

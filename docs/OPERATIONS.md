@@ -462,6 +462,7 @@ wieder.
   und räumt stündlich mit den Rechten der App-Rolle auf: abgelaufene
   Sitzungen, Anmeldeprotokolle (`LOGIN_LOG_RETENTION_DAYS`, Standard 30),
   Fehlerereignisse, QR-Anmeldungen, Push-Outbox, Feed-Einträge, Rückmeldungen,
+  gemeldete Chatnachrichten (30 Tage nach dem Erledigen, spätestens nach 180),
   abgelaufene Zähler der Begrenzungen, Zwischenstände von Checklisten, die
   30 Tage nicht geändert wurden (`core_checklistdraft`, kein Nachweis), und
   Bilder und Videos im Chat (`CHAT_MEDIA_RETENTION_DAYS`, Standard 30, ab dem

@@ -45,6 +45,7 @@ from core.models import (
     ChatGroupMember,
     ChatMedia,
     ChatMessage,
+    ChatReport,
     Checklist,
     ChecklistCompletion,
     ChecklistItem,
@@ -471,6 +472,10 @@ WEB_OBJECT_ROUTES: dict[str, dict] = {
         "methods": ["POST"],
         "kwargs": lambda fx: {"pk": fx["chat_msg_b"].pk},
     },
+    "administration_chat_report_close": {
+        "methods": ["POST"],
+        "kwargs": lambda fx: {"pk": fx["chat_report_b"].pk},
+    },
     "chat_group_thread": {
         "methods": ["GET", "POST"],
         "kwargs": lambda fx: {"pk": fx["chat_group_b"].pk},
@@ -657,6 +662,7 @@ WEB_LIST_ROUTES: dict[str, dict] = {
     "administration_checklists": {"status": 200},
     "administration_locations": {"status": 200},
     "administration_disinfectants": {"status": 200},
+    "administration_chat_reports": {"status": 200},
     "fleet_export_csv": {"status": 200},
     "fleet_retired_list": {"status": 200},
     "safety_dashboard": {"status": 200},
@@ -720,6 +726,7 @@ API_LIST_ROUTES: tuple[str, ...] = (
     "api_v1_chat_private",
     "api_v1_post",
     "api_v1_chat_groups",
+    "api_v1_chat_overview",
     "api_v1_pinnwand",
     "api_v1_notifications",
     "api_v1_sops",
@@ -834,6 +841,11 @@ AUSNAHMEN: dict[str, str] = {
     "coffee_count": "Kassensturz nur in request.membership.station.",
     "chat_media_upload": "Legt eine Datei nur in request.membership.station ab; fremde Unterhaltung: test_chat_media.",
     "api_v1_chat_media_upload": "Wie chat_media_upload, mit App-Token.",
+    "api_v1_chat_state": "Braucht ?scope=; fremde Wache und fremde Unterhaltung: test_chat_plus.",
+    "api_v1_chat_read": "Unterhaltung steht im Körper; fremde Wache: test_chat_plus.",
+    "api_v1_chat_delete": "Unterhaltung steht im Körper; fremde Wache: test_chat_plus.",
+    "api_v1_chat_report": "Unterhaltung steht im Körper; fremde Wache: test_chat_plus.",
+    "api_v1_chat_block": "Person steht im Körper; fremde Wache: test_chat_plus.",
     "task_create": "Erstellt Aufgabe nur in request.membership.station.",
     "pinboard_create": "Erstellt Pinnwandeintrag nur in request.membership.station.",
     "display_token_create": "Erstellt Display-Link nur für request.membership.station.",
@@ -1368,6 +1380,16 @@ class StationIsolationTests(TestCase):
             size=len(B_CANARY),
             expires_at=timezone.now() + timedelta(days=1),
         )
+        cls.chat_report_b = ChatReport.objects.create(
+            station=cls.station_b,
+            reporter=cls.admin_b,
+            reported=cls.member_b,
+            scope=ChatReport.Scope.STATION,
+            message_id=cls.chat_msg_b.pk,
+            message_created_at=cls.chat_msg_b.created_at,
+            reason=ChatReport.Reason.OTHER,
+            text=f"Meldung {B_CANARY}",
+        )
         low_b, high_b = (cls.admin_b, cls.member_b) if cls.admin_b.pk < cls.member_b.pk else (cls.member_b, cls.admin_b)
         cls.private_conv_b = PrivateConversation.objects.create(
             station=cls.station_b,
@@ -1448,6 +1470,7 @@ class StationIsolationTests(TestCase):
             "coffee_movement_b": cls.coffee_movement_b,
             "chat_msg_b": cls.chat_msg_b,
             "chat_media_b": cls.chat_media_b,
+            "chat_report_b": cls.chat_report_b,
             "private_conv_b": cls.private_conv_b,
             "secure_mail_b": cls.secure_mail_b,
             "chat_group_b": cls.chat_group_b,

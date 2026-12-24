@@ -6,6 +6,7 @@ import json
 
 from django.urls import reverse
 
+from .messaging import MAX_CIPHER_CHARS
 from .models import (
     AuditEvent,
     ChatGroup,
@@ -155,7 +156,7 @@ class ChatApiEingabeTests(ChatApiVerhaltenBase):
         cases = {
             "ciphertext kein Base64": {**valid, "ciphertext": "kein base64!"},
             "ciphertext leer": {**valid, "ciphertext": ""},
-            "ciphertext zu lang": {**valid, "ciphertext": "A" * 8001},
+            "ciphertext zu lang": {**valid, "ciphertext": "A" * (MAX_CIPHER_CHARS + 1)},
             "nonce zu lang": {**valid, "nonce": "A" * 65},
             "ciphertext keine Zeichenkette": {**valid, "ciphertext": 12345},
             "keine Schlüsselumschläge": {**valid, "key_wraps": {}},

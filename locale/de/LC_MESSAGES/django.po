@@ -100,6 +100,12 @@ msgid "%(count)s an"
 msgstr "%(count)s an"
 
 #: core/administration_state.py
+msgid "%(count)s gemeldete Chatnachricht"
+msgid_plural "%(count)s gemeldete Chatnachrichten"
+msgstr[0] "%(count)s gemeldete Chatnachricht"
+msgstr[1] "%(count)s gemeldete Chatnachrichten"
+
+#: core/administration_state.py
 msgid "%(count)s gespeichert"
 msgstr "%(count)s gespeichert"
 
@@ -1059,6 +1065,10 @@ msgstr "Als Person speichert das Wachbuch, wer nachträgt („erfasst von“). W
 msgid "Als Samira (Schichtleitung) die Übergabe öffnen und „Gelesen – quittieren“ antippen. Den Rollenwechsel erledigt der Rundgang."
 msgstr "Als Samira (Schichtleitung) die Übergabe öffnen und „Gelesen – quittieren“ antippen. Den Rollenwechsel erledigt der Rundgang."
 
+#: templates/core/administration_chat_reports.html
+msgid "Als erledigt markieren"
+msgstr "Als erledigt markieren"
+
 #: templates/core/checklists.html
 msgid "Als erledigt vermerken"
 msgstr "Als erledigt vermerken"
@@ -1193,6 +1203,10 @@ msgstr "Anfangsmenge:"
 #: core/templatetags/js_i18n.py
 msgid "Anfrage fehlgeschlagen."
 msgstr "Anfrage fehlgeschlagen."
+
+#: core/chat_threads.py
+msgid "Angabe „blocked“ fehlt."
+msgstr "Angabe „blocked“ fehlt."
 
 #: templates/core/impressum.html
 msgid "Angaben gemäß § 5 Digitale-Dienste-Gesetz (DDG)"
@@ -2336,6 +2350,10 @@ msgstr "Beitrag bis Monat"
 msgid "Beitrag und Teilnehmende festlegen"
 msgstr "Beitrag und Teilnehmende festlegen"
 
+#: core/models.py
+msgid "Beleidigung oder Bedrohung"
+msgstr "Beleidigung oder Bedrohung"
+
 #: templates/core/fleet_vehicle_detail.html
 #: templates/core/paper_checklists.html
 #: templates/core/paper_device_checks.html
@@ -2987,6 +3005,10 @@ msgstr "Bitte eine vier- oder fünfstellige Postleitzahl angeben."
 msgid "Bitte einen Grund angeben."
 msgstr "Bitte einen Grund angeben."
 
+#: core/chat_threads.py
+msgid "Bitte einen Grund wählen."
+msgstr "Bitte einen Grund wählen."
+
 #: core/chat_service.py
 msgid "Bitte einen Gruppennamen angeben."
 msgstr "Bitte einen Gruppennamen angeben."
@@ -3363,6 +3385,10 @@ msgstr "Chatnachricht"
 #: core/audit_labels.py
 msgid "Chatnachricht ausgeblendet"
 msgstr "Chatnachricht ausgeblendet"
+
+#: core/audit_labels.py
+msgid "Chatnachricht gemeldet"
+msgstr "Chatnachricht gemeldet"
 
 #: core/audit_labels.py
 msgid "Chatnachricht gesendet"
@@ -4230,6 +4256,10 @@ msgstr "Den Sperrbildschirm mit Wachen-Code zeigt nur ein Gerät, das ein Admin 
 msgid "Den Wachenkalender in einem anderen Kalender anzeigen."
 msgstr "Den Wachenkalender in einem anderen Kalender anzeigen."
 
+#: templates/core/administration_chat_reports.html
+msgid "Den Wortlaut hat das Gerät der meldenden Person geschickt. Er ist nicht bewiesen: Der Server kann ihn nicht mit der verschlüsselten Nachricht vergleichen."
+msgstr "Den Wortlaut hat das Gerät der meldenden Person geschickt. Er ist nicht bewiesen: Der Server kann ihn nicht mit der verschlüsselten Nachricht vergleichen."
+
 #: templates/core/fleet_vehicle_form.html
 msgid "Den Zustand ändert das Fahrzeug-Cockpit, damit Desinfektionssperre und Protokoll gelten."
 msgstr "Den Zustand ändert das Fahrzeug-Cockpit, damit Desinfektionssperre und Protokoll gelten."
@@ -4483,6 +4513,14 @@ msgstr "Der Text darf maximal 8000 Zeichen lang sein."
 #: wiki/services.py
 msgid "Der Text darf nicht leer sein."
 msgstr "Der Text darf nicht leer sein."
+
+#: core/chat_threads.py
+msgid "Der Text der Meldung ist ungültig."
+msgstr "Der Text der Meldung ist ungültig."
+
+#: core/chat_threads.py
+msgid "Der Text der Meldung ist zu lang (höchstens 2.000 Zeichen)."
+msgstr "Der Text der Meldung ist zu lang (höchstens 2.000 Zeichen)."
 
 #: wiki/models.py
 #: wiki/services.py
@@ -4757,6 +4795,10 @@ msgstr "Dezimalgrad, z. B. 8.4200."
 msgid "Diagnose"
 msgstr "Diagnose"
 
+#: core/chat_threads.py
+msgid "Dich selbst kannst du nicht blockieren."
+msgstr "Dich selbst kannst du nicht blockieren."
+
 #: templates/errors/400.html
 msgid "Die Anfrage konnte nicht verarbeitet werden. Bitte prüfe Eingaben oder Link."
 msgstr "Die Anfrage konnte nicht verarbeitet werden. Bitte prüfe Eingaben oder Link."
@@ -4989,6 +5031,14 @@ msgstr "Die Lesequote zählt Bestätigungen im Zeitraum für die aktuelle Versio
 #: core/host_health.py
 msgid "Die Liste der zu prüfenden Dienste ist ungültig; geprüft wird die Grundliste."
 msgstr "Die Liste der zu prüfenden Dienste ist ungültig; geprüft wird die Grundliste."
+
+#: core/chat_service.py
+msgid "Die Nachricht kann nicht zugestellt werden."
+msgstr "Die Nachricht kann nicht zugestellt werden."
+
+#: core/chat_service.py
+msgid "Die Nachricht, auf die du antwortest, gibt es hier nicht mehr."
+msgstr "Die Nachricht, auf die du antwortest, gibt es hier nicht mehr."
 
 #: templates/core/_chat_thread.html
 msgid "Die Nachrichten sind gesperrt. Mit deiner Passphrase werden sie nur in diesem Browser lesbar."
@@ -5821,6 +5871,10 @@ msgstr "Du hast dich mit einem Einmalpasswort angemeldet. Lege jetzt ein eigenes
 msgid "Du hast die Gruppe angelegt und bleibst deshalb Mitglied."
 msgstr "Du hast die Gruppe angelegt und bleibst deshalb Mitglied."
 
+#: core/chat_service.py
+msgid "Du hast diese Person blockiert. Gib sie frei, um ihr zu schreiben."
+msgstr "Du hast diese Person blockiert. Gib sie frei, um ihr zu schreiben."
+
 #: templates/core/sop_detail.html
 msgid "Du hast diese Version (v%(version)s) der Dienstanweisung gelesen und bestätigt. Der Eintrag ist im Audit-Log nachvollziehbar archiviert."
 msgstr "Du hast diese Version (v%(version)s) der Dienstanweisung gelesen und bestätigt. Der Eintrag ist im Audit-Log nachvollziehbar archiviert."
@@ -5967,9 +6021,17 @@ msgstr "EU-KI-Verordnung (AI Act):"
 msgid "Eckdaten"
 msgstr "Eckdaten"
 
+#: core/audit_labels.py
+msgid "Eigene Chatnachricht gelöscht"
+msgstr "Eigene Chatnachricht gelöscht"
+
 #: core/administration.py
 msgid "Eigene Erinnerungen"
 msgstr "Eigene Erinnerungen"
+
+#: core/chat_threads.py
+msgid "Eigene Nachrichten kannst du löschen, nicht melden."
+msgstr "Eigene Nachrichten kannst du löschen, nicht melden."
 
 #: core/chat_service.py
 msgid "Eigene Schlüssel fehlen. Bitte zuerst Schlüssel einrichten."
@@ -6557,6 +6619,7 @@ msgstr "Einzahlung (%(method)s)"
 msgid "Einzahlung/Gutschrift"
 msgstr "Einzahlung/Gutschrift"
 
+#: core/models.py
 #: templates/core/private_chat_thread.html
 msgid "Einzelchat"
 msgstr "Einzelchat"
@@ -6829,6 +6892,7 @@ msgstr "Erlaubte Werte"
 #: core/feedback_models.py
 #: core/models.py
 #: core/wachalltag_models.py
+#: templates/core/administration_chat_reports.html
 #: templates/core/dashboard.html
 #: templates/core/defects.html
 #: templates/core/task_row.html
@@ -7033,6 +7097,7 @@ msgid "Etikett drucken"
 msgstr "Etikett drucken"
 
 #: core/feedback_models.py
+#: core/models.py
 msgid "Etwas anderes"
 msgstr "Etwas anderes"
 
@@ -8172,6 +8237,27 @@ msgstr "Gelesen, verstanden & quittieren"
 msgid "Gemeinschaftskasse"
 msgstr "Gemeinschaftskasse"
 
+#: templates/core/administration_chat_reports.html
+msgid "Gemeldet von %(name)s, %(date)s"
+msgstr "Gemeldet von %(name)s, %(date)s"
+
+#: core/audit_labels.py
+msgid "Gemeldete Chatnachricht"
+msgstr "Gemeldete Chatnachricht"
+
+#: core/audit_labels.py
+msgid "Gemeldete Chatnachricht erledigt"
+msgstr "Gemeldete Chatnachricht erledigt"
+
+#: core/administration.py
+#: templates/core/administration_chat_reports.html
+msgid "Gemeldete Chatnachrichten"
+msgstr "Gemeldete Chatnachrichten"
+
+#: core/administration.py
+msgid "Gemeldete Chatnachrichten lesen"
+msgstr "Gemeldete Chatnachrichten lesen"
+
 #: templates/core/install_guide.html
 msgid "Gemieteter Cloud-Server mit 2 GB RAM in einem deutschen Rechenzentrum und eine eigene (Sub-)Domain."
 msgstr "Gemieteter Cloud-Server mit 2 GB RAM in einem deutschen Rechenzentrum und eine eigene (Sub-)Domain."
@@ -8541,6 +8627,7 @@ msgstr "Grund:"
 msgid "Grunddesinfektion"
 msgstr "Grunddesinfektion"
 
+#: core/models.py
 #: templates/core/chat_group_members.html
 #: templates/core/chat_group_thread.html
 msgid "Gruppe"
@@ -10167,6 +10254,10 @@ msgstr "Kenntnisnahme für „%(doc)s“ (v%(version)s) bestätigt."
 msgid "Kenntnisnahme quittiert"
 msgstr "Kenntnisnahme quittiert"
 
+#: core/chat_service.py
+msgid "Kennung der Nachricht (client_id) ist ungültig."
+msgstr "Kennung der Nachricht (client_id) ist ungültig."
+
 #: templates/core/more.html
 msgid "Kernmodule"
 msgstr "Kernmodule"
@@ -11321,6 +11412,10 @@ msgstr "Melde dich jetzt mit dem Admin-Konto „%(admin)s“ an. Diese Schritte 
 msgid "Meldet Warnung, wenn unterschritten"
 msgstr "Meldet Warnung, wenn unterschritten"
 
+#: core/chat_views.py
+msgid "Meldung ist erledigt."
+msgstr "Meldung ist erledigt."
+
 #: core/data_flows.py
 #: core/navigation.py
 msgid "Meldungen"
@@ -11940,9 +12035,17 @@ msgstr "Nachname der Person."
 msgid "Nachricht"
 msgstr "Nachricht"
 
+#: core/chat_service.py
+msgid "Nachricht (ID) ist ungültig."
+msgstr "Nachricht (ID) ist ungültig."
+
 #: core/audit_labels.py
 msgid "Nachricht in einer Chatgruppe gesendet"
 msgstr "Nachricht in einer Chatgruppe gesendet"
+
+#: templates/core/administration_chat_reports.html
+msgid "Nachricht von %(name)s, %(date)s"
+msgstr "Nachricht von %(name)s, %(date)s"
 
 #: core/chat_views.py
 msgid "Nachricht wurde ausgeblendet."
@@ -11964,6 +12067,10 @@ msgstr "Nachrichten verschlüsselt der Browser. Der Server kann deshalb keine le
 #: templates/core/chat_group_thread.html
 msgid "Nachrichten werden im Browser verschlüsselt; die Datenbank speichert nur Ciphertext. Der ausgelieferte Webclient und der Server bleiben Teil des Vertrauensmodells."
 msgstr "Nachrichten werden im Browser verschlüsselt; die Datenbank speichert nur Ciphertext. Der ausgelieferte Webclient und der Server bleiben Teil des Vertrauensmodells."
+
+#: core/administration.py
+msgid "Nachrichten, die jemand aus dem Chat an euch gemeldet hat."
+msgstr "Nachrichten, die jemand aus dem Chat an euch gemeldet hat."
 
 #: templates/core/_chat_tabs.html
 msgid "Nachrichtenbereiche"
@@ -12368,7 +12475,6 @@ msgid "Nicht bestätigt"
 msgstr "Nicht bestätigt"
 
 #: templates/core/integrations.html
-#: templates/core/terminal_home.html
 msgid "Nicht eingerichtet"
 msgstr "Nicht eingerichtet"
 
@@ -12381,6 +12487,8 @@ msgid "Nicht für deine Zielgruppe"
 msgstr "Nicht für deine Zielgruppe"
 
 #: core/chat_media.py
+#: core/chat_service.py
+#: core/chat_threads.py
 #: core/errors.py
 msgid "Nicht gefunden."
 msgstr "Nicht gefunden."
@@ -12429,6 +12537,10 @@ msgstr "Niederschlag"
 #: core/templatetags/js_i18n.py
 msgid "Niemand außer dir kann das lesen."
 msgstr "Niemand außer dir kann das lesen."
+
+#: templates/core/administration_chat_reports.html
+msgid "Niemand hat eine Nachricht gemeldet."
+msgstr "Niemand hat eine Nachricht gemeldet."
 
 #: core/administration_state.py
 msgid "Noch einzutragen: %(names)s."
@@ -12721,6 +12833,10 @@ msgstr "Nur Kennungen wie A2, A33 oder B61 (höchstens %(max)s), durch Komma get
 msgid "Nur Master-Admins"
 msgstr "Nur Master-Admins"
 
+#: templates/core/administration_chat_reports.html
+msgid "Nur Master-Admins eurer Wache sehen diese Seite. Erledigte Meldungen werden nach %(done_days)s Tagen gelöscht, alle spätestens nach %(days)s Tagen."
+msgstr "Nur Master-Admins eurer Wache sehen diese Seite. Erledigte Meldungen werden nach %(done_days)s Tagen gelöscht, alle spätestens nach %(days)s Tagen."
+
 #: templates/core/chat_groups.html
 msgid "Nur Mitglieder"
 msgstr "Nur Mitglieder"
@@ -12928,6 +13044,7 @@ msgstr "Oder mit Smartphone"
 #: core/models.py
 #: core/wachalltag_models.py
 #: templates/core/administration.html
+#: templates/core/administration_chat_reports.html
 #: templates/core/coffee.html
 #: templates/core/defects.html
 #: templates/core/feedback_inbox.html
@@ -13087,6 +13204,10 @@ msgstr "Ohne Schlüssel, kann neue Nachrichten nicht lesen:"
 #: core/paper.py
 msgid "Ohne Standort"
 msgstr "Ohne Standort"
+
+#: templates/core/administration_chat_reports.html
+msgid "Ohne Text gemeldet, zum Beispiel ein Bild. Dateien werden nicht mitgeschickt."
+msgstr "Ohne Text gemeldet, zum Beispiel ein Bild. Dateien werden nicht mitgeschickt."
 
 #: core/templatetags/js_i18n.py
 msgid "Ohne Vergleich verwenden"
@@ -13419,6 +13540,10 @@ msgstr "Passwort, Profilbild, Zwei-Faktor und persönliche Einstellungen."
 msgid "Passwörter werden nie importiert; Personen vergeben ihr Passwort bei der Aktivierung"
 msgstr "Passwörter werden nie importiert; Personen vergeben ihr Passwort bei der Aktivierung"
 
+#: core/models.py
+msgid "Patienten-, Einsatz- oder private Daten"
+msgstr "Patienten-, Einsatz- oder private Daten"
+
 #: core/fleet_models.py
 msgid "Patientenraum & Fahrerkabine einsatzklar/sauber"
 msgstr "Patientenraum & Fahrerkabine einsatzklar/sauber"
@@ -13464,6 +13589,10 @@ msgstr "Person einladen"
 #: core/masterdata_import.py
 msgid "Person ist bereits Mitglied dieser Wache."
 msgstr "Person ist bereits Mitglied dieser Wache."
+
+#: core/chat_threads.py
+msgid "Person ist ungültig."
+msgstr "Person ist ungültig."
 
 #: templates/core/coffee_book.html
 msgid "Personen ohne Monatsbeitrag oder ausgeschiedene Mitglieder mit offenem Betrag oder Guthaben. Vor dem Austritt bitte ausgleichen (auszahlen oder einziehen)."
@@ -14684,6 +14813,7 @@ msgstr "Seit der Prüfung hat sich der Datenbestand geändert. Es wurde nichts i
 msgid "Seite %(current)s von %(total)s"
 msgstr "Seite %(current)s von %(total)s"
 
+#: templates/core/administration_chat_reports.html
 #: templates/core/feedback_inbox.html
 #: templates/core/pagination.html
 msgid "Seite %(number)s von %(total)s"
@@ -15930,6 +16060,10 @@ msgstr "Umsatzsteuer-Identifikationsnummer"
 msgid "Umschalttaste"
 msgstr "Umschalttaste"
 
+#: core/models.py
+msgid "Unangemessener Inhalt"
+msgstr "Unangemessener Inhalt"
+
 #: safety/services.py
 msgid "Unbekannte Feldart."
 msgstr "Unbekannte Feldart."
@@ -16782,6 +16916,7 @@ msgstr "Wachen-Wiki"
 msgid "Wachen-Wiki & Dokumente"
 msgstr "Wachen-Wiki & Dokumente"
 
+#: core/models.py
 #: templates/core/_chat_tabs.html
 #: templates/core/chat.html
 msgid "Wachenchat"
@@ -17027,6 +17162,7 @@ msgid "Wechseln"
 msgstr "Wechseln"
 
 #: templates/base.html
+#: templates/core/administration_chat_reports.html
 #: templates/core/diagnostics_events.html
 #: templates/core/feedback_inbox.html
 #: templates/core/pagination.html
@@ -17664,6 +17800,7 @@ msgid "Zu viele Anfragen. Bitte in einer Viertelstunde erneut versuchen oder den
 msgstr "Zu viele Anfragen. Bitte in einer Viertelstunde erneut versuchen oder den Master-Admin deiner Wache fragen."
 
 #: core/chat_media.py
+#: core/chat_threads.py
 #: core/community_views.py
 msgid "Zu viele Anfragen. Bitte später erneut versuchen."
 msgstr "Zu viele Anfragen. Bitte später erneut versuchen."
@@ -17867,6 +18004,7 @@ msgstr "Zur Startseite"
 msgid "Zur Übersicht"
 msgstr "Zur Übersicht"
 
+#: templates/core/administration_chat_reports.html
 #: templates/core/diagnostics_events.html
 #: templates/core/feedback_inbox.html
 #: templates/core/fleet_vehicle_form.html
@@ -18085,6 +18223,7 @@ msgstr "Zurück zur Spaltenbeschreibung"
 msgid "Zurück zur Unterweisung"
 msgstr "Zurück zur Unterweisung"
 
+#: templates/core/administration_chat_reports.html
 #: templates/core/administration_checklists.html
 #: templates/core/administration_disinfectants.html
 #: templates/core/administration_locations.html

@@ -73,7 +73,7 @@ def _require_rate(bucket: str, user: User, limit: int) -> None:
         raise ChatMediaError(429, _("Zu viele Anfragen. Bitte später erneut versuchen."))
 
 
-def _resolve_scope(raw: str, user: User, station: Station) -> dict[str, Any]:
+def resolve_scope(raw: str, user: User, station: Station) -> dict[str, Any]:
     """``station``, ``private:<id>`` oder ``group:<id>`` – nur Unterhaltungen, die die Person lesen darf."""
     if raw == ChatMedia.Scope.STATION:
         return {"scope": raw}
@@ -126,7 +126,7 @@ def _delete(media: QuerySet[ChatMedia]) -> int:
 def store_upload(request: HttpRequest, *, user: User, station: Station) -> ChatMedia:
     _require_enabled(station)
     _require_rate("chat_media_upload", user, UPLOADS_PER_MINUTE)
-    target = _resolve_scope(request.GET.get("scope", ""), user, station)
+    target = resolve_scope(request.GET.get("scope", ""), user, station)
     data = _read_ciphertext(request)
     with transaction.atomic():
         # Uploads einer Wache nacheinander, damit parallele das Kontingent nicht

@@ -310,6 +310,44 @@ Master-Admins, die Mitglied sind; andere bekommen `403`. Ausnahme: `{"remove":
 [<eigene Nummer>]}` ohne `add` verlässt die Gruppe; danach antworten ihre Adressen
 mit `404`. Die anlegende Person bleibt immer Mitglied.
 
+## Chat ab 0.30 (`chat_plus`)
+
+Vertrag: [`adr/0005-chat-schneller-und-bequemer.md`](adr/0005-chat-schneller-und-bequemer.md).
+Steht `chat_plus` in den Modulen von `/api/v1/me/` und `/api/v1/uebersicht/` auf `true`,
+gibt es diese Adressen. `scope` ist `station`, `private:<id>` oder `group:<id>`; Fremdes und
+Unbekanntes antwortet gleich mit `404`, Ungültiges mit `422`.
+
+| Methode | Pfad | Zweck |
+| --- | --- | --- |
+| `GET` | `/api/v1/chat/state/?scope=` | `cursor`: ändert sich mit neuen, gelöschten und ausgeblendeten Nachrichten, Mitgliedern und Schlüsseln. Nur auf Gleichheit prüfen |
+| `GET` | `/api/v1/chat/overview/` | `results`: alle Unterhaltungen mit `scope`, `title`, `updated_at`, `unread` (höchstens 99, ohne eigene), `last_message` (wie im Verlauf oder `null`) und `blocked` (nur die eigene Sperre) |
+| `POST` | `/api/v1/chat/read/` | `scope`, `message_id`: bis hier gelesen; geht nie zurück, sieht nur die Person selbst |
+| `POST` | `/api/v1/chat/delete/` | `scope`, `message_id`: eigene Nachricht für alle entfernen, sonst `404`; wiederholbar |
+| `POST` | `/api/v1/chat/report/` | `scope`, `message_id`, `reason`, `text` (bis 2.000 Zeichen, darf leer sein): an die Master-Admins melden; `201`, je Nachricht einmal, höchstens 10 je Minute |
+| `POST` | `/api/v1/chat/block/` | `user_id`, `blocked` (`true`/`false`): Einzelchat sperren oder freigeben |
+
+`GET` braucht `read:chat`, `POST` braucht `write:chat`. `chat/state/` hat eine eigene Grenze
+von 120 Anfragen je Minute; eine offene Unterhaltung fragt alle 3 Sekunden. Bei `429` gilt
+`Retry-After`.
+
+Gründe einer Meldung: `privacy` (Patienten-, Einsatz- oder private Daten), `harassment`
+(Beleidigung oder Bedrohung), `inappropriate` (unangemessener Inhalt), `other`. Einen
+unbekannten Grund speichert der Server als `other`.
+
+**Verlauf:** `/api/v1/chat/`, `/api/v1/chat/private/<id>/` und `/api/v1/chat/groups/<id>/`
+liefern höchstens 80 Nachrichten und `has_more`. `?before=<id>` liefert die älteren vor dieser
+Nachricht. Jede Nachricht nennt `reply_to` (Nummer oder `null`); das Original kann fehlen.
+
+**Senden:** Neben dem Chiffrat (höchstens 18.000 Zeichen base64) sind erlaubt:
+
+- `client_id` (UUID): Schickt dieselbe Person sie in derselben Unterhaltung noch einmal,
+  antwortet der Server wieder mit `201` und der `id` der ersten Nachricht. Mit `client_id`
+  darf Senden nach verlorener Antwort wiederholt werden.
+- `reply_to` (Nummer): sichtbare Nachricht derselben Unterhaltung, sonst `422`.
+
+In einem gesperrten Einzelchat antwortet Senden beiden mit `403`. Der Text sagt nur der Person,
+die gesperrt hat, dass es an der Sperre liegt.
+
 ## Bilder und Videos im Chat
 
 Vertrag: [`adr/0003-chat-medien-und-push.md`](adr/0003-chat-medien-und-push.md).

@@ -105,6 +105,9 @@ API_RATE_LIMITS = {
     "account": {"limit": 60, "window_seconds": 60},  # eigenes Konto (core/api/account.py)
     "account_avatar": {"limit": 10, "window_seconds": 60},  # Bilder dekodieren kostet Rechenzeit
     "attachments": {"limit": 20, "window_seconds": 60},  # 20 uploads per minute
+    # Offene Unterhaltungen fragen alle 3 Sekunden (20 je Minute und Fenster); der
+    # eigene Zähler lässt Platz für sechs Fenster und den übrigen Anfragen ihre Grenze.
+    "chat_state": {"limit": 120, "window_seconds": 60},
     "default": {"limit": 120, "window_seconds": 60},  # 120 requests per minute
 }
 
@@ -379,6 +382,8 @@ def api_root(request):
                 "checklisten": "/api/v1/checklisten/",
                 "chat": "/api/v1/chat/",
                 "chat_media": "/api/v1/chat/media/",
+                "chat_overview": "/api/v1/chat/overview/",
+                "chat_state": "/api/v1/chat/state/",
                 "chat_identity": "/api/v1/chat/identity/",
                 "post": "/api/v1/post/",
                 "pinnwand": "/api/v1/pinnwand/",
@@ -620,6 +625,7 @@ def me(request):
                         "calendar": station.calendar_enabled,
                         "chat": station.chat_enabled,
                         "chat_media": media_enabled(station),
+                        "chat_plus": station.chat_enabled,
                         "tasks": station.tasks_enabled,
                         "coffee": station.coffee_enabled,
                         "feeds": station.feeds_enabled,
@@ -838,6 +844,8 @@ def overview(request):
                 "calendar": station.calendar_enabled,
                 "chat": station.chat_enabled,
                 "chat_media": media_enabled(station),
+                # Funktionen aus ADR-0005; Server vor 0.30 kennen den Schalter nicht.
+                "chat_plus": station.chat_enabled,
                 "tasks": station.tasks_enabled,
                 "coffee": station.coffee_enabled,
                 "feeds": station.feeds_enabled,

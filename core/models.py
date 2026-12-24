@@ -1119,10 +1119,24 @@ class ChatMessage(models.Model):
     is_encrypted = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     is_hidden = models.BooleanField(default=False)
+    # Vom Gerät vergeben: Dieselbe Nachricht kommt nach verlorener Antwort nicht doppelt an.
+    client_id = models.UUIDField(null=True, blank=True, editable=False)
+    reply_to = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 
     class Meta:
         ordering = ["-created_at"]
-        indexes = [models.Index(fields=["station", "-created_at"])]
+        indexes = [
+            models.Index(fields=["station", "-created_at"]),
+            # Für den Stand der Unterhaltung (core/chat_threads.py).
+            models.Index(fields=["station"], condition=Q(is_hidden=True), name="chat_message_hidden_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["station", "author", "client_id"],
+                condition=Q(client_id__isnull=False),
+                name="chat_message_client_id_unique",
+            ),
+        ]
 
     def __str__(self):
         return f"Chat {self.pk}"
@@ -1170,10 +1184,24 @@ class PrivateMessage(models.Model):
     algo = models.CharField(max_length=40, default="A256GCM+ECDH-ES")
     created_at = models.DateTimeField(auto_now_add=True)
     is_hidden = models.BooleanField(default=False)
+    # Vom Gerät vergeben: Dieselbe Nachricht kommt nach verlorener Antwort nicht doppelt an.
+    client_id = models.UUIDField(null=True, blank=True, editable=False)
+    reply_to = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 
     class Meta:
         ordering = ["-created_at"]
-        indexes = [models.Index(fields=["conversation", "-created_at"])]
+        indexes = [
+            models.Index(fields=["conversation", "-created_at"]),
+            # Für den Stand der Unterhaltung (core/chat_threads.py).
+            models.Index(fields=["conversation"], condition=Q(is_hidden=True), name="private_message_hidden_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["conversation", "author", "client_id"],
+                condition=Q(client_id__isnull=False),
+                name="private_message_client_id_unique",
+            ),
+        ]
 
     @property
     def is_encrypted(self):
@@ -1435,9 +1463,24 @@ class GroupMessage(models.Model):
     algo = models.CharField(max_length=40, default="A256GCM+ECDH-ES")
     is_hidden = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
+    # Vom Gerät vergeben: Dieselbe Nachricht kommt nach verlorener Antwort nicht doppelt an.
+    client_id = models.UUIDField(null=True, blank=True, editable=False)
+    reply_to = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 
     class Meta:
         ordering = ["created_at"]
+        indexes = [
+            models.Index(fields=["group", "-created_at"], name="group_message_newest_idx"),
+            # Für den Stand der Unterhaltung (core/chat_threads.py).
+            models.Index(fields=["group"], condition=Q(is_hidden=True), name="group_message_hidden_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["group", "author", "client_id"],
+                condition=Q(client_id__isnull=False),
+                name="group_message_client_id_unique",
+            ),
+        ]
 
     @property
     def is_encrypted(self):
@@ -1517,6 +1560,109 @@ class ChatMedia(models.Model):
 
     def __str__(self):
         return f"ChatMedia {self.pk}"
+
+
+class ChatReadState(models.Model):
+    """Bis wohin eine Person eine Unterhaltung gelesen hat (docs/adr/0005-chat-schneller-und-bequemer.md).
+
+    Nur für die Person selbst: nicht im Audit, nicht in der Verwaltung, nicht im
+    Django-Admin. Ohne ``conversation`` und ``group`` ist es der Wachenchat.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="chat_read_states")
+    station = models.ForeignKey(Station, on_delete=models.CASCADE, related_name="chat_read_states")
+    conversation = models.ForeignKey(
+        PrivateConversation, on_delete=models.CASCADE, null=True, blank=True, related_name="read_states"
+    )
+    group = models.ForeignKey(ChatGroup, on_delete=models.CASCADE, null=True, blank=True, related_name="read_states")
+    # Zeitpunkt der neuesten gelesenen Nachricht, nicht der des Lesens.
+    read_until = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "station"],
+                condition=Q(conversation__isnull=True, group__isnull=True),
+                name="chat_read_state_station",
+            ),
+            models.UniqueConstraint(
+                fields=["user", "conversation"],
+                condition=Q(conversation__isnull=False),
+                name="chat_read_state_private",
+            ),
+            models.UniqueConstraint(
+                fields=["user", "group"], condition=Q(group__isnull=False), name="chat_read_state_group"
+            ),
+            models.CheckConstraint(
+                condition=Q(conversation__isnull=True) | Q(group__isnull=True), name="chat_read_state_one_scope"
+            ),
+        ]
+
+    def __str__(self):
+        return f"ChatReadState {self.pk}"
+
+
+class ChatBlock(models.Model):
+    """``blocker`` will keinen Einzelchat mit ``blocked``; sichtbar nur für ``blocker``, ohne Audit."""
+
+    station = models.ForeignKey(Station, on_delete=models.CASCADE, related_name="chat_blocks")
+    blocker = models.ForeignKey(User, on_delete=models.CASCADE, related_name="chat_blocks")
+    blocked = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["station", "blocker", "blocked"], name="chat_block_unique"),
+            models.CheckConstraint(condition=~Q(blocker=F("blocked")), name="chat_block_distinct_users"),
+        ]
+
+    def __str__(self):
+        return f"ChatBlock {self.pk}"
+
+
+class ChatReport(models.Model):
+    """Meldung einer Nachricht an die Verwaltung.
+
+    ``text`` schickt das meldende Gerät. Der Server kann ihn nicht mit dem
+    verschlüsselten Original vergleichen; er ist unbewiesen.
+    """
+
+    class Scope(models.TextChoices):
+        STATION = "station", gettext_lazy("Wachenchat")
+        PRIVATE = "private", gettext_lazy("Einzelchat")
+        GROUP = "group", gettext_lazy("Gruppe")
+
+    class Reason(models.TextChoices):
+        PRIVACY = "privacy", gettext_lazy("Patienten-, Einsatz- oder private Daten")
+        HARASSMENT = "harassment", gettext_lazy("Beleidigung oder Bedrohung")
+        INAPPROPRIATE = "inappropriate", gettext_lazy("Unangemessener Inhalt")
+        OTHER = "other", gettext_lazy("Etwas anderes")
+
+    DONE_RETENTION_DAYS = 30
+    RETENTION_DAYS = 180
+
+    station = models.ForeignKey(Station, on_delete=models.CASCADE, related_name="chat_reports")
+    reporter = models.ForeignKey(User, on_delete=models.CASCADE, related_name="chat_reports")
+    reported = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    scope = models.CharField(max_length=10, choices=Scope.choices)
+    # Nummer in der Tabelle der Unterhaltungsart; die Meldung überdauert die Nachricht.
+    message_id = models.PositiveBigIntegerField()
+    message_created_at = models.DateTimeField()
+    reason = models.CharField(max_length=20, choices=Reason.choices)
+    text = models.TextField(max_length=2000, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    handled_at = models.DateTimeField(null=True, blank=True)
+    handled_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        indexes = [models.Index(fields=["station", "handled_at", "-created_at"], name="chat_report_inbox_idx")]
+        constraints = [
+            models.UniqueConstraint(fields=["reporter", "scope", "message_id"], name="chat_report_once"),
+        ]
+
+    def __str__(self):
+        return f"ChatReport {self.pk}"
 
 
 class PinboardNote(models.Model):
@@ -1804,7 +1950,14 @@ from .display_models import DisplayToken  # noqa: E402,F401
 from .feedback_models import Feedback  # noqa: E402,F401
 from .integration_models import IntegrationConfig  # noqa: E402,F401
 from .notification_models import MobilePushDevice, UserNotification  # noqa: E402,F401
-from .orga_models import SOPDocument, SOPReceipt, SopReceipt, SOPRevision, StandardOperatingProcedure, StationContact  # noqa: E402,F401
+from .orga_models import (  # noqa: E402,F401
+    SOPDocument,
+    SOPReceipt,
+    SopReceipt,
+    SOPRevision,
+    StandardOperatingProcedure,
+    StationContact,
+)
 
 # Einmalpasswort und Konto-E-Mails („Passwort vergessen?“)
 from .password_reset_models import AccountMail, OneTimePassword  # noqa: E402,F401

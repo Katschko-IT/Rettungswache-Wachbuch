@@ -31,7 +31,7 @@ Die Fristen in diesem Katalog sind die technisch umgesetzten. Verbindliche Frist
 | [Checklisten und Prüfintervalle](#modul-checklisten) | `Station.checklists_enabled` | ja | 6 | Organisationsdaten, Nachweis, Checklisten-Zwischenstand |
 | [Meldungen, Verkehr und Wetter](#modul-lage) | `Station.feeds_enabled` | Freitext möglich | 0 | Einstellung, Meldungen |
 | [Pinnwand](#modul-pinnwand) | `Station.pinboard_enabled` | ja | 0 | Lücke, Anhang |
-| [Wachenchat, Privatnachrichten und Post (E2EE)](#modul-chat) | `Station.chat_enabled` | ja | 0 | Konto, Lücke, Bilder und Videos im Chat |
+| [Wachenchat, Privatnachrichten und Post (E2EE)](#modul-chat) | `Station.chat_enabled` | ja | 1 | Konto, Lücke, Bilder und Videos im Chat, Gemeldete Chatnachricht |
 | [Benachrichtigungen und Push](#modul-benachrichtigungen) | immer aktiv | ja | 0 | Lücke, Gerätebindung, Push-Warteschlange, Technische Tabelle |
 | [Medizinprodukte (MPBetreibV)](#modul-mpg) | `Station.mpg_enabled` | ja | 3 | Organisationsdaten, Nachweis |
 | [Lager und Material](#modul-lager) | `Station.warehouse_enabled` | ja | 2 | Organisationsdaten, Nachweis |
@@ -1927,8 +1927,34 @@ Aushang: Titel, Text, Kategorie, Autor
 Nachrichten unter Kolleginnen und Kollegen, Ende-zu-Ende-verschlüsselt (docs/SECURITY-PRIVACY.md).
 
 - Schalter: `Station.chat_enabled`
-- Bereiche: `/chat/`, `/post/`, `/konto/crypto/`
+- Bereiche: `/chat/`, `/post/`, `/konto/crypto/`, `/verwaltung/chat-meldungen/`
 - Hinweis: Der Server speichert verschlüsselte Inhalte; der ausgelieferte Webclient und der Server bleiben Teil des Vertrauensmodells. Für die Empfängerauswahl sehen alle Inhaltsrollen die Mitglieder der Wache mit Namen. Eine Gruppe sehen nur ihre Mitglieder, auch Master-Admins nur als Mitglied; Gruppenname und Mitgliederliste sind nicht verschlüsselt.
+
+**Auswertungen und Personenlisten**
+
+| Ausgabe | URL-Name | Rollen | Personenbezug | Hinweis |
+| --- | --- | --- | --- | --- |
+| Gemeldete Chatnachrichten mit Wortlaut, meldender und gemeldeter Person | `administration_chat_reports` | Master-Admin | **ja** | Nur was eine Person bewusst gemeldet hat; der Wortlaut kommt von ihrem Gerät und ist unbewiesen. |
+
+### core.ChatBlock
+
+Sperre einer Person im Einzelchat
+
+- Lesen: die Person selbst
+- Schreiben: die Person selbst
+- Zugriffswege: App (API)
+- Nachweis: nein
+- Frist technisch: keine technische Löschung (siehe docs/LOESCHKONZEPT.md, Lücken)
+- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
+- Hinweis: Sieht nur, wer gesperrt hat; Freigeben löscht den Eintrag. Kein Eintrag im Audit.
+
+| Feld | Bezeichnung | Art | Hinweis |
+| --- | --- | --- | --- |
+| `id` |  | Wert |  |
+| `station` |  | Verweis |  |
+| `blocker` |  | Person (Konto) |  |
+| `blocked` |  | Person (Konto) |  |
+| `created_at` |  | Zeitpunkt |  |
 
 ### core.ChatGroup
 
@@ -1978,7 +2004,7 @@ Bild oder kurzes Video zu einer Nachricht (verschlüsselt, Größe, Person, Zeit
 - Nachweis: nein
 - Frist technisch: Datei nach 30 Tagen (CHAT_MEDIA_RETENTION_DAYS, `housekeeping`), nie gesendete nach 24 Stunden, beim Ausblenden der Nachricht sofort; danach bleiben nur Zuordnung und Zeiten bei der Nachricht
 - Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
-- Hinweis: Nur wenn „Bilder und kurze Videos im Chat“ eingeschaltet ist (Standard: aus). Abrufen können nur Personen, die die Unterhaltung lesen dürfen. Der Server kennt weder Art noch Inhalt. Ausblenden einer Nachricht im Wachenchat löscht auch die Datei.
+- Hinweis: Nur wenn „Bilder und kurze Videos im Chat“ eingeschaltet ist (Standard: aus). Abrufen können nur Personen, die die Unterhaltung lesen dürfen. Der Server kennt weder Art noch Inhalt. Ausblenden einer Nachricht im Wachenchat und Löschen einer eigenen Nachricht löschen auch die Datei.
 
 | Feld | Bezeichnung | Art | Hinweis |
 | --- | --- | --- | --- |
@@ -2021,6 +2047,56 @@ Wachenchat-Nachricht (verschlüsselt, Autor, Zeit)
 | `is_encrypted` |  | Wert |  |
 | `created_at` |  | Zeitpunkt |  |
 | `is_hidden` |  | Wert |  |
+| `client_id` |  | Wert |  |
+| `reply_to` |  | Verweis |  |
+
+### core.ChatReadState
+
+Lesestand: bis zu welcher Nachricht eine Person eine Unterhaltung gelesen hat
+
+- Lesen: die Person selbst
+- Schreiben: die Person selbst
+- Zugriffswege: App (API)
+- Nachweis: nein
+- Frist technisch: keine technische Löschung (siehe docs/LOESCHKONZEPT.md, Lücken)
+- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
+- Hinweis: Sieht nur die Person selbst: nicht die anderen im Chat, nicht die Verwaltung, nicht das Audit. Gespeichert ist der Zeitpunkt der Nachricht, nicht der des Lesens.
+
+| Feld | Bezeichnung | Art | Hinweis |
+| --- | --- | --- | --- |
+| `id` |  | Wert |  |
+| `user` |  | Person (Konto) |  |
+| `station` |  | Verweis |  |
+| `conversation` |  | Verweis |  |
+| `group` |  | Verweis |  |
+| `read_until` |  | Zeitpunkt |  |
+
+### core.ChatReport
+
+Meldung einer Nachricht: Grund, Wortlaut vom Gerät, meldende und gemeldete Person
+
+- Lesen: Master-Admin
+- Schreiben: Inhaltsrollen
+- Zugriffswege: Web, App (API)
+- Nachweis: nein
+- Frist technisch: 30 Tage nach dem Erledigen, spätestens 180 Tage nach der Meldung (`housekeeping`)
+- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
+- Hinweis: Einziger Weg, auf dem Chatinhalt lesbar auf den Server kommt, und nur wenn eine Person ihn bewusst abschickt. Dateien gehen nicht mit. Löschen der Nachricht entfernt die Meldung nicht.
+
+| Feld | Bezeichnung | Art | Hinweis |
+| --- | --- | --- | --- |
+| `id` |  | Wert |  |
+| `station` |  | Verweis |  |
+| `reporter` |  | Person (Konto) |  |
+| `reported` |  | Person (Konto) |  |
+| `scope` |  | Auswahl |  |
+| `message_id` |  | Wert |  |
+| `message_created_at` |  | Zeitpunkt |  |
+| `reason` |  | Auswahl |  |
+| `text` |  | Freitext |  |
+| `created_at` |  | Zeitpunkt |  |
+| `handled_at` |  | Zeitpunkt |  |
+| `handled_by` |  | Person (Konto) |  |
 
 ### core.GroupMessage
 
@@ -2044,6 +2120,8 @@ Gruppennachricht (verschlüsselt)
 | `algo` |  | Wert |  |
 | `is_hidden` |  | Wert |  |
 | `created_at` |  | Zeitpunkt |  |
+| `client_id` |  | Wert |  |
+| `reply_to` |  | Verweis |  |
 
 ### core.PrivateConversation
 
@@ -2087,6 +2165,8 @@ Privatnachricht (verschlüsselt)
 | `algo` |  | Wert |  |
 | `created_at` |  | Zeitpunkt |  |
 | `is_hidden` |  | Wert |  |
+| `client_id` |  | Wert |  |
+| `reply_to` |  | Verweis |  |
 
 ### core.SecureMail
 

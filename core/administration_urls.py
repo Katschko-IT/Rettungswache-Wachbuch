@@ -1,7 +1,7 @@
 from django.urls import path
 
 from . import administration_views as views
-from . import checklists_admin_views, masterdata_views
+from . import chat_views, checklists_admin_views, masterdata_views
 
 urlpatterns = [
     path("", views.administration, name="administration"),
@@ -16,6 +16,12 @@ urlpatterns = [
         "checklisten/<int:pk>/",
         checklists_admin_views.administration_checklist_edit,
         name="administration_checklist_edit",
+    ),
+    path("chat-meldungen/", chat_views.administration_chat_reports, name="administration_chat_reports"),
+    path(
+        "chat-meldungen/<int:pk>/erledigt/",
+        chat_views.administration_chat_report_close,
+        name="administration_chat_report_close",
     ),
     path("lagerorte/", masterdata_views.administration_locations, name="administration_locations"),
     path("lagerorte/neu/", masterdata_views.administration_location_create, name="administration_location_create"),
