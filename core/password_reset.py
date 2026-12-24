@@ -393,11 +393,11 @@ def queue_notice(user: User, kind: str, address: str) -> None:
     Gezählt wird je Konto und Art: Sonst könnte ein anderes Konto mit derselben
     Adresse die Grenze ausschöpfen und so den Hinweis auf eine Übernahme verhindern.
     """
-    key = f"{kind}:{user.pk}:{address.casefold()}"
+    key = f"{user.pk}:{address.casefold()}"
     if (
         address
         and email_enabled()
-        and consume("account_mail_notice", key, limit=NOTICE_LIMIT, window_seconds=NOTICE_WINDOW_SECONDS)
+        and consume(f"mail_notice:{kind}", key, limit=NOTICE_LIMIT, window_seconds=NOTICE_WINDOW_SECONDS)
     ):
         AccountMail.objects.create(kind=kind, user=user, address=address)
 

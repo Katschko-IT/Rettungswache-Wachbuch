@@ -1183,10 +1183,10 @@ def task_toggle(request, pk):
             messages.success(request, _("Aufgabe wurde als erledigt markiert."))
         else:
             messages.success(request, _("Aufgabe wurde wieder geöffnet."))
-    next_url = request.POST.get("next") or reverse("tasks_today")
-    if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
-        next_url = reverse("tasks_today")
-    return redirect(next_url)
+    next_url = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(next_url)
+    return redirect("tasks_today")
 
 
 @membership_required({Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN})

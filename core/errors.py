@@ -125,6 +125,11 @@ def build_error_payload(
     return payload
 
 
+def _one_line(value: Any) -> str:
+    """Ohne Zeilenumbruch: Eine Adresse mit ``%0a`` darf keine Protokollzeile vortäuschen."""
+    return str(value).replace("\r", "").replace("\n", "")
+
+
 def json_error(
     request,
     code: str,
@@ -147,12 +152,12 @@ def json_error(
         method = (getattr(request, "method", "") if request is not None else "") or ""
         logger.warning(
             "api_error code=%s status=%s method=%s path=%s correlation_id=%s",
-            payload["error"]["code"],
+            _one_line(payload["error"]["code"]),
             http_status,
-            method,
-            path,
-            correlation_id,
-            extra={"correlation_id": correlation_id},
+            _one_line(method),
+            _one_line(path),
+            _one_line(correlation_id),
+            extra={"correlation_id": _one_line(correlation_id)},
         )
     response = JsonResponse(payload, status=http_status)
     response[RESPONSE_CORRELATION_HEADER] = correlation_id
