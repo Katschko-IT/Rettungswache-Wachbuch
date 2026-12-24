@@ -1,6 +1,6 @@
 # Push-Relay für die iOS-/Android-App
 
-Stand: 20. Dezember 2026. Status: **Schnittstelle und Relay-Repository bereit ([`Katschko-IT/staffeta-push-relay`](https://github.com/Katschko-IT/staffeta-push-relay)), Live-Betrieb mit APNs-/FCM-Zugangsdaten und App-Einbindung offen.**
+Stand: 24. Dezember 2026. Status: **Schnittstelle, Relay-Repository ([`Katschko-IT/staffeta-push-relay`](https://github.com/Katschko-IT/staffeta-push-relay)) und App-Einbindung (ab 1.3.0) fertig; Betrieb mit APNs-/FCM-Zugangsdaten und Test auf echten Geräten offen.**
 
 ## Warum ein Relay?
 
@@ -25,8 +25,9 @@ PUSH_RELAY_URL=https://push.example.org/v1/push   # nur https://
 PUSH_RELAY_TOKEN=<zufälliges Geheimnis je Wache>
 ```
 
-`notify-worker` reiht Nachrichten für registrierte Geräte nur ein, wenn
-`PUSH_RELAY_URL` gesetzt ist. Der `push-worker` sendet sie mit dem Token.
+`notify-worker` und `web` (neue Chatnachrichten) reihen Nachrichten für
+registrierte Geräte nur ein, wenn `PUSH_RELAY_URL` gesetzt ist. Der
+`push-worker` sendet sie mit dem Token.
 
 ## Vertrag Wachenserver → Relay
 
@@ -56,6 +57,15 @@ Datensparsamkeit: Es werden nur Plattform, Gerätetoken und der kurze
 organisatorische Text übertragen – keine Namen, keine Patienten- oder
 Einsatzdaten. Das Relay speichert nichts über die Zustellung hinaus.
 
+### Neue Chatnachricht
+
+Titel und Text sind immer gleich („Neue Nachricht“, „Im Chat ist eine neue
+Nachricht eingegangen.“): kein Absender, kein Gruppenname, kein Inhalt. `url`
+ist `/chat/`, `/chat/privat/<id>/` oder `/chat/gruppe/<id>/`. Empfänger sind die
+aktiven Personen, für die die Nachricht verschlüsselt ist, außer der
+schreibenden. Je Gerät und Unterhaltung ist höchstens eine Meldung offen; mehrere
+Nachrichten kurz nacheinander ergeben eine Meldung.
+
 ## Geräteregistrierung durch die App
 
 ```http
@@ -66,9 +76,14 @@ DELETE /api/v1/push/geraete/   {"platform": "ios", "token": "..."}
 Ein Token gehört immer dem zuletzt angemeldeten Konto des Geräts. Beim Abmelden
 meldet die App das Token ab.
 
+Ein Passwortwechsel (auch im Django-Admin oder mit `manage.py changepassword`) oder ein eingelöstes Einmalpasswort entfernt alle Push-Anmeldungen des
+Kontos (App und Browser), ebenso das Ende einer Mitgliedschaft oder des Kontos. Die App, die
+das Passwort selbst geändert hat, meldet sich sofort neu an; andere nach der nächsten Anmeldung.
+
 ## Offene Schritte bis zum echten Push
 
-1. Apple-Developer-Konto: APNs-Schlüssel (`.p8`), Push-Capability im iOS-Projekt.
+1. Apple-Developer-Konto: APNs-Schlüssel (`.p8`), Push für die App-ID einschalten und das Profil neu erzeugen.
 2. Firebase-Projekt für Android (FCM HTTP v1, Service-Account).
 3. Relay [`Katschko-IT/staffeta-push-relay`](https://github.com/Katschko-IT/staffeta-push-relay) (Code, CI, CodeQL, Tests und gehärtetes Container-Image veröffentlicht) mit echten APNs-/FCM-Zugangsdaten betreiben.
-4. App: Push-SDK einbinden, Token holen und registrieren.
+4. App mit den Firebase-Werten bauen und auf echten Geräten prüfen. Anleitung für alle
+   Schritte: `docs/PUSH.md` im Client-Repository.

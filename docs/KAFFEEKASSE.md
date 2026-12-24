@@ -121,6 +121,7 @@ Erinnerungen gehen nur an die betroffene Person, über den Posteingang und Push.
 - **Buchung:** Für jeden Monat entsteht automatisch eine Belastung mit dem Beitrag, der zu diesem Zeitpunkt gilt. Ändert sich der Beitrag später, bleiben alte Monate unverändert.
 - **Ausgeschiedene:** Inaktive Mitglieder werden nicht weiter belastet.
 - **Beenden:** Die Teilnahme läuft bis einschließlich des laufenden Monats.
+- **Wieder aufnehmen:** Der Beitrag beginnt mit dem laufenden Monat neu. Die Monate der Pause bleiben beitragsfrei, frühere Monate stehen weiter in der Mappe.
 - **Einzahlungen** tilgen den ältesten offenen Monat zuerst. Ein Rest wird zu Guthaben, z. B. „im Voraus bezahlt bis März“.
 - **Befreiung** (Urlaub, Elternzeit, Krankheit): Der Kassenwart gleicht genau einen Monat aus, mit Begründung.
 - **Erinnerung:** Ab dem eingestellten Tag (Standard: der 10.) erinnert Wachwerk einmal pro Monat an einen offenen Beitrag. Das übernimmt der `notify-worker`, höchstens alle 15 Minuten. Er bucht dabei auch neue Monate.

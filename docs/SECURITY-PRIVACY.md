@@ -17,7 +17,7 @@ Dieses Dokument ist keine Rechtsberatung.
   (Gerätepass) zeigt allen Inhaltsrollen je Person eine Quote der Einweisungen.
   Alle Ausgaben mit Personenbezug stehen im Datenkatalog.
 - Nur technisch notwendige oder ausdrücklich gewählte Cookies (Sitzung, CSRF,
-  Sprache, Darstellung; auf Terminal und Display je ein Gerätecookie);
+  Sprache, Darstellung, weggelegter Hinweis zum zweiten Faktor; auf Terminal und Display je ein Gerätecookie);
   vollständige Liste im Datenkatalog, Abschnitt „Daten auf Endgeräten“;
   Transparenz unter `/datenschutz/`.
 - Bild-Anhänge ohne Metadaten (0.28): Jedes Bild an Übergaben (auch Fotos
@@ -71,7 +71,7 @@ Dieses Dokument ist keine Rechtsberatung.
 
 ## Anbindungen in der Oberfläche
 
-- Unter Einstellungen → Anbindungen pflegen Admins SMTP-Zugang, weitere Empfänger für
+- Unter Verwaltung → Anbindungen pflegen Admins SMTP-Zugang, weitere Empfänger für
   Störungsmeldungen und die Signal-Absendernummer (`core/integration_models.py`). Werte aus der
   `.env` haben Vorrang (`core/integrations.py`).
 - Das SMTP-Passwort ist mit dem Schlüssel aus `core/crypto_at_rest.py` verschlüsselt, wird nie
@@ -85,6 +85,54 @@ Dieses Dokument ist keine Rechtsberatung.
   eintragbare Adresse wäre ein Abfrageweg ins interne Netz, und der Push-Dienst arbeitet mit
   eigenem Schlüssel und eigenem Datenbankkonto.
 - Änderungen und Tests stehen ohne Werte im Audit-Log (`integration.*`).
+
+## Passwort zurücksetzen
+
+Umsetzung: `core/password_reset.py` und `core/password_reset_views.py`, Prüfungen:
+`core/test_password_reset.py`.
+
+- **Anfrage:** Die Seite antwortet immer gleich und legt nur einen Auftrag an. Ob es ein
+  Konto gibt, prüft erst der `notify-worker`; auch die Antwortzeit verrät nichts.
+  Grenzen: 5 Anfragen in 15 Minuten je IP-Adresse, 3 E-Mails je Stunde und Adresse,
+  höchstens 200 offene Aufträge.
+- **Einmalpasswort:** 18 Zeichen aus 31 (rund 89 Bit) ohne verwechselbare Zeichen,
+  30 Minuten gültig, einmal benutzbar. Gespeichert wird nur ein HMAC-SHA-256; bei
+  dieser Zufallslänge bringt ein langsames Verfahren keinen Schutz. Eine neue Anfrage
+  ersetzt das vorige.
+- **Kein Aussperren:** Das bisherige Passwort gilt weiter, bis das Einmalpasswort nach
+  vollständiger Anmeldung (mit zweitem Faktor, falls eingerichtet) eingelöst ist. Dann enden alle anderen
+  Sitzungen, App-Tokens, offenen QR-Anmeldungen und Push-Anmeldungen, das Audit vermerkt den Vorgang ohne
+  Werte, und eine E-Mail weist darauf hin.
+- **Eigenes Passwort ist Pflicht:** Bis dahin sind nur Mein Konto und Abmelden
+  erreichbar. Das Einmalpasswort muss dort nicht noch einmal eingegeben werden, aber nur
+  in den ersten 30 Minuten nach der Anmeldung.
+- **Push:** endet bei jedem Passwortwechsel auf allen Geräten, damit ein verlorenes Handy
+  nichts mehr anzeigt. Das gilt auch für ein neues oder gesperrtes Passwort im Django-Admin
+  und mit `manage.py changepassword`; dort enden zugleich alle App-Tokens. App und Browser melden sich nach der nächsten Anmeldung selbst wieder
+  an, der Browser nur für das Konto, das Push dort eingeschaltet hat.
+- **Zweiter Faktor:** freiwillig, aber empfohlen; der Betreiber kann ihn zur Pflicht machen.
+  Ohne ihn genügt der Zugriff auf das Postfach, um das Konto zu übernehmen. Ein
+  eingerichteter zweiter Faktor wird beim Zurücksetzen nie entfernt oder übersprungen. Konten mit
+  Verwaltungsrechten (Master-Admin, Django-Admin) bekommen ein Einmalpasswort nur, wenn
+  ein zweiter Faktor eingerichtet ist; sonst reichte der Zugriff auf ein Postfach für die
+  ganze Wache.
+- **Mehrere Konten mit derselben Adresse:** Es geht kein Einmalpasswort hinaus, nur ein
+  Hinweis, weil ein gemeinsames Postfach nicht belegt, wer liest. Der Master-Admin hilft.
+  Wer die Adresse einer anderen Person bei sich einträgt, kann damit deren
+  Zurücksetzen per E-Mail verhindern, aber kein Einmalpasswort bekommen.
+- **Nicht möglich** für das Wachenterminal, Demo-Konten, deaktivierte und noch nicht
+  aktivierte Konten. Die App-Anmeldung (`/api/v1/token/`) nimmt keine Einmalpasswörter an.
+- **Master-Admin:** löst im Teambereich dieselbe E-Mail aus. Nur wenn das nicht geht (kein
+  Versand, keine oder eine mehrfach vergebene Adresse), sieht er das Einmalpasswort einmal
+  und gibt es persönlich weiter. Nicht für sich selbst, nicht für Server-Verwaltung, nur in
+  der eigenen Wache, mit frischer Anmeldung und Audit.
+  Auch den zweiten Faktor der Server-Verwaltung setzt ein Master-Admin nicht zurück.
+- **E-Mail-Adresse ändern** verlangt das aktuelle Passwort; die bisherige Adresse bekommt
+  einen Hinweis. Offene Einmalpasswörter verfallen bei jeder Änderung von Passwort oder
+  Adresse, auch im Django-Admin und mit `manage.py changepassword`.
+- **Hinweis-E-Mails:** höchstens 5 je Tag, Konto, Adresse und Art. So verbraucht niemand
+  mit einem anderen Konto die Hinweise einer fremden Person.
+- **Chat-Schlüssel** haben eine eigene Passphrase. Zurücksetzen entsperrt und löscht sie nicht.
 
 ## Nachweise
 
@@ -143,6 +191,33 @@ Unterlagen dafür:
   ([`STAMMDATEN-IMPORT.md`](STAMMDATEN-IMPORT.md))
 - Chat, Privat und Post werden clientseitig mit **AES-256-GCM** + ECDH P-256
   verschlüsselt gespeichert; Datenbank und Backups enthalten Ciphertext
+- Wachenchat, Gruppen und Einzelchats im Web (`core/chat_views.py`,
+  `core/chat_service.py`): dieselben Rechte wie in der App. Eine Gruppe sehen nur
+  Mitglieder, sonst `404`, auch für Master-Admins; Mitglieder ändert, wer die
+  Gruppe angelegt hat, oder ein Master-Admin, der Mitglied ist; verlassen kann
+  sie jede andere Person selbst. Gruppenname und Mitgliederliste sind nicht
+  verschlüsselt. Entschlüsselter Text steht nur in der offenen Seite: Sperren,
+  Abmelden, entzogener Zugriff und Verlassen der Seite leeren ihn; Chat und Post
+  tragen `no-store` und liegen nicht im Cache des Service Workers. Nachgeladen
+  wird alle 15 Sekunden, solange die Seite sichtbar und entsperrt ist; am
+  Wachenterminal verlängert das die Sitzung nicht
+- Betreiber und Admins können Chat und Post aus Datenbank und Backups nicht lesen,
+  auch nicht nach dem Zurücksetzen eines Anmelde-Passworts. Das hängt an der
+  Passphrase: Sie muss stark sein und darf nicht das Anmelde-Passwort sein, denn das
+  sieht der Server bei der Anmeldung. Sichtbar bleiben Absender, Empfänger, Zeit,
+  Gruppennamen und Größe
+- Das Web bekommt seinen Programmcode vom Server; wer ihn verändert, kann dort
+  mitlesen. Für Vertrauliches ist die installierte App der stärkere Weg. Geänderte
+  Schlüssel halten Web und App bis zur Entscheidung des Nutzers an; Grenzen und
+  Altbestand: [`adr/0004-schluesselvertrauen-im-chat.md`](adr/0004-schluesselvertrauen-im-chat.md)
+- Bilder und kurze Videos im Chat (je Wache einschaltbar, Standard aus): der
+  Server speichert nur einen verschlüsselten Block bis 8 MiB, prüft Person,
+  Unterhaltung, Größe, Frist und Speicher der Wache, kennt aber weder Art noch
+  Inhalt und kann deshalb nicht auf Schadcode oder verbotene Fotos prüfen;
+  `housekeeping` löscht nach `CHAT_MEDIA_RETENTION_DAYS`
+  ([`adr/0003-chat-medien-und-push.md`](adr/0003-chat-medien-und-push.md))
+- Push bei neuer Chatnachricht nennt weder Absender noch Inhalt; Push-Dienste
+  erfahren, dass und wann ein Gerät eine Meldung bekommt
 - der ausgelieferte Webclient und der Anwendungsserver bleiben bei der Web-PWA
   Teil des Vertrauensmodells; ein aktiv kompromittierter Server ist ohne
   unabhängige Schlüsselverifikation nicht durch das heutige Modell abgedeckt
@@ -151,9 +226,13 @@ Unterlagen dafür:
   nur mit einer höchstens 15 Minuten alten Anmeldung; ein bestätigter
   TOTP-Faktor wird nie überschrieben; TOTP-Codes beim Login gelten einmal und
   sind je Konto auf 10 Versuche in 15 Minuten begrenzt
+- „Passwort vergessen?“ ([Regeln](#passwort-zurücksetzen)): Einmalpasswort statt
+  Anmeldelink, das alte Passwort gilt bis zur Benutzung weiter, der zweite Faktor
+  bleibt nötig
 - Krypto-Zuordnung und Bedrohungsmodell: [`CRYPTO-BSI.md`](CRYPTO-BSI.md)
 - sichere Session-Cookies, CSRF-Schutz, CSP (`connect-src` nur `'self'` und
-  Hosts aus `PUSH_ALLOWED_ENDPOINT_HOSTS`) und restriktive Browser-Header
+  Hosts aus `PUSH_ALLOWED_ENDPOINT_HOSTS`; `blob:` für Bilder und Videos nur auf
+  den Chat-Seiten einer Wache mit eingeschalteten Medien) und restriktive Browser-Header
 - serverseitige Objekt- und Rollenprüfung
 - optionale Verkehrslage je Wache (Standard aus): der Server fragt nur fest
   eingetragene HTTPS-Hosts auf Port 443 ab (Autobahn GmbH, BBK/NINA und – nur

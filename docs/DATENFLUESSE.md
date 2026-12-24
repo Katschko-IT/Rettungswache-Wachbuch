@@ -124,7 +124,7 @@ jeder Schlüssel dort hat hier einen Abschnitt mit `<!-- flow: KEY -->`.
 - **Empfänger und Rolle:** Push-Dienst des jeweiligen Browserherstellers (z. B. Google, Mozilla, Apple). Die Person wählt das selbst, indem sie Push im Browser erlaubt **[prüfen]**.
 - **Daten:** verschlüsselte Benachrichtigung (Titel, kurzer Text, Link) an die Push-Adresse des Browsers; Zeitpunkt und Größe sieht der Push-Dienst.
 - **Personenbezug:** ja, über die Push-Adresse.
-- **Auslöser:** Benachrichtigung im Posteingang, Dienst `push-worker`.
+- **Auslöser:** dringende Übergabe, Benachrichtigung im Posteingang oder neue Chatnachricht (ohne Absender und Inhalt), Dienst `push-worker`.
 - **Schalter und Standard:** `WEB_PUSH_ENABLED` mit VAPID-Schlüsseln, Standard aus; je Person freiwillig.
 - **Drittland:** je nach Browserhersteller USA **[prüfen]**.
 - **Empfehlung Pilot:** aus; Posteingang und App genügen.
@@ -136,7 +136,7 @@ jeder Schlüssel dort hat hier einen Abschnitt mit `<!-- flow: KEY -->`.
 - **Empfänger und Rolle:** Betreiber des Relays (Entscheidung #11 offen), danach Apple (APNs) oder Google (FCM). Auftragsverarbeitung bzw. eigenständige Verantwortung **[prüfen]**.
 - **Daten:** Plattform, Geräte-Token, Titel, kurzer Text und Pfad der Benachrichtigung (`docs/PUSH-RELAY.md`).
 - **Personenbezug:** ja, über das Geräte-Token.
-- **Auslöser:** Benachrichtigung für ein registriertes App-Gerät, Dienst `push-worker`.
+- **Auslöser:** Benachrichtigung oder neue Chatnachricht (ohne Absender und Inhalt) für ein registriertes App-Gerät, Dienst `push-worker`.
 - **Schalter und Standard:** `PUSH_RELAY_URL` (nur `https://`) und `PUSH_RELAY_TOKEN`, Standard leer.
 - **Drittland:** Apple und Google: USA **[prüfen]**.
 - **Empfehlung Pilot:** aus; die App plant Erinnerungen lokal.
@@ -146,10 +146,10 @@ jeder Schlüssel dort hat hier einen Abschnitt mit `<!-- flow: KEY -->`.
 <!-- flow: email -->
 
 - **Empfänger und Rolle:** der SMTP-Anbieter des Betreibers (`EMAIL_HOST`). Auftragsverarbeiter **[prüfen]**.
-- **Daten:** E-Mail-Adresse und Name der Person, offener Betrag und Zahlungsangaben der Kaffeekasse (Kontoinhaber, IBAN, Verwendungszweck, Überweisungs-QR), Name der Wache. Technische Hinweise der Host-Überwachung enthalten nur den Zustand des Servers (übersetzte Codes, Uhrzeit, Link auf `/system/`), keine Inhalte aus Wachwerk. Fristen-Erinnerungen und Wochenübersicht enthalten Titel und Text der Erinnerung (Gerät, Fahrzeug, Charge, Mangel, Aufgabe oder Dienstanweisung mit Frist, bei Lesefristen der Leitung die Quote als Zahl) und einen Link, keine anderen Personen.
+- **Daten:** E-Mail-Adresse und Name der Person, offener Betrag und Zahlungsangaben der Kaffeekasse (Kontoinhaber, IBAN, Verwendungszweck, Überweisungs-QR), Name der Wache. Technische Hinweise der Host-Überwachung enthalten nur den Zustand des Servers (übersetzte Codes, Uhrzeit, Link auf `/system/`), keine Inhalte aus Wachwerk. Fristen-Erinnerungen und Wochenübersicht enthalten Titel und Text der Erinnerung (Gerät, Fahrzeug, Charge, Mangel, Aufgabe oder Dienstanweisung mit Frist, bei Lesefristen der Leitung die Quote als Zahl) und einen Link, keine anderen Personen. E-Mails zum eigenen Konto („Passwort vergessen?“) enthalten das Einmalpasswort (30 Minuten, einmal gültig), aber weder Namen noch Benutzernamen, Wache oder Link; der SMTP-Anbieter sieht es im Klartext. Deshalb bleibt der zweite Faktor nötig, und nach der Anmeldung ist ein eigenes Passwort Pflicht.
 - **Personenbezug:** ja.
-- **Auslöser:** Erinnerung der Kaffeekasse an Teilnehmende, die E-Mails gewählt haben, oder Test-E-Mail durch Kassenwart bzw. Master-Admin; technische Hinweise zum Server an die Master-Admins und an `HEALTH_ALERT_EMAIL` (`docs/BETRIEB-PI-LAN.md`); Fristen-Erinnerungen und Wochenübersicht an Personen, die unter Mein Konto → Erinnerungen „Erinnerungen zusätzlich per E-Mail“ selbst eingeschaltet haben (Standard aus), an die E-Mail-Adresse ihres Kontos.
-- **Schalter und Standard:** `EMAIL_HOST` in der `.env` oder der SMTP-Server unter Einstellungen → Anbindungen (die `.env` hat Vorrang), Standard leer; in der öffentlichen Demo immer aus.
+- **Auslöser:** Erinnerung der Kaffeekasse an Teilnehmende, die E-Mails gewählt haben, oder Test-E-Mail durch Kassenwart bzw. Master-Admin; technische Hinweise zum Server an die Master-Admins und an `HEALTH_ALERT_EMAIL` (`docs/BETRIEB-PI-LAN.md`); Fristen-Erinnerungen und Wochenübersicht an Personen, die unter Mein Konto → Erinnerungen „Erinnerungen zusätzlich per E-Mail“ selbst eingeschaltet haben (Standard aus), an die E-Mail-Adresse ihres Kontos; Einmalpasswort nach „Passwort vergessen?“ oder durch den Master-Admin im Teambereich, nur an die hinterlegte Adresse; Hinweise auf ein zurückgesetztes Passwort und – an die bisherige Adresse – auf eine geänderte E-Mail-Adresse.
+- **Schalter und Standard:** `EMAIL_HOST` in der `.env` oder der SMTP-Server unter Verwaltung → Anbindungen (die `.env` hat Vorrang), Standard leer; in der öffentlichen Demo immer aus.
 - **Drittland:** je nach Anbieter **[prüfen]**.
 - **Empfehlung Pilot:** nur mit einem Anbieter mit AV-Vertrag.
 

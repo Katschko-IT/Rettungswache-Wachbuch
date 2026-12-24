@@ -1,6 +1,6 @@
 # Demo-Modus mit Musterdaten
 
-Stand: 2. August 2026 (Server ≥ **0.15.0**).
+Stand: 24. Dezember 2026 (Server 0.29.0).
 
 Für lokale Tests und Vorführungen kann Wachbuch mit fiktiven Musterdaten
 gestartet werden. **Nicht für Produktivsysteme.**
@@ -71,7 +71,17 @@ Ein gelbes Banner „Demo-Modus“ ist überall sichtbar.
   einsatzbereiten KTW (Grund als Mangel), Medizinprodukte mit
   stimmigen STK/MTK/DGUV-Nachweisen, Lager mit Chargen und einem Rückruf,
   Schlüssel und Poolgeräte
-- Erledigte Tagesaufgaben und Checklisten von heute
+- Erledigte Tagesaufgaben und Checklisten von heute, zwei Checklisten mit
+  täglichem Termin
+- „Von der Vorschicht offen“: zwei Übergaben für die nächste Schicht, eine mit
+  „Verstanden“, eine mit Rückfrage, dazu ein Fahrzeugmangel
+- Eine Chatgruppe „Fahrzeugpflege“ mit Mitgliedern, **ohne Nachrichten**
+- Eine erfundene Anschrift der Wache (Musterstraße 1, 00000 Musterstadt)
+
+**Warum der Chat leer ist:** Nachrichten verschlüsselt der Browser. Der Server
+kann keine lesbaren Beispiele anlegen, und die Demo täuscht das auch nicht vor.
+Ein Hinweis auf den Chat-Seiten erklärt das Ausprobieren: als zwei Rollen je
+einen Schlüssel einrichten, schreiben, Rolle wechseln, lesen.
 
 In der geteilten Demo trägt jeder Titel den Marker `[Demo]`, damit
 `load_demo_data --reset` die Zeilen findet. Die Demo-Wache je Besuch kommt
@@ -84,12 +94,15 @@ Keine Patienten-, Alarm- oder Dienstplandaten.
 ## Sicherheit
 
 - Standard ist `DEMO_MODE=false`
+- **Eine Demo verschickt nichts.** Mit `DEMO_MODE=true` sind E-Mail, Web-Push
+  und Push-Relay in allen Diensten aus, auch wenn Zugangsdaten in der `.env`
+  oder in den Einstellungen stehen.
 - Passwörter sind öffentlich dokumentiert – nur Loopback/Test
 - Beim gemeinsamen Demo-Modus wird `MFA_REQUIRED` automatisch abgeschaltet.
-  In der öffentlichen Demo (`DEMO_SANDBOX=true`) bleibt es wirksam: echte
-  Konten brauchen den zweiten Faktor, Demo-Besuche nicht.
+  In der öffentlichen Demo (`DEMO_SANDBOX=true`) bleibt es wirksam: Mit
+  `MFA_REQUIRED=true` brauchen echte Konten den zweiten Faktor, Demo-Besuche nicht.
 
-## Öffentliche Demo im Internet (z. B. `demo.rwsth.de`)
+## Öffentliche Demo im Internet (`demo.staffeta.de`)
 
 Für eine Demo, die jeder im Internet ausprobieren kann, taugt der gemeinsame
 Demo-Modus oben nicht: Alle Besucher würden dieselben Daten sehen und ändern.
@@ -109,9 +122,13 @@ Dafür gibt es die **Demo-Wache je Besuch** (`DEMO_SANDBOX=true`):
   Banner nennt auf jeder Seite den nächsten Schritt. Am Ende geht es zur leicht
   verständlichen Anleitung **„Selbst betreiben“** (`/selbst-betreiben/`), als
   Auditor ins Audit-Log oder mit einem Klick zurück als Master-Admin.
+- Darunter führt **„Noch mehr entdecken“** zu Verwaltung, offenen Punkten der
+  Vorschicht, Checklisten, Chat, Mein Konto, Sperrbildschirm und Wand-Display.
+- Die **Startseite** nennt unter „Kontakt zur Demo“ den Betreiber und seine
+  E-Mail aus dem Impressum, dazu Feedback, Impressum und Datenschutz.
 - Die **Feedback-Seite** (`/feedback/`, [FEEDBACK.md](FEEDBACK.md)) ist in
   der öffentlichen Demo eingeschaltet; Rückmeldungen liest der Betreiber unter
-  Einstellungen → Rückmeldungen.
+  Verwaltung → Rückmeldungen.
 - Ein Banner zeigt, wann die Demo endet, und wechselt die Rolle
   (Master-Admin, Schichtleitung, Kassenwart, Mitglied, Auditor) innerhalb
   derselben Demo-Wache. Der Wechsel bleibt auf der aktuellen Seite, wenn die
@@ -133,8 +150,9 @@ Dafür gibt es die **Demo-Wache je Besuch** (`DEMO_SANDBOX=true`):
   Kopplungs- und API-Anfragen von Konten einer Demo-Wache enden mit 403.
   Das Wand-Display fragt in der Demo nur jede Minute ab und öffnet keinen
   Livestream, der einen Server-Thread belegen würde.
-  E-Mail- und Signal-Versand sind in diesem Modus ganz abgeschaltet,
-  öffentliche Registrierung ebenso.
+  E-Mail-, Push- und Signal-Versand sind in diesem Modus ganz abgeschaltet,
+  öffentliche Registrierung ebenso. Wetter und Verkehrslage lassen sich nicht
+  einschalten: Besucher lösen keine Abfragen bei fremden Diensten aus.
 - Den **Sperrbildschirm des Touch-Terminals** zeigt die Demo trotzdem: als
   Vorschau unter Mehr → „Touch-Terminal (Vorschau)“ (`/demo/sperrbildschirm/`)
   mit den Daten der eigenen Demo-Wache – ohne Terminal-Registrierung, ohne
@@ -178,41 +196,92 @@ Abgelaufene Sitzungen verlassener Demos löscht der Dienst `housekeeping`
 Ohne `demo-cleaner` sind beendete Demos zwar sofort unbrauchbar (Konten
 gesperrt), die Daten bleiben aber liegen.
 
-### Einrichten auf einem eigenen Server mit Subdomain
+### Einrichten unter `demo.staffeta.de`
 
-Ein Webhosting-Paket (z. B. Hetzner konsoleH) kann keine Docker-Container
-ausführen. Wachwerk braucht einen kleinen eigenen Server, etwa eine
-Hetzner-Cloud-Instanz mit Ubuntu 24.04 und 2 GB RAM. Die Domain bleibt beim
-bisherigen Anbieter; nur eine Subdomain zeigt auf den neuen Server. So bleiben
-bestehende Webseite und E-Mail-Postfächer der Domain unverändert.
+Stand 24. Dezember 2026: Für `demo.staffeta.de` gibt es noch keinen
+DNS-Eintrag, die Demo ist dort also noch nicht erreichbar.
 
-Die vollständige Anleitung mit Härtung des Servers, Überwachung,
-verschlüsselten Backups außer Haus und einem Betriebstest steht in
+> **Eigene Installation, eigene Datenbank.** Die Demo läuft nie in der
+> Installation des Testservers (`cloud.staffeta.de`) oder einer Wache. Sie legt
+> laufend Konten an, löscht Kassen- und Audit-Einträge und kennt öffentliche
+> Zugangsdaten. Ein eigener Ordner, ein eigener Compose-Projektname und damit
+> eigene Volumes trennen sie. Am besten ist ein eigener kleiner Server.
+
+**Mindestens nötig** für die Demo allein:
+
+| | Mindestens | Empfohlen |
+| --- | --- | --- |
+| Prozessor | 2 Kerne (x86-64 oder ARM64) | 2 Kerne |
+| Arbeitsspeicher | 2 GB frei für die Demo | 4 GB |
+| Speicher | 32 GB SSD | 40 GB |
+| System | Debian 12 oder Ubuntu 24.04 mit Docker | |
+
+Ein Webhosting-Paket ohne Docker reicht nicht. Die Werte folgen
+[HARDWARE.md](HARDWARE.md) und [HETZNER.md](HETZNER.md); ein Lasttest mit 100
+gleichzeitigen Demos liegt nicht vor. Auf einem kleinen Server
+`DEMO_SANDBOX_MAX_ACTIVE` senken.
+
+**Vorher klären:** Eine öffentliche Demo braucht ein vollständiges Impressum
+und eine passende Datenschutz-Information. Fehlen die Angaben des Betreibers,
+bleibt die Demo offline. Welche Angaben das sind:
+[BETREIBERANGABEN.md](BETREIBERANGABEN.md).
+
+#### Weg A: eigener Server (empfohlen)
+
+Härtung, Überwachung, Backups außer Haus und Betriebstest beschreibt
 [HETZNER.md](HETZNER.md). In Kurzform:
 
-1. **Server anlegen** und die öffentliche IPv4-Adresse notieren.
-   Welche Hardware reicht: [HARDWARE.md](HARDWARE.md).
-2. **DNS:** Beim Domain-Anbieter für `demo` einen A-Eintrag auf diese Adresse
-   anlegen, keinen AAAA-Eintrag (Begründung: [HETZNER.md](HETZNER.md),
-   Schritt 2). Prüfen: `dig +short demo.rwsth.de`.
-3. **Server härten:** `deploy/hetzner/harden-host.sh` (SSH nur mit Schlüssel,
-   Firewall, fail2ban, automatische Updates, Überwachung).
-4. **Installieren** mit eingeschalteter Demo (auf dem Server):
+1. **DNS:** Für `demo` einen A-Eintrag auf die IPv4 des Servers anlegen, keinen
+   AAAA-Eintrag (Begründung: HETZNER.md, Schritt 2). Prüfen:
+   `dig +short demo.staffeta.de`.
+2. **Server härten:** `deploy/hetzner/harden-host.sh`.
+3. **Installieren:**
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/Katschko-IT/Rettungswache-Wachbuch/main/install.sh
-   sudo sh install.sh --yes --name "Wachwerk Demo" --mode domain \
-     --domain demo.rwsth.de --email postmaster@rwsth.de --demo --auto-update alle
+   sudo sh install.sh --yes --name "Staffeta Demo" --mode domain \
+     --domain demo.staffeta.de --email betrieb@example.org --demo --auto-update alle
    ```
-   `--demo` setzt `DEMO_MODE=true`, `DEMO_SANDBOX=true`, das Profil `demo`
-   (Aufräumdienst) und `MFA_REQUIRED=true`: Echte Konten brauchen einen
-   zweiten Faktor, Demo-Besuche nicht.
-5. **Einrichtungsassistent** unter `https://demo.rwsth.de/setup/` mit dem
-   Einrichtungscode durchlaufen. Das Admin-Konto dort ist **dein eigenes**
-   Betreiberkonto (nicht „Demo“), mit zweitem Faktor. Im Schritt Impressum
-   „Öffentlich im Internet erreichbar“ ankreuzen und die Anbieterangaben
-   vollständig eintragen – eine öffentliche Seite braucht ein Impressum
-   (§ 5 DDG) und eine Datenschutz-Information.
-6. Ausprobieren: Startseite → „Demo starten“, oder Anmelden mit Demo / Demo.
 
-Auf der Hauptdomain kann ein Link oder eine Weiterleitung auf
-`https://demo.rwsth.de` gesetzt werden.
+#### Weg B: neben einer vorhandenen Webseite
+
+Läuft auf dem Server schon ein Caddy (etwa für `staffeta.de`), sind die Ports
+80 und 443 belegt. Dann bekommt die Demo einen eigenen Ordner, Projektnamen und
+lokalen Port:
+
+```bash
+sudo sh install.sh --yes --name "Staffeta Demo" --mode proxy \
+  --domain demo.staffeta.de --dir /opt/staffeta-demo --project staffeta-demo \
+  --port 8095 --demo --auto-update alle
+```
+
+Den Block aus [`deploy/demo/Caddyfile`](../deploy/demo/Caddyfile) in das
+vorhandene Caddyfile übernehmen, mit `caddy validate` prüfen und Caddy neu
+laden. Der Arbeitsspeicher oben kommt zu dem hinzu, was dort schon läuft.
+
+#### Danach, bei beiden Wegen
+
+1. **Assistent:** `https://demo.staffeta.de/setup/` mit dem Einrichtungscode
+   öffnen. Das Konto dort ist das **eigene Betreiberkonto** (nicht „Demo“), mit
+   zweitem Faktor.
+2. **Betreiberangaben** übernehmen, erst als Probelauf:
+   ```bash
+   cd /opt/wachbuch        # Weg B: cd /opt/staffeta-demo
+   docker compose exec -T web python manage.py betreiber_uebernehmen --file - --dry-run < betreiber.json
+   docker compose exec -T web python manage.py betreiber_uebernehmen --file - --overwrite < betreiber.json
+   ```
+3. `/impressum/` und `/datenschutz/` lesen und vom Betreiber freigeben lassen.
+4. **Prüfen:** „Demo starten“, Rundgang und „Noch mehr entdecken“ durchklicken,
+   abmelden. Nach etwa einer Minute meldet `./staffeta logs demo-cleaner` die
+   Löschung.
+5. Erst dann von `staffeta.de` auf die Demo verlinken.
+
+#### Aktualisieren
+
+```bash
+cd /opt/wachbuch          # Weg B: cd /opt/staffeta-demo
+./staffeta update         # Backup, neue Version, Prüfung
+./staffeta status
+```
+
+Während des Neustarts sehen Besucher kurz eine Warteseite. Zurück zur alten Version und Wiederherstellung:
+[OPERATIONS.md](OPERATIONS.md).

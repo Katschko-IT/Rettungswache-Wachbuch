@@ -32,7 +32,7 @@ erfundenen Behörden-, Rechts- oder Produktionsdaten.
 - Optionaler Schritt *Wachenterminal* (nur mit `TERMINAL_ENABLED`): Wachen-Code und
   „dieses Gerät als Terminal“ werden direkt nach dem atomaren Abschluss mit dem neuen
   Admin als Urheber angelegt; schlägt das fehl, bleibt die Wache gültig und der Schritt
-  ist unter Team → Wachenterminal nachholbar.
+  ist unter Verwaltung → Wachenterminal nachholbar.
 - Fehlversuche: rate-limited (`core.rate_limit.consume`, Bucket `setup_bootstrap`,
   Limit 5 / 15 min pro Client-IP). Zusätzlich Zeitfenster in der Session (10 min)
   nach erfolgreicher Tokenprüfung.

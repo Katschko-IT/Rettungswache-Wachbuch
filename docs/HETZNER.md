@@ -1,7 +1,7 @@
 # Wachwerk sicher im Internet: Betrieb auf einem Hetzner-Server
 
 Diese Anleitung bringt Wachwerk auf einen eigenen Cloud-Server, z. B. als
-öffentliche Demo unter `demo.rwsth.de`. Sie gilt genauso für jede andere
+öffentliche Demo unter `demo.staffeta.de`. Sie gilt genauso für jede andere
 Domain und jeden anderen Anbieter mit Debian oder Ubuntu.
 
 Was am Ende steht:
@@ -41,7 +41,7 @@ etwa 3–4 € für die Storage Box.
    außen scheitert, bleiben dort grün. Deshalb zusätzlich einen
    unabhängigen Dienst (z. B. Uptime Kuma auf einem anderen Rechner oder ein
    kostenloser Uptime-Monitor) alle 5 Minuten
-   `https://demo.rwsth.de/healthz/` abrufen lassen, mit Stichwortprüfung auf
+   `https://demo.staffeta.de/healthz/` abrufen lassen, mit Stichwortprüfung auf
    `"status": "ok"` und E-Mail bei Ausfall.
 4. **Backup-Schlüssel** (für Schritt 6), einmalig auf deinem Rechner:
    ```bash
@@ -98,13 +98,14 @@ Vertrag zur Auftragsverarbeitung (AVV). Hetzner bietet ihn im Kundenkonto
 
 ## 2. DNS-Eintrag (konsoleH bei Hetzner)
 
-In konsoleH die Domain `rwsth.de` öffnen > *DNS-Verwaltung*:
+In der DNS-Verwaltung deiner Domain (Beispiel `staffeta.de`; bei Hetzner:
+konsoleH > Domain öffnen > *DNS-Verwaltung*):
 
 | Name | Typ | Wert |
 | --- | --- | --- |
 | `demo` | A | IPv4 des Servers |
 
-Prüfen (nach ein paar Minuten): `dig +short demo.rwsth.de` zeigt die IPv4.
+Prüfen (nach ein paar Minuten): `dig +short demo.staffeta.de` zeigt die IPv4.
 
 **Keinen AAAA-Eintrag (IPv6) anlegen.** Das Wachbuch veröffentlicht Caddy
 nur über IPv4. Besucher mit IPv6 kommen trotzdem an: Ohne AAAA-Eintrag
@@ -172,15 +173,14 @@ Ab jetzt als `michael`:
 ```bash
 ssh michael@<IPv4>
 curl -fsSL https://raw.githubusercontent.com/Katschko-IT/Rettungswache-Wachbuch/main/install.sh \
-  | sudo sh -s -- --mode domain --domain demo.rwsth.de --email deine@adresse.de \
+  | sudo sh -s -- --mode domain --domain demo.staffeta.de --email deine@adresse.de \
        --name "Wachwerk Demo" --demo --auto-update alle
 ```
 
 - `--mode domain` holt das Zertifikat von Let's Encrypt (DNS aus Schritt 2
   muss stimmen, Ports 80/443 offen sein).
 - `--demo` schaltet die öffentliche Demo ein: `DEMO_MODE=true`,
-  `DEMO_SANDBOX=true`, Profil `demo` (Aufräumdienst) und Pflicht zur
-  Zwei-Faktor-Anmeldung für alle echten Konten. Ohne `--demo` entsteht eine
+  `DEMO_SANDBOX=true`, Profil `demo` (Aufräumdienst). Ohne `--demo` entsteht eine
   normale Installation für eine Wache.
 - `--auto-update alle` spielt nachts neu gebaute Images und neue Versionen
   derselben Hauptversion ein (mit Backup vorher und automatischer Rückkehr,
@@ -194,13 +194,15 @@ Am Ende stehen Adresse und **Einrichtungscode** auf dem Bildschirm.
 
 ## 5. Ersteinrichtung
 
-1. `https://demo.rwsth.de/setup/` öffnen, den Einrichtungscode eingeben.
+1. `https://demo.staffeta.de/setup/` öffnen, den Einrichtungscode eingeben.
 2. **Dein eigenes Betreiber-Konto** anlegen: langes Passwort
    (Passwort-Manager) und direkt danach den zweiten Faktor (App oder Passkey).
-   Auf einer öffentlichen Instanz ist er Pflicht.
+   Er ist freiwillig, für dieses Konto aber dringend empfohlen.
 3. **Impressum und Datenschutz** im Assistenten vollständig ausfüllen
    (Name, ladungsfähige Anschrift, E-Mail). Eine öffentlich erreichbare Seite
-   braucht ein Impressum (§ 5 DDG).
+   braucht ein Impressum (§ 5 DDG). Liegen die Angaben schon als
+   `betreiber.json` vor, lassen sie sich danach übernehmen:
+   [BETREIBERANGABEN.md](BETREIBERANGABEN.md).
 4. Der Einrichtungscode ist danach von selbst wertlos: Nach dem Abschluss
    antwortet `/setup/` nicht mehr (404).
 5. Abmelden, auf der Anmeldeseite **Demo / Demo** ausprobieren.
@@ -259,9 +261,9 @@ Erst wenn diese Tabelle abgehakt ist, ist der Betrieb erprobt.
 | 1 | Zustand | `sudo wachwerk-health --verbose` | alle Zeilen `OK` |
 | 2 | Alarm | `sudo wachwerk-health --test` | Ausgabe „Meldung an …/fail gesendet“, E-Mail von healthchecks.io in wenigen Minuten; mit `WACHWERK_HEALTH_DIR` (Schritt 8) zusätzlich Banner und Nachricht „Wachwerk: technische Störung“ für die Master-Admins, nach der nächsten Prüfung „Störung behoben“ |
 | 3 | Ausfall | `sudo /opt/wachbuch/staffeta stop`, 15 Minuten warten, dann `… start` | E-Mail „down“, danach „up“ |
-| 4 | Offene Ports | von deinem Rechner: `nmap -Pn demo.rwsth.de` | nur 22, 80, 443 |
-| 5 | TLS | [SSL Labs](https://www.ssllabs.com/ssltest/) mit `demo.rwsth.de` | Note A oder A+ |
-| 6 | Sicherheits-Header | `curl -sI https://demo.rwsth.de/` oder [securityheaders.com](https://securityheaders.com) | `Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options: DENY`, kein `Server`-Header (die Umleitung auf Port 80 nennt noch „Caddy“) |
+| 4 | Offene Ports | von deinem Rechner: `nmap -Pn demo.staffeta.de` | nur 22, 80, 443 |
+| 5 | TLS | [SSL Labs](https://www.ssllabs.com/ssltest/) mit `demo.staffeta.de` | Note A oder A+ |
+| 6 | Sicherheits-Header | `curl -sI https://demo.staffeta.de/` oder [securityheaders.com](https://securityheaders.com) | `Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options: DENY`, kein `Server`-Header (die Umleitung auf Port 80 nennt noch „Caddy“) |
 | 7 | SSH-Sperre | fünfmal mit falschem Benutzer anmelden, dann `sudo fail2ban-client status sshd` | deine IP steht unter „Banned“ (`sudo fail2ban-client unban <IP>`) |
 | 8 | Demo | Demo/Demo anmelden, etwas anlegen, abmelden | Startseite meldet „Demo beendet“, `staffeta logs demo-cleaner` zeigt die Löschung |
 | 9 | Backup | `sudo /opt/wachbuch/staffeta backup` | neue Datei, verschlüsselte Kopie in `/var/lib/wachwerk-offsite` |
@@ -271,7 +273,7 @@ Erst wenn diese Tabelle abgehakt ist, ist der Betrieb erprobt.
 | 13 | Zurück zur alten Version | `sudo /opt/wachbuch/staffeta update <alte-version>` | alte Version läuft wieder |
 | 14 | Neustart | `sudo reboot`, 3 Minuten warten | Seite erreichbar, Test 1 grün |
 | 15 | Automatische Updates | `sudo /opt/wachbuch/staffeta auto-update status` | Zeitplan aktiv, letzter Lauf ohne Fehler; Test 1 zeigt „automatisches Update (…): Alles aktuell“ |
-| 16 | IPv6 | `dig +short AAAA demo.rwsth.de` und `sudo ss -ltn 'sport = :443'` | keine AAAA-Adresse, Port 443 nur auf `0.0.0.0` (Schritt 2). Nur wer IPv6 wie dort beschrieben eingerichtet hat: von einem Rechner mit IPv6 einmal falsch anmelden; unter `/django-admin/` bei den Anmeldeversuchen (Axes) steht dessen IPv6-Adresse, nicht `172.…` – sonst AAAA-Eintrag wieder entfernen |
+| 16 | IPv6 | `dig +short AAAA demo.staffeta.de` und `sudo ss -ltn 'sport = :443'` | keine AAAA-Adresse, Port 443 nur auf `0.0.0.0` (Schritt 2). Nur wer IPv6 wie dort beschrieben eingerichtet hat: von einem Rechner mit IPv6 einmal falsch anmelden; unter `/django-admin/` bei den Anmeldeversuchen (Axes) steht dessen IPv6-Adresse, nicht `172.…` – sonst AAAA-Eintrag wieder entfernen |
 | 17 | Externe Prüfung | Server in der Hetzner Cloud Console ausschalten, 10 Minuten warten | E-Mail vom externen Dienst aus Schritt 0 **und** von healthchecks.io |
 
 > Test 13 nur zurück auf eine Version **ohne** neuere Datenbank-Migrationen
@@ -345,8 +347,8 @@ sudo ufw status verbose                     # Firewall
 - **Anmeldung:**
   - Sperre nach Fehlversuchen (django-axes), Begrenzungen je Anschluss und
     Person.
-  - Zwei-Faktor-Anmeldung und Passkeys; mit `--demo` Pflicht für alle echten
-    Konten.
+  - Zwei-Faktor-Anmeldung und Passkeys, für alle empfohlen und auf Wunsch des
+    Betreibers Pflicht.
 - **Getrennte Netze:** Datenbank und Redis liegen in internen
   Docker-Netzen ohne Internet. Nach außen offen ist nur Caddy (80/443); die
   Anwendung selbst lauscht nur auf `127.0.0.1`.

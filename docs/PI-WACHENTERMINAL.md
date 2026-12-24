@@ -76,23 +76,23 @@ Für den ersten Aufbau gibt es eine Abhak-Liste: `docs/PI-ABNAHME.md`.
 4. Danach `SETUP_BOOTSTRAP_TOKEN` in `.env` leeren und `sudo touch /etc/wachbuch/setup-done`.
    Der Assistent ist nach dem Abschluss ohnehin gesperrt (404).
 5. Nur falls die Einrichtung über Laptop/Handy lief: den Touch-Bildschirm als Terminal
-   einrichten – entweder dort als Admin anmelden und unter **Team → Wachenterminal**
+   einrichten – entweder dort als Admin anmelden und unter **Verwaltung → Wachenterminal**
    „Dieses Gerät als Terminal einrichten“ tippen, oder
    `sudo deploy/pi/register-terminal.sh "Fahrzeughalle"` und `sudo reboot`.
    Ein nicht registriertes Gerät zeigt unter `/terminal/` genau diese Anleitung.
 
 Weitere Terminals (z. B. ein Tablet an der Wand) registriert ein Admin unter
-**Team → Wachenterminal**; den angezeigten Link einmal auf dem Gerät öffnen.
+**Verwaltung → Wachenterminal**; den angezeigten Link einmal auf dem Gerät öffnen.
 
 ## 3. Wachen-Code und Besatzung
 
-1. **Team → Wachenterminal → Wachen-Code**: vierstelligen Code festlegen oder
+1. **Verwaltung → Wachenterminal → Wachen-Code**: vierstelligen Code festlegen oder
    zufällig erzeugen lassen und persönlich an die Besatzung weitergeben (nicht aushängen).
 2. Einträge im Alltagsmodus stehen unter dem Dienstkonto **„Wachenterminal“**.
    Wer etwas persönlich verantworten muss (Medizingeräte-Kontrollen,
    Fahrzeugübernahme und Desinfektion, Lesebestätigungen), nutzt das eigene Konto
    am Handy oder Rechner.
-3. Handys verbinden (freiwillig): **Team → Wachenterminal → Handy-QR zeigen** bei der
+3. Handys verbinden (freiwillig): **Verwaltung → Wachenterminal → Handy-QR zeigen** bei der
    Person, die den Code mit der Wachbuch-App scannt. Die App ist danach ohne Passwort
    mit dem **eigenen** Konto angemeldet. Alternativ unter Konto → „Handy verbinden“.
 
@@ -118,7 +118,8 @@ Weitere Terminals (z. B. ein Tablet an der Wand) registriert ein Admin unter
 
 Bewusst **nicht** im Alltagsmodus: Fuhrpark, Medizingeräte, Lager, Dienstanweisungen
 (persönliche Verantwortung), Verwaltung von Aufgaben, Team, Einstellungen, Konto,
-Chat und Post.
+Chat und Post. Nach einer persönlichen Anmeldung am Terminal lädt ein offener Chat
+zwar nach, verlängert die Sitzung dadurch aber nicht.
 
 Checklisten am Terminal (seit 0.28): Läufe ohne Nachweischarakter lassen sich
 abschließen und als Zwischenstand speichern. Checklisten mit „Erfordert
@@ -136,7 +137,7 @@ Verlauf, Einzellauf und CSV-Export der Läufe (`/checklisten/verlauf/`).
 | Eingeschränkte Bereiche | Der Alltagsmodus erreicht nur die oben genannten Bereiche; alles andere leitet zur Startseite zurück. |
 | Dienstkonto | „Wachenterminal“ hat kein Passwort, kann kein App-Token erhalten, bleibt Rolle „Mitglied“ und funktioniert nur zusammen mit einem registrierten Terminal. |
 | Nachvollziehbarkeit | Audit `terminal.unlocked_by_code`, `terminal.code_failed`, `terminal.code_changed`, `terminal.created/revoked/unlocked`. Personenbezogen ist im Alltagsmodus nur das Terminal, nicht die Person. |
-| Verlust/Diebstahl | Terminal unter **Team → Wachenterminal** widerrufen; Code ändern, wenn er die Wache verlassen hat. |
+| Verlust/Diebstahl | Terminal unter **Verwaltung → Wachenterminal** widerrufen; Code ändern, wenn er die Wache verlassen hat. |
 | WLAN | WPA2-PSK (CCMP), AP-Isolation; das WLAN-Passwort liegt in `/etc/wachbuch/wlan-psk`. |
 | TLS ohne Internet | Eigenes Zertifikat. Die App vertraut genau diesem Zertifikat über den Fingerabdruck im QR-Code (kein Installieren einer Zertifizierungsstelle auf den Handys). Der Kiosk-Browser vertraut ihm über `--ignore-certificate-errors-spki-list`. |
 | Kopplung Handy | Kopplungscode nur aus einer persönlichen Sitzung oder von Admins, 120 s gültig, genau einmal einlösbar, gespeichert nur als Hash; das Handy erhält ein persönliches App-Token (90 Tage, widerrufbar unter Konto → App-Tokens). Für das Dienstkonto gibt es keine Kopplung. |

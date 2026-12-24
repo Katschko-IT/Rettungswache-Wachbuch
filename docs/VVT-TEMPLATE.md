@@ -49,6 +49,7 @@ Je Modul im Datenkatalog der Wache (Spalten „Art“ und „Personenbezug“). 
 - Quittierungen, Aufgaben-/Checklistenstatus
 - Inventar-/Gerätezuordnungen
 - Mängeldaten und ausdrücklich ausgewählte Mängelfotos
+- falls eingeschaltet: Ende-zu-Ende-verschlüsselte Chatnachrichten, Bilder und kurze Videos (Metadaten: Person, Unterhaltung, Zeit, Größe)
 - Audit-/Sicherheitsereignisse
 - optionale freiwillige Angaben
 

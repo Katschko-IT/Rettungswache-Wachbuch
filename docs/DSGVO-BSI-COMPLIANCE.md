@@ -44,7 +44,7 @@ Wenn ein Betreiber diese Grenze organisatorisch oder technisch erweitert, ist di
 | --- | --- |
 | Transport | ausschließlich HTTPS/TLS in Produktion; aktuelle BSI-TLS-Empfehlungen am Reverse Proxy |
 | Passwörter | Argon2id bevorzugt; sichere Passwortregeln; kein Klartext |
-| MFA | für produktive Zugänge verpflichtend; WebAuthn/Passkey oder TOTP |
+| MFA | für alle Zugänge empfohlen, Pflicht vom Betreiber einschaltbar; WebAuthn/Passkey oder TOTP |
 | Geheimnisse | AES-256-GCM; separater `CRYPTO_MASTER_KEY`; Schlüsselrotation dokumentiert |
 | Datenbank | Least-Privilege-Rollen; verschlüsselter Datenträger/Volume; kein öffentlich erreichbarer DB-Port |
 | Backups | verschlüsselt, offsite, Zugriff getrennt, Restore regelmäßig getestet |
@@ -70,7 +70,7 @@ Ein produktiver Betreiber darf die Konfiguration erst freigeben, wenn mindestens
 - [ ] TOMs freigegeben sind.
 - [ ] Schutzbedarf bewertet ist.
 - [ ] `CRYPTO_MASTER_KEY` separat vom Django-Secret gesetzt ist.
-- [ ] MFA für Produktivzugänge erzwungen wird.
+- [ ] über die MFA-Pflicht entschieden ist und Admin-Konten einen zweiten Faktor haben.
 - [ ] TLS-Konfiguration geprüft wurde.
 - [ ] Datenbankvolume und Backups verschlüsselt sind.
 - [ ] Restore-Test erfolgreich dokumentiert wurde.

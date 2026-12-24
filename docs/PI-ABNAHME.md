@@ -64,13 +64,13 @@ Je ein **iPhone** und ein **Android-Handy**, mobile Daten zunächst **aus**.
 - [ ] 5.3 Wachbuch-App: QR ② „App verbinden“ scannen → Server wird ohne Zertifikatsfehler angenommen
 - [ ] 5.4 iPhone fragt nach „Lokales Netzwerk“ → erlauben
 - [ ] 5.5 Mit eigenem Konto anmelden; Übergaben und Fahrzeuge werden geladen
-- [ ] 5.6 Team → Wachenterminal → „Handy-QR zeigen“ (als Admin am Laptop/Handy): App koppelt ohne Passwort
+- [ ] 5.6 Verwaltung → Wachenterminal → „Handy-QR zeigen“ (als Admin am Laptop/Handy): App koppelt ohne Passwort
 - [ ] 5.7 Mobile Daten **einschalten** und 5.5 wiederholen: lädt die App weiter? (iPhone: ___ / Android: ___)
 - [ ] 5.8 Browser auf dem Handy: `https://10.42.0.1` öffnet nach einmaliger Zertifikatswarnung
 
 ## 6. Besatzung erfassen
 
-- [ ] 6.1 Team → Einladungen: Einladung mit QR anlegen
+- [ ] 6.1 Verwaltung → Einladungen: Einladung mit QR anlegen
 - [ ] 6.2 Zweites Handy im WLAN scannt den QR, setzt eigenes Passwort, kann sich anmelden
 - [ ] 6.3 Neues Konto erscheint unter Team; Rolle passt
 

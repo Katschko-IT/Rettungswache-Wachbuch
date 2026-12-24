@@ -14,7 +14,7 @@ Die Fristen in diesem Katalog sind die technisch umgesetzten. Verbindliche Frist
 
 | Modul | Schalter | Personenbezug | Auswertungen mit Personenbezug | Fristen |
 | --- | --- | --- | --- | --- |
-| [Konten, Anmeldung und Rollen](#modul-konto) | immer aktiv | ja | 2 | Konto, Technische Tabelle, QR-Anmeldung, Zugangsschlüssel, Lücke |
+| [Konten, Anmeldung und Rollen](#modul-konto) | immer aktiv | ja | 2 | Konto, Technische Tabelle, QR-Anmeldung, Zugangsschlüssel, Lücke, Einmalpasswort, Auftrag für eine Konto-E-Mail |
 | [Sitzungen und Anmeldeschutz](#modul-anmeldeschutz) | immer aktiv | ja | 0 | Sitzung, Sperrzähler, Anmeldeprotokoll, Rate-Limit-Zähler |
 | [Wache, Betreiber und Datenschutzkontakt](#modul-wache) | immer aktiv | ja | 0 | Einstellung, Technische Tabelle |
 | [Audit, Fehler und Verwaltungsprotokoll](#modul-audit) | immer aktiv | ja | 1 | Audit, Fehlerereignis, Lücke, Technische Tabelle |
@@ -31,7 +31,7 @@ Die Fristen in diesem Katalog sind die technisch umgesetzten. Verbindliche Frist
 | [Checklisten und Prüfintervalle](#modul-checklisten) | `Station.checklists_enabled` | ja | 6 | Organisationsdaten, Nachweis, Checklisten-Zwischenstand |
 | [Meldungen, Verkehr und Wetter](#modul-lage) | `Station.feeds_enabled` | Freitext möglich | 0 | Einstellung, Meldungen |
 | [Pinnwand](#modul-pinnwand) | `Station.pinboard_enabled` | ja | 0 | Lücke, Anhang |
-| [Wachenchat, Privatnachrichten und Post (E2EE)](#modul-chat) | `Station.chat_enabled` | ja | 0 | Konto, Lücke |
+| [Wachenchat, Privatnachrichten und Post (E2EE)](#modul-chat) | `Station.chat_enabled` | ja | 0 | Konto, Lücke, Bilder und Videos im Chat |
 | [Benachrichtigungen und Push](#modul-benachrichtigungen) | immer aktiv | ja | 0 | Lücke, Gerätebindung, Push-Warteschlange, Technische Tabelle |
 | [Medizinprodukte (MPBetreibV)](#modul-mpg) | `Station.mpg_enabled` | ja | 3 | Organisationsdaten, Nachweis |
 | [Lager und Material](#modul-lager) | `Station.warehouse_enabled` | ja | 2 | Organisationsdaten, Nachweis |
@@ -160,6 +160,28 @@ Benutzerkonto: Anmeldename, Name, E-Mail, Passwort-Hash
 | `groups` |  | Verweis |  |
 | `user_permissions` |  | Verweis |  |
 
+### core.AccountMail
+
+Aufträge für E-Mails zum eigenen Konto: Einmalpasswort, Hinweis auf neues Passwort oder neue Adresse
+
+- Lesen: System
+- Schreiben: öffentlich, die Person selbst, Master-Admin
+- Zugriffswege: E-Mail
+- Nachweis: nein
+- Frist technisch: mit dem Versand gelöscht, meist nach Sekunden; unzustellbare nach 20 Minuten (Passwort vergessen) bzw. 24 Stunden (Hinweise)
+- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
+- Hinweis: Enthält kurz die Eingabe aus „Passwort vergessen?“ oder die bisherige E-Mail-Adresse, nie das Einmalpasswort.
+
+| Feld | Bezeichnung | Art | Hinweis |
+| --- | --- | --- | --- |
+| `id` |  | Wert |  |
+| `kind` |  | Auswahl |  |
+| `user` |  | Person (Konto) |  |
+| `address` |  | Freitext |  |
+| `created_at` |  | Zeitpunkt |  |
+| `attempts` |  | Wert |  |
+| `next_attempt_at` |  | Zeitpunkt |  |
+
 ### core.ApiToken
 
 App-Zugänge (nur Hash und Präfix gespeichert)
@@ -239,6 +261,28 @@ Rolle einer Person in einer Wache, Funktionen, Abo der Fristen-Erinnerungen
 | `reminder_email` | Erinnerungen zusätzlich per E-Mail | Wert |  |
 | `is_active` |  | Wert |  |
 | `created_at` |  | Zeitpunkt |  |
+
+### core.OneTimePassword
+
+Einmalpasswort nach „Passwort vergessen?“ (nur Hash)
+
+- Lesen: System
+- Schreiben: die Person selbst, Master-Admin, System
+- Zugriffswege: nur intern
+- Nachweis: nein
+- Frist technisch: gilt 30 Minuten; gelöscht, sobald ein eigenes Passwort gesetzt ist, sonst nach Ablauf (`housekeeping`). Steht das eigene Passwort nach der Anmeldung noch aus, bleibt der Vermerk bis dahin
+- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
+- Hinweis: Den Klartext sieht nur die Person in ihrer E-Mail. Verschickt der Server keine E-Mails oder fehlt eine eigene Adresse, sieht ihn einmalig der Master-Admin, um ihn persönlich weiterzugeben (Audit).
+
+| Feld | Bezeichnung | Art | Hinweis |
+| --- | --- | --- | --- |
+| `id` |  | Wert |  |
+| `user` |  | Person (Konto) |  |
+| `code_hash` |  | Geheimnis/Prüfwert |  |
+| `created_at` |  | Zeitpunkt |  |
+| `expires_at` |  | Zeitpunkt |  |
+| `used_at` |  | Zeitpunkt |  |
+| `change_due` |  | Wert |  |
 
 ### core.QrLoginRequest
 
@@ -674,6 +718,7 @@ Wache: Name, Adresse, Modulschalter, Zahlungsangaben der Kaffeekasse
 | `feeds_enabled` | Externe Meldungen aktiviert | Wert |  |
 | `tasks_enabled` | Tagesaufgaben aktiviert | Wert |  |
 | `chat_enabled` | Wachenchat aktiviert | Wert |  |
+| `chat_media_enabled` | Bilder und Videos im Chat aktiviert | Wert |  |
 | `pinboard_enabled` | Pinnwand aktiviert | Wert |  |
 | `holidays_enabled` | Feiertage im Kalender | Wert |  |
 | `holiday_state` | Bundesland für Feiertage | Auswahl |  |
@@ -1649,12 +1694,12 @@ Checklisten mit Abschluss und Fälligkeit.
 Checkliste mit Beschreibung
 
 - Lesen: Inhaltsrollen, Wachenterminal (Dienstkonto)
-- Schreiben: Superuser (Django-Admin)
+- Schreiben: Master-Admin, Superuser (Django-Admin)
 - Zugriffswege: Web, App (API), Wachenterminal, Export/Datei, Django-Admin (lesen, anlegen, ändern, löschen)
 - Nachweis: nein
 - Frist technisch: keine automatische Löschung; bleibt, bis die Wache den Eintrag nicht mehr braucht
 - Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
-- Hinweis: Anlegen und Bearbeiten (auch „Erfordert persönliche Anmeldung“) nur im Django-Admin; Web und App zeigen Checklisten nur an.
+- Hinweis: Anlegen und Bearbeiten (auch „Erfordert persönliche Anmeldung“) unter Verwaltung → Checklisten, nur Master-Admin; die App zeigt Checklisten nur an. Nicht löschen, sondern „In Gebrauch“ abwählen.
 
 | Feld | Bezeichnung | Art | Hinweis |
 | --- | --- | --- | --- |
@@ -1720,12 +1765,12 @@ Zwischenstand: Ergebnisse je Prüfpunkt, Notiz, wer ihn angelegt und zuletzt bea
 Punkte einer Checkliste
 
 - Lesen: Inhaltsrollen, Wachenterminal (Dienstkonto)
-- Schreiben: Superuser (Django-Admin)
+- Schreiben: Master-Admin, Superuser (Django-Admin)
 - Zugriffswege: Web, App (API), Wachenterminal, Export/Datei, Django-Admin (lesen, anlegen, ändern, löschen)
 - Nachweis: nein
 - Frist technisch: keine automatische Löschung; bleibt, bis die Wache den Eintrag nicht mehr braucht
 - Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
-- Hinweis: Anlegen und Bearbeiten nur im Django-Admin. Jeder Lauf speichert eine Kopie von Text, Einheit, Grenzwerten und Pflicht.
+- Hinweis: Anlegen, Bearbeiten und Entfernen unter Verwaltung → Checklisten, nur Master-Admin. Jeder Lauf speichert eine Kopie von Text, Einheit, Grenzwerten und Pflicht.
 
 | Feld | Bezeichnung | Art | Hinweis |
 | --- | --- | --- | --- |
@@ -1883,7 +1928,7 @@ Nachrichten unter Kolleginnen und Kollegen, Ende-zu-Ende-verschlüsselt (docs/SE
 
 - Schalter: `Station.chat_enabled`
 - Bereiche: `/chat/`, `/post/`, `/konto/crypto/`
-- Hinweis: Der Server speichert verschlüsselte Inhalte; der ausgelieferte Webclient und der Server bleiben Teil des Vertrauensmodells. Für die Empfängerauswahl sehen alle Inhaltsrollen die Mitglieder der Wache mit Namen.
+- Hinweis: Der Server speichert verschlüsselte Inhalte; der ausgelieferte Webclient und der Server bleiben Teil des Vertrauensmodells. Für die Empfängerauswahl sehen alle Inhaltsrollen die Mitglieder der Wache mit Namen. Eine Gruppe sehen nur ihre Mitglieder, auch Master-Admins nur als Mitglied; Gruppenname und Mitgliederliste sind nicht verschlüsselt.
 
 ### core.ChatGroup
 
@@ -1922,6 +1967,34 @@ Gruppenmitglieder
 | `group` |  | Verweis |  |
 | `user` |  | Person (Konto) |  |
 | `added_at` |  | Zeitpunkt |  |
+
+### core.ChatMedia
+
+Bild oder kurzes Video zu einer Nachricht (verschlüsselt, Größe, Person, Zeit)
+
+- Lesen: Inhaltsrollen
+- Schreiben: Inhaltsrollen
+- Zugriffswege: Web, App (API)
+- Nachweis: nein
+- Frist technisch: Datei nach 30 Tagen (CHAT_MEDIA_RETENTION_DAYS, `housekeeping`), nie gesendete nach 24 Stunden, beim Ausblenden der Nachricht sofort; danach bleiben nur Zuordnung und Zeiten bei der Nachricht
+- Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
+- Hinweis: Nur wenn „Bilder und kurze Videos im Chat“ eingeschaltet ist (Standard: aus). Abrufen können nur Personen, die die Unterhaltung lesen dürfen. Der Server kennt weder Art noch Inhalt. Ausblenden einer Nachricht im Wachenchat löscht auch die Datei.
+
+| Feld | Bezeichnung | Art | Hinweis |
+| --- | --- | --- | --- |
+| `id` |  | Wert |  |
+| `station` |  | Verweis |  |
+| `uploader` |  | Person (Konto) |  |
+| `scope` |  | Auswahl |  |
+| `conversation` |  | Verweis |  |
+| `group` |  | Verweis |  |
+| `station_message` |  | Verweis |  |
+| `private_message` |  | Verweis |  |
+| `group_message` |  | Verweis |  |
+| `data` |  | verschlüsselt | Bild oder Video; der Schlüssel steht nur in der verschlüsselten Nachricht |
+| `size` |  | Wert |  |
+| `created_at` |  | Zeitpunkt |  |
+| `expires_at` |  | Zeitpunkt |  |
 
 ### core.ChatMessage
 
@@ -2095,7 +2168,7 @@ App-Gerät für Push (Plattform, Geräte-Token, App-Version)
 - Schreiben: die Person selbst
 - Zugriffswege: App (API)
 - Nachweis: nein
-- Frist technisch: beim Abmelden des Geräts oder wenn der Push-Dienst die Adresse als ungültig meldet
+- Frist technisch: beim Abmelden des Geräts, bei Passwortwechsel, Ende des Zugangs oder wenn der Push-Dienst die Adresse als ungültig meldet
 - Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
 
 | Feld | Bezeichnung | Art | Hinweis |
@@ -2128,6 +2201,7 @@ Warteschlange für Push-Nachrichten
 | `subscription` |  | Verweis |  |
 | `device` |  | Verweis |  |
 | `payload` |  | strukturierte Angaben |  |
+| `dedupe_key` |  | Wert |  |
 | `status` |  | Auswahl |  |
 | `attempts` |  | Wert |  |
 | `last_attempt_at` |  | Zeitpunkt |  |
@@ -2144,7 +2218,7 @@ Browser-Push-Abo (Adresse beim Browserhersteller, Schlüssel, Browser)
 - Schreiben: die Person selbst
 - Zugriffswege: Web
 - Nachweis: nein
-- Frist technisch: beim Abmelden des Geräts oder wenn der Push-Dienst die Adresse als ungültig meldet
+- Frist technisch: beim Abmelden des Geräts, bei Passwortwechsel, Ende des Zugangs oder wenn der Push-Dienst die Adresse als ungültig meldet
 - Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
 
 | Feld | Bezeichnung | Art | Hinweis |
@@ -2482,7 +2556,7 @@ Lagerort
 - Nachweis: nein
 - Frist technisch: keine automatische Löschung; bleibt, bis die Wache den Eintrag nicht mehr braucht
 - Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
-- Hinweis: Die Standardlagerorte legt Staffeta beim ersten Aufruf des Lagers an; weitere Lagerorte nur über den Stammdaten-Import (Master-Admin). Eine Oberfläche zum Bearbeiten gibt es nicht.
+- Hinweis: Die Standardlagerorte legt Staffeta beim ersten Aufruf des Lagers an; weitere Lagerorte legt der Master-Admin unter Verwaltung → Lagerorte oder über den Stammdaten-Import an. Nicht löschbar.
 
 | Feld | Bezeichnung | Art | Hinweis |
 | --- | --- | --- | --- |
@@ -2518,12 +2592,12 @@ Fahrzeuge, Fristen, Übernahme und Desinfektion.
 Desinfektionsmittel
 
 - Lesen: Inhaltsrollen
-- Schreiben: System, Superuser (Django-Admin)
+- Schreiben: System, Master-Admin, Superuser (Django-Admin)
 - Zugriffswege: Web, Export/Datei, Django-Admin (lesen, anlegen, ändern)
 - Nachweis: nein
 - Frist technisch: solange die Installation besteht; Änderung durch Master-Admin
 - Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
-- Hinweis: Das Standardmittel legt Staffeta beim ersten Aufruf des Fuhrparks an; weitere Mittel nur im Django-Admin. Nicht löschen, sondern „In Gebrauch“ abwählen; ein Mittel bleibt immer in Gebrauch.
+- Hinweis: Das Standardmittel legt Staffeta beim ersten Aufruf des Fuhrparks an; weitere Mittel pflegt der Master-Admin unter Verwaltung → Desinfektionsmittel. Nicht löschen, sondern „In Gebrauch“ abwählen; ein Mittel bleibt immer in Gebrauch.
 
 | Feld | Bezeichnung | Art | Hinweis |
 | --- | --- | --- | --- |
@@ -2541,12 +2615,12 @@ Desinfektionsmittel
 Stufe des Desinfektionsplans: Name, Mittel, Freigaberegel, Einwirkzeit, Bestätigung
 
 - Lesen: Inhaltsrollen
-- Schreiben: System
+- Schreiben: System, Schichtleitung, Master-Admin
 - Zugriffswege: Web
 - Nachweis: nein
 - Frist technisch: keine automatische Löschung; bleibt, bis die Wache den Eintrag nicht mehr braucht
 - Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
-- Hinweis: Kein Nachweis. Die Standardstufen legt Staffeta an (Migration und erster Aufruf des Fuhrparks); eine Oberfläche zum Bearbeiten des Plans gibt es noch nicht. Die Namen der Stufen sehen alle Inhaltsrollen in der Auswahl des Protokolls; welche Stufe eine Desinfektion hatte, sehen nur die durchführende Person, Schichtleitung und Master-Admin (Entscheidung D2). Nicht löschen, sondern „In Verwendung“ abwählen.
+- Hinweis: Kein Nachweis. Die Standardstufen legt Staffeta an (Migration und erster Aufruf des Fuhrparks). Mittel, Freigaberegel und Einwirkzeit bestätigen Schichtleitung, Master-Admin und Mitglieder mit der Funktion Hygiene im Desinfektionsplan. Die Namen der Stufen sehen alle Inhaltsrollen in der Auswahl des Protokolls; welche Stufe eine Desinfektion hatte, sehen nur die durchführende Person, Schichtleitung und Master-Admin (Entscheidung D2). Nicht löschen, sondern „In Verwendung“ abwählen.
 
 | Feld | Bezeichnung | Art | Hinweis |
 | --- | --- | --- | --- |
@@ -2558,7 +2632,7 @@ Stufe des Desinfektionsplans: Name, Mittel, Freigaberegel, Einwirkzeit, Bestäti
 | `exposure_minutes` | Einwirkzeit (Minuten) | Wert |  |
 | `is_active` | In Verwendung | Wert |  |
 | `rule_confirmed_at` | Bestätigt am | Zeitpunkt |  |
-| `rule_confirmed_by` | Bestätigt von | Person (Konto) | bestätigt den Plan; eine Oberfläche dafür gibt es noch nicht |
+| `rule_confirmed_by` | Bestätigt von | Person (Konto) | bestätigt die Stufe im Desinfektionsplan |
 | `created_at` |  | Zeitpunkt |  |
 | `updated_at` |  | Zeitpunkt |  |
 
@@ -3102,12 +3176,16 @@ Rückmeldung mit Text, Bewertung, freiwillig Name und E-Mail
 | `rwsth_session` | Cookie, HttpOnly | Anmeldung; 12 Stunden |
 | `rwsth_csrf` | Cookie, HttpOnly | Schutz vor gefälschten Formularen; 364 Tage |
 | `wachbuch_language` | Cookie, HttpOnly | gewählte Sprache; 365 Tage; gesetzt beim Sprachwechsel und bei der Anmeldung, wenn im Profil eine Sprache hinterlegt ist |
+| `wb_mfa_hint` | Cookie, HttpOnly | Hinweis auf den zweiten Faktor mit „Später“ weggelegt; 180 Tage; Wert immer 1, ohne Angabe zur Person |
 | `wb_theme` | Cookie, per JavaScript lesbar | helle oder dunkle Darstellung; 365 Tage |
 | `rwsth_terminal` | Cookie, HttpOnly | Gerätegeheimnis eines registrierten Wachenterminals; 5 Jahre; nur auf Terminals |
 | `rwsth_display` | Cookie, HttpOnly | Display-Link; 365 Tage; nur auf Display-Geräten |
 | `rwsth-installed`, `rwsth-install-dismissed` | localStorage | Hinweis zur Installation als App ausgeblendet |
-| privater Chat-Schlüssel | sessionStorage | nur während der Sitzung im Browser, nur bei eingeschaltetem Chat |
-| Service Worker | Browser-Cache | Programmdateien, Offline-Seite und zuletzt aufgerufene Seiten für die Anzeige ohne Netz; Abmelden leert den Cache; auf Wachenterminals gesperrt |
+| `wachbuch-push` | localStorage | nur bei eingeschaltetem Web-Push: Prüfwerte, für welches Konto dieser Browser Push erneuert und wann er zuletzt gefragt hat |
+| `staffeta-chat-trust-…` | localStorage | nur bei eingeschaltetem Chat: je Konto die Konto-IDs der Kollegen mit bekannter oder bestätigter Sicherheitsnummer und wer in einer Unterhaltung mitliest; keine Namen, Texte oder Schlüssel; bleibt beim Abmelden, damit ein ausgetauschter Schlüssel auffällt |
+| `staffeta-chat-media-notice-…` | localStorage | Hinweis zu Bildern und Videos im Chat gelesen; Wert immer 1 |
+| privater Chat-Schlüssel | sessionStorage | nur bei eingeschaltetem Chat; im Speicher liegt nur eine Hälfte, die andere im offenen Fenster (window.name); „Sperren“ und Abmelden löschen beide |
+| Service Worker | Browser-Cache | Programmdateien, Offline-Seite und zuletzt aufgerufene Seiten für die Anzeige ohne Netz, nie Chat und Post; Abmelden leert den Cache; auf Wachenterminals gesperrt |
 | App | Gerät | App-Token im sicheren Speicher; Lesecache ab App 1.1 laut docs/CLIENT-OFFLINE-CONTRACT.md |
 
 ## Außerhalb der Datenbank

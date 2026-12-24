@@ -343,6 +343,21 @@ Gunicorn/DB-Grenzen, große Teams, Chat-/Auditwachstum, Feedfehler, langsame Pus
 
 ## Wave 4 – stärkeres E2EE-Vertrauensmodell
 
+### [~] R-027 Review und Testbetrieb 2026-12-24
+
+Review beider Repositories in fünf Durchgängen; Befunde und Stand in
+[`REVIEW-2026-12-24.md`](REVIEW-2026-12-24.md). Nachweis: Regressionstests je Befund,
+Changelog 0.29.0 und Client 1.3.0.
+
+Offen:
+
+- APP-08 (Rückfragen zu Übergaben in der App), APP-12 (übersetzte Fehlertexte),
+  APPSEC-12 (Exportangabe bei Apple, Betreiber)
+- Ausnahme für Pillow in `.github/pip-audit-ignores.toml` endet am 22. Januar 2027
+- Geräteabnahme: Updater, Push, Kamera und Video auf echten Android- und iOS-Geräten
+- Testbetrieb nach [`FAHRPLAN-TESTBETRIEB.md`](FAHRPLAN-TESTBETRIEB.md); R-015 bleibt
+  Voraussetzung für echte Daten
+
 ### [~] R-020 Schlüsselverifikation und unabhängiger Client
 
 Teilweise umgesetzt (Fingerprint-/Sicherheitsnummern sichtbar), Rest offen:
@@ -350,8 +365,10 @@ Teilweise umgesetzt (Fingerprint-/Sicherheitsnummern sichtbar), Rest offen:
 - **umgesetzt** – sichtbare Schlüssel-Fingerprints im Chat (R-020 Teil 1) und
   eine Sicherheitsnummer im Web-Crypto-Setup (R-020 Teil 3). Vergleich „Nummern
   gleich = Schlüssel echt" ist damit möglich.
-- **offen** – QR-Verifikation zwischen Kolleginnen und Kollegen (Web + App).
-- **offen** – Key-Change-Warnungen und ein nachvollziehbares Schlüsselverzeichnis.
+- **umgesetzt (0.29.0, App 1.3.0)** – Sicherheitsnummer mit QR-Code im gleichen Format in
+  Web und App, Warnung und Sendesperre bei geändertem Schlüssel, Hinweis an Konto und
+  Kollegen ([ADR 0004](adr/0004-schluesselvertrauen-im-chat.md)).
+- **offen** – nachvollziehbares Schlüsselverzeichnis, Absendersignatur für Nachrichten.
 - **offen** – signierter nativer Client mit reproduzierbaren Builds.
 - **offen** – Migration/Backup-Beschreibung bei Schlüsselwechsel.
 - **offen/extern** – unabhängige Abnahme (siehe `docs/WAVE-3-READINESS.md`).
@@ -376,8 +393,8 @@ böswilligen Serverbetreiber erwogen werden.
   Accessibility und Last-/Resilienztest benötigen die externen bzw. echten
   Betriebsabnahmen aus `docs/WAVE-3-READINESS.md`.
 - **Client PR67 / R-020:** App-QR, persistierte Verifikation und App-Key-Change
-  sind im separaten Client-PR implementiert, aber noch nicht final abgenommen.
-  Web-QR und Web-Key-Change bleiben offen. Die bloße Gleichheit vom Server
+  sind umgesetzt, aber noch nicht extern abgenommen. Web-QR und Warnung bei
+  Schlüsselwechsel kamen mit 0.29.0. Die bloße Gleichheit vom Server
   gelieferter Fingerprint-Strings ist kein unabhängiger Schlüsselnachweis.
 
 ## Nachprüfung 2026-10 – Server 0.21.0

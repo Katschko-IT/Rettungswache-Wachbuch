@@ -44,12 +44,13 @@ Cookies. Notwendige Cookies:
 | `rwsth_session` | Anmeldung / Sitzung | nein (technisch notwendig) |
 | `rwsth_csrf` | CSRF-Schutz | nein (technisch notwendig) |
 | `wachbuch_language` | gewählte Sprache (auch bei der Anmeldung aus dem Profil gesetzt) | nein (vom Nutzer gewünschte Funktion) [prüfen] |
+| `wb_mfa_hint` | Empfehlung zum zweiten Faktor mit „Später“ weggelegt; 180 Tage, Wert immer `1` | nein (vom Nutzer gewünschte Funktion) [prüfen] |
 | `wb_theme` | helle oder dunkle Darstellung | nein (vom Nutzer gewünschte Funktion) [prüfen] |
 | `rwsth_terminal` | Gerätegeheimnis eines registrierten Wachenterminals (nur dort) | nein (technisch notwendig) |
 | `rwsth_display` | Display-Link eines Wachen-Displays (nur dort) | nein (technisch notwendig) |
 
-Dazu kommen Browser-Speicher (Installationshinweis, Chat-Schlüssel nur für die
-Sitzung) und der Seiten-Cache des Service Workers; vollständige Liste im
+Dazu kommen Browser-Speicher (Installationshinweis, Push-Abgleich, bekannte Sicherheitsnummern
+im Chat, Chat-Schlüssel nur für die Sitzung) und der Seiten-Cache des Service Workers; vollständige Liste im
 Datenkatalog, Abschnitt „Daten auf Endgeräten“.
 
 Transparenz: Seite `/datenschutz/`. Kein Cookie-Banner für Opt-in-Tracking.

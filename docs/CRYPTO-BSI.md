@@ -28,7 +28,20 @@ Zuordnung gängiger Verfahren für selbst gehostete Wachbuch-Instanzen
 - Der Browser verschlüsselt Nachrichten vor dem Versand.
 - Der Server speichert Ciphertext und Key-Wraps (`A256GCM+ECDH-ES`).
 - Private Keys liegen passphrase-umschlossen auf dem Server; der entschlüsselte
-  Private Key liegt nach Freigabe nur in `sessionStorage` des Browsers.
+  Private Key liegt nach Freigabe nur im Browser, in zwei Hälften: `sessionStorage`
+  enthält ihn überlagert mit gleich vielen Zufallsbytes, die Zufallsbytes stehen in
+  `window.name`. Browser schreiben `sessionStorage` auf die Festplatte und lassen es
+  dort auch nach dem Löschen eine Zeit lang lesbar; die zweite Hälfte landete im Test
+  mit Chromium nicht dort. „Sperren“ und Abmelden löschen beide.
+- Neue Passphrasen: mindestens 14 Zeichen, nicht bekannt, nicht der eigene Name;
+  auf Wunsch sechs zufällige Wörter aus 2048 (66 Bit). Wer die Passphrase vergisst,
+  verliert die alten Nachrichten; niemand kann sie wiederherstellen.
+- Lesbarer Text wird auf jedem Sendeweg abgewiesen.
+- Wachenchat und Gruppen verschlüsseln den Nachrichtenschlüssel einzeln für jede
+  Person, die der Server für die Unterhaltung nennt und die einen Schlüssel hat.
+  Wer später dazukommt, kann ältere Nachrichten nicht lesen. Wer entfernt wird,
+  bekommt vom Server nichts mehr; schon Gelesenes holt das nicht zurück.
+- Unverschlüsselt bleiben Gruppenname, Mitgliederliste, Absender, Zeit und Größe.
 - Ein passiver Datenbank- oder Backupzugriff liefert keine Klartexte ohne die
   Passphrase beziehungsweise den entschlüsselten privaten Schlüssel.
 - Rollen und Admin-Oberflächen erhalten keine Funktion zum Entschlüsseln
@@ -44,11 +57,16 @@ verändern.
 
 Nicht vorhanden sind derzeit:
 
-- gegenseitig geprüfte Sicherheitsnummern/Fingerprints
 - Key Transparency oder extern nachvollziehbares Schlüsselverzeichnis
 - unabhängig ausgelieferter und reproduzierbar signierter Client als
   zwingender Kommunikationsweg
-- kryptografische Warnung bei jedem unerwarteten Schlüsselwechsel
+- Signatur des Absenders: Ein veränderter Server könnte Nachrichten in fremdem
+  Namen einstellen
+
+Web und App merken sich bekannte und bestätigte Sicherheitsnummern und senden nach
+einem Schlüsselwechsel erst nach einer Entscheidung des Nutzers
+([ADR-0004](adr/0004-schluesselvertrauen-im-chat.md)). Im Web kommt auch diese
+Prüfung vom Server; verlässlicher ist sie in der installierten App.
 
 Daher lautet das belastbare Schutzversprechen: **clientseitig verschlüsselte
 Speicherung gegen passive Einsicht in Datenbank und Backups**, nicht Schutz vor

@@ -32,6 +32,7 @@ Welche Tabelle zu welcher Datenklasse gehört und welche Frist heute technisch g
 | Kaffeekasse | freiwillige Gemeinschaftskasse (Monatsbeiträge, Einzahlungen, Kassenbewegungen; siehe docs/KAFFEEKASSE.md) | Zweck-/Aufbewahrungsende | `[festlegen]` | Korrekturbuchungen berücksichtigen | `[Rolle]` |
 | Feed-Daten | externe Information | Ablauf Aktualitätszweck | `[festlegen]` | `RETENTION_FEED_DAYS` | `[Rolle]` |
 | Session/API-Token | Zugriff | Logout, Widerruf, Ablauf | technisch sofort/bei Ablauf | Token löschen/widerrufen | System/Admin |
+| Einmalpasswort | Passwort zurücksetzen | eigenes Passwort gesetzt oder Ablauf | 30 Minuten gültig | `housekeeping` (`core/password_reset.py`) | System |
 | Serverlogs | Betrieb/Sicherheit | Ablauf Fehler-/Security-Zweck | `[festlegen]` | Logrotate/Logbackend-Retention | `[Rolle]` |
 | Backups | Wiederherstellung | Ablauf Backup-Retention | `[festlegen]` | verschlüsseltes Pruning + Offsite-Löschung | `[Rolle]` |
 
@@ -87,12 +88,14 @@ Grundsätze des Vorschlags:
 | Django-Admin-Protokoll | `admin.LogEntry` | keine Automatik | keine Löschung | 365 Tage | **Lücke** |
 | Einladungen | `EmployeeActivation` | keine Automatik | keine Löschung | 90 Tage nach Nutzung oder Ablauf | **Lücke** |
 | Registrierungsanfragen | `RegistrationRequest` | keine Automatik | keine Löschung | `[festlegen]` nach Entscheidung | **Lücke** |
+| Einmalpasswörter, Aufträge für Konto-E-Mails | `OneTimePassword` (nur Hash), `AccountMail` | Einmalpasswort: mit dem eigenen neuen Passwort, sonst `housekeeping` nach Ablauf (30 Minuten); ein eingelöstes ohne eigenes Passwort bleibt als Vermerk, bis eines gesetzt ist. Auftrag: mit dem Versand, sonst nach 20 Minuten bzw. 24 Stunden | wie heute | wie heute | – |
 | App-Zugänge | `ApiToken` | widerrufene/abgelaufene Einträge bleiben (nur Hash) | keine Löschung | `[festlegen]` | **Lücke** |
 | Kalender | `CalendarEvent` | keine Automatik | keine Löschung | `[festlegen]` für vergangene Termine | **Lücke** |
 | Pinnwand | `PinboardNote` (auch archivierte) | keine Automatik | keine Löschung | `[festlegen]` für archivierte Aushänge | **Lücke** |
-| Chat, Privat, Post | `ChatMessage`, `PrivateMessage`, `GroupMessage`, `SecureMail` und Zuordnungen | keine Automatik (Inhalt verschlüsselt) | im Pilot ausgeschaltet (Startkriterium) | `[festlegen]` | **Lücke** |
+| Chat, Privat, Gruppen, Post | `ChatMessage`, `PrivateMessage`, `ChatGroup`, `ChatGroupMember`, `GroupMessage`, `SecureMail` und Zuordnungen | keine Automatik (Inhalt verschlüsselt, Gruppenname lesbar); Verlassen oder Entfernen löscht nur die Mitgliedschaft | im Pilot ausgeschaltet (Startkriterium) | `[festlegen]` | **Lücke** |
+| Bilder und Videos im Chat | `ChatMedia` (verschlüsselt) | `housekeeping`, `CHAT_MEDIA_RETENTION_DAYS` = 30 ab dem Hochladen; nie gesendete nach 24 h; beim Ausblenden der Nachricht im Wachenchat sofort. Danach bleiben nur Zuordnung und Zeiten; Sicherungen enthalten den Block, bis sie selbst ablaufen | ausgeschaltet (`chat_media_enabled`) | 30 Tage | – |
 | Geburtstag, Signal-Nummer | `BirthdayPreference`, `SignalContact` | beim Widerruf sofort | wie heute | wie heute | – |
-| Gerätebindungen | `PushSubscription`, `MobilePushDevice` | beim Abmelden des Geräts oder bei ungültiger Adresse | wie heute | wie heute | – |
+| Gerätebindungen | `PushSubscription`, `MobilePushDevice` | beim Abmelden des Geräts, bei Passwortwechsel, Ende des Zugangs oder ungültiger Adresse | wie heute | wie heute | – |
 | Docker-Protokolle | – | nur Größe: 3 × 10 MB je Dienst, keine Zeitgrenze | wie heute | `[festlegen]` (Zeitgrenze) | **Lücke** |
 | Sicherungen | Backup-Volume, `./backups`, Offsite | `BACKUP_RETENTION_DAYS` = 7; Offsite laut Zielsystem | wie heute | `[festlegen]` | – |
 | Papier-Rückfallebene | ausgefüllte Ausdrucke | – (nicht im System) | `[festlegen]`: Aufbewahrung und Vernichtung der Blätter | `[festlegen]` | offen |

@@ -114,7 +114,7 @@ im Browser, TLS-Zertifikatsverteilung oder ein reales Gerät im Flugmodus.
 
 Fällt der Wachenserver aus, arbeitet die Wache mit vorab gedruckten Blättern
 weiter (Roadmap 0.27, Baustein 8). Die Druckansichten liegen unter `/papier/`;
-Einstieg über Einstellungen → „Papier-Rückfall“ (Master-Admin) oder über die
+Einstieg über Verwaltung → „Papier-Rückfall“ (Master-Admin) oder über die
 Hilfe (alle Rollen außer Auditor).
 
 | Ansicht | Pfad | Inhalt |

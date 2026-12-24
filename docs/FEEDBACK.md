@@ -11,7 +11,7 @@ sonst mit `FEEDBACK_ENABLED=true`.
 - **Keine IP-Adresse** in der Datenbank. Gegen Missbrauch: unsichtbares
   Lockfeld für Spam-Programme und höchstens `FEEDBACK_PER_IP_HOUR` (5)
   Rückmeldungen je Anschluss und Stunde (gesalzener Hash im Cache).
-- **Lesen:** Einstellungen → Rückmeldungen (`/einstellungen/feedback/`), nur
+- **Lesen:** Verwaltung → Rückmeldungen (`/einstellungen/feedback/`), nur
   für den Betreiber der Installation: Master-Admins der Wache aus der
   Ersteinrichtung (ohne Ersteinrichtung: der Standardwache
   `DEFAULT_STATION_SLUG` bzw. der einzigen echten Wache) und Superuser.
