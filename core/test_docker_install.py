@@ -1419,6 +1419,33 @@ exit 0
         self.install("--mode", "domain", "--domain", "b.example.org", "--email", "ops@example.org")
         self.assertEqual(self.env()["COMPOSE_PROFILES"], "https,signal")
 
+    def test_proxy_mode_stays_on_loopback_without_own_caddy(self):
+        result = self.install("--mode", "proxy", "--domain", "Cloud.Example.org")
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        env = self.env()
+        self.assertEqual(env["HTTP_BIND_ADDRESS"], "127.0.0.1")
+        self.assertEqual(env["COMPOSE_PROFILES"], "")
+        self.assertEqual(env["TRUSTED_PROXY"], "true")
+        self.assertEqual(env["SECURE_COOKIES"], "true")
+        self.assertEqual(env["ALLOWED_HOSTS"], "cloud.example.org,localhost,127.0.0.1")
+        self.assertEqual(env["CSRF_TRUSTED_ORIGINS"], "https://cloud.example.org")
+        self.assertEqual(env["SITE_URL"], "https://cloud.example.org")
+        self.assertEqual(env["WEBAUTHN_RP_ID"], "cloud.example.org")
+
+    def test_proxy_mode_refuses_missing_domain_and_ip(self):
+        for args in ((), ("--domain", "192.168.1.20")):
+            with self.subTest(args=args):
+                result = self.install("--mode", "proxy", *args)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertFalse((self.dir / ".env").exists())
+
+    def test_switch_from_lan_to_proxy_drops_caddy_profile(self):
+        self.install("--mode", "lan", "--domain", "wache.lan")
+        self.assertEqual(self.env()["COMPOSE_PROFILES"], "https")
+        result = self.install("--mode", "proxy", "--domain", "cloud.example.org")
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertEqual(self.env()["COMPOSE_PROFILES"], "")
+
     def test_without_demo_no_sandbox(self):
         result = self.install("--mode", "domain", "--domain", "wache.example.org", "--email", "ops@example.org")
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)

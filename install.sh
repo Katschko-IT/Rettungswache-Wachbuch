@@ -34,7 +34,9 @@ Aufruf: sh install.sh [Optionen]
   --mode ART          local  = nur dieser Rechner, http://localhost:PORT
                       lan    = im Wachen-Netz per HTTPS mit eigenem Zertifikat
                       domain = öffentliche Domain mit Let's-Encrypt-Zertifikat
-  --domain NAME       Hostname, Domain oder IP-Adresse (lan/domain)
+                      proxy  = hinter eigenem HTTPS-Proxy, z. B. über Tailscale
+                               (docs/TESTBETRIEB-TAILSCALE.md)
+  --domain NAME       Hostname, Domain oder IP-Adresse (lan/domain/proxy)
   --email ADRESSE     Kontakt für Let's Encrypt (domain)
   --port PORT         lokaler HTTP-Port des Wachbuchs (Standard 8090)
   --https-port PORT   HTTPS-Port des Proxys (Standard 443, lan/domain)
@@ -391,18 +393,19 @@ if [ -z "$MODE" ]; then
     MODE="$OLD_MODE"
     if [ -z "$MODE" ]; then
         if [ "$INTERACTIVE" -eq 1 ]; then
-            printf '\n  Betriebsart:\n    1) local  - nur auf diesem Rechner (http://localhost)\n    2) lan    - im Netz der Wache per HTTPS mit eigenem Zertifikat\n    3) domain - öffentliche Domain mit Let'"'"'s-Encrypt-Zertifikat\n' >/dev/tty
+            printf '\n  Betriebsart:\n    1) local  - nur auf diesem Rechner (http://localhost)\n    2) lan    - im Netz der Wache per HTTPS mit eigenem Zertifikat\n    3) domain - öffentliche Domain mit Let'"'"'s-Encrypt-Zertifikat\n    4) proxy  - hinter einem eigenen HTTPS-Proxy (z. B. Tailscale)\n' >/dev/tty
         fi
-        choice=$(ask "Betriebsart (1-3)" "1")
+        choice=$(ask "Betriebsart (1-4)" "1")
         case "$choice" in
             1|local) MODE=local ;;
             2|lan) MODE=lan ;;
             3|domain) MODE=domain ;;
+            4|proxy) MODE=proxy ;;
             *) die "Unbekannte Betriebsart: $choice" ;;
         esac
     fi
 fi
-case "$MODE" in local|lan|domain) ;; *) die "--mode muss local, lan oder domain sein." ;; esac
+case "$MODE" in local|lan|domain|proxy) ;; *) die "--mode muss local, lan, domain oder proxy sein." ;; esac
 
 PORT="${OPT_PORT:-${OLD_PORT:-8090}}"
 is_port "$PORT" || die "Ungültiger Port: $PORT"
@@ -448,6 +451,14 @@ case "$MODE" in
         fi
         case "$EMAIL" in *@*.*) ;; *) die "Für --mode domain ist eine gültige --email nötig." ;; esac
         is_ipv4 "$HOST" && die "Let's Encrypt stellt keine Zertifikate für IP-Adressen aus; --mode lan verwenden."
+        ;;
+    proxy)
+        if [ -z "$HOST" ]; then
+            HOST="$OLD_HOST"
+            [ -n "$HOST" ] && [ "$HOST" != "localhost" ] || HOST=$(ask "Öffentliche Domain des Proxys (z. B. wache.example.org)" "")
+        fi
+        # Passkeys und Zertifikate brauchen einen Namen.
+        is_ipv4 "$HOST" && die "--mode proxy braucht eine Domain, keine IP-Adresse."
         ;;
 esac
 HOST=$(printf '%s' "$HOST" | tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz')
@@ -601,6 +612,15 @@ case "$MODE" in
         D_WEBAUTHN=true; D_RP_ID="$HOST"; D_RP_ORIGIN="$ORIGIN"
         D_PROFILES=https; D_TLS="$EMAIL"
         ;;
+    proxy)
+        # Wie domain, aber ohne eigenen Caddy: Das Zertifikat hält der Proxy.
+        # web bleibt auf Loopback, damit nur er X-Forwarded-* setzen kann.
+        D_ALLOWED="$HOST,localhost,127.0.0.1"
+        D_CSRF="$ORIGIN"
+        D_SECURE=true; D_PROXY=true
+        D_WEBAUTHN=true; D_RP_ID="$HOST"; D_RP_ORIGIN="$ORIGIN"
+        D_PROFILES=""; D_TLS=internal
+        ;;
 esac
 
 # Bei geänderter Betriebsart/Adresse/Port die abgeleiteten Werte neu setzen,
@@ -669,7 +689,7 @@ fi
 # --- 6. Ports prüfen (nicht, wenn diese Installation schon läuft) ----------
 if [ -z "$(dc ps -q 2>/dev/null)" ]; then
     ports="$PORT"
-    [ "$MODE" = "local" ] || ports="$ports $HTTPS_PORT $HTTP_REDIRECT_PORT"
+    case "$MODE" in lan|domain) ports="$ports $HTTPS_PORT $HTTP_REDIRECT_PORT" ;; esac
     for p in $ports; do
         if port_in_use "$p"; then
             die "Port $p ist belegt. Anderen Port wählen (--port / --https-port / --http-port) oder den Dienst beenden."
@@ -773,6 +793,14 @@ EOF
 Hinweis Domain: $HOST muss per DNS auf diesen Server zeigen und die Ports
 $HTTP_REDIRECT_PORT/$HTTPS_PORT müssen aus dem Internet erreichbar sein, sonst
 schlägt das Let's-Encrypt-Zertifikat fehl (Logs: staffeta logs caddy).
+EOF
+        ;;
+    proxy)
+        cat <<EOF
+
+Hinweis Proxy: Das Wachbuch lauscht nur auf 127.0.0.1:$PORT. $ORIGIN/ antwortet
+erst, wenn der HTTPS-Proxy dorthin weiterleitet. Er muss X-Forwarded-For und
+X-Forwarded-Proto selbst setzen (docs/TESTBETRIEB-TAILSCALE.md).
 EOF
         ;;
 esac
