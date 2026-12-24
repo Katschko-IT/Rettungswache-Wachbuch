@@ -1,0 +1,45 @@
+# Öffentlicher Einstieg für eine Wache, deren Server nur im Tailnet erreichbar
+# ist (docs/TESTBETRIEB-TAILSCALE.md). Diese Datei gehört auf den öffentlichen
+# Server, nicht auf den Rechner der Wache.
+#
+# Läuft dort schon ein Caddy, nur den Block „cloud.staffeta.de { … }“ in dessen
+# Caddyfile übernehmen. Danach:
+#   caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+#
+# Caddy setzt X-Forwarded-For, -Proto und -Host selbst und verwirft Werte, die
+# Besuchende mitschicken. Deshalb hier kein trusted_proxies eintragen.
+{
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 2m
+			idle 2m
+		}
+	}
+}
+
+cloud.staffeta.de {
+	encode zstd gzip
+	# Größer als jede erlaubte Anfrage (Anhänge max. 5 MiB, Formulare 10 MiB).
+	request_body {
+		max_size 20MB
+	}
+	header -Server
+
+	# Tailscale-Adresse des Rechners der Wache (dort: tailscale ip -4).
+	reverse_proxy 100.64.0.10:8090 {
+		transport http {
+			dial_timeout 5s
+		}
+	}
+
+	# Rechner aus, ohne Netz oder im Neustart: verständliche Seite, die es von
+	# selbst wieder versucht (ein Tablet im Vollbild hat keine Neuladen-Taste).
+	handle_errors 502 503 504 {
+		header Content-Type "text/html; charset=utf-8"
+		header Cache-Control no-store
+		header Retry-After 30
+		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		respond `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="30"><title>Staffeta</title><h1>Staffeta ist gerade nicht erreichbar</h1><p>Diese Seite versucht es alle 30 Sekunden von selbst. Bis dahin bitte die Papier-Formulare nutzen.</p></html>` 503
+	}
+}

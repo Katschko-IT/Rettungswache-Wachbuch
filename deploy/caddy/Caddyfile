@@ -40,4 +40,14 @@
 	}
 	header -Server
 	reverse_proxy web:8000
+
+	# web startet gerade neu (Update): Seite, die von selbst weitermacht. Am
+	# Wachenterminal gibt es keine Taste zum Neuladen. Kein Skript, kein Stil.
+	handle_errors 502 503 504 {
+		header Content-Type "text/html; charset=utf-8"
+		header Cache-Control no-store
+		header Retry-After 10
+		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		respond `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="10"><title>Staffeta</title><h1>Staffeta startet gerade neu</h1><p>Diese Seite versucht es alle 10 Sekunden von selbst. Dauert es länger, bitte die Papier-Formulare nutzen.</p></html>` 503
+	}
 }

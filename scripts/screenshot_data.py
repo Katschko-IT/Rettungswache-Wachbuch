@@ -29,7 +29,36 @@ from django.core.exceptions import ValidationError  # noqa: E402
 from django.core.management import call_command  # noqa: E402
 
 STATION_NAME = "Rettungswache Nord"
+# Nur für die Wegwerf-Datenbank und scripts/capture_screens.py, deshalb fest und öffentlich.
+SCREENSHOT_SECRET = "nur-fuer-bildschirmaufnahmen"  # noqa: S105
+STATION_CODE = "4827"
 MARKER = "[Demo] "
+
+
+def prepare_screens(station) -> None:
+    """Wachenterminal und Wachen-Display mit bekanntem Geheimnis für die Aufnahme."""
+    from django.contrib.auth import get_user_model
+
+    from core.display_views import DEFAULT_DISPLAY_CONFIG
+    from core.models import DisplayToken
+    from core.terminal import hash_secret, set_station_code
+    from core.terminal_models import StationTerminal
+
+    admin = get_user_model().objects.get(username="demo-admin")
+    set_station_code(station, STATION_CODE, set_by=admin)
+    secret_hash = hash_secret(SCREENSHOT_SECRET)
+    StationTerminal.objects.update_or_create(
+        token_hash=secret_hash, defaults={"station": station, "label": "Fahrzeughalle", "created_by": admin}
+    )
+    DisplayToken.objects.update_or_create(
+        token_hash=secret_hash,
+        defaults={
+            "station": station,
+            "label": "Fahrzeughalle",
+            "layout_config": DEFAULT_DISPLAY_CONFIG,
+            "created_by": admin,
+        },
+    )
 
 
 def main() -> None:
@@ -43,7 +72,9 @@ def main() -> None:
 
     station = Station.objects.get(memberships__user__username="demo-admin")
     station.name = STATION_NAME
-    station.save(update_fields=["name"])
+    station.chat_media_enabled = True
+    station.save(update_fields=["name", "chat_media_enabled"])
+    prepare_screens(station)
     changed = skipped = 0
     for model in own_models():
         for field in ("title", "name"):

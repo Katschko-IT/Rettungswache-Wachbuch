@@ -9,6 +9,12 @@
 # erhalten, fehlende Schlüssel werden ergänzt. Hilfe: sh install.sh --help
 set -eu
 
+# Alles steht in main() und läuft erst nach der letzten Zeile an: Bei
+# "curl | sh" ist das Skript dann ganz gelesen. Sonst könnte ein Unterprogramm
+# den Rest aus der Standardeingabe verschlucken, und ein abgebrochener
+# Download liefe halb. (Bewusst nicht eingerückt.)
+main() {
+
 REPO_SLUG="Katschko-IT/Rettungswache-Wachbuch"
 DEFAULT_BASE_URL="https://raw.githubusercontent.com/${REPO_SLUG}"
 MIN_COMPOSE_MAJOR=2
@@ -51,8 +57,7 @@ Aufruf: sh install.sh [Optionen]
                       Hauptversion) oder aus; ohne Angabe wird gefragt
                       (Standard und bei --yes: sicherheit)
   --demo              öffentliche Demo (docs/DEMO.md): eigene Demo-Wache je
-                      Besuch, Aufräumdienst und Zwei-Faktor-Pflicht für
-                      echte Konten; sinnvoll mit --mode domain
+                      Besuch und Aufräumdienst; sinnvoll mit --mode domain
   --no-start          nur Dateien und .env anlegen, nichts starten
   -y, --yes           keine Rückfragen, Standardwerte verwenden
   -h, --help          diese Hilfe
@@ -277,7 +282,13 @@ http_ok() {  # http_ok URL -> 0 bei HTTP 2xx
     fi
 }
 
-dc() { docker compose "$@"; }
+dc() {
+    case "$1" in
+        # exec läse sonst die Standardeingabe des Installers.
+        exec) docker compose "$@" </dev/null ;;
+        *) docker compose "$@" ;;
+    esac
+}
 
 # --- 1. Vorprüfung ---------------------------------------------------------
 say "Vorprüfung"
@@ -580,6 +591,13 @@ env_default DJANGO_DEBUG false
 env_default MFA_ENABLED true
 env_default DEMO_MODE false
 env_default HTTP_BIND_ADDRESS 127.0.0.1
+if [ "$MODE" = "proxy" ]; then
+    # Der Proxy darf Absenderadressen vorgeben; direkt erreichbar könnte das jeder.
+    case "$(env_get HTTP_BIND_ADDRESS)" in
+        127.*|localhost|::1) ;;
+        *) warn "HTTP_BIND_ADDRESS ist nicht 127.0.0.1: Staffeta ist am Proxy vorbei erreichbar. Wenn das nicht gewollt ist, in .env auf 127.0.0.1 setzen und neu starten." ;;
+    esac
+fi
 
 # Netz- und Proxy-Einstellungen aus der Betriebsart ableiten.
 if [ "$MODE" = "local" ]; then
@@ -656,14 +674,13 @@ extra_profiles=$(env_get COMPOSE_PROFILES | tr ',' '\n' | grep -vx -e https -e '
 put COMPOSE_PROFILES "$D_PROFILES${extra_profiles:+${D_PROFILES:+,}$extra_profiles}"
 put CADDY_TLS "$D_TLS"
 
-# Öffentliche Demo: Schalter und Pflicht zum zweiten Faktor (Demo-Konten sind
-# davon ausgenommen). Das Profil "demo" startet den Aufräumdienst und bleibt
+# Öffentliche Demo. Der zweite Faktor bleibt die Wahl des Betreibers
+# (MFA_REQUIRED in der .env wird nicht verändert). Das Profil "demo" startet den Aufräumdienst und bleibt
 # auch erhalten, wenn eine spätere Installation die Profile neu setzt.
 if [ "$DEMO" -eq 1 ]; then
     [ "$MODE" = "domain" ] || warn "--demo ist für eine öffentliche Domain gedacht (--mode domain)."
     env_set DEMO_MODE true
     env_set DEMO_SANDBOX true
-    env_set MFA_REQUIRED true
     # Das veröffentlichte Standardpasswort der gemeinsamen Demo-Konten darf
     # auf einem öffentlichen Server nie gelten.
     case "$(env_get DEMO_PASSWORD)" in
@@ -804,3 +821,7 @@ X-Forwarded-Proto selbst setzen (docs/TESTBETRIEB-TAILSCALE.md).
 EOF
         ;;
 esac
+
+}
+
+main "$@"

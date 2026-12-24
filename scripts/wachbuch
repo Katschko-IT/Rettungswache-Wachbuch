@@ -93,12 +93,19 @@ dc() {
 # auch Dienste, deren Profil gerade aus ist.
 dc_all() { dc --profile ops --profile https --profile demo "$@"; }
 
-cleanup_legacy_signal() {
-    # Entfernt einen evtl. noch laufenden Signal-Container aus 0.28.x, ohne
-    # das Volume signal-data ungefragt zu löschen (docs/SIGNAL.md).
-    legacy=$(docker ps -a --filter "label=com.docker.compose.service=signal" --format "{{.ID}} {{.Names}}" 2>/dev/null || true)
-    [ -n "$legacy" ] || return 0
-    printf '%s\n' "$legacy" | while read -r cid cname; do
+# Signal-Container aus 0.28.x, nur aus dem eigenen Compose-Projekt: Ein Dienst
+# "signal" kann auf demselben Host auch zu einem fremden Projekt gehören.
+legacy_signal_containers() {
+    project="${COMPOSE_PROJECT_NAME:-$(env_get COMPOSE_PROJECT_NAME)}"
+    docker ps -a --filter "label=com.docker.compose.project=${project:-rettungswache-wachbuch}" \
+        --filter "label=com.docker.compose.service=signal" --format "{{.ID}} {{.Names}}" 2>/dev/null || true
+}
+
+cleanup_legacy_signal() {  # cleanup_legacy_signal "ID NAME" (vor dem Start ermittelt)
+    # Meist hat ihn "up --remove-orphans" schon entfernt; der Hinweis bleibt
+    # nötig. Das Volume signal-data wird nie ungefragt gelöscht (docs/SIGNAL.md).
+    [ -n "$1" ] || return 0
+    printf '%s\n' "$1" | while read -r cid cname; do
         [ -n "$cid" ] || continue
         docker stop "$cid" >/dev/null 2>&1 || true
         docker rm "$cid" >/dev/null 2>&1 || true
@@ -495,8 +502,9 @@ Migrationen von $current; die alte Version kann daran scheitern. Danach mit
     else
         warn "Datenbank läuft nicht – Update ohne vorheriges Backup; startet eine neue Version nicht, gibt es keinen Rollback."
     fi
+    legacy_signal=$(legacy_signal_containers)
     start_or_roll_back || die "Update auf $target fehlgeschlagen (Meldungen oben)."
-    cleanup_legacy_signal
+    cleanup_legacy_signal "$legacy_signal"
     cmd_status
 }
 
