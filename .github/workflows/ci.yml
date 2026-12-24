@@ -14,6 +14,27 @@ permissions:
   contents: read
 
 jobs:
+  dependency-audit:
+    # Eigener Job: Eine neue Meldung hält die Tests nicht auf, sperrt aber den
+    # Lauf und damit jedes Release (publish-image.yml, Job „verify“).
+    # Ausnahmen nur befristet in .github/pip-audit-ignores.toml.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Isolated Python environment
+        run: |
+          uv venv --seed --managed-python --python 3.15 "$RUNNER_TEMP/pip-audit-venv"
+          echo "$RUNNER_TEMP/pip-audit-venv/bin" >> "$GITHUB_PATH"
+      - name: Install locked pip-audit with hash verification
+        run: pip install --require-hashes -r requirements-audit.lock
+      - name: Run dependency vulnerability audit
+        run: |
+          python .github/scripts/audit_ignores.py >"$RUNNER_TEMP/audit-ignores"
+          mapfile -t ignores <"$RUNNER_TEMP/audit-ignores"
+          pip-audit --strict --format=columns "${ignores[@]}" --requirement requirements.lock
+
   django:
     timeout-minutes: 30
     env:
@@ -41,12 +62,6 @@ jobs:
         run: pip install --require-hashes -r requirements.lock -r requirements-ci.lock
       - name: Compile Python sources
         run: python -m compileall -q config core wiki safety coffee
-      - name: Run dependency vulnerability audit
-        run: |
-          python -m venv "$RUNNER_TEMP/pip-audit-venv"
-          "$RUNNER_TEMP/pip-audit-venv/bin/pip" install --require-hashes -r requirements-audit.lock
-          "$RUNNER_TEMP/pip-audit-venv/bin/pip-audit" --strict --format=columns \
-            --requirement requirements.lock
       - name: Run Ruff lint (rules in ruff.toml)
         run: ruff check config core wiki safety coffee scripts .github/scripts manage.py --output-format=concise
       - name: Check Python formatting (ruff format)
@@ -83,19 +98,20 @@ jobs:
           CSRF_TRUSTED_ORIGINS: https://example.test
         run: python manage.py check --deploy --settings=config.settings
       - name: Run tests with coverage
+        id: tests
         env:
           DJANGO_SECRET_KEY: ci-only-secret
           DJANGO_DEBUG: "false"
         run: coverage run manage.py test --settings=config.test_settings
       - name: Coverage report (minimum in .coveragerc)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
         run: |
           coverage html --quiet --fail-under=0 --directory "$RUNNER_TEMP/coverage-html"
           coverage report --fail-under=0 --skip-covered --sort=cover | tail -n 40
           echo "Gesamt: $(coverage report --fail-under=0 --format=total) %"
           coverage report --format=total >/dev/null
       - name: Upload coverage report
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-html
@@ -209,9 +225,10 @@ jobs:
           shellcheck --version
           shellcheck install.sh scripts/wachbuch scripts/backup-loop.sh scripts/init-db.sh scripts/db-entrypoint.sh \
             scripts/start-web.sh scripts/start-worker.sh scripts/start-push-worker.sh \
-            scripts/migrate.sh scripts/restore-test.sh \
+            scripts/migrate.sh scripts/restore-test.sh scripts/rotate-db-passwords.sh \
             deploy/hetzner/harden-host.sh deploy/hetzner/wachwerk-health.sh \
-            deploy/hetzner/offsite-storagebox.sh deploy/hetzner/wachwerk-offsite-sync.sh
+            deploy/hetzner/offsite-storagebox.sh deploy/hetzner/wachwerk-offsite-sync.sh \
+            deploy/lan/setup-kiosk.sh deploy/lan/kiosk-session.sh deploy/lan/setup-monitoring.sh
       - name: Validate Compose
         run: |
           cp .env.example .env
@@ -228,6 +245,14 @@ jobs:
                 -v "$PWD/deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
                 "$caddy_image" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
             done
+          done
+          # Vorlagen für vorhandene Server: Webseite allein und zusammen mit der Demo.
+          mkdir -p caddy-check
+          sed '/^{$/,/^}$/d' deploy/website/Caddyfile > caddy-check/website
+          cat deploy/demo/Caddyfile caddy-check/website > caddy-check/both
+          for file in deploy/website/Caddyfile deploy/demo/Caddyfile caddy-check/both; do
+            docker run --rm -v "$PWD/$file:/etc/caddy/Caddyfile:ro" \
+              "$caddy_image" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
           done
       - name: Build all images (app, backup, db)
         run: docker compose -f docker-compose.yml -f compose.build.yml build
@@ -250,7 +275,7 @@ jobs:
         run: |
           export COMPOSE_FILE=docker-compose.yml:compose.build.yml COMPOSE_PROFILES=demo
           # ALLOWED_HOSTS ohne Loopback: der Healthcheck muss trotzdem gelingen.
-          # Wie demo.rwsth.de: mit demo-cleaner und Demo-Wache je Besuch.
+          # Wie demo.staffeta.de: mit demo-cleaner und Demo-Wache je Besuch.
           HTTP_PORT=18091 ALLOWED_HOSTS=wache.example.test DEMO_MODE=true DEMO_SANDBOX=true \
             docker compose up --detach --wait --wait-timeout 300
       - name: Verify health, workers and database restrictions
@@ -415,6 +440,9 @@ jobs:
         env:
           OUT_DIR: ${{ runner.temp }}/a11y-out
         run: node run-axe.js
+      - name: Station terminal by touch only (on-screen keyboard, idle lock, dead ends)
+        working-directory: tests/a11y
+        run: node run-terminal.js
       - name: Upload report and screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
