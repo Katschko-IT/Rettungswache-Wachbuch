@@ -86,6 +86,19 @@ class TerminalDeviceTests(TerminalTestCase):
         self.assertContains(page, "lock-bg lock-bg-")
         self.assertContains(page, "Wikimedia Commons")
 
+    def test_lock_screen_hides_missing_weather_and_marks_now(self):
+        from pathlib import Path
+
+        from django.conf import settings
+
+        self.use_terminal()
+        page = self.client.get(reverse("terminal_home"))
+        self.assertContains(page, "data-lock-day-now")
+        self.assertContains(page, "lock-card-weather is-empty")
+        self.assertNotContains(page, "Nicht eingerichtet")
+        css = (Path(settings.BASE_DIR) / "core/static/core/lockscreen.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r"\.lock-card\.is-empty \{\s*display: none;")
+
     def test_service_worker_is_blocked_on_terminals(self):
         self.use_terminal()
         self.assertEqual(self.client.get("/service-worker.js").status_code, 404)

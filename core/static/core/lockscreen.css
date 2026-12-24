@@ -1,4 +1,4 @@
-/* Sperrbildschirm des Wachenterminals: Foto des Tages, Uhr, Glas-Karten.
+/* Sperrbildschirm des Wachenterminals: Foto des Tages, große Uhr, eine Tafel.
  * Die Klassen .lock-bg-NN am Ende erzeugt scripts/lockscreen_images.py. */
 
 .lock-body {
@@ -12,94 +12,131 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* Das Foto bleibt scharf und steht still. Lesbar wird die Schrift durch die
+   Abdunklung links oben (Uhr) und die Tafel unten, nicht durch Unschärfe. */
 .lock-bg {
   position: fixed;
-  inset: -3%;
+  inset: 0;
   background-color: var(--lock-bg);
   background-position: center;
   background-size: cover;
-  /* Leicht unscharf: Motiv erkennbar, Schrift bleibt ruhig lesbar.
-     Das Foto steht still (keine Dauerbewegung). */
-  filter: blur(5px) saturate(1.05) brightness(0.92);
-  transform: scale(1.04);
 }
 
 .lock-scrim {
   position: fixed;
   inset: 0;
   background:
-    radial-gradient(ellipse at 50% 22%, rgba(16, 15, 12, 0.35), transparent 60%),
-    linear-gradient(180deg, rgba(16, 15, 12, 0.5) 0%, rgba(16, 15, 12, 0.12) 38%, rgba(16, 15, 12, 0.7) 100%);
+    linear-gradient(100deg, rgba(13, 21, 27, 0.86) 0%, rgba(13, 21, 27, 0.66) 34%, rgba(13, 21, 27, 0.12) 62%, transparent 100%),
+    linear-gradient(0deg, rgba(13, 21, 27, 0.7) 0%, transparent 55%);
 }
 
 .lock-layout {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 2rem;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 1.5rem;
   min-height: 100vh;
   box-sizing: border-box;
-  padding: 5vh 3vw 6.5rem;
 }
 
 .lock-time {
-  text-align: center;
-  text-shadow: 0 2px 24px rgba(16, 15, 12, 0.5);
+  align-self: center;
+  justify-self: start;
+  padding: 4vh 0 0 var(--lock-gutter);
 }
 
 .lock-station {
   margin: 0;
-  font-size: clamp(1rem, 1.6vw, 1.25rem);
+  font-size: clamp(1.1rem, 1.7vw, 1.6rem);
   font-weight: 600;
-  color: var(--lock-ink-dim);
 }
 
 .lock-clock {
-  margin: 0.1em 0 0;
-  font-size: clamp(4.5rem, min(15vw, 22vh), 12rem);
-  font-weight: 200;
-  line-height: 1;
-  letter-spacing: -0.02em;
+  margin: 0.04em 0 0 -0.04em;
+  font-size: clamp(5rem, min(19vw, 34vh), 19rem);
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
 }
 
 .lock-date {
-  margin: 0.4rem 0 0;
-  font-size: clamp(1.3rem, 2.6vw, 2.1rem);
+  margin: 0.5rem 0 0;
+  font-size: clamp(1.3rem, 2.5vw, 2.3rem);
   font-weight: 400;
 }
 
+/* Eine Tafel statt vieler Kästen: Spalten trennt nur eine Linie. */
+.lock-board {
+  position: relative;
+  padding: 1.6rem var(--lock-gutter) 7.2rem;
+  background: rgba(13, 21, 27, 0.9);
+}
+
+/* Schichtband auf der Oberkante der Tafel. */
+.lock-day {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.3rem;
+  background: var(--lock-line);
+}
+
+.lock-day[hidden] {
+  display: none;
+}
+
+.lock-day-past {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--lock-ink-soft);
+}
+
+/* Der Stab: Lime-Kern mit Tinte-Rand (docs/DESIGN-SYSTEM.md). */
+.lock-day-now {
+  position: absolute;
+  top: -0.75rem;
+  width: 0.5rem;
+  height: 1.8rem;
+  margin-left: -0.45rem;
+  border: 0.2rem solid var(--lock-bg);
+  background: var(--lock-signal);
+}
+
 .lock-widgets {
-  align-self: end;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 1rem;
+  gap: 1.25rem 0;
   width: 100%;
-  max-width: 92rem;
-  margin: 0 auto;
 }
 
 .lock-widgets > .lock-card {
   flex: 1 1 11rem;
-  max-width: 19rem;
+  min-width: 0;
 }
 
 .lock-card {
-  min-height: 7.5rem;
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--lock-line);
-  border-radius: var(--radius-lg);
-  background: var(--lock-glass);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  box-sizing: border-box;
+  padding: 0 1.75rem;
+  border-left: 1px solid var(--lock-line);
+}
+
+.lock-card:first-child,
+.lock-card.is-empty:first-child + .lock-card {
+  padding-left: 0;
+  border-left: 0;
+}
+
+/* Was nicht eingerichtet ist, nimmt keinen Platz weg. */
+.lock-card.is-empty {
+  display: none;
 }
 
 .lock-card h2 {
-  margin: 0 0 0.45rem;
-  font-size: 1rem;
-  font-weight: 700;
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 600;
   color: var(--lock-ink-dim);
 }
 
@@ -108,14 +145,14 @@
 }
 
 .lock-big {
-  font-size: 2.1rem;
+  font-size: 2.6rem;
   font-weight: 600;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
 .lock-big small {
-  font-size: 1rem;
+  font-size: 1.1rem;
   font-weight: 400;
   color: var(--lock-ink-dim);
 }
@@ -172,22 +209,11 @@
   color: var(--lock-ink-soft);
 }
 
-.lock-when-empty,
-.lock-card.is-empty [data-lock-weather-temp],
-.lock-card.is-empty [data-lock-weather-label] {
-  display: none;
-}
-
-.lock-card.is-empty .lock-when-empty {
-  display: block;
-}
-
 .lock-chips {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 0.5rem;
-  margin: 0 auto;
+  margin: 1.4rem 0 0;
   padding: 0;
   list-style: none;
 }
@@ -197,13 +223,10 @@
    Desinfektion doppelt, außer Dienst gepunktet. */
 .lock-chip {
   padding: 0.4rem 0.9rem;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   border: 2px solid var(--lock-ink-soft);
   border-radius: var(--radius-sm);
-  background: var(--lock-glass-strong);
   color: var(--lock-ink);
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 
 .lock-status-ready { border: 2px solid var(--lock-ok); }
@@ -216,9 +239,10 @@
 .lock-credit {
   position: fixed;
   z-index: 2;
-  left: 1rem;
-  bottom: 0.8rem;
+  right: 1rem;
+  bottom: 0.6rem;
   max-width: 38vw;
+  text-align: right;
   margin: 0;
   font-size: 0.68rem;
   color: var(--lock-ink-dim);
@@ -226,16 +250,15 @@
 }
 
 @media (max-height: 860px) {
-  .lock-layout {
-    gap: 1rem;
-    padding-top: 3vh;
-  }
-  .lock-card {
-    min-height: 6rem;
-    padding: 0.8rem 1rem;
+  .lock-board {
+    padding-top: 1.3rem;
+    padding-bottom: 6.4rem;
   }
   .lock-big {
-    font-size: 1.8rem;
+    font-size: 2.1rem;
+  }
+  .lock-chips {
+    margin-top: 1rem;
   }
 }
 
@@ -243,11 +266,21 @@
   .lock-body {
     overflow: auto;
   }
-  .lock-layout {
-    padding-bottom: 7rem;
+  .lock-widgets > .lock-card {
+    flex-basis: 8rem;
   }
-  .lock-clock {
-    font-size: clamp(4rem, 18vw, 7rem);
+  .lock-card {
+    padding: 0 1rem;
+  }
+}
+
+@media (max-height: 640px) {
+  .lock-layout {
+    gap: 0.75rem;
+  }
+  .lock-chip {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.85rem;
   }
 }
 
@@ -257,42 +290,38 @@
   }
   .lock-layout {
     gap: 0.4rem;
-    padding: 0.4rem 1rem 4.8rem;
-    min-height: 100vh;
   }
   .lock-time {
-    margin: 0;
+    padding-top: 0.6rem;
   }
-  .lock-station {
-    font-size: 0.85rem;
+  .lock-station,
+  .lock-date {
     margin: 0;
+    font-size: 1rem;
   }
   .lock-clock {
-    font-size: clamp(2.4rem, 11vh, 3.6rem);
-    margin: 0.05em 0 0;
+    font-size: clamp(3.5rem, 25vh, 7.5rem);
   }
-  .lock-date {
-    font-size: 0.85rem;
-    margin: 0.1rem 0 0;
-  }
-  .lock-widgets {
-    gap: 0.4rem;
-  }
-  .lock-card {
-    min-height: auto;
-    padding: 0.35rem 0.6rem;
-    border-radius: var(--radius);
+  .lock-board {
+    padding-top: 0.8rem;
+    padding-bottom: 5.1rem;
   }
   .lock-card h2 {
-    font-size: 0.8rem;
-    margin: 0 0 0.15rem;
+    margin: 0 0 0.1rem;
+    font-size: 0.85rem;
   }
-  .lock-big {
-    font-size: 1.25rem;
+  .lock-card p {
+    font-size: 0.85rem;
+  }
+  .lock-card .lock-big {
+    font-size: 1.5rem;
+  }
+  .lock-big small {
+    font-size: 0.85rem;
   }
   .lock-list {
-    font-size: 0.8rem;
     gap: 0.15rem;
+    font-size: 0.85rem;
   }
   .lock-progress {
     height: 0.25rem;
@@ -300,68 +329,84 @@
   }
   .lock-chips {
     flex-wrap: nowrap;
-    overflow: hidden;
     gap: 0.35rem;
-    margin: 0 auto;
-    justify-content: center;
+    margin-top: 0.6rem;
+    overflow: hidden;
   }
+  /* Rufname über dem Status: So passen sechs Fahrzeuge in eine Zeile. */
   .lock-chip {
-    padding: 0.2rem 0.55rem;
+    flex: 0 1 9rem;
+    min-width: 0;
+    padding: 0.2rem 0.4rem;
     font-size: 0.78rem;
-    white-space: nowrap;
-    flex-shrink: 0;
+    line-height: 1.25;
+  }
+  .lock-chip strong {
+    display: block;
+  }
+  .lock-widgets > .lock-card {
+    flex: 1 1 0;
+  }
+  .lock-card {
+    padding: 0 0.7rem;
   }
   .terminal-lock-actions {
-    bottom: 0.4rem;
+    bottom: 0.5rem;
   }
   .lock-notice {
-    bottom: 4.9rem;
+    bottom: 5rem;
   }
   .terminal-unlock-hint {
     padding: 0.35rem 1.1rem;
-    font-size: 0.9rem;
+    font-size: 1rem;
   }
   .lock-credit {
     top: 0.35rem;
+    right: auto;
     bottom: auto;
-    left: 0.5rem;
-    max-width: 30vw;
-    font-size: 0.58rem;
+    left: 50%;
+    max-width: 38vw;
+    font-size: 0.6rem;
+    text-align: left;
   }
   .terminal-app-qr {
-    top: 0.35rem;
-    right: 0.35rem;
+    top: 0.5rem;
+    right: 0.5rem;
     gap: 0.4rem;
   }
   .terminal-app-qr img {
-    width: 56px;
-    height: 56px;
-  }
-  .terminal-app-qr figure {
-    gap: 0.15rem;
+    width: 72px;
+    height: 72px;
   }
   .terminal-app-qr figcaption {
-    font-size: 0.65rem;
+    font-size: 0.7rem;
   }
 }
 
-/* Vorschau am Handy: Der fest stehende Knopf „Zum Entsperren antippen“ ist
-   fast so breit wie der Bildschirm. Die Bildquelle (CC-Lizenzhinweis) läuft
-   deshalb im Seitenfluss unter den Karten mit und endet oberhalb des Knopfs. */
+/* Schmale Bildschirme: Die Bildquelle (CC-Lizenzhinweis) läuft in der Vorschau
+   im Seitenfluss unter der Tafel mit und endet oberhalb der Knöpfe. */
 @media (max-width: 40rem) {
   /* Zwei runde Knöpfe untereinander, damit keiner abgeschnitten wird. */
   .terminal-lock-actions {
     flex-direction: column;
     gap: 0.5rem;
     width: calc(100% - 2rem);
-    bottom: 1rem;
+    bottom: 1.6rem;
   }
   .terminal-lock-actions .terminal-unlock-hint {
     width: 100%;
     justify-content: center;
   }
-  .lock-layout {
-    padding-bottom: 11rem;
+  .lock-board {
+    padding-bottom: 12rem;
+  }
+  .lock-widgets > .lock-card {
+    flex: 1 1 45%;
+  }
+  .lock-card,
+  .lock-card.is-empty:first-child + .lock-card {
+    padding: 0 0.75rem;
+    border-left: 1px solid var(--lock-line);
   }
   /* Kleiner, damit der QR-Code Uhr und Datum nicht verdeckt. */
   .terminal-app-qr {
@@ -377,8 +422,11 @@
   .terminal-app-qr figcaption {
     max-width: 4rem;
   }
-  /* Den Abstand zum Knopf hält dann die Bildquelle (sonst bleiben 7rem). */
-  .is-preview .lock-layout:has(~ .lock-credit) {
+  .lock-credit {
+    bottom: 0.3rem;
+    max-width: calc(100% - 2rem);
+  }
+  .is-preview .lock-board {
     padding-bottom: 1rem;
   }
   .is-preview .lock-credit {

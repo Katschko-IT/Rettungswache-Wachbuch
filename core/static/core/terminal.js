@@ -36,6 +36,13 @@
     } catch (error) {
       setText("[data-lock-date]", now.toLocaleDateString());
     }
+    var day = $("[data-lock-day]");
+    if (day) {
+      var position = ((now.getHours() * 60 + now.getMinutes()) / 1440) * 100 + "%";
+      $("[data-lock-day-past]").style.width = position;
+      $("[data-lock-day-now]").style.left = position;
+      day.hidden = false;
+    }
     var panel = document.querySelector("[data-unlock-panel]");
     if (now.toDateString() !== startDay && (!panel || panel.hidden)) {
       window.location.reload();

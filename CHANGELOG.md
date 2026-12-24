@@ -107,6 +107,9 @@
 
 ### Wachenterminal, Touch und Display
 
+- **Sperrbildschirm neu gestaltet:** scharfes Foto des Tages, große Uhr, darunter eine ruhige Tafel statt
+  einzelner Kästen. Ein Band zeigt, wie weit der Tag ist. Wetter erscheint nur, wenn es eingerichtet ist,
+  und auf 800 × 480 passen sechs Fahrzeuge in eine Zeile.
 - **Wachenterminal für Ubuntu Desktop:** `deploy/lan/setup-kiosk.sh` richtet den Rechner, auf dem Staffeta
   läuft, als Touch-Bildschirm ein und wieder zurück (`docs/WACHENTERMINAL-UBUNTU.md`).
 - **Ohne Tastatur bedienbar:** Beträge, Datum und Uhrzeit gehen mit der Bildschirmtastatur, auch in

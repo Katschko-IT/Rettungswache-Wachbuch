@@ -23,6 +23,7 @@ Gerechnet: Tinte auf Papier 13,9:1, Tinte auf Lime 11,6:1, Lime auf Papier nur 1
 - Der Stab: zwei gekippte Hälften (24°), gegeneinander versetzt. Links die Schicht, die geht (Tinte, auf Dunkel Weiß), rechts die, die kommt (Lime). Auf Lime-Grund nur einfarbig.
 - Wortmarke: Das kursive Doppel-f in Sta*ff*eta ist die einzige Lime-Schrift. Sie steht nur im Logo, nie im Fließtext. Das „ff“ hat Abstand zu „a“ und „e“.
 - Das Schichtband zeigt „jetzt“ als Stab: Lime-Kern mit Tinte-Rand (`.sb-now`, `.sb-now-core`).
+- Der Sperrbildschirm des Wachenterminals trägt denselben Stab auf der Oberkante seiner Tafel: Das Band ist der Tag von 0 bis 24 Uhr (`.lock-day-now`). Foto scharf, Uhr und Angaben linksbündig, Spalten nur durch Linien getrennt, eine gefüllte Hauptaktion.
 
 ## Grenzen
 

@@ -98,12 +98,12 @@ Weitere Terminals (z. B. ein Tablet an der Wand) registriert ein Admin unter
 
 ## 4. Bedienung am Terminal
 
-- **Sperrbildschirm**: großes Uhr-/Datumsfeld, darunter Glas-Karten für Wetter,
+- **Sperrbildschirm**: links groß Uhr und Datum, darunter eine Tafel mit Wetter,
   offene und dringende Übergaben, Aufgaben des Tages (mit Fortschritt), heutige
-  Termine und Müllabfuhr sowie eine Statuszeile der Fahrzeuge. Die Karten
-  aktualisieren sich jede Minute. Im Hintergrund läuft leicht unscharf ein Foto aus
+  Termine und Müllabfuhr sowie eine Statuszeile der Fahrzeuge. Die Angaben
+  aktualisieren sich jede Minute. Im Hintergrund steht ein Foto aus
   dem Rettungsdienst – jeden Tag ein anderes aus 36 frei lizenzierten Bildern
-  (Wikimedia Commons, Nachweis unten links, vollständig in `docs/BILDNACHWEISE.md`).
+  (Wikimedia Commons, Nachweis unten rechts, vollständig in `docs/BILDNACHWEISE.md`).
   Unten „Zum Entsperren antippen“, oben rechts zwei QR-Codes: **① WLAN verbinden**
   (Handy-Kamera öffnen, Code scannen, beitreten – Android und iOS) und
   **② App verbinden** (Serveradresse und Zertifikat für die Wachbuch-App).

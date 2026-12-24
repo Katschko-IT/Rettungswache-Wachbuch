@@ -27,6 +27,10 @@
   --lock-ok: #9ad07a;
   --lock-error: var(--lock-urgent);
   --lock-focus: #a9c1ff;
+  /* Nur für den Stab im Schichtband. */
+  --lock-signal: #c8e63c;
+  /* Linke Kante für Uhr, Tafel und Knöpfe. */
+  --lock-gutter: clamp(1rem, 4vw, 5rem);
   /* QR-Codes brauchen eine helle Fläche, damit Kameras sie lesen. */
   --lock-paper: #ffffff;
   /* Wie in tokens.css, die der Sperrbildschirm nicht lädt. */
@@ -54,9 +58,8 @@
 .terminal-lock-actions {
   position: fixed;
   z-index: 10;
-  left: 50%;
+  left: var(--lock-gutter);
   bottom: 1.6rem;
-  transform: translateX(-50%);
   display: flex;
   gap: 1rem;
 }
@@ -113,6 +116,19 @@
 
 .terminal-unlock-hint:hover {
   background: var(--lock-glass-hover);
+}
+
+/* Eine Hauptaktion: gefüllt, das eigene Konto daneben nur mit Rand. */
+.terminal-unlock-main {
+  border-color: var(--lock-ink);
+  background: var(--lock-ink);
+  color: var(--lock-on-accent);
+  font-weight: 700;
+}
+
+.terminal-unlock-main:hover {
+  border-color: var(--lock-accent);
+  background: var(--lock-accent);
 }
 
 /* Der Sperrbildschirm lädt app.css nicht: Ohne eigene Regel wäre das

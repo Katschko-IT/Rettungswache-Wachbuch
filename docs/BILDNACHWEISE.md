@@ -47,7 +47,7 @@ Auf dem Sperrbildschirm steht der Nachweis des jeweils gezeigten Bildes.
 
 Die Aufnahme `core/static/core/screens/lockscreen-tablet.webp` (Startseite) zeigt
 den Sperrbildschirm mit `bg-33.jpg` (Pauli-Pirat, CC BY-SA 4.0) und Demodaten; der
-Bildnachweis steht unten links im Bild.
+Bildnachweis steht unten rechts im Bild.
 
 ## App-Icon
 

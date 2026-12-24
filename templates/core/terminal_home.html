@@ -16,13 +16,18 @@
       <p class="lock-date" data-lock-date>{% now "l, j. F" %}</p>
     </header>
 
+    <div class="lock-board">
+    {# Schichtband: der Tag von 0 bis 24 Uhr, der Stab steht auf „jetzt“ (terminal.js setzt die Lage). #}
+    <div class="lock-day" data-lock-day aria-hidden="true" hidden>
+      <span class="lock-day-past" data-lock-day-past></span>
+      <span class="lock-day-now" data-lock-day-now></span>
+    </div>
     <section class="lock-widgets" aria-label="{% translate 'Wache heute' %}">
       {% if data.weather or not preview %}
       <article class="lock-card lock-card-weather{% if not data.weather %} is-empty{% endif %}" data-lock-weather>
         <h2>{% translate "Wetter" %}</h2>
         <p class="lock-big" data-lock-weather-temp>{% if data.weather %}{{ data.weather.max }}° / {{ data.weather.min }}°{% endif %}</p>
         <p data-lock-weather-label>{% if data.weather %}{{ data.weather.label }}{% endif %}</p>
-        <p class="lock-empty lock-when-empty">{% translate "Nicht eingerichtet" %}</p>
       </article>
       {% endif %}
 
@@ -71,6 +76,7 @@
         {% endif %}
       </ul>
     {% endif %}
+    </div>
   </main>
 
   {% if messages %}
@@ -79,7 +85,7 @@
   <p class="lock-notice" data-lock-stale data-text="{% translate 'Stand {time}, keine Verbindung zum Server' %}" role="status" hidden></p>
 
   <div class="terminal-lock-actions">
-    <button type="button" class="terminal-unlock-hint" data-unlock-open>
+    <button type="button" class="terminal-unlock-hint terminal-unlock-main" data-unlock-open>
       {% include "core/_icon.html" with name="lock" %}{% translate "Zum Entsperren antippen" %}
     </button>
     {% if not preview %}
