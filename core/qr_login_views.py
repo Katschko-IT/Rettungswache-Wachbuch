@@ -23,6 +23,7 @@ from .access import get_membership
 from .auth_session import get_auth_method, get_auth_time
 from .mfa import mfa_enabled, mfa_required, user_has_confirmed_mfa, user_has_passkey, user_has_totp
 from .models import Membership, QrLoginRequest, Station
+from .public_url import public_url
 from .qr_login import (
     approve_qr_request,
     check_qr_rate_limit,
@@ -117,9 +118,14 @@ def qr_login_wait(request: HttpRequest, login_id: str | None = None) -> HttpResp
     """Warteseite fuer den initiierenden Browser."""
     if not is_qr_login_enabled(request):
         raise Http404
+    if login_id is None and request.user.is_authenticated:
+        # Auf dem angemeldeten Handy geöffnet: Hier fehlt der Code des anderen Bildschirms.
+        return redirect("qr_login_manual")
 
     context = {
         "login_id": str(login_id) if login_id else "",
+        # Am Bildschirm des Servers (localhost) zählt die Adresse, die das Handy erreicht.
+        "manual_url": public_url(request, reverse("qr_login_manual")),
         "app_name": getattr(settings, "APP_NAME", "Wachbuch"),
     }
     return render(request, "registration/qr_wait.html", context)

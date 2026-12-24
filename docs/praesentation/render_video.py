@@ -2,11 +2,11 @@
 """Folien als MP4 mit eigener Ambient-Spur.
 
     python3 docs/praesentation/render_video.py --capture [--theme dark] [OUT.mp4]
-        nimmt die acht Folien aus index.html selbst auf (Playwright/Chromium,
+        nimmt die Folien aus index.html selbst auf (Playwright/Chromium,
         1920 × 1080, ?record=1 ohne Steuerleiste) und erzeugt das Video.
 
     python3 docs/praesentation/render_video.py FRAMES_DIR [OUT.mp4]
-        nutzt bereits vorhandene Bilder slide-1.png … slide-8.png.
+        nutzt bereits vorhandene Bilder slide-1.png … slide-12.png.
 
 Benötigt ffmpeg; für --capture zusätzlich `pip install playwright` und
 `playwright install chromium`.
@@ -15,6 +15,7 @@ Benötigt ffmpeg; für --capture zusätzlich `pip install playwright` und
 from __future__ import annotations
 
 import math
+import re
 import struct
 import subprocess
 import sys
@@ -22,7 +23,9 @@ import tempfile
 import wave
 from pathlib import Path
 
-SLIDES = 8
+HERE = Path(__file__).resolve().parent
+# Wie viele Folien es gibt, steht nur in index.html.
+SLIDES = len(re.findall(r'<section class="slide', (HERE / "index.html").read_text(encoding="utf-8")))
 SECONDS = 5
 RATE = 44100
 WIDTH = 1920
@@ -50,7 +53,7 @@ def capture(frames_dir: Path, theme: str) -> None:
     """Nimmt jede Folie einzeln auf (index.html#n?record=1)."""
     from playwright.sync_api import sync_playwright
 
-    index = (Path(__file__).resolve().parent / "index.html").as_uri()
+    index = (HERE / "index.html").as_uri()
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT}, color_scheme=theme)

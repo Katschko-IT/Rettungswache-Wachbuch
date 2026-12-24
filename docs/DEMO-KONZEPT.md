@@ -1,6 +1,6 @@
 # Konzept: Öffentliche Demo von Wachwerk
 
-Stand: 29. Oktober 2026. Ergänzt [DEMO.md](DEMO.md) (Technik und Betrieb).
+Stand: 24. Dezember 2026. Ergänzt [DEMO.md](DEMO.md) (Technik und Betrieb).
 
 ## Ziel
 
@@ -42,6 +42,27 @@ Erkannt wird jede Aufgabe an echten Einträgen in der eigenen Demo-Wache, die
 nach dem Anlegen der Musterdaten entstanden sind (`DemoSandbox.ready_at`).
 Es gibt kein Tracking und keine Zählung außerhalb der Demo-Wache.
 
+## „Noch mehr entdecken“
+
+Unter den sechs Schritten steht immer eine zweite, zugeklappte Liste. Sie zeigt,
+was nicht in fünf Minuten passt, ohne den Rundgang zu verlängern: Verwaltung,
+„Von der Vorschicht offen“, Checklisten, Chat, Mein Konto, Sperrbildschirm,
+Wand-Display und die Seite für IT und Datenschutz. Jeder Link öffnet sich in
+jeder Rolle; wo eine Rolle nicht darf (Mitglied und Verwaltung), wechselt der
+Knopf sie gleich mit.
+
+## Ehrlich beim Chat
+
+Nachrichten verschlüsselt der Browser, gespeicherte Inhalte kann der Betreiber
+nicht lesen. Der Server kann deshalb keine lesbaren Beispiele anlegen. Statt
+Nachrichten nachzustellen, erklärt ein Hinweis auf den Chat-Seiten, warum sie
+leer sind und wie man den Chat mit zwei Rollen selbst ausprobiert. Eine
+Mustergruppe mit Mitgliedern gibt es: Gruppenname und Mitglieder speichert der
+Server auch im Betrieb lesbar. Zum Vertrauen gehört der Satz, dass das Programm
+im Browser vom Server kommt.
+
+## Zielgruppen
+
 Für unterschiedliche Zielgruppen:
 
 - **Wachleitung / QM:** Schritte 1, 4 und die Seite „Nachweise“ (Bestandsverzeichnis, Lesebestätigung).
@@ -50,13 +71,13 @@ Für unterschiedliche Zielgruppen:
 
 ## Checkliste vor dem Freischalten
 
-- [ ] Eigener Server, Subdomain mit gültigem Zertifikat (`--mode domain`).
+- [ ] Eigene Installation mit eigener Datenbank, getrennt vom Testserver ([DEMO.md](DEMO.md)); `demo.staffeta.de` hat DNS-Eintrag und Zertifikat.
 - [ ] `DEMO_MODE=true`, `DEMO_SANDBOX=true`, `COMPOSE_PROFILES` enthält `demo`.
-- [ ] Einrichtungsassistent mit eigenem Betreiberkonto durchlaufen; Impressum vollständig, „Öffentlich im Internet erreichbar“ angekreuzt.
-- [ ] Kein `EMAIL_HOST`/`SIGNAL_*` nötig – in der Demo ohnehin abgeschaltet.
+- [ ] Einrichtungsassistent mit eigenem Betreiberkonto durchlaufen; Betreiberangaben mit `betreiber_uebernehmen` übernommen ([BETREIBERANGABEN.md](BETREIBERANGABEN.md)), Impressum und Datenschutz vom Betreiber gelesen und freigegeben.
+- [ ] Kein `EMAIL_HOST`, kein Push und kein `SIGNAL_*` eintragen – in der Demo ohnehin abgeschaltet.
 - [ ] Probelauf: Demo starten, Rundgang durchklicken, abmelden; nach einer Minute ist die Demo-Wache weg (`docker compose logs demo-cleaner`).
 - [ ] Am Handy und am Rechner geprüft, hell und dunkel.
-- [ ] Auf der Hauptseite (z. B. rwsth.de) einen Link „Demo ausprobieren“ setzen.
+- [ ] Danach auf `staffeta.de` den Link „Demo ausprobieren“ setzen.
 
 ## Bewusst nicht umgesetzt
 

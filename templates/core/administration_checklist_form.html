@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% if checklist.pk %}{% translate "Checkliste bearbeiten" %}{% else %}{% translate "Checkliste anlegen" %}{% endif %} | {{ app_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'core/administration.css' %}">{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'administration_checklists' %}">{% translate "Zurück zu den Checklisten" %}</a>
+<header class="page-heading narrow">
+  <h1>{% if checklist.pk %}{% translate "Checkliste bearbeiten" %}{% else %}{% translate "Checkliste anlegen" %}{% endif %}</h1>
+</header>
+<form method="post" class="form-card narrow">
+  {% csrf_token %}
+  {{ formset.management_form }}
+  {% if to_confirm %}
+  <div class="callout warning administration-confirm" role="alert">
+    <p>{% translate "Es wurde noch nichts gespeichert." %} <a class="administration-inline-link" href="#administration-confirm">{% translate "Unten bestätigen, welche Prüfpunkte wegfallen" %}</a></p>
+  </div>
+  {% endif %}
+  {% if not errors_hidden and form.errors or not errors_hidden and formset.total_error_count %}
+  <div class="error-summary" role="alert" tabindex="-1">
+    <h2>{% translate "Bitte Eingaben prüfen" %}</h2>
+    <p>{% translate "Es wurde noch nichts gespeichert." %}{% for error in formset.non_form_errors %} {{ error }}{% endfor %}</p>
+  </div>
+  {% endif %}
+
+  {% for field in form %}{% include "core/_administration_field.html" with hide_errors=errors_hidden %}{% endfor %}
+
+  <h2>{% translate "Prüfpunkte" %}</h2>
+  <p class="field-hint">{% translate "Die kleinere Zahl bei „Reihenfolge“ steht weiter oben; ohne Zahl kommt der Punkt ans Ende. Zwischen 20 und 30 passt zum Beispiel 25." %}</p>
+  {% if checklist.pk %}<p class="field-hint">{% translate "Ändere hier nur die Formulierung oder die Grenzen. Für einen anderen Prüfpunkt bitte einen neuen anlegen, weil offene Mängel auf den alten verweisen." %}</p>{% endif %}
+
+  {% for row in formset %}
+  <fieldset class="administration-item" id="{{ row.prefix }}">
+    <legend>{% if row.instance.pk %}{% blocktranslate with number=forloop.counter %}Prüfpunkt {{ number }}{% endblocktranslate %}{% else %}{% blocktranslate with number=forloop.counter %}Prüfpunkt {{ number }} (neu){% endblocktranslate %}{% endif %}</legend>
+    {{ row.id }}
+    {% if not errors_hidden %}{% for error in row.non_field_errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}{% endif %}
+    {% include "core/_administration_field.html" with field=row.text hide_errors=errors_hidden %}
+    <div class="field-row">
+      {% include "core/_administration_field.html" with field=row.measurement_unit hide_errors=errors_hidden %}
+      {% include "core/_administration_field.html" with field=row.min_value hide_errors=errors_hidden %}
+      {% include "core/_administration_field.html" with field=row.max_value hide_errors=errors_hidden %}
+      {% include "core/_administration_field.html" with field=row.position hide_errors=errors_hidden %}
+    </div>
+    {% include "core/_administration_field.html" with field=row.is_required hide_errors=errors_hidden %}
+    {% if row.DELETE %}{% include "core/_administration_field.html" with field=row.DELETE hide_errors=errors_hidden %}{% endif %}
+  </fieldset>
+  {% endfor %}
+
+  <div class="form-actions administration-more">
+    <button class="button secondary" type="submit" name="action" value="more" formnovalidate>{% include "core/_icon.html" with name="plus" %}{% translate "Weitere Prüfpunkte" %}</button>
+  </div>
+  {% if to_confirm %}
+  <div class="callout warning administration-confirm" id="administration-confirm">
+    <h2>{% translate "Prüfpunkte wirklich entfernen?" %}</h2>
+    <ul>{% for item in to_confirm %}<li>{{ item.text }}</li>{% endfor %}</ul>
+    <p>{% translate "Ausgefüllte Checklisten bleiben unverändert. Ein begonnener Zwischenstand verliert die Angaben zu diesen Punkten." %}</p>
+    <div class="form-actions">
+      <button class="button danger" type="submit" name="confirm_remove" value="1">{% translate "Entfernen und speichern" %}</button>
+      <a class="button secondary" href="{{ request.path }}">{% translate "Änderungen verwerfen" %}</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="form-actions">
+    <button class="button primary" type="submit">{% translate "Speichern" %}</button>
+    <a class="button secondary" href="{% url 'administration_checklists' %}">{% translate "Abbrechen" %}</a>
+  </div>
+  {% endif %}
+</form>
+{% endblock %}

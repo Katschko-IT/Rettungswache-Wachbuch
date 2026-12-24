@@ -1,0 +1,19 @@
+# Befristete Ausnahmen für pip-audit (CI-Job "dependency-audit").
+#
+# Nur für Meldungen ohne verfügbare Fehlerbehebung, die nachweislich keinen
+# erreichbaren Code betreffen. Jeder Eintrag braucht:
+#   id       CVE- oder GHSA-Nummer
+#   reason   warum das Wachbuch nicht betroffen ist
+#   expires  letzter gültiger Tag, höchstens 30 Tage voraus
+# Danach wird der Job wieder rot: aktualisieren und Eintrag löschen oder neu
+# bewerten. Geprüft durch .github/scripts/audit_ignores.py.
+
+[[ignore]]
+id = "CVE-2026-137940"
+reason = """
+Pillow 13.0.0 (GHSA-rr9w-vmjp-9cg9, mittel, noch keine Version mit Behebung): \
+Absturz bei Division oder Modulo durch -1 in ImageMath mit präpariertem TIFF. \
+Hochgeladene Bilder erreichen das nicht: Das Wachbuch verwendet ImageMath \
+nicht (core/test_dependency_audit.py), die installierten Abhängigkeiten auch \
+nicht (geprüft am 2026-12-24)."""
+expires = 2027-01-22

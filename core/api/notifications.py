@@ -138,6 +138,7 @@ def vehicle_locks(request):
 @base.api_token_required
 def push_devices(request):
     from ..notification_models import MobilePushDevice
+    from ..push import forget_previous_owner
 
     body = _body(request) or {}
     platform = str(body.get("platform") or "").lower()
@@ -147,13 +148,15 @@ def push_devices(request):
     if request.method == "DELETE":
         MobilePushDevice.objects.filter(user=request.user, platform=platform, token=token).delete()
         return base.JsonResponse({"ok": True, "registered": False})
+    station = request.membership.station
+    forget_previous_owner(MobilePushDevice.objects.filter(platform=platform, token=token), request.user, station)
     device, _created = MobilePushDevice.objects.update_or_create(
         platform=platform,
         token=token,
         defaults={
             # Ein Token gehört immer dem zuletzt angemeldeten Konto des Geräts.
             "user": request.user,
-            "station": request.membership.station,
+            "station": station,
             "app_version": str(body.get("app_version") or "")[:40],
         },
     )

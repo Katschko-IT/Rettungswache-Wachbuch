@@ -14,7 +14,10 @@ from urllib.parse import urlparse
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models.signals import post_delete, post_save
+from django.dispatch import receiver
 from django.urls import reverse
+from django.utils.crypto import salted_hmac
 
 logger = logging.getLogger(__name__)
 
@@ -123,3 +126,75 @@ def notify_urgent_handover(handover, actor):
         logger.warning("Web-Push-Outbox nicht verfuegbar: %s", exc)
         return 0
     return _enqueue_outbox_rows(handover, actor)
+
+
+def forget_previous_owner(rows, user, station):
+    """Browser oder App-Gerät gehört jetzt ``user``: den Eintrag der vorigen Person löschen.
+
+    Umschreiben genügt nicht: Offene Meldungen hängen am Eintrag und kämen sonst
+    mit fremdem Titel bei der neuen Person an. So verwirft sie der Push-Worker.
+    """
+    rows.exclude(user=user, station=station).delete()
+
+
+@transaction.atomic
+def discard_push_for_user(user, station=None, *, reason="account or membership inactive"):
+    """Offene Zustellungen verwerfen und Abos samt App-Geräten der Person entfernen.
+
+    Läuft beim Deaktivieren und nach einem Passwortwechsel im Web-Prozess: Die DB-Rolle des push-workers darf
+    Konten und Mitgliedschaften nicht lesen und kann das vor dem Versand nicht
+    selbst prüfen. Ohne ``station`` für alle Wachen.
+    """
+    from .models import MobilePushDevice, PushOutbox, PushSubscription
+
+    scope = {"user": user}
+    if station is not None:
+        scope["station"] = station
+    PushOutbox.objects.filter(status=PushOutbox.Status.PENDING, **scope).update(
+        status=PushOutbox.Status.DISCARDED, error_message=reason
+    )
+    PushSubscription.objects.filter(**scope).delete()
+    MobilePushDevice.objects.filter(**scope).delete()
+
+
+@receiver(post_save, sender=settings.AUTH_USER_MODEL, dispatch_uid="discard_push_for_inactive_user")
+def discard_push_for_inactive_user(sender, instance, created, raw=False, **kwargs):
+    if not raw and not created and not instance.is_active:
+        discard_push_for_user(instance)
+
+
+@receiver(post_save, sender="core.Membership", dispatch_uid="discard_push_for_inactive_membership")
+def discard_push_for_inactive_membership(sender, instance, created, raw=False, **kwargs):
+    if not raw and not created and not instance.is_active:
+        discard_push_for_user(instance.user, instance.station)
+
+
+@receiver(post_delete, sender="core.Membership", dispatch_uid="discard_push_for_deleted_membership")
+def discard_push_for_deleted_membership(sender, instance, **kwargs):
+    """Gelöschte Mitgliedschaft (Django-Admin): Abos hängen an Person und Wache, nicht an ihr."""
+    discard_push_for_user(instance.user_id, instance.station_id)
+
+
+def browser_check(request, membership) -> dict | None:
+    """Angaben, mit denen ein Browser sein Push-Abo nach Anmeldung oder Passwortwechsel erneuert.
+
+    ``owner`` steht für Person und Wache: ``app.js`` merkt sich beim Aktivieren,
+    wem das Abo gehört, und meldet es nie von selbst für ein anderes Konto an.
+    ``check`` ändert sich mit jeder Anmeldung und jedem Passwort, damit der
+    Browser nur dann fragt. Beides sind Prüfwerte ohne lesbare Angaben.
+    """
+    from .access import CONTENT_ROLES
+    from .auth_session import get_auth_time
+    from .password_reset import session_change_due
+
+    if membership is None or membership.role not in CONTENT_ROLES or not web_push_enabled():
+        return None
+    if session_change_due(request):
+        return None
+
+    def digest(value: str) -> str:
+        return salted_hmac("core.push.browser_check", value, algorithm="sha256").hexdigest()[:24]
+
+    owner = f"{membership.user_id}:{membership.station_id}"
+    session = f"{owner}:{request.user.get_session_auth_hash()}:{get_auth_time(request)}"
+    return {"owner": digest(owner), "check": digest(session)}

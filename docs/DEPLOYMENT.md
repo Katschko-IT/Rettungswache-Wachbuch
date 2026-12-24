@@ -75,14 +75,19 @@ der Installer die davon abgeleiteten Werte neu.
 
 ### Betriebsarten
 
-| | `local` | `lan` | `domain` |
-| --- | --- | --- | --- |
-| Adresse | `http://localhost:8090` | `https://<Name oder IP>` | `https://<Domain>` |
-| TLS | keins (nur Loopback) | Caddy, eigene CA (`tls internal`) | Caddy, Let's Encrypt |
-| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Name + Loopback | Domain + Loopback |
-| `SECURE_COOKIES` / `TRUSTED_PROXY` | `false` / `false` | `true` / `true` | `true` / `true` |
-| Passkeys (`WEBAUTHN_*`) | `localhost` | aus (Zertifikat nicht vertraut) | Domain |
-| `COMPOSE_PROFILES` | – | `https` | `https` |
+| | `local` | `lan` | `domain` | `proxy` |
+| --- | --- | --- | --- | --- |
+| Adresse | `http://localhost:8090` | `https://<Name oder IP>` | `https://<Domain>` | `https://<Domain>` |
+| TLS | keins (nur Loopback) | Caddy, eigene CA (`tls internal`) | Caddy, Let's Encrypt | eigener Proxy, auch auf einem anderen Server |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Name + Loopback | Domain + Loopback | Domain + Loopback |
+| `SECURE_COOKIES` / `TRUSTED_PROXY` | `false` / `false` | `true` / `true` | `true` / `true` | `true` / `true` |
+| Passkeys (`WEBAUTHN_*`) | `localhost` | aus (Zertifikat nicht vertraut) | Domain | Domain |
+| `COMPOSE_PROFILES` | – | `https` | `https` | – |
+
+`proxy` lauscht wie `local` nur auf `127.0.0.1`. Beispiel mit öffentlichem Server und
+Tailscale: [TESTBETRIEB-TAILSCALE.md](TESTBETRIEB-TAILSCALE.md).
+Bildschirm des Servers als Wachenterminal (Ubuntu Desktop):
+[WACHENTERMINAL-UBUNTU.md](WACHENTERMINAL-UBUNTU.md).
 
 Im LAN-Modus zeigen Geräte eine Zertifikatswarnung, bis die Caddy-CA importiert ist:
 
@@ -97,8 +102,8 @@ docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt wachbuch-ca.c
 | --- | --- |
 | `--dir PFAD` | Zielordner |
 | `--name NAME` | Name der Wache (Standardwache vor dem Assistenten) |
-| `--mode local\|lan\|domain` | Betriebsart |
-| `--domain NAME` | Hostname, Domain oder IP-Adresse (`lan`, `domain`) |
+| `--mode local\|lan\|domain\|proxy` | Betriebsart |
+| `--domain NAME` | Hostname, Domain oder IP-Adresse (`lan`, `domain`, `proxy`; bei `domain` und `proxy` keine IP) |
 | `--email ADRESSE` | Kontakt für Let's Encrypt (`domain`) |
 | `--port PORT` | lokaler HTTP-Port (Standard 8090) |
 | `--https-port` / `--http-port` | Ports des Proxys (Standard 443/80) |
@@ -317,11 +322,11 @@ in [OPERATIONS.md](OPERATIONS.md). Häufig angepasst:
 | `POSTGRES_SHARED_BUFFERS` u. a. | `128MB` … | PostgreSQL-Speicher, siehe OPERATIONS.md |
 | `BACKUP_RETENTION_DAYS` | `7` | lokale Aufbewahrung der Dumps |
 | `BACKUP_OFFSITE_DIR` / `BACKUP_OFF_TARGET` | leer | Offsite-Kopie (Host-Ordner als `/offsite`) |
-| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | leer, 587 | SMTP für E-Mails (Kaffeekassen-Erinnerung mit GiroCode); 587 = STARTTLS, 465 = SSL; leer = keine E-Mails Alternativ ohne `.env` unter Einstellungen → Anbindungen; die `.env` hat Vorrang. |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | leer, 587 | SMTP für E-Mails (Kaffeekassen-Erinnerung mit GiroCode); 587 = STARTTLS, 465 = SSL; leer = keine E-Mails Alternativ ohne `.env` unter Verwaltung → Anbindungen; die `.env` hat Vorrang. |
 | `SIGNAL_API_URL` / `SIGNAL_NUMBER` | leer | Signal-Benachrichtigungen (Profil `signal`, `docs/SIGNAL.md`) |
 | `WACHWERK_HEALTH_DIR` | leer | Zustand der Host-Überwachung (`wachwerk-health`) in Wachwerk anzeigen und melden; `deploy/lan/setup-monitoring.sh` bzw. `setup-pi.sh` setzen `/var/lib/wachwerk-health` ([BETRIEB-PI-LAN.md](BETRIEB-PI-LAN.md)) |
 | `HEALTH_ALERT_EMAIL` | leer | zusätzliche Adresse(n) für Störungsmeldungen per E-Mail, unabhängig von Konten; braucht `EMAIL_HOST` |
-| `MFA_REQUIRED` | `false` | Zweitfaktor erzwingen (alternativ im Assistenten bzw. unter Einstellungen → Impressum & Datenschutz) |
+| `MFA_REQUIRED` | `false` | `true`: zweiter Faktor ist für alle Pflicht. Standard: freiwillig, aber empfohlen. Auch später einschaltbar, hier oder unter Verwaltung → Zwei-Faktor-Pflicht |
 | `FEED_ALLOWED_HOSTS` | leer | erlaubte HTTPS-Feedquellen |
 
 ## Sicherheitshärtung
@@ -330,8 +335,10 @@ in [OPERATIONS.md](OPERATIONS.md). Häufig angepasst:
 - [ ] TLS aktiv (`lan`/`domain` oder eigener Proxy), `SECURE_COOKIES=true`
 - [ ] `DJANGO_DEBUG=false`, `DEMO_MODE=false`
 - [ ] Einrichtungscode nach der Ersteinrichtung aus `.env` entfernt
-- [ ] Zwei-Faktor-Pflicht aktiv (`MFA_REQUIRED=true` oder Häkchen im Assistenten)
-- [ ] Impressum und Datenschutz unter Einstellungen → Impressum & Datenschutz vollständig und rechtlich geprüft (bei öffentlicher Domain Pflicht)
+- [ ] Zweiter Faktor: für alle empfohlen, für Master-Admins dringend. Ohne ihn genügt der
+      Zugriff auf ein Postfach, um ein Mitgliedskonto zu übernehmen. Entscheiden, ob er
+      Pflicht wird (`MFA_REQUIRED=true` oder Verwaltung → Zwei-Faktor-Pflicht)
+- [ ] Impressum und Datenschutz unter Verwaltung → Impressum & Datenschutz vollständig und rechtlich geprüft (bei öffentlicher Domain Pflicht)
 - [ ] Firewall: nur 80/443 (bzw. nichts bei `local`); Port 8090 bleibt auf Loopback
 - [ ] Backups geprüft: `staffeta backup`, `docker compose run --rm restore-test`,
       Offsite-Kopie eingerichtet

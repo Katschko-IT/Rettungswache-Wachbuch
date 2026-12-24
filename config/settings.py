@@ -61,6 +61,7 @@ MIDDLEWARE = [
     "core.terminal.TerminalMiddleware",
     "core.demo_sandbox.DemoSandboxMiddleware",
     "core.middleware.MfaEnforcementMiddleware",
+    "core.password_reset.PasswordChangeDueMiddleware",
     # Muss nach der Korrelations-ID-Middleware stehen, damit die ID bereits
     # am Request haengt, wenn ein 5xx-Ereignis erfasst wird.
     "core.diagnostics.ErrorEventMiddleware",
@@ -173,6 +174,8 @@ LOGGING = {
 AUTHENTICATION_BACKENDS = [
     "axes.backends.AxesStandaloneBackend",
     "django.contrib.auth.backends.ModelBackend",
+    # Nur auf der Anmeldeseite, nie für App-Tokens (core/password_reset.py).
+    "core.password_reset.OneTimePasswordBackend",
 ]
 AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = 1
@@ -300,6 +303,10 @@ FEED_MAX_BYTES = 2_000_000
 WASTE_CALENDAR_MAX_BYTES = 1_048_576
 RETENTION_FEED_DAYS = int(os.getenv("RETENTION_FEED_DAYS", "90") or "0")
 RETENTION_AUDIT_DAYS = int(os.getenv("RETENTION_AUDIT_DAYS", "0") or "0")
+# Verschlüsselte Bilder und Videos im Chat (docs/adr/0003-chat-medien-und-push.md):
+# Frist ab dem Hochladen (mindestens 1 Tag) und Speicher je Wache.
+CHAT_MEDIA_RETENTION_DAYS = max(1, int(os.getenv("CHAT_MEDIA_RETENTION_DAYS", "30") or "30"))
+CHAT_MEDIA_QUOTA_MB = max(0, int(os.getenv("CHAT_MEDIA_QUOTA_MB", "2048") or "2048"))
 # Technische Aufbewahrung bereinigter 5xx-Fehlerereignisse. Das ist eine
 # Betriebsrichtlinie, keine gesetzliche Frist; sie ist bewusst konfigurierbar.
 ERROR_EVENT_RETENTION_DAYS = int(os.getenv("ERROR_EVENT_RETENTION_DAYS", "30") or "30")
@@ -368,14 +375,15 @@ TERMINAL_WIFI_PASSWORD = os.getenv("TERMINAL_WIFI_PASSWORD", "")
 WEBAUTHN_ENABLED = env_bool("WEBAUTHN_ENABLED", default=True)
 WEBAUTHN_RP_ID = os.getenv("WEBAUTHN_RP_ID", "").strip()
 WEBAUTHN_ORIGIN = os.getenv("WEBAUTHN_ORIGIN", "").strip()
-WEB_PUSH_ENABLED = env_bool("WEB_PUSH_ENABLED", default=False)
+# Demo-Modus: weder Push noch E-Mail, auch wenn Schlüssel in der .env stehen.
+WEB_PUSH_ENABLED = env_bool("WEB_PUSH_ENABLED", default=False) and not DEMO_MODE
 VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY", "").strip()
 VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY", "").strip()
 VAPID_ADMIN_EMAIL = os.getenv("VAPID_ADMIN_EMAIL", "ops@localhost").strip() or "ops@localhost"
 # Optionales Push-Relay für die iOS-/Android-App (APNs/FCM-Schlüssel liegen
 # beim Relay-Betreiber, nicht auf dem Wachenserver). Leer = kein nativer Push;
 # die App erinnert dann lokal. Vertrag: docs/PUSH-RELAY.md.
-PUSH_RELAY_URL = os.getenv("PUSH_RELAY_URL", "").strip()
+PUSH_RELAY_URL = "" if DEMO_MODE else os.getenv("PUSH_RELAY_URL", "").strip()
 PUSH_RELAY_TOKEN = os.getenv("PUSH_RELAY_TOKEN", "").strip()
 if PUSH_RELAY_URL and not PUSH_RELAY_URL.startswith("https://"):
     raise ImproperlyConfigured("PUSH_RELAY_URL muss eine https://-Adresse sein.")
@@ -394,8 +402,8 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "").strip() or EMAIL_HOST_U
 # Verbindungsdaten: .env oder Einstellungen → Anbindungen (core/integrations.py).
 # Ohne Einrichtung sendet das Backend nichts.
 EMAIL_BACKEND = "core.mail_backend.IntegrationEmailBackend"
-if DEMO_SANDBOX:
-    # Öffentliche Demo: Besucher dürfen über Staffeta keine E-Mails auslösen.
+if DEMO_MODE:
+    # Demo: Besucher dürfen über Staffeta keine E-Mails auslösen.
     EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"
 if EMAIL_USE_SSL and EMAIL_USE_TLS:
     raise ImproperlyConfigured("EMAIL_USE_SSL und EMAIL_USE_TLS schließen sich aus.")

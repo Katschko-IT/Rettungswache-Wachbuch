@@ -1,0 +1,62 @@
+# Webseite staffeta.de als fertige Dateien vom eigenen Server (site/README.md).
+#
+# Den Ordner baut  python3 site/build.py --file betreiber.json --out _site
+# und er liegt hier unter /srv/staffeta-website. Kein Django, keine Datenbank.
+#
+# Die Blöcke „staffeta.de“ und „www.staffeta.de“ in das vorhandene Caddyfile
+# übernehmen. Der erste Block { … } mit den Zeitgrenzen darf nur einmal ganz
+# oben stehen; er ist derselbe wie in deploy/demo/Caddyfile.
+#   caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+#
+# Hier gibt es mit Absicht kein „log“: Caddy schreibt dann kein Zugriffsprotokoll,
+# passend zu website_log_days = 0 in der Betreiberdatei. Wer eines einschaltet,
+# trägt dort die Zahl der Tage ein, begrenzt sie hier (roll_keep_for) und baut neu.
+{
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 10s
+			idle 2m
+		}
+	}
+}
+
+www.staffeta.de {
+	header -Server
+	redir https://staffeta.de{uri} permanent
+}
+
+staffeta.de {
+	root * /srv/staffeta-website
+	encode zstd gzip
+
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		Content-Security-Policy "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), geolocation=(), microphone=()"
+		Cross-Origin-Opener-Policy same-origin
+		Cache-Control "no-cache"
+	}
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=86400"
+
+	# Fertige Dateien brauchen nur Lesen.
+	@write not method GET HEAD
+	error @write 405
+
+	file_server {
+		hide .*
+	}
+
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server
+	}
+	handle_errors {
+		header Cache-Control no-store
+		respond "{err.status_code} {err.status_text}" {err.status_code}
+	}
+}

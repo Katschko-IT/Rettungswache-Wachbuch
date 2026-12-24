@@ -16,7 +16,7 @@
     &middot; {% blocktranslate with name=instructor_name %}Unterweisende Person: {{ name }}{% endblocktranslate %}
   </p>
   {% if form.legal_basis %}<p>{% translate "Rechtsgrundlage" %}: {{ form.legal_basis }}</p>{% endif %}
-  <div class="paper-scroll">
+  <div class="paper-scroll" tabindex="0" role="region" aria-label="{% translate 'Teilnehmende zum Unterschreiben' %}">
   <table class="paper-table paper-rows">
     <caption class="visually-hidden">{% translate "Teilnehmende zum Unterschreiben" %}</caption>
     <thead><tr>

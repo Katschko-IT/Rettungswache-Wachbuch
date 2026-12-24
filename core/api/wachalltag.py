@@ -30,7 +30,7 @@ from core.access import CONTENT_ROLES
 from core.defect_refs import filter_defects_by_reference
 from core.device_status import IN_SERVICE, asset_locked_by_device, asset_release_blockers
 from core.models import Checklist, HandoverEntry, Membership
-from core.services import acknowledge_handover, audit
+from core.services import OwnHandoverError, acknowledge_handover, audit
 from core.wachalltag_models import (
     DEFECT_WORKFLOW_ORDERING,
     AssetEvent,
@@ -274,6 +274,7 @@ def api_root(request):
         "checklist_drafts": True,
         "reports": True,
         "offline_safe_reads": True,
+        "account_self_service": True,
     }
     return _json_response_from(response, data)
 
@@ -927,7 +928,10 @@ def handover_ack(request, pk):
     handover = HandoverEntry.objects.filter(pk=pk, station=station).first()
     if handover is None:
         return base._json_error(request, "Uebergabe nicht gefunden.", status=404)
-    item, created = acknowledge_handover(handover, request.user)
+    try:
+        item, created = acknowledge_handover(handover, request.user)
+    except OwnHandoverError:
+        return base._json_error(request, "Die eigene Übergabe quittieren die Kolleginnen und Kollegen.", status=409)
     return JsonResponse({"ok": True, **_ack_json(item)}, status=201 if created else 200)
 
 

@@ -56,7 +56,7 @@ docker compose exec web python manage.py grant_station_admin BENUTZERNAME
 
 Weitere persönliche Konten legt der Master-Admin unter `/team/anlegen/` oder per
 Einladung an und setzt dort die Rolle. Gemeinschaftskonten sind nicht vorgesehen. Unter **Mehr → Zwei-Faktor
-/ Passkeys** können TOTP und Passkeys eingerichtet werden. Mit
+/ Passkeys** können TOTP und Passkeys eingerichtet werden; das ist freiwillig, aber empfohlen. Mit
 `MFA_REQUIRED=true` wird die Einrichtung nach dem Passwort-Login erzwungen.
 
 Passkeys brauchen `WEBAUTHN_RP_ID` (Hostname) und `WEBAUTHN_ORIGIN` (z. B.
@@ -228,6 +228,14 @@ Dringende Übergaben schreiben innerhalb der Handover-Transaktion einen
 Tabelle, sendet über `pywebpush` und löscht das Abo bei HTTP 404/410.
 Der Gunicorn-Request selbst macht **keinen** externen Netzaufruf.
 
+Neue Chatnachrichten reihen nach dem Speichern je Gerät und Unterhaltung
+höchstens eine offene Zeile ein (`dedupe_key`), ohne Absender und Inhalt, für
+Browser und App. Schlägt das fehl, bleibt die Nachricht gespeichert.
+
+Wird ein Konto oder eine Mitgliedschaft deaktiviert, verwirft die Web-App
+offene Zeilen der Person (`discarded`) und löscht ihre Browser-Abos und
+App-Geräte. Nach einer Reaktivierung aktiviert die Person Push neu.
+
 Die Browser-CSP `connect-src` erlaubt nur `'self'` und die Hosts aus
 `PUSH_ALLOWED_ENDPOINT_HOSTS` (Standard: FCM, Mozilla Autopush, Apple, WNS).
 Ein Override dieser Variable gilt gemeinsam für das Speichern von
@@ -346,6 +354,9 @@ Der Abstand der Dumps ist `BACKUP_INTERVAL_SECONDS` (Standard 86400). Fehler
 beenden den Dienst nicht: nach `BACKUP_RETRY_SECONDS` (Standard 3600) folgt ein
 neuer Versuch. Nach einem Neustart des Containers wird erst gedumpt, wenn der
 letzte Dump älter als das Intervall ist; Neustarts lösen also keine Dump-Serie aus.
+Liegt der letzte Dump in der Zukunft (Uhr verstellt, Raspberry Pi ohne
+Echtzeituhr), wartet der Dienst einmal `BACKUP_RETRY_SECONDS`, meldet das im
+Log und sichert danach im normalen Abstand.
 
 Sofortiges Backup mit Kopie auf den Host (`./backups/` im Installationsordner):
 
@@ -451,9 +462,13 @@ wieder.
   und räumt stündlich mit den Rechten der App-Rolle auf: abgelaufene
   Sitzungen, Anmeldeprotokolle (`LOGIN_LOG_RETENTION_DAYS`, Standard 30),
   Fehlerereignisse, QR-Anmeldungen, Push-Outbox, Feed-Einträge, Rückmeldungen,
-  abgelaufene Zähler der Begrenzungen und Zwischenstände von Checklisten, die
-  30 Tage nicht geändert wurden (`core_checklistdraft`, kein Nachweis). Von Hand:
+  abgelaufene Zähler der Begrenzungen, Zwischenstände von Checklisten, die
+  30 Tage nicht geändert wurden (`core_checklistdraft`, kein Nachweis), und
+  Bilder und Videos im Chat (`CHAT_MEDIA_RETENTION_DAYS`, Standard 30, ab dem
+  Hochladen; nie gesendete nach 24 Stunden). Von Hand:
   `docker compose exec -T housekeeping python manage.py housekeeping`.
+- `CHAT_MEDIA_QUOTA_MB` (Standard `2048`) begrenzt die Bilder und Videos im
+  Chat je Wache. Sie liegen in der Datenbank und vergrößern auch jede Sicherung.
 - Audit-Purge (`RETENTION_AUDIT_DAYS`) ist bewusst nicht dabei: Er braucht
   Owner-Rechte und eine Freigabe, dann von Hand mit `apply_retention`.
 - Welche Frist für welche Tabelle gilt und wo es keine Löschautomatik gibt:
@@ -540,8 +555,9 @@ unangetastet):
 WACHBUCH_DIR=/opt/wachbuch sh rotate-db-passwords.sh              # bei install.sh-Installationen
 ```
 
-Das Skript setzt neue Zufallswerte in PostgreSQL und `.env` und erstellt `web`,
-`notify-worker`, `feed-worker`, `backup` und `push-worker` neu. Anschließend
+Das Skript setzt neue Zufallswerte in PostgreSQL und `.env`, erstellt `web`,
+`notify-worker`, `housekeeping`, `feed-worker`, `backup` und `push-worker` neu
+und wartet, bis sie laufen. Anschließend
 `./staffeta status` prüfen. Das Owner-Passwort (`POSTGRES_PASSWORD`) nur mit
 Dump/Restore und Neuinitialisierung rotieren.
 

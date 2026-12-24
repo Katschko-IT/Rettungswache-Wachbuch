@@ -1,0 +1,113 @@
+/* Seiten „Verwaltung“ und „Wer darf was“: Buchzeilen mit Stempel. */
+.administration-rows { margin: 0; padding: 0; list-style: none; }
+.administration-block .administration-row { align-items: center; padding: .35rem 0 .75rem; }
+.administration-row:last-child { border-bottom: 0; }
+.administration-row .row-main { min-width: 0; overflow-wrap: anywhere; }
+.administration-row .row-main p { max-width: 65ch; margin: 0; color: var(--muted); }
+/* Höhere Spezifität als „main .module-row a“ in accessibility.css: Die ganze
+   Titelzeile ist das Ziel, mindestens 48 px hoch. */
+main .administration-row .row-main > .administration-title {
+  min-height: 3rem;
+  display: flex;
+  align-items: center;
+  margin-block: 0;
+  padding-block: .35rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.administration-row > .status-label { flex: 0 1 auto; overflow-wrap: anywhere; white-space: normal; }
+.administration-fact { flex: 0 1 auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.administration-row .row-main .administration-scope { margin-top: .25rem; font-size: .9rem; font-weight: 600; }
+.administration-empty { margin: 0; }
+main .administration-block .administration-empty .administration-inline-link,
+main .administration-row .row-main .administration-links .administration-inline-link,
+main .administration-block > .administration-links .administration-inline-link,
+main .administration-confirm .administration-inline-link {
+  min-height: 3rem;
+  display: inline-flex;
+  align-items: center;
+  margin-block: 0;
+  padding-block: 0;
+}
+.administration-block > .administration-links { margin: 0; }
+.administration-links { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
+.administration-progress { display: grid; gap: .5rem; padding-bottom: .85rem; border-bottom: 1px solid var(--line); }
+.administration-progress p { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.administration-progress progress { width: 100%; height: .75rem; accent-color: var(--brand); }
+.administration-done > summary {
+  min-height: 3rem;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.administration-done[open] > summary { border-bottom: 1px solid var(--line); }
+.administration-note { margin-block: 1.25rem; }
+.administration-note p { margin: 0; }
+.administration-block + #administration-groups { margin-top: 1rem; }
+.administration-search { display: grid; gap: .35rem; margin-block: 1.25rem; }
+.administration-search label { font-weight: 600; }
+main .administration-search #administration-search { width: 100%; max-width: 32rem; height: auto; min-height: var(--touch); padding: .7rem .85rem; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); }
+
+.administration-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1rem; }
+.administration-filter-label { flex: 0 0 100%; font-weight: 600; }
+.administration-filter a {
+  min-height: 3rem;
+  display: inline-flex;
+  align-items: center;
+  padding: .45rem 1.1rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-button);
+  text-decoration: none;
+}
+.administration-filter a[aria-current="true"] {
+  color: var(--on-primary);
+  background: var(--brand);
+  border-color: var(--brand);
+  font-weight: 700;
+}
+.administration-rights { margin: 0; }
+.administration-rights > div { padding: .85rem 0; border-bottom: 1px solid var(--line); }
+.administration-rights > div:last-child { border-bottom: 0; }
+.administration-rights dt { font-weight: 700; }
+.administration-rights dd { margin: .2rem 0 0; color: var(--muted); }
+@media (min-width: 48rem) {
+  .administration-rights > div { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .administration-rights dd { margin: 0; }
+}
+/* Der Stempel steht auf dem Handy unter dem Satz. */
+@media (max-width: 36rem) {
+  .administration-block { padding: 1rem; }
+  .administration-block .administration-row { flex-direction: column; align-items: stretch; gap: .5rem; }
+  .administration-block .administration-row > .row-main { flex: none; }
+  .administration-row > .status-label { align-self: flex-start; }
+}
+
+/* Formulare der Verwaltung und gegliederte Einstellungen. */
+.administration-confirm { margin-bottom: 1.5rem; }
+.administration-confirm h2 { margin: 0 0 .5rem; font-size: 1.15rem; }
+.administration-item {
+  min-width: 0;
+  margin: 0 0 1.25rem;
+  padding: 1rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--line-strong);
+  scroll-margin-top: 6rem;
+}
+.administration-item > legend { padding: 0 .75rem 0 0; font-weight: 700; }
+.administration-item .field-row { align-items: end; }
+.administration-more { margin-bottom: 1.5rem; }
+.settings-group {
+  min-width: 0;
+  margin: 0 0 2rem;
+  padding: 0;
+  border: 0;
+  scroll-margin-top: 6rem;
+}
+.settings-group > legend { width: 100%; margin-bottom: .75rem; padding: 0 0 .5rem; font-size: 1.25rem; font-weight: 700; border-bottom: 1px solid var(--text); }
+.settings-group > .field-hint { margin-bottom: 1rem; }
+.settings-group .field > .field-hint, .administration-item .field > .field-hint, form.narrow > .field > .field-hint { margin-top: .35rem; }

@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n administration_tags %}
 {% block title %}{% translate "Neuer Mitarbeiterzugang" %} | {{ app_name }}{% endblock %}
 {% block content %}
+<a class="back-link" href="{% url 'team' %}">{% translate "Zurück zum Team" %}</a>
 <header class="page-heading">
   <p class="context-line">{% translate "Master-Admin" %}</p>
-  <h1>{% translate "Mitarbeiterzugang anlegen" %}</h1>
+  <h1>{% translate "Person einladen" %}</h1>
   <p class="lead">{% translate "Das Konto wird ohne Passwort angelegt. Die Person setzt ihr Passwort selbst über den einmaligen Link." %}</p>
 </header>
 
@@ -16,11 +17,15 @@
       <p>
         {{ field.label_tag }}
         {{ field }}
+        {% if field.help_text %}<span class="field-hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</span>{% endif %}
         {% for error in field.errors %}<span class="field-error" role="alert">{{ error }}</span>{% endfor %}
       </p>
     {% endfor %}
-    <button class="button primary" type="submit">{% translate "Einmal-Link erzeugen" %}</button>
-    <a class="button secondary" href="{% url 'team' %}">{% translate "Zurück zum Team" %}</a>
+    <div class="form-actions">
+      <button class="button primary" type="submit">{% translate "Einmal-Link erzeugen" %}</button>
+      <a class="button secondary" href="{% url 'team' %}">{% translate "Abbrechen" %}</a>
+    </div>
   </form>
 </section>
+{% role_help functions=False admin=False %}
 {% endblock %}

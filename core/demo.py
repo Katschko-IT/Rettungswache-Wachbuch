@@ -20,10 +20,13 @@ from wiki.models import WikiArticle, WikiRevision
 from wiki.services import create_article
 
 from .demo_modules import reset_module_demo, seed_module_demo
+from .fleet_models import Vehicle
 from .holidays import holidays_between
 from .models import (
     BirthdayPreference,
     CalendarEvent,
+    ChatGroup,
+    ChatGroupMember,
     Checklist,
     ChecklistCompletion,
     ChecklistItem,
@@ -40,9 +43,17 @@ from .models import (
     StationTask,
     StationTaskCompletion,
 )
+from .password_reset import ends_access_itself
 from .services import audit, handover_snapshot
 from .task_board import ensure_default_station_tasks
-from .wachalltag_models import Defect, DefectAttachment, DefectEvent, HandoverAck
+from .wachalltag_models import (
+    ChecklistSchedule,
+    Defect,
+    DefectAttachment,
+    DefectEvent,
+    HandoverAck,
+    HandoverResponse,
+)
 
 DEMO_MARKER = "[Demo]"
 DEMO_PASSWORD_DEFAULT = "Demo-Passwort-12345"  # noqa: S105 – öffentliches Passwort der Demo
@@ -89,6 +100,16 @@ DEMO_COLLEAGUES = (
     {"key": "nora", "first_name": "Nora", "last_name": "Yilmaz"},
 )
 
+# Übergaben mit „offen für die nächste Schicht“ (Titel aus ``_seed_content``).
+OPEN_FOR_NEXT_SHIFT = frozenset(
+    {
+        "RTW 83-1 – Tankstand unter einem Viertel",
+        "Rolltor Fahrzeughalle 2 schließt nur mit Nachdruck",
+    }
+)
+# Erfundene Anschrift; die Postleitzahl 00000 gibt es nicht.
+DEMO_ADDRESS = {"street": "Musterstraße 1", "postal_code": "00000", "city": "Musterstadt"}
+
 
 @dataclass
 class DemoLoadResult:
@@ -132,6 +153,9 @@ def _ensure_station() -> Station:
     station.chat_enabled = True
     station.holidays_enabled = True
     station.checklists_enabled = True
+    if not station.street and not station.city:
+        for field, value in DEMO_ADDRESS.items():
+            setattr(station, field, value)
     # Feeds stay opt-in / off unless explicitly configured.
     station.is_active = True
     station.save()
@@ -175,6 +199,7 @@ def reset_demo_data(station: Station):
             f"DELETE FROM core_chatmessage WHERE station_id = %s AND author_id IN ({placeholders})",
             [station.id, *user_ids],
         )
+        ChatGroup.objects.filter(station=station, created_by_id__in=user_ids).delete()
         _raw_delete(
             f"DELETE FROM core_calendarevent WHERE station_id = %s AND created_by_id IN ({placeholders})",
             [station.id, *user_ids],
@@ -233,6 +258,7 @@ def reset_demo_data(station: Station):
             f"DELETE FROM core_auditevent WHERE station_id = %s AND (actor_id IN ({placeholders}) OR action LIKE %s)",
             [station.id, *user_ids, "demo.%"],
         )
+    ChecklistSchedule.objects.filter(station=station, checklist__title__startswith=DEMO_MARKER).delete()
     ChecklistItem.objects.filter(checklist__station=station, checklist__title__startswith=DEMO_MARKER).delete()
     Checklist.objects.filter(station=station, title__startswith=DEMO_MARKER).delete()
     reset_module_demo(station)
@@ -255,6 +281,8 @@ def _ensure_users(station: Station, password: str) -> tuple[dict[str, User], int
         user.first_name = account["first_name"]
         user.last_name = account["last_name"]
         user.is_active = True
+        # Dasselbe Demo-Passwort bei jedem Laden: App-Zugänge und Push bleiben.
+        ends_access_itself(user)
         user.set_password(password)
         user.save()
         Membership.objects.update_or_create(
@@ -424,6 +452,7 @@ def _seed_content(station: Station, users: dict[str, User], *, marker: str = DEM
                 title=label(title),
                 details=details,
                 author=author,
+                open_for_next_shift=title in OPEN_FOR_NEXT_SHIFT,
                 completed_at=written + timedelta(hours=3) if status == HandoverEntry.Status.DONE else None,
             ),
             written,
@@ -445,6 +474,17 @@ def _seed_content(station: Station, users: dict[str, User], *, marker: str = DEM
                     HandoverAck(station=station, handover=handover, user=reader),
                     min(now, written + timedelta(minutes=25 + 40 * index)),
                 )
+        if title in OPEN_FOR_NEXT_SHIFT:
+            # Rückbestätigung der Folgeschicht: einmal verstanden, einmal mit Rückfrage.
+            person, kind, note = (
+                (jonas, HandoverResponse.Kind.QUESTION, "Lässt sich das Tor von außen noch abschließen?")
+                if category == "station"
+                else (lea, HandoverResponse.Kind.UNDERSTOOD, "")
+            )
+            insert_at(
+                HandoverResponse(station=station, handover=handover, user=person, kind=kind, note=note),
+                min(now, written + timedelta(minutes=50)),
+            )
         created += 1
 
     # --- Termine: tagsüber an Werktagen ----------------------------------
@@ -701,6 +741,22 @@ def _seed_content(station: Station, users: dict[str, User], *, marker: str = DEM
             when,
         )
 
+    evening = local_time(today, 20)
+    ChecklistSchedule.objects.bulk_create(
+        [
+            ChecklistSchedule(
+                station=station,
+                checklist=checklist,
+                interval=ChecklistSchedule.Interval.DAILY,
+                due_next=due,
+            )
+            for checklist, due in (
+                (vehicle_check, shift_start + timedelta(days=1)),
+                (round_check, evening if evening > now else evening + timedelta(days=1)),
+            )
+        ]
+    )
+
     # --- Tagesaufgaben: heute schon erledigt ------------------------------
     daily = list(
         StationTask.objects.filter(station=station, band=StationTask.Band.DAILY, is_active=True).order_by(
@@ -896,6 +952,19 @@ def _seed_content(station: Station, users: dict[str, User], *, marker: str = DEM
             Defect.objects.filter(pk=defect.pk).update(updated_at=changed)
 
     seed_module_demo(station, users, marker=marker, fresh=fresh)
+    # Erst jetzt gibt es die Fahrzeuge. Mit echtem Bezug steht der Mangel auch
+    # unter „Von der Vorschicht offen“.
+    trolley = Defect.objects.filter(station=station, title=label("Trage RTW 83-2: Verriegelung hakt"))
+    trolley.update(vehicle=Vehicle.objects.filter(station=station, slug="demo-rtw-832").first())
+
+    # --- Chatgruppe ohne Nachrichten ----------------------------------------
+    # Der Server kann keine lesbaren Nachrichten anlegen: Verschlüsselt wird im
+    # Browser, mit Schlüsseln, die erst Menschen einrichten. Name und Mitglieder
+    # speichert er dagegen immer lesbar.
+    group = ChatGroup.objects.create(station=station, name=label("Fahrzeugpflege"), created_by=lead)
+    ChatGroupMember.objects.bulk_create(
+        [ChatGroupMember(group=group, user=person) for person in dict.fromkeys((lead, admin, member, jonas, lea))]
+    )
 
     audit(
         admin,

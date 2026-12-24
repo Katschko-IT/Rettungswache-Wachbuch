@@ -55,6 +55,7 @@ class Station(models.Model):
     feeds_enabled = models.BooleanField(default=False, verbose_name="Externe Meldungen aktiviert")
     tasks_enabled = models.BooleanField(default=True, verbose_name="Tagesaufgaben aktiviert")
     chat_enabled = models.BooleanField(default=True, verbose_name="Wachenchat aktiviert")
+    chat_media_enabled = models.BooleanField(default=False, verbose_name="Bilder und Videos im Chat aktiviert")
     pinboard_enabled = models.BooleanField(default=True, verbose_name="Pinnwand aktiviert")
     holidays_enabled = models.BooleanField(default=True, verbose_name="Feiertage im Kalender")
     holiday_state = models.CharField(
@@ -939,6 +940,9 @@ class PushOutbox(models.Model):
         related_name="outbox_entries",
     )
     payload = models.JSONField()
+    # Gesetzt bei Chatnachrichten: höchstens eine offene Zeile je Schlüssel
+    # (Gerät und Unterhaltung), auch wenn viele Nachrichten kurz nacheinander kommen.
+    dedupe_key = models.CharField(max_length=100, blank=True, default="")
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
     attempts = models.PositiveIntegerField(default=0)
     last_attempt_at = models.DateTimeField(null=True, blank=True)
@@ -952,6 +956,13 @@ class PushOutbox(models.Model):
         indexes = [
             models.Index(fields=["status", "next_attempt_at"]),
             models.Index(fields=["station", "status"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["dedupe_key"],
+                condition=Q(status="pending") & ~Q(dedupe_key=""),
+                name="push_outbox_one_pending_per_key",
+            ),
         ]
 
     def __str__(self):
@@ -1436,6 +1447,78 @@ class GroupMessage(models.Model):
         return f"GroupMessage({self.group_id})"
 
 
+class ChatMedia(models.Model):
+    """Verschlüsselter Bild- oder Videoblock im Chat (docs/adr/0003-chat-medien-und-push.md).
+
+    Der Server kennt weder Art noch Inhalt. Ein Block gehört zu genau einer
+    Unterhaltung und höchstens einer Nachricht. Nach Ablauf leert
+    ``housekeeping`` ``data`` (``size`` = 0); die Zeile bleibt bis zum Löschen
+    der Nachricht, damit der Abruf „abgelaufen“ statt „unbekannt“ meldet.
+    """
+
+    class Scope(models.TextChoices):
+        STATION = "station", "Wachenchat"
+        PRIVATE = "private", "Privater Verlauf"
+        GROUP = "group", "Gruppe"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    station = models.ForeignKey(Station, on_delete=models.CASCADE, related_name="chat_media")
+    uploader = models.ForeignKey(User, on_delete=models.CASCADE, related_name="chat_media")
+    scope = models.CharField(max_length=10, choices=Scope.choices)
+    conversation = models.ForeignKey(
+        PrivateConversation, on_delete=models.CASCADE, null=True, blank=True, related_name="media"
+    )
+    group = models.ForeignKey(ChatGroup, on_delete=models.CASCADE, null=True, blank=True, related_name="media")
+    station_message = models.OneToOneField(
+        ChatMessage, on_delete=models.CASCADE, null=True, blank=True, related_name="media"
+    )
+    private_message = models.OneToOneField(
+        PrivateMessage, on_delete=models.CASCADE, null=True, blank=True, related_name="media"
+    )
+    group_message = models.OneToOneField(
+        GroupMessage, on_delete=models.CASCADE, null=True, blank=True, related_name="media"
+    )
+    data = models.BinaryField(editable=False)
+    size = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["expires_at"], name="chat_media_expires_idx")]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(
+                        scope="station",
+                        conversation__isnull=True,
+                        group__isnull=True,
+                        private_message__isnull=True,
+                        group_message__isnull=True,
+                    )
+                    | Q(
+                        scope="private",
+                        conversation__isnull=False,
+                        group__isnull=True,
+                        station_message__isnull=True,
+                        group_message__isnull=True,
+                    )
+                    | Q(
+                        scope="group",
+                        conversation__isnull=True,
+                        group__isnull=False,
+                        station_message__isnull=True,
+                        private_message__isnull=True,
+                    )
+                ),
+                name="chat_media_exactly_one_scope",
+            ),
+        ]
+
+    def __str__(self):
+        return f"ChatMedia {self.pk}"
+
+
 class PinboardNote(models.Model):
     """Stationsinterne Pinnwand fuer kurze Aushaenge/Hinweise.
 
@@ -1722,6 +1805,9 @@ from .feedback_models import Feedback  # noqa: E402,F401
 from .integration_models import IntegrationConfig  # noqa: E402,F401
 from .notification_models import MobilePushDevice, UserNotification  # noqa: E402,F401
 from .orga_models import SOPDocument, SOPReceipt, SopReceipt, SOPRevision, StandardOperatingProcedure, StationContact  # noqa: E402,F401
+
+# Einmalpasswort und Konto-E-Mails („Passwort vergessen?“)
+from .password_reset_models import AccountMail, OneTimePassword  # noqa: E402,F401
 
 # Betreiberangaben (Impressum, Datenschutz-Information, 2FA-Pflicht)
 from .site_profile import SiteProfile  # noqa: E402,F401

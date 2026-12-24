@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% translate "Mein Konto" %} | {{ app_name }}{% endblock %}
 {% block content %}
 <header class="page-heading narrow">
@@ -16,18 +16,24 @@
     <p class="notice">{% translate "Noch keiner Wache zugeordnet. Der Master-Admin muss den Zugang freigeben." %}</p>
   {% endif %}
 
+  {% if two_factor_hint and not terminal_device %}{% include "core/_two_factor_hint.html" %}{% endif %}
+
   <h2>{% translate "Profilbild" %}</h2>
   <div class="avatar-panel">
     {% if profile.has_avatar %}
-      <img class="avatar-preview" src="{% url 'avatar_image' request.user.pk %}" alt="{% translate 'Dein Profilbild' %}" width="96" height="96">
+      <img class="avatar-preview" src="{% url 'avatar_image' request.user.pk %}?v={{ profile.avatar_updated_at|date:'U' }}" alt="{% translate 'Dein Profilbild' %}" width="96" height="96">
     {% else %}
       <span class="avatar-fallback" aria-hidden="true">{{ initials }}</span>
     {% endif %}
-    <form method="post" enctype="multipart/form-data" class="form-card">
+    <form method="post" enctype="multipart/form-data" class="form-card" data-avatar-form
+      data-text-working="{% translate 'Bild wird verkleinert …' %}"
+      data-text-ready="{% translate 'Bild ist bereit. Jetzt speichern.' %}"
+      data-text-failed="{% translate 'Dieses Bild kann der Browser nicht lesen. Bitte ein JPEG, PNG oder WebP wählen.' %}">
       {% csrf_token %}
       <input type="hidden" name="action" value="avatar">
       {% include "core/form_errors.html" with form=avatar_form %}
       {{ avatar_form.as_p }}
+      <p class="helptext" data-avatar-status role="status" hidden></p>
       <button class="button primary" type="submit">{% translate "Profilbild speichern" %}</button>
     </form>
   </div>
@@ -53,26 +59,31 @@
     </div>
   </form>
 
-  <h2>{% translate "Passwort" %}</h2>
+  {# Demo-Konten haben kein Passwort: Der Einstieg läuft über „Demo“ / „Demo“. #}
+  {% if not demo_banner %}
+  <h2 id="passwort">{% translate "Passwort" %}</h2>
   <form method="post" class="form-card">
     {% csrf_token %}
     <input type="hidden" name="action" value="password">
     {% include "core/form_errors.html" with form=password_form %}
     {{ password_form.as_p }}
+    <p class="helptext">{% translate "Alle anderen Geräte werden abgemeldet und bekommen keine Push-Benachrichtigungen mehr, bis du dich dort wieder anmeldest." %}</p>
     <button class="button primary" type="submit">{% translate "Passwort ändern" %}</button>
   </form>
+  {% endif %}
 
   <nav class="more-list" aria-label="{% translate 'Konto-Links' %}">
-    {% if mfa_enabled %}<a href="{% url 'mfa_setup' %}"><strong>{% translate "Zwei-Faktor / Passkeys" %}</strong><span>{% translate "Authenticator und Passkeys verwalten" %}</span></a>{% endif %}
+    {% if mfa_enabled and not shared_account %}<a href="{% url 'mfa_setup' %}"><strong>{% translate "Zwei-Faktor / Passkeys" %}</strong><span>{% translate "Authenticator und Passkeys verwalten" %}</span></a>{% endif %}
     <a href="{% url 'crypto_setup' %}"><strong>{% translate "Chat-Schlüssel (E2EE)" %}</strong><span>{% translate "Damit Admin und Server keine Klartexte lesen" %}</span></a>
     {% if not demo_banner %}<a href="{% url 'api_tokens_manage' %}"><strong>{% translate "App-Tokens" %}</strong><span>{% translate "Zugang für die Wachbuch-App (iOS/Android)" %}</span></a>{% endif %}
     {% if terminal_feature and membership and not demo_banner %}
       <a href="{% url 'terminal_pair' %}"><strong>{% translate "Handy verbinden" %}</strong><span>{% translate "App per QR-Code ohne Passwort anmelden" %}</span></a>
     {% endif %}
-    {% if membership and membership.role != 'auditor' and membership.station.chat_enabled %}<a href="{% url 'chat' %}"><strong>{% translate "Wachenchat" %}</strong><span>{% translate "Hinweise und App-Schnittstelle" %}</span></a>{% endif %}
+    {% if membership and membership.role != 'auditor' and membership.station.chat_enabled %}<a href="{% url 'chat' %}"><strong>{% translate "Chat" %}</strong><span>{% translate "Wachenchat, Gruppen und Einzelchats" %}</span></a>{% endif %}
     {% if membership and membership.role != 'auditor' %}<a href="{% url 'reminder_settings' %}"><strong>{% translate "Erinnerungen" %}</strong><span>{% translate "Fristen-Erinnerungen, Wochenübersicht und E-Mail" %}</span></a>{% endif %}
-    {% if web_push_enabled and membership %}<a href="{% url 'push_settings' %}"><strong>{% translate "Push-Benachrichtigungen" %}</strong><span>{% translate "Dringende Übergaben" %}</span></a>{% endif %}
+    {% if web_push_enabled and membership and membership.role != 'auditor' %}<a href="{% url 'push_settings' %}"><strong>{% translate "Push-Benachrichtigungen" %}</strong><span>{% translate "Dringende Übergaben und neue Chatnachrichten" %}</span></a>{% endif %}
     {% if membership and membership.role != 'auditor' and membership.station.birthdays_enabled %}<a href="{% url 'birthday_settings' %}"><strong>{% translate "Geburtstag" %}</strong><span>{% translate "Freiwillige Anzeige" %}</span></a>{% endif %}
   </nav>
 </section>
+<script src="{% static 'core/avatar_upload.js' %}" defer></script>
 {% endblock %}

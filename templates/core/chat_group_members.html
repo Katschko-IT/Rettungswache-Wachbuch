@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Mitglieder" %}: {{ group.name }} | {{ app_name }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'chat_group_thread' group.pk %}">{% translate "Zurück zur Gruppe" %}</a>
+<header class="page-heading narrow">
+  <p class="context-line">{% translate "Gruppe" %}</p>
+  <h1>{{ group.name }}</h1>
+  <p class="lead">{% translate "Neue Mitglieder können ältere Nachrichten nicht lesen, weil diese nicht für ihren Schlüssel verschlüsselt wurden. Wer entfernt wird, sieht die Gruppe nicht mehr." %} {% translate "Alle in der Gruppe bekommen einen Hinweis, wenn jemand dazukommt." %}</p>
+</header>
+{% include "core/_chat_tabs.html" with chat_tab="groups" %}
+<section class="section-block narrow">
+  <h2>{% translate "Mitglieder" %}</h2>
+  <div class="member-list-clean chat-group-members">
+    {% for person in members %}
+      <article>
+        <div>
+          <strong>{{ person.label }}</strong>
+          <span>{% if person.user_id == group.created_by_id %}{% translate "Hat die Gruppe angelegt" %}{% endif %}{% if not person.fingerprint %} {% translate "(ohne Schlüssel)" %}{% endif %}</span>
+        </div>
+        {% if is_manager and person.user_id != group.created_by_id and person.user_id != request.user.pk %}
+          <form method="post" data-submit-once data-confirm="{% blocktranslate with name=person.label %}{{ name }} aus der Gruppe entfernen?{% endblocktranslate %}">
+            {% csrf_token %}
+            <input type="hidden" name="remove" value="{{ person.user_id|stringformat:'d' }}">
+            <button class="button secondary" type="submit" aria-label="{% blocktranslate with name=person.label %}{{ name }} entfernen{% endblocktranslate %}">{% translate "Entfernen" %}</button>
+          </form>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% if is_manager %}
+<section class="section-block narrow">
+  <h2>{% translate "Mitglieder hinzufügen" %}</h2>
+  {% if others %}
+  <form method="post" class="form-card" data-submit-once>
+    {% csrf_token %}
+    <fieldset class="chat-people">
+      <legend>{% translate "Kollegen dieser Wache" %}</legend>
+      {% for person in others %}{% include "core/_chat_person.html" with field="add" %}{% endfor %}
+    </fieldset>
+    <button class="button primary" type="submit">{% translate "Hinzufügen" %}</button>
+  </form>
+  {% else %}
+  <p class="empty-state">{% translate "Alle Kollegen sind schon in der Gruppe." %}</p>
+  {% endif %}
+</section>
+{% endif %}
+<section class="section-block narrow">
+  <h2>{% translate "Gruppe verlassen" %}</h2>
+  {% if request.user.pk == group.created_by_id %}
+  <p>{% translate "Du hast die Gruppe angelegt und bleibst deshalb Mitglied." %}</p>
+  {% else %}
+  <form method="post" data-submit-once data-confirm="{% translate 'Gruppe verlassen? Du siehst danach auch die alten Nachrichten nicht mehr.' %}">
+    {% csrf_token %}
+    <input type="hidden" name="remove" value="{{ request.user.pk|stringformat:'d' }}">
+    <button class="button secondary" type="submit">{% translate "Gruppe verlassen" %}</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

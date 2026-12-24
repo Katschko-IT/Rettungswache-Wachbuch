@@ -32,6 +32,7 @@ from .mpg_forms import (
 )
 from .mpg_models import DeviceRoutineCheck, DeviceTrainingRecord, MaintenanceLog, MedicalDevice
 from .paper_backfill import backfill_audit_metadata, can_backfill, newest_event_first
+from .public_url import public_url
 from .services import audit
 from .wachalltag_models import Defect
 
@@ -698,7 +699,7 @@ def mpg_device_qr(request, slug: str):
     station = request.membership.station
     device = get_object_or_404(MedicalDevice, station=station, slug=slug)
 
-    target_url = request.build_absolute_uri(reverse("mpg_device_detail", args=[device.slug]))
+    target_url = public_url(request, reverse("mpg_device_detail", args=[device.slug]))
     image = qrcode.make(target_url)
 
     buffer = BytesIO()

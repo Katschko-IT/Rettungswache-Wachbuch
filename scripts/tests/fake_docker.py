@@ -31,6 +31,10 @@ Zustand liegt in $FAKE_DOCKER_STATE (JSON):
                                            anderen Hauptversionen (jede hat ihr
                                            eigenes Volume)
   migration_flags [Text, …]               WACHBUCH_DB_MIGRATION je `compose up`
+  containers      [{id, name, project, service}, …]  weitere Container; `ps -a`
+                                           filtert nach Projekt und Dienst,
+                                           `up --remove-orphans` entfernt den
+                                           Dienst signal des eigenen Projekts
   reset_loses     Zahl                    Zurücksetzen meldet Erfolg, es fehlen
                                            aber so viele Migrationen
 Ein Dump enthält "PGDMP migrations=<Zahl>"; das Zurücksetzen übernimmt die
@@ -155,6 +159,29 @@ def switch_database(state, db_image_id):
     return True
 
 
+def own_project():
+    return os.environ.get("COMPOSE_PROJECT_NAME") or env_value("COMPOSE_PROJECT_NAME") or "rettungswache-wachbuch"
+
+
+def containers(state, argv):
+    """`docker ps -a --filter label=…`, `docker stop ID` und `docker rm ID`."""
+    known = state.get("containers", [])
+    if argv[0] == "ps":
+        for arg in argv:
+            if arg.startswith("label=com.docker.compose."):
+                key, value = arg.removeprefix("label=com.docker.compose.").split("=", 1)
+                known = [c for c in known if c[key] == value]
+        for container in known:
+            print(container["id"], container["name"])
+        return 0
+    if argv[1] not in [c["id"] for c in known]:
+        return 1
+    if argv[0] == "rm":
+        state["containers"] = [c for c in known if c["id"] != argv[1]]
+        save(state)
+    return 0
+
+
 def main(argv):
     with open(STATE + ".calls", "a", encoding="utf-8") as log:
         log.write(json.dumps(argv) + "\n")
@@ -171,6 +198,8 @@ def main(argv):
             for local_path, digest in files.items():
                 print(f"{local_path} {digest}")
         return 0
+    if argv[:1] in (["ps"], ["stop"], ["rm"]):
+        return containers(state, argv)
     if argv[:1] == ["compose"]:
         args = argv[1:]
         command = args[0] if args else ""
@@ -210,6 +239,10 @@ def main(argv):
             if used & set(state.get("fail_up_ids", [])):
                 return 1
             state["running"] = {name: state["images"].get(name) for name in compose_images(version)}
+            if "--remove-orphans" in args:
+                state["containers"] = [
+                    c for c in state.get("containers", []) if (c["project"], c["service"]) != (own_project(), "signal")
+                ]
             save(state)
             return 0
         if command == "build":

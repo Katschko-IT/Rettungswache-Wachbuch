@@ -114,7 +114,7 @@
       <div class="feature-group">
         <h3>{% include "core/_icon.html" with name="account" %}{% translate "Zugang und Betrieb" %}</h3>
         <ul class="feature-list">
-          <li><strong>{% translate "Web und Apps" %}</strong><span>{% translate "Installierbar als Web-App, dazu quelloffene Apps für iOS und Android über die versionierte API." %}</span></li>
+          <li><strong>{% translate "Web und Apps" %}</strong><span>{% translate "Installierbar als Web-App, auch auf dem iPhone. Dazu eine quelloffene App für Android." %}</span></li>
           <li><strong>{% translate "Persönliche Konten" %}</strong><span>{% translate "Persönliche Konten statt Sammel-Login, mit Rollen je Wache" %}; {% translate "Optional Zwei-Faktor-Anmeldung und Passkeys" %}.</span></li>
           <li><strong>{% translate "Nachvollziehbar" %}</strong><span>{% translate "Nachvollziehbares Audit-Log für Prüfer und QM" %}; {% translate "Alle Skripte und Schriften lokal, keine externen CDNs" %}.</span></li>
         </ul>
@@ -192,6 +192,24 @@
       {% endfor %}
     </ul>
     {% endif %}
+  </div>
+</section>
+
+<section class="pub-section" aria-labelledby="landing-contact">
+  <div class="pub-wrap">
+    <div class="pub-section-head">
+      <h2 id="landing-contact">{% translate "Kontakt zur Demo" %}</h2>
+      {% if site_profile.is_configured %}
+      <p class="pub-muted">{% blocktranslate with name=site_profile.operator_name %}Diese Demo betreibt {{ name }}.{% endblocktranslate %}{% if site_profile.email %} {% translate "E-Mail" %}: <a href="mailto:{{ site_profile.email }}">{{ site_profile.email }}</a>{% endif %}</p>
+      {% else %}
+      <p class="pub-muted">{% translate "Der Betreiber dieser Demo hat noch keine Kontaktangaben eingetragen." %}</p>
+      {% endif %}
+    </div>
+    <div class="pub-actions">
+      {% if feedback_enabled %}<a class="pub-button" href="{% url 'feedback' %}">{% translate "Feedback geben" %}</a>{% endif %}
+      <a class="pub-button" href="{% url 'legal_notice' %}">{% translate "Impressum" %}</a>
+      <a class="pub-button" href="{% url 'privacy' %}">{% translate "Datenschutz & Cookies" %}</a>
+    </div>
   </div>
 </section>
 {% endif %}

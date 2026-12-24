@@ -155,13 +155,27 @@ class WachalltagApiTests(_WachalltagApiCase):
             status=HandoverEntry.Status.OPEN,
             title="Materialübergabe",
             details="Bitte prüfen",
-            author=self.user,
+            author=User.objects.create_user(username="kollegin", password="secret-test-password"),
         )
         first = self._json("post", f"/api/v1/handovers/{handover.pk}/ack/")
         second = self._json("post", f"/api/v1/handovers/{handover.pk}/ack/")
         self.assertEqual(first.status_code, 201)
         self.assertEqual(second.status_code, 200)
         self.assertEqual(HandoverAck.objects.filter(handover=handover, user=self.user).count(), 1)
+
+    def test_own_handover_cannot_be_acknowledged(self):
+        handover = HandoverEntry.objects.create(
+            station=self.station,
+            category=HandoverEntry.Category.MATERIAL,
+            title="Eigene Übergabe",
+            details="Bitte prüfen",
+            author=self.user,
+        )
+        response = self._json("post", f"/api/v1/handovers/{handover.pk}/ack/")
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["error"]["code"], "conflict")
+        self.assertFalse(HandoverAck.objects.filter(handover=handover).exists())
+        self.assertFalse(AuditEvent.objects.filter(action="handover.acknowledged").exists())
 
     def test_recurring_checklist_is_returned_and_advanced(self):
         checklist = Checklist.objects.create(station=self.station, title="Fahrzeugcheck")

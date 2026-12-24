@@ -1,0 +1,10 @@
+{% load i18n %}
+{# Hinweis vor der ersten Datei; außerhalb des Schreibformulars. #}
+<dialog class="chat-media-notice" data-media-notice aria-labelledby="chat-media-notice-title" aria-describedby="chat-media-notice-text">
+  <h2 id="chat-media-notice-title">{% translate "Keine Patienten- oder Einsatzfotos" %}</h2>
+  <p id="chat-media-notice-text">{% translate "Sende nur Bilder und Videos aus dem Wachenalltag. Darauf dürfen keine Patienten, Einsatzstellen, Kennzeichen oder Unterlagen zu sehen sein. Dateien werden nach einer Frist automatisch gelöscht." %}</p>
+  <div class="chat-media-notice-actions">
+    <button type="button" class="button secondary" data-media-notice-cancel>{% translate "Abbrechen" %}</button>
+    <button type="button" class="button primary" data-media-notice-accept>{% translate "Verstanden, Datei wählen" %}</button>
+  </div>
+</dialog>

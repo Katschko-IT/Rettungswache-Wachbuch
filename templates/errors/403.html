@@ -9,7 +9,8 @@
   {% if user.is_authenticated %}
     <p class="error-message">{% translate "Deine aktuelle Rolle hat keine Berechtigung für diese Seite." %}</p>
     <p class="error-actions">
-      <a class="button primary" href="{% url 'dashboard' %}">{% translate "Zur Übersicht" %}</a>
+      {% if current_membership.role == 'auditor' %}<a class="button primary" href="{% url 'audit_log' %}">{% translate "Zum Audit" %}</a>
+      {% else %}<a class="button primary" href="{% url 'dashboard' %}">{% translate "Zur Übersicht" %}</a>{% endif %}
       <a class="button secondary" href="{% url 'landing' %}">{% translate "Zur Startseite" %}</a>
     </p>
   {% else %}

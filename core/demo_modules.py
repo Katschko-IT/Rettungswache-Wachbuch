@@ -52,6 +52,8 @@ def reset_module_demo(station) -> None:
     for vehicle in vehicles:
         vehicle.disinfections.all().delete()
         vehicle.handovers.all().delete()
+    # Mängel bleiben und behalten den Bezug als Text (PROTECT).
+    Defect.objects.filter(vehicle__in=vehicles).update(vehicle=None)
     vehicles.delete()
     # Stufen bleiben (sie gehören zum Plan der Wache); sie lösen sich nur vom
     # Demo-Mittel, damit es gelöscht werden kann (PROTECT).

@@ -1,0 +1,309 @@
+"""Wachenchat, Einzelchats und Gruppen: ein gemeinsamer Weg für Token-API und Web.
+
+Rechte und Empfänger stehen nur hier. Die Aufrufer prüfen vorher Modulschalter
+und Rolle; jede Abfrage bekommt die Wache der aktiven Mitgliedschaft. Der Server
+sieht nur Chiffrat, siehe ``core/messaging.py``.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import TYPE_CHECKING, Any
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import Count, QuerySet
+from django.http import HttpRequest, JsonResponse
+from django.utils import timezone
+from django.utils.translation import gettext
+from django.utils.translation import gettext_noop as _
+
+from .avatars import initials_for
+from .chat_delivery import deliver_message
+from .chat_identity import notify_group_members
+from .chat_media import RATE_WINDOW_SECONDS, ChatMediaError
+from .messaging import (
+    parse_user_ids,
+    public_keys_for_users,
+    serialize_message_for_client,
+    station_content_users,
+    validate_encrypted_payload,
+)
+from .models import (
+    ChatGroup,
+    ChatGroupMember,
+    ChatMessage,
+    GroupMessage,
+    Membership,
+    PrivateConversation,
+    PrivateMessage,
+    Station,
+    UserCryptoIdentity,
+    UserProfile,
+)
+from .services import audit
+
+if TYPE_CHECKING:
+    from django.contrib.auth.models import User
+
+HISTORY_LIMIT = 80
+GROUP_NAME_MAX = 120
+MAX_CURSOR = 2**63 - 1
+
+
+class ChatError(Exception):
+    """Abgelehnt; Status und Text gehen so an die App, das Web meldet Eingabefehler mit 400."""
+
+    def __init__(self, message: str, *, status: int = 422) -> None:
+        super().__init__(message)
+        self.message = message
+        self.status = status
+
+
+def person_name(user: User | None) -> str:
+    return (user.first_name or user.username) if user else ""
+
+
+# --- Verlauf ------------------------------------------------------------------
+
+
+def visible_messages(
+    station: Station, *, conversation: PrivateConversation | None = None, group: ChatGroup | None = None
+) -> QuerySet[Any]:
+    """Sichtbare Nachrichten einer Unterhaltung, neueste zuerst; ohne Angabe der Wachenchat."""
+    rows: QuerySet[Any]
+    if conversation is not None:
+        rows = PrivateMessage.objects.filter(conversation=conversation, conversation__station=station)
+    elif group is not None:
+        rows = GroupMessage.objects.filter(group=group, group__station=station)
+    else:
+        rows = ChatMessage.objects.filter(station=station)
+    return rows.filter(is_hidden=False).select_related("author").order_by("-created_at", "-pk")
+
+
+def feed_item(message: Any, viewer: User) -> dict[str, Any]:
+    data = serialize_message_for_client(message, viewer.pk)
+    data["author_name"] = person_name(message.author)
+    data["is_own"] = message.author_id == viewer.pk
+    return data
+
+
+def latest_feed(messages: QuerySet[Any], viewer: User) -> list[dict[str, Any]]:
+    """Die neuesten Nachrichten, älteste zuerst."""
+    return [feed_item(item, viewer) for item in reversed(messages[:HISTORY_LIMIT])]
+
+
+def web_feed(messages: QuerySet[Any], viewer: User) -> list[dict[str, Any]]:
+    """Wie ``latest_feed``, dazu Initialen und Profilbild für die Webseite."""
+    rows = list(reversed(messages[:HISTORY_LIMIT]))
+    # Nur die IDs: Die Bilder selbst blieben sonst bei jedem Nachladen im Speicher.
+    with_avatar = set(
+        UserProfile.objects.filter(user_id__in={item.author_id for item in rows}, avatar__isnull=False)
+        .exclude(avatar=b"")
+        .values_list("user_id", flat=True)
+    )
+    return [
+        {
+            **feed_item(item, viewer),
+            "initials": initials_for(item.author),
+            "has_avatar": item.author_id in with_avatar,
+        }
+        for item in rows
+    ]
+
+
+def page_context(membership: Membership) -> str:
+    return f"{membership.station_id}:{membership.user_id}"
+
+
+def thread_context(messages: QuerySet[Any], members: list[dict[str, Any]], membership: Membership) -> dict[str, Any]:
+    """Gemeinsamer Inhalt der drei Verlaufsseiten (``templates/core/_chat_thread.html``)."""
+    viewer = membership.user
+    feed = web_feed(messages, viewer)
+    return {
+        "feed": feed,
+        "feed_json": json.dumps(feed),
+        "members_json": json.dumps(members),
+        "has_keys": UserCryptoIdentity.objects.filter(user=viewer).exists(),
+        "viewer_id": viewer.pk,
+        "page_context": page_context(membership),
+    }
+
+
+def updates_response(
+    request: HttpRequest, messages: QuerySet[Any], members: list[dict[str, Any]], membership: Membership
+) -> JsonResponse:
+    """Neues seit ``?nach=<id>``; ``ids`` nennt alles Sichtbare, damit Ausgeblendetes verschwindet.
+
+    ``context`` ändert sich, wenn in einem anderen Fenster Wache oder Konto
+    gewechselt wurde; die offene Seite sperrt sich dann.
+    """
+    raw = request.GET.get("nach", "0")
+    after = int(raw) if raw.isascii() and raw.isdigit() and len(raw) < 20 else 0
+    response = JsonResponse(
+        {
+            "ok": True,
+            "context": page_context(membership),
+            "ids": list(messages.values_list("pk", flat=True)[:HISTORY_LIMIT]),
+            "results": web_feed(messages.filter(pk__gt=min(after, MAX_CURSOR)), membership.user),
+            "members": members,
+        }
+    )
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+# --- Senden ---------------------------------------------------------------------
+
+
+def send_message(
+    body: dict[str, Any],
+    *,
+    user: User,
+    station: Station,
+    conversation: PrivateConversation | None = None,
+    group: ChatGroup | None = None,
+) -> ChatMessage | PrivateMessage | GroupMessage:
+    """Umschläge genau für die Empfänger der Unterhaltung verlangen und speichern.
+
+    Wirft ``ChatError`` oder, wenn die Datei nicht passt, ``ChatMediaError``.
+    """
+    if conversation is not None:
+        required = {user.pk, conversation.other_user(user).pk}
+    else:
+        members = group_member_users(group) if group is not None else list(station_content_users(station))
+        required = set(UserCryptoIdentity.objects.filter(user__in=members).values_list("user_id", flat=True))
+        if user.pk not in required:
+            raise ChatError(_("Eigene Schlüssel fehlen. Bitte zuerst Schlüssel einrichten."), status=409)
+    try:
+        payload = validate_encrypted_payload(body, required_recipient_ids=required)
+    except ValidationError as exc:
+        raise ChatError(" ".join(exc.messages)) from exc
+    return deliver_message(
+        user=user,
+        station=station,
+        payload=payload,
+        media_ids=body.get("media_ids"),
+        conversation=conversation,
+        group=group,
+    )
+
+
+def _error(message: str, status: int = 400) -> JsonResponse:
+    return JsonResponse({"ok": False, "error": message}, status=status)
+
+
+def send_response(
+    request: HttpRequest, *, conversation: PrivateConversation | None = None, group: ChatGroup | None = None
+) -> JsonResponse:
+    """JSON-Nachricht aus der Webseite (Sitzung und CSRF-Schutz) senden."""
+    membership: Membership = request.membership  # type: ignore[attr-defined]
+    try:
+        body = json.loads(request.body.decode("utf-8") or "{}")
+    except UnicodeDecodeError, json.JSONDecodeError:
+        body = None
+    if not isinstance(body, dict):
+        return _error(gettext("Ungültige Anfrage."))
+    try:
+        message = send_message(
+            body, user=membership.user, station=membership.station, conversation=conversation, group=group
+        )
+    except ChatError as exc:
+        return _error(gettext(exc.message))
+    except ChatMediaError as exc:
+        response = _error(gettext(exc.message), exc.status)
+        if exc.status == 429:
+            response["Retry-After"] = str(RATE_WINDOW_SECONDS)
+        return response
+    return JsonResponse({"ok": True, "id": message.pk})
+
+
+# --- Gruppen ----------------------------------------------------------------------
+
+
+def own_groups(user: User, station: Station) -> QuerySet[ChatGroup]:
+    mine = ChatGroupMember.objects.filter(user=user).values("group")
+    return (
+        ChatGroup.objects.filter(station=station, pk__in=mine)
+        .annotate(member_count=Count("members"))
+        .order_by("-updated_at")[:50]
+    )
+
+
+def own_group(pk: int, *, user: User, station: Station) -> ChatGroup | None:
+    """Gruppe der eigenen Wache, in der die Person jetzt Mitglied ist."""
+    return ChatGroup.objects.filter(
+        pk=pk, station=station, pk__in=ChatGroupMember.objects.filter(user=user).values("group")
+    ).first()
+
+
+def group_member_users(group: ChatGroup) -> list[User]:
+    return list(station_content_users(group.station).filter(chat_group_memberships__group=group))
+
+
+def group_member_keys(group: ChatGroup) -> list[dict[str, Any]]:
+    return public_keys_for_users(group_member_users(group))
+
+
+def is_group_manager(group: ChatGroup, membership: Membership) -> bool:
+    return group.created_by_id == membership.user_id or membership.role == Membership.Role.ADMIN
+
+
+def _member_ids(values: object) -> set[int]:
+    if not isinstance(values, list):
+        raise ChatError(_("Mitglieder ungültig."))
+    try:
+        return parse_user_ids(values)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ChatError(_("Mitglieder ungültig.")) from exc
+
+
+def _require_station_people(user_ids: set[int], station: Station) -> None:
+    if user_ids != set(station_content_users(station).filter(pk__in=user_ids).values_list("id", flat=True)):
+        raise ChatError(_("Mitglieder gehören nicht zur Wache."))
+
+
+def create_group(membership: Membership, *, name: object, member_ids: object) -> ChatGroup:
+    user, station = membership.user, membership.station
+    title = str(name or "").strip()
+    if not 1 <= len(title) <= GROUP_NAME_MAX:
+        raise ChatError(_("Bitte einen Gruppennamen angeben."))
+    people = _member_ids(member_ids or []) | {user.pk}
+    _require_station_people(people, station)
+    with transaction.atomic():
+        group = ChatGroup.objects.create(station=station, name=title, created_by=user)
+        ChatGroupMember.objects.bulk_create([ChatGroupMember(group=group, user_id=uid) for uid in sorted(people)])
+        audit(user, station, "chat_group.created", group, {"fields": ["name"], "member_count": len(people)})
+    return group
+
+
+def change_group_members(
+    group: ChatGroup, membership: Membership, *, add: object = None, remove: object = None
+) -> None:
+    """Mitglieder ändern: die anlegende Person und Master-Admins; alle anderen nur sich selbst entfernen."""
+    manager = is_group_manager(group, membership)
+    denied = ChatError(_("Nur Ersteller oder Admin dürfen Mitglieder verwalten."), status=403)
+    if not manager and (add or not remove):
+        raise denied
+    add_ids, remove_ids = _member_ids(add or []), _member_ids(remove or [])
+    if not manager and remove_ids != {membership.user_id}:
+        raise denied
+    if add_ids:
+        _require_station_people(add_ids, group.station)
+    # Die anlegende Person bleibt immer in der Gruppe.
+    remove_ids.discard(group.created_by_id)
+    with transaction.atomic():
+        new_ids = {uid for uid in sorted(add_ids) if ChatGroupMember.objects.get_or_create(group=group, user_id=uid)[1]}
+        ChatGroupMember.objects.filter(group=group, user_id__in=remove_ids).delete()
+        group.updated_at = timezone.now()
+        group.save(update_fields=["updated_at"])
+        audit(
+            membership.user,
+            group.station,
+            "chat_group.members_changed",
+            group,
+            {"fields": ["members"], "added": len(add_ids), "removed": len(remove_ids)},
+        )
+        if new_ids:
+            people = group_member_users(group)
+            notify_group_members(group, [person for person in people if person.pk in new_ids], people)

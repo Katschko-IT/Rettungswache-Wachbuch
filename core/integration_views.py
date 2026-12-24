@@ -1,8 +1,11 @@
-"""Einstellungen → Anbindungen: Zustand, Formulare und Tests je Dienst."""
+"""Verwaltung → Anbindungen: Zustand, Formulare und Tests je Dienst."""
 
 from __future__ import annotations
 
 import logging
+import smtplib
+import socket
+import ssl
 
 from django.conf import settings
 from django.contrib import messages
@@ -67,6 +70,23 @@ def _remove_email(request, config):
     messages.success(request, _("E-Mail-Anbindung entfernt. Das gespeicherte Passwort ist gelöscht."))
 
 
+def _mail_problem(exc: Exception) -> str:
+    """Was der Master-Admin prüfen kann, dahinter die Fehlerklasse für den Support. Nie die Serverantwort."""
+    if isinstance(exc, socket.gaierror):
+        text = _("Der SMTP-Server wurde nicht gefunden. Bitte den Namen prüfen.")
+    elif isinstance(exc, smtplib.SMTPAuthenticationError):
+        text = _("Benutzername oder Passwort wurde abgelehnt.")
+    elif isinstance(exc, smtplib.SMTPSenderRefused | smtplib.SMTPRecipientsRefused):
+        text = _("Absender oder Empfänger wurde abgelehnt. Bitte die Absenderadresse prüfen.")
+    elif isinstance(exc, ssl.SSLError):
+        text = _("Die verschlüsselte Verbindung kam nicht zustande. Bitte Port und Verschlüsselung prüfen.")
+    elif isinstance(exc, OSError) and not isinstance(exc, smtplib.SMTPException):
+        text = _("Der SMTP-Server ist nicht erreichbar. Bitte Name, Port und Verschlüsselung prüfen.")
+    else:
+        text = _("Der SMTP-Server hat die E-Mail nicht angenommen.")
+    return f"{text} ({exc.__class__.__name__})"
+
+
 def _test_email(request, config):
     if not integrations.email_enabled():
         messages.error(request, _("Der E-Mail-Versand ist noch nicht eingerichtet."))
@@ -85,7 +105,7 @@ def _test_email(request, config):
     except Exception as exc:  # Nur die Fehlerklasse: die Antwort des Servers bleibt im Log.
         ok = False
         logger.exception("Anbindungen: Test-E-Mail fehlgeschlagen")
-        messages.error(request, _("Senden fehlgeschlagen: %(error)s") % {"error": exc.__class__.__name__})
+        messages.error(request, _("Senden fehlgeschlagen: %(error)s") % {"error": _mail_problem(exc)})
     else:
         messages.success(request, _("Test-E-Mail an %(email)s gesendet.") % {"email": request.user.email})
     audit(request.user, request.membership.station, "integration.email_tested", config, {"ok": ok})

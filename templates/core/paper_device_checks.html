@@ -14,7 +14,7 @@
   <ol class="paper-legend">
     {% for label in checkpoints %}<li>{{ forloop.counter }} = {{ label }}</li>{% endfor %}
   </ol>
-  <div class="paper-scroll">
+  <div class="paper-scroll" tabindex="0" role="region" aria-label="{% translate 'Funktionskontrollen je Gerät' %}">
   <table class="paper-table paper-rows">
 <caption class="visually-hidden">{% translate "Funktionskontrollen je Gerät" %}</caption>
     <thead>

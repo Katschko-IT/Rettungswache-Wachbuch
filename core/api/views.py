@@ -12,7 +12,7 @@ import json
 import secrets
 from collections.abc import Callable
 from datetime import timedelta
-from functools import wraps
+from functools import cmp_to_key, wraps
 
 from django.conf import settings
 from django.contrib.auth import authenticate
@@ -59,6 +59,7 @@ from coffee.services import (
 )
 
 from ..access import CONTENT_ROLES, get_membership
+from ..chat_media import media_enabled
 from ..errors import (
     ERROR_CODE_AUTH_REQUIRED,
     ERROR_CODE_CONFLICT,
@@ -101,6 +102,8 @@ API_RATE_LIMITS = {
     "handovers_create": {"limit": 30, "window_seconds": 60},  # 30 requests per minute
     "overview": {"limit": 60, "window_seconds": 60},  # 60 requests per minute
     "me": {"limit": 60, "window_seconds": 60},  # 60 requests per minute
+    "account": {"limit": 60, "window_seconds": 60},  # eigenes Konto (core/api/account.py)
+    "account_avatar": {"limit": 10, "window_seconds": 60},  # Bilder dekodieren kostet Rechenzeit
     "attachments": {"limit": 20, "window_seconds": 60},  # 20 uploads per minute
     "default": {"limit": 120, "window_seconds": 60},  # 120 requests per minute
 }
@@ -156,6 +159,7 @@ WRITE_ROLES = {Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN}
 CASHIER_ROLES = {Membership.Role.CASHIER}
 DEFAULT_MOBILE_SCOPES = [
     "read:me",
+    "write:me",
     "read:handovers",
     "write:handovers",
     "read:calendar",
@@ -363,6 +367,9 @@ def api_root(request):
                 "token_revoke": "/api/v1/token/",
                 "anmeldung": "/api/v1/anmeldung/",
                 "me": "/api/v1/me/",
+                "me_profile": "/api/v1/me/profil/",
+                "me_avatar": "/api/v1/me/profilbild/",
+                "me_password": "/api/v1/me/passwort/",
                 "status": "/api/v1/status/",
                 "uebersicht": "/api/v1/uebersicht/",
                 "handovers": "/api/v1/handovers/",
@@ -371,6 +378,7 @@ def api_root(request):
                 "kaffeekasse": "/api/v1/kaffeekasse/",
                 "checklisten": "/api/v1/checklisten/",
                 "chat": "/api/v1/chat/",
+                "chat_media": "/api/v1/chat/media/",
                 "chat_identity": "/api/v1/chat/identity/",
                 "post": "/api/v1/post/",
                 "pinnwand": "/api/v1/pinnwand/",
@@ -611,6 +619,7 @@ def me(request):
                     "modules": {
                         "calendar": station.calendar_enabled,
                         "chat": station.chat_enabled,
+                        "chat_media": media_enabled(station),
                         "tasks": station.tasks_enabled,
                         "coffee": station.coffee_enabled,
                         "feeds": station.feeds_enabled,
@@ -828,6 +837,7 @@ def overview(request):
             "modules": {
                 "calendar": station.calendar_enabled,
                 "chat": station.chat_enabled,
+                "chat_media": media_enabled(station),
                 "tasks": station.tasks_enabled,
                 "coffee": station.coffee_enabled,
                 "feeds": station.feeds_enabled,
@@ -1471,7 +1481,7 @@ def check_update(request):
     - latest_version: The latest version available
     - changelog: List of changes since the current version
     - download_url: URL to download the latest version (if applicable)
-    - force_update: Whether the update is mandatory
+    - force_update: Whether the update is mandatory (only together with has_update)
     """
     from ..models import AppVersion
 
@@ -1479,11 +1489,17 @@ def check_update(request):
     platform = request.GET.get("platform", "web")
 
     try:
-        # Get the latest active version for this platform. Order by release_date
-        # and break ties by id so the "latest" row is deterministic instead of
-        # depending on undefined database row order.
-        latest_version_obj = (
-            AppVersion.objects.filter(platform=platform, is_active=True).order_by("-release_date", "-id").first()
+        # Only versions that are already released. The highest version wins, not
+        # the latest date: a hotfix for an old branch must not hide a newer one.
+        # version_code and id only break ties (e.g. "1.0.0+1" and "1.0.0+2").
+        version_key = cmp_to_key(_compare_versions)
+        published = list(
+            AppVersion.objects.filter(platform=platform, is_active=True, release_date__lte=timezone.localdate())
+        )
+        latest_version_obj = max(
+            published,
+            key=lambda row: (version_key(row.version), row.version_code or 0, row.pk),
+            default=None,
         )
 
         if latest_version_obj is None:
@@ -1503,15 +1519,12 @@ def check_update(request):
         # i.e. downgrade (release-109 regression).
         has_update = _compare_versions(current_version, latest_version_obj.version) < 0
 
-        # Check if this is a forced update
-        force_update = latest_version_obj.is_forced
-
-        # Check if current version is below minimum required
-        if (
-            latest_version_obj.min_required_version
-            and _compare_versions(current_version, latest_version_obj.min_required_version) < 0
-        ):
-            force_update = True
+        # A forced version or minimum stays binding when a normal version follows.
+        min_required_version = max((row.min_required_version for row in published), key=version_key)
+        force_update = has_update and (
+            any(row.is_forced and _compare_versions(current_version, row.version) < 0 for row in published)
+            or (bool(min_required_version) and _compare_versions(current_version, min_required_version) < 0)
+        )
 
         return JsonResponse(
             {
@@ -1525,7 +1538,7 @@ def check_update(request):
                 "changelog": latest_version_obj.parsed_changelog,
                 "download_url": latest_version_obj.download_url,
                 "force_update": force_update,
-                "min_required_version": latest_version_obj.min_required_version,
+                "min_required_version": min_required_version,
             }
         )
     except Exception:

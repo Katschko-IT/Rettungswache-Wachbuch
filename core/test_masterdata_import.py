@@ -1428,6 +1428,15 @@ class InvitationImportTests(ImportTestCase):
         self.assertEqual(act_map["k.kasse"].role, Membership.Role.CASHIER)
         self.assertEqual(act_map["o.default"].role, Membership.Role.MEMBER)
 
+    def test_rejects_anything_but_one_valid_address(self):
+        for bad in ("max@example.com, zweit@example.org", "max", "max@example.com\nBcc: x@example.org"):
+            with self.subTest(bad=bad):
+                report = self.run_kind(
+                    "einladungen", [self.HEADER, ["m.mustermann", "Max", "Mustermann", "Mitglied", bad]]
+                )
+                self.assertFalse(report.committed)
+                self.assertFalse(User.objects.filter(username="m.mustermann").exists())
+
     def test_strictly_rejects_admin_and_auditor_roles(self):
         for bad_role in ("Admin", "Administrator", "Leitung", "Wachleitung", "Auditor", "Prüfer"):
             report = self.run_kind(
@@ -1898,13 +1907,15 @@ class ImportViewSecurityTests(ImportTestCase):
         preview = self.upload(raw=body)
         self.assertIn("keine Datenzeilen", preview.context["report"].file_errors[0])
 
-    def test_more_page_shows_import_card_only_for_admins(self):
-        self.assertContains(self.client.get(reverse("more")), reverse("masterdata_import"))
+    def test_administration_shows_import_only_for_admins(self):
+        # Die Kachel steht seit dem Bereich „Verwaltung“ dort statt unter „Mehr“.
+        self.assertContains(self.client.get(reverse("administration")), reverse("masterdata_import"))
         lead = User.objects.create_user(username="lead", password="x-test-pass-123")
         Membership.objects.create(user=lead, station=self.station, role=Membership.Role.SHIFT_LEAD)
         client = Client()
         client.force_login(lead)
         self.assertNotContains(client.get(reverse("more")), reverse("masterdata_import"))
+        self.assertNotContains(client.get(reverse("administration")), reverse("masterdata_import"))
 
     def test_import_overview_renders_in_english(self):
         self.client.cookies["wachbuch_language"] = "en"

@@ -1,0 +1,35 @@
+{% load i18n %}
+{# Verlauf und Schreibfeld für Wachenchat, Gruppe und Einzelchat. Verhalten: core/static/core/chat.js #}
+<p class="chat-status" data-chat-status role="status"></p>
+<div class="notice" data-chat-own-changed role="alert" hidden>
+  <p><strong>{% translate "Dein Chat-Schlüssel wurde ersetzt." %}</strong> {% translate "Auf dem Server liegt nicht mehr der Schlüssel, den du zuletzt in diesem Browser benutzt hast. Warst du das nicht selbst, ändere sofort dein Passwort und sage deinen Kollegen Bescheid." %}</p>
+</div>
+<div class="form-card narrow chat-locked" data-chat-locked>
+  <p>{% translate "Die Nachrichten sind gesperrt. Mit deiner Passphrase werden sie nur in diesem Browser lesbar." %}</p>
+  <button type="button" class="button primary" data-chat-unlock>{% translate "Entsperren" %}</button>
+</div>
+<div class="chat-open" data-chat-open hidden>
+  <div class="chat-log" data-chat-log role="log" tabindex="0" aria-label="{% translate 'Nachrichten' %}">
+    <p class="empty-state" data-chat-empty>{% translate "Noch keine Nachrichten." %}</p>
+  </div>
+  <button type="button" class="button secondary chat-newer" data-chat-newer hidden>{% translate "Neue Nachrichten" %}</button>
+  <p class="hint" data-chat-missing hidden></p>
+  {% include "core/_chat_key_warnings.html" %}
+  <p class="hint chat-recipients" data-chat-recipients></p>
+  <form class="form-card chat-compose" data-chat-compose autocomplete="off">
+    <p><label>{% translate "Nachricht" %} <textarea data-secret="body" rows="2" maxlength="500" autocomplete="off" required></textarea></label></p>
+    {% if media_url %}{% include "core/_chat_media_compose.html" %}{% endif %}
+    <div class="chat-actions">
+      <button class="button primary" type="submit">{% translate "Verschlüsselt senden" %}</button>
+      <button class="button secondary" type="button" data-chat-lock>{% translate "Sperren" %}</button>
+    </div>
+  </form>
+  <details class="chat-members">
+    <summary>{% translate "Empfänger und Sicherheitsnummern" %} (<span data-chat-member-count>0</span>)</summary>
+    <p class="helptext">{% translate "Vergleicht die Nummern persönlich, am Telefon oder per QR-Code mit der App. Dieser Browser merkt sich Nummern und Bestätigungen und warnt bei Änderungen. Weil die Seite vom Server kommt, ist die Prüfung in der installierten App verlässlicher." %}</p>
+    <p>{% translate "Dein eigener Code. Kollegen scannen ihn in der App unter „Schlüssel verifizieren“:" %}</p>
+    <div class="chat-key-qr" data-chat-own-qr></div>
+    <ul data-chat-members></ul>
+  </details>
+</div>
+<noscript><p class="notice">{% translate "Der Chat braucht JavaScript, weil die Nachrichten erst im Browser entschlüsselt werden." %}</p></noscript>

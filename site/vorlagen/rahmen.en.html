@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+{{#preview}}<meta name="robots" content="noindex">
+{{/preview}}<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14212b" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="{{og_title}}">
+<meta property="og:description" content="{{og_description}}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{canonical}}">
+<link rel="canonical" href="{{canonical}}">
+<link rel="alternate" hreflang="de" href="{{url_de}}">
+<link rel="alternate" hreflang="en" href="{{url_en}}">
+<link rel="stylesheet" href="{{root}}assets/design/fonts.css">
+<link rel="stylesheet" href="{{root}}assets/design/tokens.css">
+<link rel="stylesheet" href="{{root}}assets/design/public.css">
+<link rel="stylesheet" href="{{root}}styles.css">
+<link rel="preload" href="{{root}}assets/design/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{root}}assets/design/fonts/atkinson-hyperlegible-next-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="{{root}}assets/favicon.svg" type="image/svg+xml">
+</head>
+<body class="pub">
+<a class="skip-link" href="#inhalt">Skip to content</a>
+{{#preview}}<p class="vorschau">Preview with invented details. Do not publish.</p>
+{{/preview}}
+<header class="pub-header">
+  <div class="pub-wrap pub-header-inner">
+    <a class="pub-brand" href="{{home}}"><img class="pub-brand-logo" src="{{root}}assets/design/brand-wachwerk.png" alt="Staffeta" width="480" height="176"></a>
+    <nav class="pub-nav" aria-label="Main navigation">
+      <a href="{{start}}#tag">One day</a>
+      <a href="features.html"{{#is_funktionen}} aria-current="page"{{/is_funktionen}}>Features</a>
+      <a href="{{start}}#installation">Installation</a>
+      <a href="contact.html"{{#is_kontakt}} aria-current="page"{{/is_kontakt}}>Contact</a>
+    </nav>
+    <div class="lang-switch"><a href="{{switch}}" hreflang="de" lang="de" aria-label="DE – Zur deutschen Fassung wechseln">DE</a><span aria-current="true">EN</span></div>
+  </div>
+</header>
+
+<main id="inhalt">
+{{content}}
+</main>
+
+<footer class="pub-footer">
+  <div class="pub-wrap pub-footer-inner">
+    <p>Staffeta is a self-hosted station logbook for the internal organisation of an ambulance station. Not an incident command, alerting, duty scheduling or patient documentation system.</p>
+    <nav class="fuss-links" aria-label="Legal and contact">
+      <a href="contact.html">Contact</a>
+      <a href="imprint.html">Legal notice</a>
+      <a href="privacy.html">Privacy</a>
+      {{#repository_url}}<a href="{{repository_url}}">Source code (AGPL-3.0)</a>
+      {{/repository_url}}
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

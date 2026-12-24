@@ -49,14 +49,15 @@ for alert in items:
         sys.exit(3)
     advisory = alert.get("security_advisory")
     if not isinstance(advisory, dict) or advisory.get("severity") not in (
-        "low", "moderate", "high", "critical"
+        # REST liefert "medium"; "moderate" ist der Name in GraphQL.
+        "low", "medium", "moderate", "high", "critical"
     ):
         print("UNKNOWN_ADVISORY_SEVERITY")
         sys.exit(3)
     count += advisory["severity"] in ("high", "critical")
 print(count)
 ')" || {
-    echo "::error::Could not parse Dependabot response; failing closed." >&2
+    echo "::error::Could not parse Dependabot response (${count}); failing closed." >&2
     exit 2
 }
 

@@ -409,6 +409,7 @@ def create_employee_invite(*, station: Station, created_by: User, data: dict):
                     user = User.objects.create_user(
                         username=username,
                         password=None,
+                        email=(data.get("email") or "").strip(),
                         first_name=data.get("first_name", "").strip(),
                         last_name=data.get("last_name", "").strip(),
                     )
@@ -436,7 +437,7 @@ def create_employee_invite(*, station: Station, created_by: User, data: dict):
                         "Für dieses Konto ist bereits ein offener Aktivierungslink vorhanden. Bitte zuerst widerrufen."
                     )
                 changed = []
-                for field, key in (("first_name", "first_name"), ("last_name", "last_name")):
+                for field, key in (("first_name", "first_name"), ("last_name", "last_name"), ("email", "email")):
                     value = (data.get(key) or "").strip()
                     if value and getattr(user, field) != value:
                         setattr(user, field, value)
@@ -455,7 +456,8 @@ def create_employee_invite(*, station: Station, created_by: User, data: dict):
                 "activation.created",
                 activation,
                 {
-                    "fields": ["user", "expires_at"],
+                    # An die Adresse geht später das Einmalpasswort: nur der Feldname, nie der Wert.
+                    "fields": ["user", "expires_at", *(["email"] if (data.get("email") or "").strip() else [])],
                     "role": activation.role,
                 },
             )

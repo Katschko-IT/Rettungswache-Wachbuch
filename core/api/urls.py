@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import chat, notifications, sop, views, wachalltag
+from . import account, chat, notifications, sop, views, wachalltag
 
 urlpatterns = [
     path("", wachalltag.api_root, name="api_v1_root"),
@@ -9,6 +9,9 @@ urlpatterns = [
     path("token/", views.token_endpoint, name="api_v1_token"),
     path("token/kopplung/", views.pairing_exchange, name="api_v1_token_pairing"),
     path("me/", wachalltag.me, name="api_v1_me"),
+    path("me/profil/", account.profile, name="api_v1_me_profile"),
+    path("me/profilbild/", account.avatar, name="api_v1_me_avatar"),
+    path("me/passwort/", account.password, name="api_v1_me_password"),
     path("handovers/", views.handovers_list, name="api_v1_handovers"),
     path("handovers/<int:pk>/", views.handover_detail, name="api_v1_handover_detail"),
     path("handovers/<int:pk>/status/", views.handover_set_status, name="api_v1_handover_status"),
@@ -46,6 +49,8 @@ urlpatterns = [
     path("chat/", chat.station_chat, name="api_v1_chat"),
     path("chat/private/", chat.private_home, name="api_v1_chat_private"),
     path("chat/private/<int:pk>/", chat.private_thread, name="api_v1_chat_private_thread"),
+    path("chat/media/", chat.media_upload, name="api_v1_chat_media_upload"),
+    path("chat/media/<uuid:pk>/", chat.media_download, name="api_v1_chat_media_download"),
     path("post/", chat.mail_inbox, name="api_v1_post"),
     path("post/<int:pk>/", chat.mail_detail, name="api_v1_post_detail"),
     path("chat/groups/", chat.groups, name="api_v1_chat_groups"),

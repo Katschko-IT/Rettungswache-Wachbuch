@@ -20,7 +20,9 @@ class CoreConfig(AppConfig):
             mpg_models,  # noqa: F401
             notification_models,  # noqa: F401
             orga_models,  # noqa: F401
+            password_reset,  # noqa: F401
             privacy_models,  # noqa: F401
+            push,  # noqa: F401
             wachalltag_models,  # noqa: F401
             warehouse_models,  # noqa: F401
         )

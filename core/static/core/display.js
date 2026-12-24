@@ -726,7 +726,7 @@
       sseSource.addEventListener("update", function (e) {
         try {
           var payload = JSON.parse(e.data);
-          apply(payload);
+          received(payload);
           if (currentVersion && payload.app_version && payload.app_version !== currentVersion) {
             window.setTimeout(function () {
               window.location.reload();
@@ -755,6 +755,45 @@
     }
   }
 
+  // Alte Daten dürfen nicht aktuell wirken: Nach einem Widerruf verschwinden sie,
+  // ohne Verbindung steht nach drei Minuten dabei, von wann sie sind.
+  var STALE_MS = 3 * 60 * 1000;
+  var updatedAt = new Date();
+
+  function showConnection(state) {
+    var note = document.querySelector("[data-display-connection]");
+    if (!note) {
+      return;
+    }
+    var revoked = state === "revoked";
+    note.classList.toggle("is-revoked", revoked);
+    if (revoked) {
+      note.textContent = note.getAttribute("data-text-revoked");
+      lastPayload = null;
+      if (sseSource) {
+        sseSource.close();
+        sseSource = null;
+      }
+      roots.forEach(function (root) {
+        var grid = root.querySelector("[data-display-grid]");
+        if (grid) {
+          grid.remove();
+        }
+      });
+    } else {
+      note.textContent = (note.getAttribute("data-text-stale") || "").replace(
+        "{time}", String(updatedAt.getHours()).padStart(2, "0") + ":" + String(updatedAt.getMinutes()).padStart(2, "0")
+      );
+    }
+    note.hidden = !revoked && (state === "ok" || Date.now() - updatedAt.getTime() < STALE_MS);
+  }
+
+  function received(payload) {
+    updatedAt = new Date();
+    showConnection("ok");
+    apply(payload);
+  }
+
   function schedulePoll(delay) {
     window.clearTimeout(pollTimer);
     pollTimer = window.setTimeout(poll, delay);
@@ -771,13 +810,20 @@
     }
     fetch(url, { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } })
       .then(function (response) {
+        if (response.status === 401 || response.status === 403) {
+          showConnection("revoked");
+          return null;
+        }
         if (!response.ok) {
           throw new Error("HTTP " + response.status);
         }
         return response.json();
       })
       .then(function (payload) {
-        apply(payload);
+        if (!payload) {
+          return;
+        }
+        received(payload);
         if (currentVersion && payload.app_version && payload.app_version !== currentVersion) {
           window.setTimeout(function () {
             window.location.reload();
@@ -790,6 +836,7 @@
         schedulePoll(POLL_INTERVAL_MS);
       })
       .catch(function () {
+        showConnection("offline");
         schedulePoll(POLL_INTERVAL_MS);
       });
   }

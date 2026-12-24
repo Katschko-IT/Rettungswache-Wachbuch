@@ -30,13 +30,23 @@ from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.hashers import check_password, make_password
 from django.db import transaction
-from django.http import HttpResponse
-from django.shortcuts import redirect
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import redirect, resolve_url
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 COOKIE_NAME = "rwsth_terminal"
 SESSION_TERMINAL = "terminal_id"
 SESSION_LAST_SEEN = "terminal_last_seen"
+BACKGROUND_PATHS = re.compile(r"/chat/(?:(?:gruppe|privat)/\d+/)?neu\.json")
+# Lebenszeichen des Browsers bei echter Bedienung (setupIdleLogout in ui.js).
+ACTIVE_PATH = "/terminal/aktiv/"
+# Anmeldeseiten ohne Sitzung kehren etwas später zum Sperrbildschirm zurück:
+# Die QR-Anmeldung wartet bis zu zwei Minuten auf das Handy.
+LOGIN_IDLE_SECONDS = 150
+# Seiten vor der Anmeldung, auf denen ein Touch-Gerät schon Text braucht.
+OSK_PATHS = ("/anmelden/", "/setup/", "/aktivieren/", "/konto/mfa/")
 CODE_LENGTH = 4
 PAIRING_TTL_SECONDS = 120
 # Sperrstufen nach aufeinanderfolgenden Fehlversuchen an einem Terminal.
@@ -299,15 +309,28 @@ def _path_allowed(path: str) -> bool:
     return path.startswith("/static/") or any(path.startswith(prefix) for prefix in OPEN_MODE_PATHS)
 
 
-def end_terminal_session(request, message: str = ""):
+def _entry_paths() -> tuple[str, str]:
+    """Hier beginnt jede neue Benutzung: Sperrbildschirm und Anmeldung."""
+    return reverse("terminal_home"), resolve_url(settings.LOGIN_URL)
+
+
+def end_terminal_session(request, message: str = "", *, to: str = "terminal_home"):
     logout(request)
     if message:
         messages.info(request, message)
-    response = redirect("terminal_home")
+    response = redirect(to)
     # Seitencache, lokaler Speicher und Service Worker weg; das
     # Terminal-Cookie bleibt erhalten.
     response["Clear-Site-Data"] = '"cache", "storage"'
     return response
+
+
+def timeout_message(request) -> str:
+    """Hinweis für den Sperrbildschirm; bei einer Eingabe ehrlich über den Verlust."""
+    # /terminal/…: Der Browser sperrt nach Ablauf selbst per POST; dabei geht nichts verloren.
+    if request.method == "POST" and not request.path.startswith(("/terminal/", "/abmelden/")):
+        return _("Das Terminal war nach Inaktivität gesperrt. Die letzte Eingabe wurde nicht gespeichert.")
+    return _("Das Terminal hat sich nach Inaktivität gesperrt.")
 
 
 class TerminalMiddleware:
@@ -316,11 +339,28 @@ class TerminalMiddleware:
 
     def __call__(self, request):
         early = self._check(request)
+        anonymous = not request.user.is_authenticated
         response = early if early is not None else self.get_response(request)
+        if early is None and anonymous and terminal_for_request(request) is not None:
+            response = self._explain_lost_input(request, response)
         if terminal_for_request(request) is not None and not request.path.startswith("/static/"):
             # Kein Zurückblättern in frühere Seiten (bfcache/HTTP-Cache).
             response["Cache-Control"] = "no-store"
+            if anonymous and request.method == "GET" and request.path in _entry_paths():
+                # Lief die Sitzung unbemerkt ab (Absturz, Serverausfall), liegt der
+                # entsperrte Chat-Schlüssel der vorigen Person noch im Browser.
+                response["Clear-Site-Data"] = '"storage"'
         return response
+
+    def _explain_lost_input(self, request, response):
+        """Ist auch das Sitzungs-Cookie abgelaufen, landete eine Eingabe sonst stumm bei der Anmeldung."""
+        if request.method != "POST" or response.status_code != 302 or request.path.startswith("/anmelden/"):
+            return response
+        target, _separator, query = response.headers.get("Location", "").partition("?")
+        if target != resolve_url(settings.LOGIN_URL) or "next=" not in query:
+            return response
+        messages.info(request, timeout_message(request))
+        return redirect("terminal_home")
 
     def _check(self, request):
         terminal = terminal_for_request(request)
@@ -342,10 +382,19 @@ class TerminalMiddleware:
         now = timezone.now().timestamp()
         last_seen = request.session.get(SESSION_LAST_SEEN)
         if last_seen is not None and now - float(last_seen) > idle_seconds():
-            return end_terminal_session(request)
+            ended = end_terminal_session(request, timeout_message(request))
+            if request.path == ACTIVE_PATH:
+                # Der Browser fragt per fetch und wechselt selbst zum Sperrbildschirm.
+                response = JsonResponse({"active": False}, status=401)
+                response["Clear-Site-Data"] = ended["Clear-Site-Data"]
+                return response
+            return ended
         if open_mode and not _path_allowed(request.path):
             messages.warning(request, "Dieser Bereich ist am Wachenterminal nicht verfügbar.")
             return redirect("terminal_menu")
+        if BACKGROUND_PATHS.fullmatch(request.path):
+            # Selbsttätiges Nachladen ist keine Bedienung und verlängert nichts.
+            return None
         request.session[SESSION_LAST_SEEN] = now
         request.session.set_expiry(idle_seconds() + 60)
         return None
@@ -360,19 +409,41 @@ def is_local_request(request) -> bool:
     return host.rsplit(":", 1)[0].strip("[]") in {"localhost", "127.0.0.1", "::1"}
 
 
+def _is_login_page_on_linux(request) -> bool:
+    agent = request.META.get("HTTP_USER_AGENT", "")
+    return (
+        getattr(request, "path", "").startswith(OSK_PATHS)
+        and "Linux" in agent
+        and "Android" not in agent
+        and "CrOS" not in agent
+    )
+
+
 def terminal_context(request):
     terminal = terminal_for_request(request) if hasattr(request, "COOKIES") else None
     feature = terminal_enabled()
     device = terminal is not None
     # Bildschirmtastatur nur am Terminal bzw. am Bildschirm des Servers selbst.
     osk = feature and (device or is_local_request(request))
+    # Ein Linux-Touchgerät ohne Tastatur könnte sich über die öffentliche Adresse
+    # sonst nicht anmelden und nie registrieren. Die Tastatur gewährt keine Rechte;
+    # osk.js zeigt sie hier nur auf einem Touch-Bildschirm.
+    osk_touch_only = feature and not osk and _is_login_page_on_linux(request)
     if not device or not getattr(request, "user", None) or not request.user.is_authenticated:
-        return {"terminal_session": False, "terminal_device": device, "terminal_feature": feature, "osk_enabled": osk}
+        return {
+            "terminal_session": False,
+            "terminal_device": device,
+            "terminal_feature": feature,
+            "terminal_idle_seconds": max(idle_seconds(), LOGIN_IDLE_SECONDS),
+            "osk_enabled": osk or osk_touch_only,
+            "osk_touch_only": osk_touch_only,
+        }
     return {
         "terminal_session": True,
         "terminal_open_mode": is_open_mode(request),
         "terminal_device": True,
         "terminal_feature": feature,
         "terminal_idle_seconds": idle_seconds(),
-        "osk_enabled": osk,
+        "osk_enabled": osk or osk_touch_only,
+        "osk_touch_only": osk_touch_only,
     }

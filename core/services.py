@@ -17,6 +17,10 @@ from .paper_backfill import backfill_audit_metadata, iso_utc, truncate_to_minute
 from .push import notify_urgent_handover
 
 
+class OwnHandoverError(ValueError):
+    """Die Person wollte ihre eigene Übergabe quittieren."""
+
+
 def audit(actor, station, action, obj, metadata=None):
     return AuditEvent.objects.create(
         actor=actor,
@@ -28,9 +32,12 @@ def audit(actor, station, action, obj, metadata=None):
     )
 
 
-def revoke_api_tokens_for_user(user) -> int:
-    """Deactivate all active app tokens for a user (e.g. after password change)."""
-    return ApiToken.objects.filter(user=user, is_active=True).update(is_active=False)
+def revoke_api_tokens_for_user(user, *, keep=None) -> int:
+    """Deactivate all active app tokens for a user (e.g. after password change), except ``keep``."""
+    tokens = ApiToken.objects.filter(user=user, is_active=True)
+    if keep is not None:
+        tokens = tokens.exclude(pk=keep.pk)
+    return tokens.update(is_active=False)
 
 
 # Field names whose values must never appear in auditor-visible metadata.
@@ -208,8 +215,14 @@ def update_handover_content(handover, cleaned_data, membership):
 
 @transaction.atomic
 def acknowledge_handover(handover, user):
-    """Übergabe als gelesen quittieren (Web und App). Gibt (Quittung, neu?) zurück."""
+    """Übergabe als gelesen quittieren (Web und App). Gibt (Quittung, neu?) zurück.
+
+    Die eigene Übergabe quittieren die anderen – eine Selbstquittung sagt nichts.
+    """
     from .wachalltag_models import HandoverAck
+
+    if handover.author_id == user.pk:
+        raise OwnHandoverError("Die eigene Übergabe lässt sich nicht quittieren.")
 
     ack, created = HandoverAck.objects.get_or_create(station=handover.station, handover=handover, user=user)
     if created:

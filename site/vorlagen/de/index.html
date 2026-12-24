@@ -1,0 +1,187 @@
+title: Staffeta – das Wachbuch für Rettungswachen, selbst gehostet
+description: Staffeta ist ein quelloffenes Wachbuch für Rettungswachen: Übergaben, Fahrzeuge, Mängel, Medizingeräte, Material und Aufgaben auf dem eigenen Server der Wache.
+og_title: Staffeta – das Wachbuch für Rettungswachen
+og_description: Was die Schicht wissen muss, auf einen Blick. Selbst gehostet, quelloffen, mit Tag- und Nachtansicht.
+---
+<section id="top" class="pub-hero">
+  <div class="pub-wrap pub-hero-grid">
+    <div>
+      <p class="pub-kicker">Quelloffen und selbst gehostet</p>
+      <h1>Was die Schicht wissen muss. Auf einen Blick.</h1>
+      <p class="pub-lead">Das Wachbuch für Rettungswachen, auf dem eigenen Server. Ohne Cloud-Konto und ohne Tracker.</p>
+      <div class="pub-actions">
+        {{#demo_url}}<a class="pub-button primary pub-live" href="{{demo_url}}">Live-Demo ausprobieren</a>
+        <a class="wege-link" href="#installation">Selbst installieren</a>{{/demo_url}}
+        {{^demo_url}}<a class="pub-button primary" href="#installation">Selbst installieren</a>{{/demo_url}}
+      </div>
+      {{#demo_url}}<p class="pub-live-note">Auf {{demo_host}} mit <strong>Demo</strong> / <strong>Demo</strong> anmelden. Jeder Besuch bekommt eine eigene Wache mit erfundenen Daten; beim Abmelden wird sie gelöscht.</p>{{/demo_url}}
+    </div>
+    <div class="pub-devices">
+      <figure class="device">
+        <img src="{{root}}assets/design/screens/overview-desktop-light.webp" width="1440" height="900" alt="Übersicht einer Wache am Desktop: oben die Zeile „7 Punkte brauchen Aufmerksamkeit“, darunter das Zeitband des Tages, zwei dringende Übergaben, drei offene Mängel und zwei nicht einsatzbereite Fahrzeuge.">
+      </figure>
+      <figure class="device device-phone">
+        <img src="{{root}}assets/design/screens/overview-phone-dark.webp" width="390" height="844" alt="Dieselbe Übersicht auf dem Handy im dunklen Nachtdienst-Modus.">
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="tag" class="pub-section">
+  <div class="pub-wrap">
+    <div class="pub-section-head">
+      <h2>Ein Tag auf der Wache</h2>
+      <p class="pub-muted">Vom Lesen am Morgen bis zur Übergabe am Abend. Mehr muss am Anfang niemand kennen.</p>
+    </div>
+  </div>
+  <div class="pub-wrap pub-band">
+    <div class="shift-band shift-band-art" aria-hidden="true">
+      <svg class="shift-band-svg" viewBox="0 0 1440 48" preserveAspectRatio="none" focusable="false">
+        <rect class="sb-past" x="0" y="0" width="875" height="48"/>
+        <line class="sb-rule" x1="0" y1="16" x2="1440" y2="16"/>
+        <line class="sb-rule" x1="0" y1="32" x2="1440" y2="32"/>
+        <line class="sb-hour" x1="360" y1="0" x2="360" y2="48"/>
+        <line class="sb-hour" x1="720" y1="0" x2="720" y2="48"/>
+        <line class="sb-hour" x1="1080" y1="0" x2="1080" y2="48"/>
+        <rect class="sb-event" x="540" y="3" width="90" height="10"/>
+        <rect class="sb-event" x="1140" y="3" width="60" height="10"/>
+        <line class="sb-entry" x1="395" y1="19" x2="395" y2="29"/>
+        <line class="sb-entry" x1="431" y1="19" x2="431" y2="29"/>
+        <line class="sb-entry sb-urgent" x1="668" y1="17" x2="668" y2="31"/>
+        <line class="sb-entry" x1="802" y1="19" x2="802" y2="29"/>
+        <rect class="sb-lock" x="820" y="35" width="105" height="10"/>
+        <line class="sb-lock-rule" x1="820" y1="35" x2="925" y2="35"/>
+        <line class="sb-lock-rule" x1="820" y1="45" x2="925" y2="45"/>
+        <line class="sb-due" x1="1020" y1="34" x2="1020" y2="46"/>
+        <line class="sb-now" x1="875" y1="0" x2="875" y2="48"/>
+        <line class="sb-now-core" x1="875" y1="0" x2="875" y2="48"/>
+        <line class="sb-now-head" x1="875" y1="0" x2="875" y2="7"/>
+      </svg>
+      <ol class="shift-band-hours"><li>0</li><li>6</li><li>12</li><li>18</li><li>24</li></ol>
+    </div>
+    <ul class="shift-band-key" aria-label="Zeichen im Zeitstab">
+      <li><svg viewBox="0 0 28 14" aria-hidden="true" focusable="false"><line class="sb-entry" x1="14" y1="2" x2="14" y2="12"/></svg>Übergabe</li>
+      <li><svg viewBox="0 0 28 14" aria-hidden="true" focusable="false"><line class="sb-entry sb-urgent" x1="14" y1="1" x2="14" y2="13"/></svg>Dringend</li>
+      <li><svg viewBox="0 0 28 14" aria-hidden="true" focusable="false"><rect class="sb-event" x="4" y="3" width="20" height="8"/></svg>Termin</li>
+      <li><svg viewBox="0 0 28 14" aria-hidden="true" focusable="false"><rect class="sb-lock" x="4" y="2" width="20" height="10"/><line class="sb-lock-rule" x1="4" y1="2" x2="24" y2="2"/><line class="sb-lock-rule" x1="4" y1="12" x2="24" y2="12"/></svg>Gerät gesperrt</li>
+      <li><svg viewBox="0 0 28 14" aria-hidden="true" focusable="false"><line class="sb-due" x1="14" y1="1" x2="14" y2="13"/></svg>Frist fällig</li>
+      <li><svg viewBox="0 0 28 14" aria-hidden="true" focusable="false"><line class="sb-now" x1="14" y1="0" x2="14" y2="14"/><line class="sb-now-core" x1="14" y1="0" x2="14" y2="14"/></svg>Jetzt</li>
+    </ul>
+  </div>
+  <div class="pub-wrap">
+    <ol class="tagesablauf">
+      <li>
+        <time datetime="07:00">07:00</time>
+        <div class="tag-text"><h3>Lesen, was die Nacht hinterlassen hat</h3><p>Die Übersicht zeigt zuerst, was Aufmerksamkeit braucht. Wer eine Übergabe gelesen hat, quittiert sie mit einem Tipp.</p></div>
+        <figure class="tag-bild"><div class="device device-phone-flat"><img src="{{root}}assets/design/screens/overview-phone-light.webp" width="390" height="844" alt="Übersicht auf dem Handy in der hellen Tagesansicht: Zeitband, laufende Desinfektion und dringende Übergaben." loading="lazy"></div></figure>
+      </li>
+      <li>
+        <time datetime="07:20">07:20</time>
+        <div class="tag-text"><h3>Das Fahrzeug übernehmen</h3><p>Kilometer, Füllstände und Prüfpunkte erfassen, Mängel mit Foto melden. Fristen für HU und UVV stehen beim Fahrzeug.</p></div>
+        <figure class="tag-bild"><div class="device"><img src="{{root}}assets/design/screens/fleet-desktop-light.webp" width="1440" height="900" alt="Fuhrpark mit fünf Fahrzeugen: einsatzbereit, eingeschränkt, in Desinfektion oder in der Werkstatt, dazu offene Mängel." loading="lazy"></div></figure>
+      </li>
+      <li>
+        <time datetime="14:30">14:30</time>
+        <div class="tag-text"><h3>Material nachfüllen</h3><p>Artikel scannen, Menge buchen. Was knapp wird, steht im Bestellvorschlag.</p></div>
+        <figure class="tag-bild"><div class="device"><img src="{{root}}assets/design/screens/warehouse-desktop-light.webp" width="1440" height="900" alt="Lager mit Beständen, Chargen, Verfallsdaten und einem Artikel unter Mindestbestand." loading="lazy"></div></figure>
+      </li>
+      <li>
+        <time datetime="19:00">19:00</time>
+        <div class="tag-text"><h3>Das Buch weitergeben</h3><p>Offenes geht an die nächste Schicht. Sie bestätigt mit „Verstanden“ oder stellt eine Rückfrage.</p></div>
+        <figure class="tag-bild"><div class="device device-phone-flat"><img src="{{root}}assets/design/screens/handovers-phone-light.webp" width="390" height="844" alt="Übergaben auf dem Handy: oben der Bereich „Von der Vorschicht offen“ mit offenen Punkten und Mängeln." loading="lazy"></div></figure>
+      </li>
+    </ol>
+    <p class="pub-muted bild-hinweis">Alle Bilder zeigen die laufende Anwendung mit synthetischen Daten: erfundene Wache, erfundene Personen, keine echten Vorgänge.</p>
+  </div>
+</section>
+
+<section id="dazu" class="pub-section">
+  <div class="pub-wrap">
+    <div class="pub-section-head">
+      <h2>Und wenn ihr mehr braucht</h2>
+      <p class="pub-muted">Jede Wache schaltet nur ein, was sie nutzt.</p>
+    </div>
+    <div class="dazu-grid">
+      <figure class="shot">
+        <div class="device device-phone-flat"><img src="{{root}}assets/design/screens/chat-phone-dark.webp" width="390" height="844" alt="Wachenchat auf dem Handy im dunklen Modus: Samira schickt das Bild eines neu sortierten Materialregals, Mara antwortet." loading="lazy"></div>
+        <figcaption><strong>Chat für die Wache</strong>Wachenchat, Gruppen und Einzelchats, auf Wunsch mit Bildern und kurzen Videos. Gespeicherte Inhalte kann der Betreiber nicht lesen. Im Browser kommt das Programm vom Server; für Vertrauliches ist die installierte App der stärkere Weg.</figcaption>
+      </figure>
+      <div class="dazu-breit">
+        <figure class="shot">
+          <div class="device"><img src="{{root}}assets/design/screens/lockscreen-tablet.webp" width="1280" height="800" alt="Sperrbildschirm des Wachenterminals: große Uhr, offene Übergaben, Aufgaben, Termin und Zustand der Fahrzeuge, darunter zwei runde Knöpfe zum Entsperren und Anmelden." loading="lazy"></div>
+          <figcaption><strong>Wachenterminal und Wand-Display</strong>Ein Touch-Bildschirm für alle, mit Wachen-Code und ohne Tastatur. Dazu eine Vollbildanzeige für die Fahrzeughalle.</figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="device"><img src="{{root}}assets/design/screens/admin-desktop-light.webp" width="1440" height="900" alt="Verwaltung am Desktop: oben „Jetzt wichtig“, darunter die Suche und die Einstellungen für Wache und Module." loading="lazy"></div>
+          <figcaption><strong>Verwaltung an einer Stelle</strong>Offene Punkte zuerst, darunter alle Einstellungen. „Wer darf was“ zeigt die Rechte je Rolle.</figcaption>
+        </figure>
+      </div>
+    </div>
+    <ul class="feature-list zugang">
+      <li><strong>Android-App</strong><span>Sie zeigt neue Versionen selbst an und lädt sie, wenn du zustimmst.{{#app_url}} <a href="{{app_url}}">Zur App</a>{{/app_url}}</span></li>
+      <li><strong>iPhone und iPad</strong><span>Staffeta läuft als Web-App: im Browser öffnen und zum Home-Bildschirm hinzufügen.</span></li>
+      <li><strong>Eigenes Konto</strong><span>Name, Bild, Passwort und zweiten Faktor ändert jede Person selbst. „Passwort vergessen?“ schickt ein Einmalpasswort per E-Mail, sofern der Server E-Mails verschicken kann.</span></li>
+    </ul>
+    <p><a class="wege-link" href="funktionen.html">Alle Funktionen ansehen</a></p>
+  </div>
+</section>
+
+<section id="grenzen" class="pub-section">
+  <div class="pub-wrap">
+    <div class="boundary">
+      <h2>Für die Wache, nicht für den Einsatz</h2>
+      <p class="pub-muted">Die Grenze ist Absicht. Sie hält den Datenschutz überschaubar und die Bedienung einfach.</p>
+      <ul class="boundary-list">
+        <li><strong>Kein Einsatzleitsystem</strong><span>Keine Alarmierung, keine Leitstellenanbindung.</span></li>
+        <li><strong>Kein Patientendokumentationssystem</strong><span>Kein Feld für Patienten-, Diagnose- oder Einsatzdaten.</span></li>
+        <li><strong>Keine Dienstplanung</strong><span>Keine Schichtpläne, Zeitkonten oder Leistungsbewertung.</span></li>
+        <li><strong>Kein Cloud-Dienst</strong><span>Eine Installation gehört einer Wache. Keine Telemetrie.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="installation" class="pub-section">
+  <div class="pub-wrap">
+    <div class="pub-section-head">
+      <h2>Mit einem Befehl installiert</h2>
+      <p class="pub-muted">Nötig ist ein 64-Bit-Rechner mit Docker und Compose v2: ein kleiner Server, ein Raspberry Pi 5 oder ein Mac. Darin laufen Django und PostgreSQL; der Installer erzeugt alle Schlüssel selbst.</p>
+    </div>
+    <pre class="code-block" tabindex="0"><code>curl -fsSL https://raw.githubusercontent.com/Katschko-IT/Rettungswache-Wachbuch/main/install.sh | sh</code></pre>
+    <ol class="steps">
+      <li><div><h3>Betriebsart wählen</h3><p>Nur dieser Rechner, im WLAN der Wache, mit eigener Domain oder hinter einem vorhandenen Proxy.</p></div></li>
+      <li><div><h3>Wache einrichten</h3><p>Der Assistent unter <code>/setup/</code> legt mit dem Einrichtungscode Wache und erstes Admin-Konto an.</p></div></li>
+      <li><div><h3>Team einladen</h3><p>Jede Person aktiviert ihr Konto über einen Einmal-Link oder QR-Code.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<section id="status" class="pub-section">
+  <div class="pub-wrap">
+    <div class="pub-section-head">
+      <h2>Vorproduktion, offen benannt</h2>
+      <p class="pub-muted">Die Funktionen sind umgesetzt und durch Tests geprüft. Das steht vor einem Produktivbetrieb noch aus:</p>
+    </div>
+    <ul class="open-list">
+      <li>Unabhängige Sicherheitsprüfung (Penetrationstest)</li>
+      <li>Externe Abnahmen auf echter Hardware in der Wache und mit echten Handys</li>
+      <li>Datenschutzfolgenabschätzung, Löschkonzept und Mitbestimmung beim Betreiber</li>
+      <li>Schreiben ohne Netz (Outbox) in der App: nicht umgesetzt</li>
+    </ul>
+    <p class="note"><strong>Keine Produktionsfreigabe.</strong> Diese Seite beschreibt den Entwicklungsstand. Sie bestätigt keine Compliance-Anforderungen.</p>
+  </div>
+</section>
+
+<section id="kontakt" class="pub-section">
+  <div class="pub-wrap">
+    <div class="pub-section-head">
+      <h2>Kontakt</h2>
+      {{#contact_hint}}<p class="pub-muted">{{contact_hint}}</p>{{/contact_hint}}
+      {{^contact_hint}}<p class="pub-muted">Fragen, Fehler oder eine Idee für deine Wache? Eine E-Mail genügt.</p>{{/contact_hint}}
+    </div>
+    <div class="pub-actions">
+      <a class="pub-button primary" href="{{mail_href}}">E-Mail schreiben</a>
+      <a class="wege-link" href="kontakt.html">Alle Kontaktdaten</a>
+    </div>
+  </div>
+</section>

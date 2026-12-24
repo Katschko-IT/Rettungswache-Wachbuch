@@ -35,7 +35,7 @@
   </div>
 
   <p class="hint">
-    {% translate "Vergleichen Sie das Prüfwort" %} <strong>{{ check_word }}</strong> {% translate "mit der Anzeige auf dem anderen Bildschirm. Stimmen sie nicht überein, brechen Sie ab." %}
+    {% translate "Vergleiche das Prüfwort" %} <strong>{{ check_word }}</strong> {% translate "mit der Anzeige auf dem anderen Bildschirm. Stimmen sie nicht überein, brich ab." %}
   </p>
 
   <form method="post" action="{% url 'qr_login_confirm' qr_req.id %}" class="form-card" data-qr-confirm-form>
@@ -50,7 +50,7 @@
 
     {% if requires_totp_or_passkey %}
       <div class="qr-mfa-prompt">
-        <p class="hint warning-text">{% translate "Ihre letzte Anmeldung liegt länger zurück. Bitte bestätigen Sie mit Ihrem zweiten Faktor:" %}</p>
+        <p class="hint warning-text">{% translate "Deine letzte Anmeldung liegt länger zurück. Bitte bestätige mit deinem zweiten Faktor:" %}</p>
 
         {% if has_totp %}
           <div class="form-field">

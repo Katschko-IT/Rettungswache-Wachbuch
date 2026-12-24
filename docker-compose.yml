@@ -171,6 +171,9 @@ services:
       FEED_ALLOWED_HOSTS: ${FEED_ALLOWED_HOSTS:-}
       RETENTION_FEED_DAYS: ${RETENTION_FEED_DAYS:-90}
       RETENTION_AUDIT_DAYS: ${RETENTION_AUDIT_DAYS:-0}
+      # Bilder und Videos im Chat: Frist in Tagen, Speicher je Wache in MB
+      CHAT_MEDIA_RETENTION_DAYS: ${CHAT_MEDIA_RETENTION_DAYS:-30}
+      CHAT_MEDIA_QUOTA_MB: ${CHAT_MEDIA_QUOTA_MB:-2048}
       MFA_ENABLED: ${MFA_ENABLED:-true}
       MFA_REQUIRED: ${MFA_REQUIRED:-false}
       DEMO_MODE: ${DEMO_MODE:-false}
@@ -197,10 +200,17 @@ services:
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_ADMIN_EMAIL: ${VAPID_ADMIN_EMAIL:-ops@localhost}
       PUSH_ALLOWED_ENDPOINT_HOSTS: ${PUSH_ALLOWED_ENDPOINT_HOSTS:-}
+      # Nur die Adresse: web reiht App-Meldungen ein und zeigt den Datenfluss
+      # an. Das Token kennt allein der push-worker.
+      PUSH_RELAY_URL: ${PUSH_RELAY_URL:-}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       RATELIMIT_KEY_SALT: ${RATELIMIT_KEY_SALT:-wachbuch}
       ERROR_EVENT_RETENTION_DAYS: ${ERROR_EVENT_RETENTION_DAYS:-30}
       ERROR_EVENT_EXPORT_LIMIT: ${ERROR_EVENT_EXPORT_LIMIT:-200}
+      # Schwellen für Anmeldefehler (Banner, System; docs/BETRIEB-PI-LAN.md).
+      HEALTH_AUTH_FAILURES_MAX_15MIN: ${HEALTH_AUTH_FAILURES_MAX_15MIN:-50}
+      HEALTH_AUTH_LOCKOUTS_MAX_24H: ${HEALTH_AUTH_LOCKOUTS_MAX_24H:-10}
+      HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN: ${HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN:-10}
       # Ohne Wert: nur durchreichen, wenn in .env gesetzt (sonst gilt die
       # Version aus core/version.py; ein leerer Wert würde sie verdecken).
       APP_VERSION:
@@ -209,6 +219,7 @@ services:
       GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
       GUNICORN_THREADS: ${GUNICORN_THREADS:-4}
       GUNICORN_TIMEOUT: ${GUNICORN_TIMEOUT:-60}
+      GUNICORN_PRELOAD: ${GUNICORN_PRELOAD:-false}
       # Wachenterminal und lokales Zertifikat (docs/PI-WACHENTERMINAL.md)
       TERMINAL_ENABLED: ${TERMINAL_ENABLED:-false}
       TERMINAL_IDLE_SECONDS: ${TERMINAL_IDLE_SECONDS:-120}
@@ -299,6 +310,8 @@ services:
     # Plant außerdem ohne Cron auf dem Host die Fristen-Erinnerungen
     # (höchstens stündlich) und die Wochenübersicht (je ISO-Woche ab Montag
     # 06:00 Ortszeit); der letzte Lauf steht in der Datenbank.
+    # Verschickt außerdem alle paar Sekunden Einmalpasswörter aus
+    # „Passwort vergessen?“ und Hinweise zum eigenen Konto.
     # Nach jedem erfolgreichen Durchlauf wird die Heartbeat-Datei erneuert;
     # nach 10 Fehlversuchen in Folge beendet sich der Befehl mit Fehler und
     # Docker startet ihn neu.
@@ -333,11 +346,22 @@ services:
       DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-}
       # Entschlüsselt das SMTP-Passwort aus Einstellungen → Anbindungen.
       CRYPTO_MASTER_KEY: ${CRYPTO_MASTER_KEY:-}
+      CRYPTO_PREVIOUS_MASTER_KEY: ${CRYPTO_PREVIOUS_MASTER_KEY:-}
       # Öffentliche Demo: dann verschickt der Dienst keine E-Mails.
       DEMO_MODE: ${DEMO_MODE:-false}
       DEMO_SANDBOX: ${DEMO_SANDBOX:-false}
+      # „Passwort vergessen?“: Admins bekommen nur mit zweitem Faktor ein Einmalpasswort.
+      # Wie im web-Dienst, sonst zählt ein Passkey hier nicht als zweiter Faktor.
+      MFA_ENABLED: ${MFA_ENABLED:-true}
+      WEBAUTHN_ENABLED: ${WEBAUTHN_ENABLED:-true}
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
+      WEBAUTHN_ORIGIN: ${WEBAUTHN_ORIGIN:-}
       # Zusätzliche Adresse für Störungsmeldungen der Host-Überwachung.
       HEALTH_ALERT_EMAIL: ${HEALTH_ALERT_EMAIL:-}
+      # Schwellen für Anmeldefehler, wie im web-Dienst.
+      HEALTH_AUTH_FAILURES_MAX_15MIN: ${HEALTH_AUTH_FAILURES_MAX_15MIN:-50}
+      HEALTH_AUTH_LOCKOUTS_MAX_24H: ${HEALTH_AUTH_LOCKOUTS_MAX_24H:-10}
+      HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN: ${HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN:-10}
     depends_on:
       web:
         condition: service_healthy
@@ -345,7 +369,7 @@ services:
     # weder db noch redis ("failed to resolve host 'db'").
     networks:
       - app-db
-      # Ausgehend nur für SMTP (E-Mail-Erinnerungen), falls EMAIL_HOST gesetzt ist.
+      # Ausgehend nur für SMTP (Erinnerungen, Einmalpasswörter), falls EMAIL_HOST gesetzt ist.
       - egress
     volumes:
       # Zustand der Host-Überwachung: Meldungen an die Master-Admins.
@@ -380,6 +404,9 @@ services:
       PUSH_RELAY_URL: ${PUSH_RELAY_URL:-}
       PUSH_RELAY_TOKEN: ${PUSH_RELAY_TOKEN:-}
       PUSH_ALLOWED_ENDPOINT_HOSTS: ${PUSH_ALLOWED_ENDPOINT_HOSTS:-}
+      # Demo: dann verschickt der Dienst keinen Push.
+      DEMO_MODE: ${DEMO_MODE:-false}
+      DEMO_SANDBOX: ${DEMO_SANDBOX:-false}
       # Kein REDIS_URL: der Worker liegt nicht im Redis-Netz (app-db).
     depends_on:
       web:
@@ -569,6 +596,7 @@ services:
     environment:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
       CRYPTO_MASTER_KEY: ${CRYPTO_MASTER_KEY:-}
+      CRYPTO_PREVIOUS_MASTER_KEY: ${CRYPTO_PREVIOUS_MASTER_KEY:-}
       DJANGO_DEBUG: "false"
       DB_HOST: db
       DB_NAME: ${POSTGRES_DB}

@@ -72,6 +72,15 @@ class MonitoringInstallerTests(SimpleTestCase):
                 result = self.call(f'detect_layout "{self.install(layout)}"')
                 self.assertEqual(result.stdout.strip(), layout, result.stderr)
 
+    def test_proxy_mode_is_checked_on_loopback(self):
+        target = self.install("local")
+        env_file = target / ".env"
+        env_file.write_text("WACHBUCH_MODE=proxy\nWACHBUCH_HOSTNAME=cloud.example.org\nHTTP_PORT=8090\n")
+        self.assertEqual(self.call(f'detect_layout "{target}"').stdout.strip(), "local")
+        health = self.root / "health.env"
+        self.call(f'write_lan_health_env "{health}" local "{target}"')
+        self.assertIn("HEALTH_URL=http://127.0.0.1:8090/healthz/\n", health.read_text())
+
     def test_internet_layout_is_refused_with_hint(self):
         result = self.call(f'detect_layout "{self.install("domain")}"')
         self.assertEqual(result.returncode, 1)

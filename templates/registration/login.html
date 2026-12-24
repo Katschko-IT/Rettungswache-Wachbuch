@@ -15,7 +15,7 @@
     <p><a class="text-action" href="{% url 'vorfuehrung' %}">{% translate "Erst ohne Anmeldung ansehen: zur Vorführung" %}</a></p>
   </div>
   {% endif %}
-  <form method="post" class="form-card">
+  <form method="post" class="form-card" data-password-reveal="{% translate 'Passwort anzeigen' %}" data-password-hide="{% translate 'Passwort verbergen' %}">
     {% csrf_token %}
     {% include "core/form_errors.html" %}
     {{ form.as_p }}
@@ -24,6 +24,9 @@
       <button class="button primary" type="submit">{% translate "Anmelden" %}</button>
     </div>
   </form>
+  {% if password_reset_offered %}
+  <p><a class="text-action" href="{% url 'password_reset_request' %}">{% translate "Passwort vergessen?" %}</a></p>
+  {% endif %}
   <p class="hint">{% translate "Für die Anmeldung werden ausschließlich technisch notwendige Sicherheitscookies verwendet." %} <a href="{% url 'privacy' %}">{% translate "Datenschutz- und Cookie-Informationen" %}</a></p>
   {% if registration_enabled %}
   <p><a class="text-action" href="{% url 'register' %}">{% translate "Neues Konto registrieren" %}</a></p>

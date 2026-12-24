@@ -77,7 +77,7 @@ Dieses Dokument beschreibt die Architektur, Datenmodelle, gesetzlichen Normen un
   - Export als Apotheken-Bestellschein (CSV mit PZN, Bezeichnung, Menge, Einheit).
   - 1-Klick-Übergabe als synchronisierte Tagesaufgabe in das Wachbuch.
 - **1-Scan Express-Umlagerung**:
-  - Direkte Buchung von Artikeln aus dem Zentrallager auf ein Zielfahrzeug per Scan der PZN, GTIN oder Lot-Nummer.
+  - Direkte Buchung von Artikeln aus dem Zentrallager oder Medikamentenkühlschrank auf ein Zielfahrzeug per Scan der PZN, GTIN oder Lot-Nummer. Gebucht wird die nicht abgelaufene Charge mit dem frühesten Verfall, die genug Bestand hat.
 - **BfArM-Rückruf-Filter**:
   - Sofortige Quarantäne und Sperrung betroffener Chargen im gesamten Bestand.
 - **Stammdaten-Import** (`/einstellungen/import/`, nur Master-Admin):
@@ -205,7 +205,7 @@ Die Seite `/mehr/` („Alle Bereiche“) zeigt alle für die Rolle erreichbaren 
 
 1. **🚑 Fachmodule**: Medizingeräte, Lager & Material, Fuhrpark, Organisation, Wachen-Display.
 2. **📋 Wachbetrieb & Alltagsorganisation**: Mängel, Geräte & Pool, Tagesaufgaben, Auswertung, Checklisten, Prüfintervalle, Kalender, Pinnwand, Kaffeekasse, Geburtstage.
-3. **📢 Kommunikation & Wissen**: Neuigkeiten, Wachen-Wiki, Meldungen & Verkehr, Wachenchat (Signal-Gruppe).
+3. **📢 Kommunikation & Wissen**: Neuigkeiten, Wachen-Wiki, Meldungen & Verkehr, Chat (Wachenchat, Gruppen, Einzelchats).
 4. **⚙️ Wachenverwaltung & Sicherheit**: Mein Konto, App-Tokens / API, Display-Tokens, Team & Rollen, Einladungen, Darstellung & Leiste, Wacheneinstellungen, Audit-Log, Zwei-Faktor / Passkeys, Push-Mitteilungen, Technische Verwaltung.
 
 **Features**:
@@ -231,7 +231,8 @@ Zeitzone der Wache. Der Bericht enthält nur Daten der eigenen Wache.
   dem MP-Buch. Frühere Bestände lassen sich damit nicht rekonstruieren.
 - **Desinfektionsnachweise** erscheinen nach Beginn der Desinfektion. Stufe und
   Einwirkzeit sehen im Bericht nur Master-Admins.
-- **Fristen** sind die aktuell offenen Termine mit Fälligkeit im Zeitraum.
+- **Fristen** sind die aktuell offenen Termine mit Fälligkeit bis zum Ende des
+  Zeitraums. Ältere offene Fristen sind mit „vor dem Zeitraum fällig“ gekennzeichnet.
   Es gelten die Regeln der Fristen-Erinnerungen, etwa Monatsende für STK und
   Jahresende für MTK. Für künftige Termine ein späteres Enddatum wählen.
 - Die **Lesequote** zählt je aktiver Dienstanweisung mit Lesepflicht, wie viele

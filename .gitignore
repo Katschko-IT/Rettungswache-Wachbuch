@@ -34,3 +34,11 @@ db.sqlite3
 
 # axe-core-Prüfung (tests/a11y): npm ci legt die Pakete hier ab.
 node_modules/
+
+# Ausgefüllte Betreiberangaben (docs/BETREIBERANGABEN.md)
+betreiber.json
+
+# Gebaute Webseite und Folien mit Betreiberangaben (site/build.py)
+/_site/
+/_praesentation/
+/_vorschau/

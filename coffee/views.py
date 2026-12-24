@@ -25,6 +25,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from core.access import CONTENT_ROLES, membership_required, station_module_required
 from core.csv_safety import starts_like_formula
+from core.form_once import once_per_form
 from core.models import Membership
 from core.services import audit
 
@@ -142,6 +143,7 @@ def coffee(request):
 @membership_required(CONTENT_ROLES)
 @station_module_required("coffee_enabled")
 @require_http_methods(["GET", "POST"])
+@once_per_form("coffee")
 def coffee_pay(request):
     """Selbst abhaken: Bargeld in die Kasse gelegt oder überwiesen."""
     station = request.membership.station
@@ -239,9 +241,15 @@ def coffee_book(request):
     months = logic.year_months(year)
     statuses = logic.station_statuses(station)
     year_start, year_end = months[0], months[-1]
+    # „Wieder aufnehmen“ verschiebt den Beginn; frühere Jahre zeigen die gebuchten Beiträge.
+    charged_users = CoffeeEntry.objects.filter(
+        station=station, kind=CoffeeEntry.Kind.FEE, period__range=(year_start, year_end)
+    ).values("member_id")
     participants = (
-        CoffeeParticipant.objects.filter(station=station, since__lte=year_end)
-        .filter(Q(until__isnull=True) | Q(until__gte=year_start))
+        CoffeeParticipant.objects.filter(station=station)
+        .filter(
+            Q(since__lte=year_end) & (Q(until__isnull=True) | Q(until__gte=year_start)) | Q(user_id__in=charged_users)
+        )
         .select_related("user")
         .order_by("user__first_name", "user__username")
     )
@@ -311,6 +319,7 @@ def coffee_book(request):
 @membership_required(CASHIER)
 @station_module_required("coffee_enabled")
 @require_POST
+@once_per_form("coffee_book")
 def coffee_cash_received(request, user_id):
     """Ein Tipp in der Mappe: ein Monatsbeitrag bar erhalten."""
     station = request.membership.station
@@ -475,6 +484,7 @@ def coffee_ledger(request):
 @membership_required(CASHIER)
 @station_module_required("coffee_enabled")
 @require_http_methods(["GET", "POST"])
+@once_per_form("coffee")
 def coffee_create(request):
     station = request.membership.station
     form = CoffeeEntryForm(request.POST or None, station=station)
@@ -583,10 +593,15 @@ def coffee_participants(request):
             participant.until = current
             message = _("%(person)s zahlt ab nächstem Monat keinen Beitrag mehr.")
         else:
+            if participant.until and participant.until < current:
+                # Pausenmonate bleiben beitragsfrei. Vorher fehlende Monate der alten
+                # Teilnahme buchen, danach zählt nur noch der neue Beginn.
+                logic.ensure_fees(station)
+                participant.since = max(participant.since, current)
             participant.until = None
             message = _("%(person)s zahlt wieder den Monatsbeitrag.")
-        participant.save(update_fields=["until"])
-        audit(request.user, station, "coffee.participant_changed", participant, {"fields": ["until"]})
+        participant.save(update_fields=["since", "until"])
+        audit(request.user, station, "coffee.participant_changed", participant, {"fields": ["since", "until"]})
         messages.success(request, message % {"person": _person(participant.user)})
         return redirect("coffee_participants")
     participants = (
@@ -667,6 +682,7 @@ def coffee_cash(request):
 @membership_required(CONTENT_ROLES)
 @station_module_required("coffee_enabled")
 @require_http_methods(["GET", "POST"])
+@once_per_form("coffee_cash")
 def coffee_purchase(request):
     station = request.membership.station
     form = CoffeePurchaseForm(request.POST or None)
@@ -698,6 +714,7 @@ def coffee_purchase(request):
 @membership_required(CASHIER)
 @station_module_required("coffee_enabled")
 @require_http_methods(["GET", "POST"])
+@once_per_form("coffee_cash")
 def coffee_movement(request):
     station = request.membership.station
     form = CoffeeMovementForm(request.POST or None)
@@ -729,6 +746,7 @@ def coffee_movement(request):
 @membership_required(CASHIER)
 @station_module_required("coffee_enabled")
 @require_http_methods(["GET", "POST"])
+@once_per_form("coffee_cash")
 def coffee_count(request):
     """Kassensturz: Bargeld zählen und mit dem Soll vergleichen."""
     station = request.membership.station

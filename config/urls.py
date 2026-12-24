@@ -4,11 +4,12 @@ from django.urls import include, path
 from django.utils.functional import lazy
 from django.views.generic import RedirectView
 
-from core import account_views, community_views, qr_login_views, secure_views
+from core import account_views, community_views, password_reset_views, qr_login_views, secure_views
 from core.auth_views import PasswordLoginView
 from core.views import (
     healthz,
     legal_notice,
+    mfa_authenticator,
     mfa_disable,
     mfa_setup,
     mfa_verify,
@@ -56,6 +57,7 @@ urlpatterns = [
     path("datenschutz/", privacy_notice, name="privacy"),
     path("impressum/", legal_notice, name="legal_notice"),
     path("anmelden/", PasswordLoginView.as_view(), name="login"),
+    path("anmelden/passwort-vergessen/", password_reset_views.password_reset_request, name="password_reset_request"),
     path("registrieren/", community_views.register, name="register"),
     path("konto/", community_views.account_home, name="account_home"),
     path("konto/avatar/<int:user_id>/", community_views.avatar_image, name="avatar_image"),
@@ -67,6 +69,8 @@ urlpatterns = [
     path("anmelden/mfa/passkey/optionen/", account_views.passkey_mfa_options, name="passkey_mfa_options"),
     path("anmelden/mfa/passkey/pruefen/", account_views.passkey_mfa_verify, name="passkey_mfa_verify"),
     path("konto/mfa/", mfa_setup, name="mfa_setup"),
+    path("konto/mfa/authenticator/", mfa_authenticator, name="mfa_authenticator"),
+    path("konto/mfa/spaeter/", account_views.mfa_hint_later, name="mfa_hint_later"),
     path("konto/mfa/deaktivieren/", mfa_disable, name="mfa_disable"),
     path("konto/mfa/passkey/optionen/", account_views.passkey_register_options, name="passkey_register_options"),
     path("konto/mfa/passkey/pruefen/", account_views.passkey_register_verify, name="passkey_register_verify"),
@@ -92,7 +96,10 @@ urlpatterns = [
     path("anmelden/qr/<uuid:login_id>/ablehnen/", qr_login_views.qr_login_deny, name="qr_login_deny"),
     path("anmelden/qr/<uuid:login_id>/exchange/", qr_login_views.qr_login_exchange, name="qr_login_exchange"),
     path("abmelden/", qr_login_views.QrLogoutView.as_view(), name="logout"),
+    # Eigenes Passwort nur an einer Stelle: mit Versuchsgrenze und Ende der App-Tokens.
+    path("django-admin/password_change/", RedirectView.as_view(pattern_name="account_home")),
     path("django-admin/", admin.site.urls),
     path("api/v1/", include("core.api.urls")),
+    path("verwaltung/", include("core.administration_urls")),
     path("", include("core.urls")),
 ]

@@ -14,7 +14,7 @@
   {% for group in book.groups %}
     {% include "core/_paper_contact_table.html" with caption=group.label contacts=group.contacts %}
   {% endfor %}
-  <div class="paper-scroll">
+  <div class="paper-scroll" tabindex="0" role="region" aria-label="{% translate 'Nachträge von Hand' %}">
   <table class="paper-table paper-rows">
     <caption>{% translate "Nachträge von Hand" %}</caption>
     <thead><tr><th scope="col">{% translate "Name oder Einrichtung" %}</th><th scope="col">{% translate "Rufnummer" %}</th><th scope="col">{% translate "Hinweis zum Kontakt" %}</th></tr></thead>

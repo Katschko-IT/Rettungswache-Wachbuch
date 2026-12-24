@@ -9,7 +9,7 @@
 <section class="access-panel qr-wait-panel" data-qr-wait-container data-start-url="{% url 'qr_login_start' %}" data-login-id="{{ login_id }}">
   <p class="context-line">{% translate "Schnellanmeldung" %}</p>
   <h1>{% translate "Mit QR-Code anmelden" %}</h1>
-  <p class="lead">{% translate "Scannen Sie diesen Code mit der Kamera Ihres bereits angemeldeten Dienstgeräts." %}</p>
+  <p class="lead">{% translate "Scanne diesen Code mit der Kamera deines bereits angemeldeten Handys." %}</p>
 
   <div class="qr-box">
     <div class="qr-placeholder" data-qr-placeholder>{% translate "QR-Code wird geladen..." %}</div>
@@ -40,7 +40,7 @@
   </div>
 
   <p class="hint">
-    {% translate "Keine Kamera? Öffnen Sie auf Ihrem Smartphone" %} <code>{% translate "/anmelden/qr/" %}</code> {% translate "und geben Sie den manuellen Code ein." %}
+    {% translate "Keine Kamera? Öffne auf deinem angemeldeten Handy diese Adresse und gib dort den manuellen Code ein:" %} <code>{{ manual_url }}</code>
   </p>
   <p class="hint">
     <a class="text-action" href="{% url 'login' %}">{% translate "Zurück zur normalen Anmeldung mit Passwort" %}</a>

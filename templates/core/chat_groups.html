@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Gruppen" %} | {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-heading narrow">
+  <p class="context-line">{% translate "Nur Mitglieder" %}</p>
+  <h1>{% translate "Gruppen" %}</h1>
+  <p class="lead">{% translate "Nur Mitglieder sehen eine Gruppe. Nachrichten sind Ende-zu-Ende-verschlüsselt; Gruppenname und Mitgliederliste speichert der Server lesbar." %}</p>
+</header>
+{% include "core/_chat_tabs.html" with chat_tab="groups" %}
+<section class="section-block narrow">
+  <h2>{% translate "Meine Gruppen" %}</h2>
+  <div class="member-list-clean">
+    {% for group in groups %}
+      <article>
+        <div>
+          <strong>{{ group.name }}</strong>
+          <span>{% blocktranslate count counter=group.member_count %}{{ counter }} Mitglied{% plural %}{{ counter }} Mitglieder{% endblocktranslate %} · {{ group.updated_at|date:"d.m.Y H:i" }}</span>
+        </div>
+        <a class="button secondary" href="{% url 'chat_group_thread' group.pk %}">{% translate "Öffnen" %}<span class="sr-only"> {{ group.name }}</span></a>
+      </article>
+    {% empty %}
+      <p class="empty-state">{% translate "Du bist noch in keiner Gruppe." %}</p>
+    {% endfor %}
+  </div>
+</section>
+<section class="section-block narrow">
+  <h2>{% translate "Neue Gruppe" %}</h2>
+  <form method="post" class="form-card" data-submit-once>
+    {% csrf_token %}
+    <p><label>{% translate "Gruppenname" %} <input type="text" name="name" value="{{ entered_name }}" maxlength="{{ name_max }}" autocomplete="off" required aria-describedby="group-name-hint"></label></p>
+    <p id="group-name-hint" class="helptext">{% translate "Der Name wird nicht verschlüsselt. Keine Patienten- oder Einsatzangaben." %}</p>
+    <fieldset class="chat-people">
+      <legend>{% translate "Mitglieder" %}</legend>
+      {% for person in people %}{% include "core/_chat_person.html" with field="member_ids" %}{% empty %}<p class="empty-state">{% translate "Keine weiteren Kollegen." %}</p>{% endfor %}
+    </fieldset>
+    <button class="button primary" type="submit">{% translate "Gruppe anlegen" %}</button>
+  </form>
+</section>
+{% include "core/_chat_privacy.html" %}
+{% endblock %}

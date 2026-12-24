@@ -14,10 +14,24 @@ if [ ! -f .env ]; then
   exit 1
 fi
 
-set -a
-# shellcheck disable=SC1091
-. ./.env
-set +a
+# Werte gezielt lesen statt .env zu exportieren: Compose bevorzugt Variablen
+# der Shell vor .env und startete die Dienste sonst mit den alten Passwörtern.
+env_get() {
+  value=$(sed -n "s/^$1=//p" .env | tail -n 1)
+  case "$value" in
+    \'*\') value=${value#\'}; value=${value%\'} ;;
+    \"*\") value=${value#\"}; value=${value%\"} ;;
+  esac
+  printf '%s' "$value"
+}
+
+unset APP_DB_PASSWORD FEED_DB_PASSWORD BACKUP_DB_PASSWORD PUSH_DB_PASSWORD
+POSTGRES_DB=$(env_get POSTGRES_DB)
+POSTGRES_USER=$(env_get POSTGRES_USER)
+APP_DB_USER=$(env_get APP_DB_USER)
+FEED_DB_USER=$(env_get FEED_DB_USER)
+BACKUP_DB_USER=$(env_get BACKUP_DB_USER)
+PUSH_DB_USER=$(env_get PUSH_DB_USER)
 
 : "${POSTGRES_DB:?}"
 : "${POSTGRES_USER:?}"
@@ -66,5 +80,6 @@ awk -v app="$NEW_APP" -v feed="$NEW_FEED" -v backup="$NEW_BACKUP" -v push="$NEW_
 cp "$TMP" .env
 
 echo "Updated .env. Restarting web, notify-worker, housekeeping, feed-worker, backup and push-worker ..."
-docker compose up -d --force-recreate web notify-worker housekeeping feed-worker backup push-worker
+docker compose up -d --force-recreate --wait --wait-timeout 600 \
+  web notify-worker housekeeping feed-worker backup push-worker
 echo "Done. Verify /healthz/ and worker logs."

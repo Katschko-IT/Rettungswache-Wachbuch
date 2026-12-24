@@ -3,7 +3,7 @@
 Eine Installation ist genau eine Wache; ihr Betreiber (Träger, Verein oder
 Person) steht im Impressum (§ 5 DDG) und ist Verantwortlicher im Sinne von
 Art. 13 DSGVO. Die Angaben werden im Einrichtungsassistenten erfasst und von
-Admins unter Einstellungen → Impressum & Datenschutz gepflegt.
+Admins unter Verwaltung → Impressum & Datenschutz gepflegt.
 """
 
 from __future__ import annotations

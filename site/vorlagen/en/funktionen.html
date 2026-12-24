@@ -1,0 +1,124 @@
+title: Features – Staffeta, the station logbook for ambulance stations
+description: Every area of Staffeta: handovers, checklists, fleet, medical devices, stores, chat, administration, station terminal and apps.
+og_title: Features – Staffeta, the station logbook for ambulance stations
+og_description: Every area of Staffeta: handovers, checklists, fleet, medical devices, stores, chat, administration, station terminal and apps.
+---
+<div class="pub-wrap seiten-kopf">
+  <h1>All features</h1>
+  <p class="pub-lead">These areas are implemented. Each station only switches on what it uses.</p>
+</div>
+<section class="pub-section">
+  <div class="pub-wrap">
+    <div class="feature-groups">
+      <div class="feature-group">
+        <h2 class="gruppe">Station routine</h2>
+        <ul class="feature-list">
+          <li><strong>Overview</strong><span>Shows first what needs attention.</span></li>
+          <li><strong>Handovers</strong><span>Priority, status, history and personal acknowledgement. Open items go to the next shift.</span></li>
+          <li><strong>Tasks and checklists</strong><span>Routine per day and weekday, recurring checks, documented completion.</span></li>
+          <li><strong>Chat</strong><span>Station chat, groups and one-to-one chats, stored encrypted. Administrators can switch on pictures and short videos.</span></li>
+          <li><strong>Calendar, pinboard, news, wiki</strong><span>Events with public holidays, notices, read receipts.</span></li>
+          <li><strong>Coffee fund</strong><span>Contributions, purchases and cash count as a running ledger.</span></li>
+        </ul>
+      </div>
+      <div class="feature-group">
+        <h2 class="gruppe">Specialist modules</h2>
+        <ul class="feature-list">
+          <li><strong>Defects</strong><span>Deadline, photo, responsible person and history.</span></li>
+          <li><strong>Fleet</strong><span>Shift takeover, disinfection with contact time, inspection deadlines.</span></li>
+          <li><strong>Medical devices</strong><span>Device log modelled on the German MPBetreibV, with locks and release.</span></li>
+          <li><strong>Stores and supplies</strong><span>Batches, expiry dates, minimum stock and order proposals.</span></li>
+          <li><strong>Instructions</strong><span>Versions with personal read receipts.</span></li>
+          <li><strong>Inspection report</strong><span>Device log, disinfection, deadlines and reading rates to print.</span></li>
+        </ul>
+      </div>
+      <div class="feature-group">
+        <h2 class="gruppe">Access and operations</h2>
+        <ul class="feature-list">
+          <li><strong>My account</strong><span>Name, picture, password and second factor in your own hands. Passkeys are possible.</span></li>
+          <li><strong>Administration</strong><span>Open items, setup list and all settings. Five roles with a clear overview of rights.</span></li>
+          <li><strong>Station terminal</strong><span>Touch screen with a station code, usable without a keyboard.</span></li>
+          <li><strong>Wall display</strong><span>Full-screen view for a monitor or TV.</span></li>
+          <li><strong>Phone</strong><span>Android app that announces its own updates, web app on the iPhone.</span></li>
+          <li><strong>Backup and updates</strong><span>Daily backups; optional nightly updates that roll back if the start fails.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pub-section">
+  <div class="pub-wrap">
+    <div class="pub-section-head">
+      <h2>More screens</h2>
+      <p class="pub-muted">Pictures of the running application with synthetic data. They show the German interface.</p>
+    </div>
+    <div class="shot-grid">
+      <figure class="shot half">
+        <div class="device"><img src="{{root}}assets/design/screens/mpg-desktop-dark.webp" width="1440" height="900" alt="Medical devices in dark mode with inspection deadlines, one overdue device and round buttons per device." loading="lazy"></div>
+        <figcaption><strong>Medical devices</strong>Inspection deadlines and function checks. A device with an open defect stays locked until the shift lead releases it.</figcaption>
+      </figure>
+      <figure class="shot half">
+        <div class="device"><img src="{{root}}assets/design/screens/display-monitor-dark.webp" width="1440" height="810" alt="Full-screen wall display: time, time bar, daily tasks, state of the vehicles, device deadlines and supply warnings." loading="lazy"></div>
+        <figcaption><strong>Wall display</strong>Readable from a distance, updates itself.</figcaption>
+      </figure>
+      <figure class="shot half">
+        <div class="device"><img src="{{root}}assets/design/screens/overview-desktop-dark.webp" width="1440" height="900" alt="Overview on a desktop in the dark night-shift mode with muted colours." loading="lazy"></div>
+        <figcaption><strong>Night shift</strong>Dark surfaces so the screen does not dazzle at night.</figcaption>
+      </figure>
+      <figure class="shot phone">
+        <div class="device device-phone-flat"><img src="{{root}}assets/design/screens/tasks-phone-light.webp" width="390" height="844" alt="Daily tasks on a phone with completed and open items and the daily routine." loading="lazy"></div>
+        <figcaption><strong>Daily tasks</strong>A tick counts for the current day.</figcaption>
+      </figure>
+      <figure class="shot phone">
+        <div class="device device-phone-flat"><img src="{{root}}assets/design/screens/account-phone-light.webp" width="390" height="844" alt="My account on a phone with profile picture and personal settings." loading="lazy"></div>
+        <figcaption><strong>My account</strong>You change what concerns you.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="pub-section">
+  <div class="pub-wrap">
+    <div class="pub-section-head"><h2>Technology</h2></div>
+    <table class="facts">
+      <caption class="sr-only">Technical facts</caption>
+      <tbody>
+        <tr><th scope="row">Application</th><td>Django 6.1 on Python 3.15, Gunicorn, WhiteNoise</td></tr>
+        <tr><th scope="row">Database</th><td>PostgreSQL 17 with separate roles for app, feeds, push and backup</td></tr>
+        <tr><th scope="row">Operations</th><td>Docker Compose with ready-made images for amd64 and arm64</td></tr>
+        <tr><th scope="row">Access</th><td>Caddy as HTTPS proxy; the application itself only listens locally</td></tr>
+        <tr><th scope="row">Minimum</th><td>1 vCPU, 1 GB RAM; for several devices and backups 2 vCPU and 2 GB RAM</td></tr>
+        <tr><th scope="row">Licence</th><td>AGPL-3.0, complete source code</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="pub-section">
+  <div class="pub-wrap">
+    <div class="pub-section-head"><h2>Frequently asked questions</h2></div>
+    <div class="faq">
+      <details>
+        <summary>Does it need an internet connection?</summary>
+        <p>No. If the server is in the station, work continues on the local network. Updates and extras such as weather, traffic, e-mail and push need the internet.</p>
+      </details>
+      <details>
+        <summary>Who runs the server?</summary>
+        <p>The station or its organisation. There is no central instance.</p>
+      </details>
+      <details>
+        <summary>Can the operator read the chat?</summary>
+        <p>Stored messages, pictures and videos cannot be read by the operator. Sender, recipients, time, group names and size remain visible. In the browser, the program code comes from the server: whoever changes it could read along there. For confidential matters the installed app is the stronger choice.</p>
+      </details>
+      <details>
+        <summary>Does it work on a phone?</summary>
+        <p>Yes. There is an app for Android; on the iPhone Staffeta runs as a web app. Writing needs a connection to the server.</p>
+      </details>
+      <details>
+        <summary>What does Staffeta cost?</summary>
+        <p>Nothing. The source code is licensed under the AGPL-3.0. Costs arise for your own hardware and operation.</p>
+      </details>
+    </div>
+  </div>
+</section>

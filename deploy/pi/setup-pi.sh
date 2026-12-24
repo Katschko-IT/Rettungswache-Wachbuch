@@ -179,35 +179,7 @@ sh "$REPO_DIR/deploy/lan/setup-monitoring.sh" --dir "$REPO_DIR" --yes \
 say "Kiosk-Browser für den Touch-Bildschirm"
 KIOSK_HOME=$(getent passwd "$KIOSK_USER" | cut -d: -f6)
 install -d /usr/local/lib/wachbuch
-cat > /usr/local/lib/wachbuch/kiosk-scale.py <<'PY'
-"""Zoom des Kiosk-Browsers aus der Bildschirmgröße (EDID) berechnen.
-
-Ziel sind etwa 110 CSS-Pixel pro Zoll: Schrift und Tasten wirken dann auf
-10 bis 24 Zoll ähnlich groß. Die Seite bleibt mindestens 1024 CSS-Pixel breit.
-Ergebnis in Viertelschritten zwischen 1 und 2; ohne Angaben 1.
-"""
-import glob
-
-scale = 1.0
-for status in sorted(glob.glob("/sys/class/drm/card*-*/status")):
-    base = status[: -len("status")]
-    try:
-        if open(status).read().strip() != "connected":
-            continue
-        edid = open(base + "edid", "rb").read()
-        modes = open(base + "modes").read().split()
-        width_px = int(modes[0].split("x")[0])
-    except (OSError, ValueError, IndexError):
-        continue
-    width_cm = edid[21] if len(edid) > 22 else 0
-    if not width_cm:
-        continue
-    dpi = width_px / (width_cm / 2.54)
-    scale = min(dpi / 110, width_px / 1024, 2.0)
-    scale = max(1.0, round(scale * 4) / 4)
-    break
-print(f"{scale:g}")
-PY
+install -m 0644 "$REPO_DIR/deploy/lan/kiosk-scale.py" /usr/local/lib/wachbuch/kiosk-scale.py
 cat > /usr/local/bin/wachbuch-kiosk <<KIOSK
 #!/usr/bin/env bash
 # Startet das Wachenterminal im Vollbild. Vertraut nur dem Zertifikat dieses Pi.

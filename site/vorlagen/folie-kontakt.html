@@ -1,0 +1,20 @@
+    <section class="slide" data-title="Kontakt">
+      <div class="pub-wrap">
+        <div class="copy">
+          <p class="pub-kicker">Kontakt</p>
+          <h2>Ausprobieren und melden.</h2>
+          {{#contact_hint}}<p class="pub-lead">{{contact_hint}}</p>{{/contact_hint}}
+        </div>
+        <table class="facts slide-kontakt">
+          <tbody>
+            <tr><th scope="row">Kontakt</th><td>{{operator_name}}</td></tr>
+            <tr><th scope="row">E-Mail</th><td>{{email}}</td></tr>
+            {{#phone}}<tr><th scope="row">Telefon</th><td>{{phone}}</td></tr>{{/phone}}
+            <tr><th scope="row">Webseite</th><td>{{website_host}}</td></tr>
+            {{#demo_url}}<tr><th scope="row">Vorführung</th><td>{{demo_host}}</td></tr>{{/demo_url}}
+            {{#app_url}}<tr><th scope="row">App</th><td>{{app_label}}</td></tr>{{/app_url}}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    

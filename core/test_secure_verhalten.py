@@ -22,7 +22,7 @@ from .models import (
     Station,
     UserCryptoIdentity,
 )
-from .test_chat_api import make_envelope
+from .test_chat_api import P256_JWK, make_envelope
 
 OVERFLOW_NUMBER = "1e999"
 JSON = "application/json"
@@ -30,7 +30,7 @@ JSON = "application/json"
 
 def key_body(**patch):
     body = {
-        "public_jwk": {"kty": "EC", "crv": "P-256", "x": "AAAA", "y": "BBBB"},
+        "public_jwk": P256_JWK,
         "wrapped_private_jwk": "A" * 40,
         "kdf_salt": "c2FsdHNhbHRzYWx0",
         "kdf_iterations": 600_000,
@@ -97,6 +97,8 @@ class CryptoSetupVerhaltenTests(SecureBase):
             "falsche Kurve": key_body(public_jwk={"kty": "EC", "crv": "P-384"}),
             "falscher Schlüsseltyp": key_body(public_jwk={"kty": "RSA", "crv": "P-256"}),
             "öffentlicher Schlüssel Text": key_body(public_jwk="x"),
+            "Punkt nicht auf der Kurve": key_body(public_jwk={**P256_JWK, "y": P256_JWK["x"]}),
+            "Koordinate zu kurz": key_body(public_jwk={**P256_JWK, "x": "AAAA"}),
             "Umschlag zu kurz": key_body(wrapped_private_jwk="A" * 31),
             "Umschlag zu lang": key_body(wrapped_private_jwk="A" * 8001),
             "Umschlag keine Zeichenkette": key_body(wrapped_private_jwk=12345),

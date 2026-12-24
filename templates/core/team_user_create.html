@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n administration_tags %}
 {% block title %}{% translate "Benutzer anlegen" %} | {{ app_name }}{% endblock %}
 {% block content %}
 <a class="back-link" href="{% url 'team' %}">{% translate "Zurück zum Team" %}</a>
@@ -17,4 +17,5 @@
     <a class="button secondary" href="{% url 'team' %}">{% translate "Abbrechen" %}</a>
   </div>
 </form>
+{% role_help functions=False %}
 {% endblock %}

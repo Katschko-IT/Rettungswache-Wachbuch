@@ -27,7 +27,7 @@ Verbindliche Betreiberunterlagen:
 Vor Produktivbetrieb mindestens:
 
 - separaten zufälligen `CRYPTO_MASTER_KEY` verwenden,
-- `MFA_REQUIRED=true` setzen,
+- zweiten Faktor für alle empfehlen und für Admin-Konten einrichten; über die Pflicht (`MFA_REQUIRED=true`) entscheidet der Betreiber (ohne zweiten Faktor genügt der Zugriff auf ein Postfach, um ein Mitgliedskonto zu übernehmen),
 - `SECURE_COOKIES=true` setzen,
 - konkrete Audit-/Log-/Backup-Aufbewahrungsfristen konfigurieren,
 - TLS am Reverse Proxy nach aktuellem freigegebenem Sicherheitsprofil härten,

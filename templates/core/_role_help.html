@@ -1,0 +1,23 @@
+{% load i18n %}
+<section class="form-card narrow role-help">
+  <h2>{% translate "Was darf welche Rolle?" %}</h2>
+  {% for item in roles %}
+  <details class="details-help">
+    <summary>{{ item.label }}</summary>
+    <div class="role-help-body">
+      {% if item.is_admin %}<p>{% translate "Darf auch Einstellungen ändern, die für den ganzen Server gelten." %}</p>{% endif %}
+      {% if item.is_auditor %}<p>{% translate "Liest nur, sieht keine Freitexte aus dem Alltag und darf ausschließlich:" %}</p>{% elif not item.is_member %}<p>{% translate "Zusätzlich zu einem Mitglied:" %}</p>{% endif %}
+      <ul>{% for right in item.rights %}<li>{{ right.label }}</li>{% endfor %}</ul>
+    </div>
+  </details>
+  {% endfor %}
+  {% if functions %}
+  <details class="details-help">
+    <summary>{% translate "Funktionen" %}</summary>
+    <div class="role-help-body">
+      <ul>{% for item in functions %}<li><strong>{{ item.label }}:</strong> {% if item.rights %}{% for right in item.rights %}{{ right.label }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}{% translate "Gibt Erinnerungen, aber keine zusätzlichen Rechte." %}{% endif %}</li>{% endfor %}</ul>
+    </div>
+  </details>
+  {% endif %}
+  <p><a class="button secondary" href="{% url 'administration_roles' %}">{% translate "Wer darf was" %}</a></p>
+</section>

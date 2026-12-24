@@ -2,7 +2,7 @@
 {% load i18n static %}
 {% block title %}{% translate "Checklisten" %} | {{ app_name }}{% endblock %}
 {% block content %}
-<a class="back-link" href="{% url 'more' %}">{% translate "Zurück zu Mehr" %}</a>
+{% if terminal_open_mode %}<a class="back-link" href="{% url 'terminal_menu' %}">{% translate "Zurück zum Start" %}</a>{% else %}<a class="back-link" href="{% url 'more' %}">{% translate "Zurück zu Mehr" %}</a>{% endif %}
 <header class="page-heading">
   <p class="context-line">{% translate "Wachalltag" %}</p>
   <h1>{% translate "Checklisten" %}</h1>
@@ -33,7 +33,7 @@
 {% endif %}
 
 {% if not checklists %}
-<p>{% translate "Es sind keine aktiven Checklisten hinterlegt. Technische Administratoren legen Checklisten unter der Verwaltung an." %}</p>
+<p>{% translate "Noch keine Checkliste in Gebrauch." %} {% if current_membership.role == "admin" and not terminal_open_mode %}<a href="{% url 'administration_checklists' %}">{% translate "Checklisten verwalten" %}</a>{% else %}{% translate "Anlegen kann sie der Master-Admin." %}{% endif %}</p>
 {% endif %}
 {% for checklist in checklists %}
 <section class="form-card checklist-card" id="checkliste-{{ checklist.id }}">

@@ -23,7 +23,7 @@ Legende: **OK** umgesetzt / **Teil** teilweise / **Offen** geplant / **n/a** nic
 | Passwort-Login + Lockout | OK | django-axes |
 | MFA (TOTP) | OK | optional / erzwingbar |
 | Passkeys (WebAuthn) | OK | wenn `WEBAUTHN_RP_ID`/`ORIGIN` gesetzt |
-| Passwort-Recovery-Flow | Offen | bewusst nicht oeffentlich; Admin-Reset |
+| Passwort-Recovery-Flow | OK | Einmalpasswort (30 Minuten, einmalig) per E-Mail oder durch den Master-Admin; zweiter Faktor bleibt Pflicht (`core/password_reset.py`) |
 | Credential Stuffing Monitoring | Teil | Axes-Zaehler, kein zentrales SIEM |
 
 ## V3 Session Management

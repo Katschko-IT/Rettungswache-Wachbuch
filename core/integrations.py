@@ -5,7 +5,7 @@ Alle Versandwege fragen nur hier, ob und womit sie senden. Reihenfolge:
 1. Öffentliche Demo (``DEMO_SANDBOX``): kein Versand.
 2. Wert in der ``.env`` gesetzt: er gilt, die Oberfläche ist für diesen Dienst
    gesperrt.
-3. Sonst der Wert aus ``IntegrationConfig`` (Einstellungen → Anbindungen).
+3. Sonst der Wert aus ``IntegrationConfig`` (Verwaltung → Anbindungen).
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ def email_from_env() -> bool:
 
 
 def email_config() -> EmailConfig | None:
-    if getattr(settings, "DEMO_SANDBOX", False):
+    if getattr(settings, "DEMO_MODE", False) or getattr(settings, "DEMO_SANDBOX", False):
         return None
     if email_from_env():
         return EmailConfig(

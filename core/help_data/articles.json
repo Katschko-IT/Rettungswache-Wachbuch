@@ -64,6 +64,10 @@
     {
      "heading": "App-Tokens",
      "body": "Für die Anbindung von Open-Source-Apps lassen sich persönliche API-Tokens erzeugen und widerrufen. Behandle ein Token wie ein Passwort und widerrufe es, wenn ein Gerät verloren geht."
+    },
+    {
+     "heading": "Wache einrichten",
+     "body": "Unter „Verwaltung“ siehst du alles, was du mit deiner Rolle einstellen darfst. Master-Admins finden dort auch die Einstellungen der Wache, das Team, Lagerorte und Desinfektionsmittel. Die Seite „Wer darf was“ zeigt, wer was darf."
     }
    ]
   },
@@ -86,6 +90,10 @@
     {
      "heading": "App tokens",
      "body": "For connecting open-source apps you can create and revoke personal API tokens. Treat a token like a password and revoke it if a device is lost."
+    },
+    {
+     "heading": "Setting up the station",
+     "body": "\"Administration\" shows everything your role may set up. Master admins also find the station settings, the team, storage locations and disinfectants there. The page \"Roles and rights\" shows who may do what."
     }
    ]
   },
@@ -152,6 +160,10 @@
     {
      "heading": "Checklisten",
      "body": "Checklisten bilden wiederkehrende Prüfungen ab. Prüfintervalle legen fest, ob eine Prüfung täglich, wöchentlich oder monatlich fällig wird. Je Prüfpunkt gilt „in Ordnung“, „nicht in Ordnung“ oder „entfällt“ mit Begründung; Messpunkte brauchen einen Messwert, Werte außerhalb der Grenzwerte gelten als „nicht in Ordnung“. Ein Zwischenstand lässt sich speichern und von der nächsten Person fortsetzen. Beim Abschluss legt „nicht in Ordnung“ einen Mangel mit Rückverweis an, außer der Punkt ist schon als offener Mangel gemeldet. Der Verlauf zeigt jeden Lauf mit Messwerten; Schichtleitung und Master-Admin exportieren ihn als CSV."
+    },
+    {
+     "heading": "Checklisten anlegen und ändern",
+     "body": "Master-Admins legen Checklisten unter „Verwaltung“ → „Checklisten“ an. Je Prüfpunkt lassen sich Einheit, Unter- und Obergrenze eintragen. Ausgefüllte Checklisten bleiben unverändert, wenn du später Prüfpunkte änderst oder entfernst. Für einen anderen Prüfpunkt legst du einen neuen an, statt den alten umzuschreiben. Eine Checkliste, die ihr nicht mehr braucht, nimmst du aus dem Gebrauch; gelöscht wird sie nicht."
     }
    ]
   },
@@ -174,6 +186,10 @@
     {
      "heading": "Checklists",
      "body": "Checklists represent recurring checks. Check intervals define whether a check is due daily, weekly or monthly. Each item is rated \"OK\", \"not OK\" or \"not applicable\" with a reason; measurement items need a value, and values outside the limits count as \"not OK\". A draft can be saved and continued by the next person. On completion, \"not OK\" creates a defect that links back to the run, unless the item is already reported as an open defect. The history shows every run with its values; shift leads and master admins export it as CSV."
+    },
+    {
+     "heading": "Creating and changing checklists",
+     "body": "Master admins create checklists under \"Administration\" → \"Checklists\". Each item can have a unit, a lower limit and an upper limit. Completed checklists stay unchanged when you change or remove items later. For a different check, add a new item instead of rewriting the old one. Take a checklist you no longer need out of use; it is not deleted."
     }
    ]
   },

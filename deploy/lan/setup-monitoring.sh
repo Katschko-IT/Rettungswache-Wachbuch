@@ -1,7 +1,7 @@
 #!/bin/sh
 # Richtet die Überwachung wachwerk-health im Wachen-Netz ein: Raspberry Pi
 # (deploy/pi/setup-pi.sh ruft das Skript selbst auf), Thin Client oder PC mit
-# install.sh --mode lan oder --mode local. Für einen Server im Internet gilt
+# install.sh --mode lan, local oder proxy. Für einen Server im Internet gilt
 # deploy/hetzner/harden-host.sh (docs/HETZNER.md). Anleitung:
 # docs/BETRIEB-PI-LAN.md
 #
@@ -62,7 +62,8 @@ detect_layout() {
     fi
     case "$(file_get "$1/.env" WACHBUCH_MODE)" in
         lan) echo lan ;;
-        local|'') echo local ;;
+        # proxy: web lauscht wie bei local auf Loopback, das Zertifikat hält der Proxy.
+        local|proxy|'') echo local ;;
         domain) die "Server im Internet (--mode domain): bitte deploy/hetzner/harden-host.sh verwenden (docs/HETZNER.md)." ;;
         *) die "Unbekannte Betriebsart (WACHBUCH_MODE) in $1/.env." ;;
     esac

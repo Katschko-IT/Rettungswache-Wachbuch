@@ -12,14 +12,15 @@
     <h2>{% translate "Direkt hier am Bildschirm" %}</h2>
     <ol>
       <li>{% translate "Mit dem Admin-Konto anmelden." %}</li>
-      <li>{% translate "Team → Wachenterminal öffnen." %}</li>
+      <li>{% translate "Verwaltung → Wachenterminal öffnen." %}</li>
       <li>{% translate "„Dieses Gerät als Terminal einrichten“ tippen. Danach erscheint der Sperrbildschirm." %}</li>
     </ol>
     <a class="button primary" href="{% url 'login' %}?next={% url 'terminal_admin' %}">{% translate "Als Admin anmelden" %}</a>
   </article>
   <article class="card">
-    <h2>{% translate "Auf dem Raspberry Pi (Kommandozeile)" %}</h2>
-    <p><code>sudo deploy/pi/register-terminal.sh</code></p>
+    <h2>{% translate "Am Server selbst (Kommandozeile)" %}</h2>
+    <p>Raspberry Pi: <code>sudo deploy/pi/register-terminal.sh</code></p>
+    <p>Ubuntu: <code>sudo sh deploy/lan/setup-kiosk.sh --register</code></p>
     <p class="help-text">{% translate "Der Kiosk-Browser übernimmt die Registrierung beim nächsten Start (sudo reboot)." %}</p>
   </article>
 </section>

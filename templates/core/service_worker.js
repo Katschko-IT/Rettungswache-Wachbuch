@@ -68,7 +68,8 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(request)
       .then(async (response) => {
-        if (response.ok) {
+        // no-store (Chat, Post) darf auch hier nicht liegen bleiben.
+        if (response.ok && !/no-store/i.test(response.headers.get("Cache-Control") || "")) {
           const cache = await caches.open(PAGE_CACHE);
           cache.put(request, response.clone());
         }
@@ -85,6 +86,9 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("message", (event) => {
+  if (event.origin && event.origin !== self.location.origin) {
+    return;
+  }
   if (event.data && event.data.type === "CLEAR_CACHES") {
     event.waitUntil(
       caches.keys().then((keys) => Promise.all(keys.map((key) => caches.delete(key))))

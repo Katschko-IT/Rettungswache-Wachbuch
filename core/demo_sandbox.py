@@ -36,7 +36,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from . import demo_stats
-from .demo import DEMO_ACCOUNTS, DEMO_COLLEAGUES, _seed_content
+from .demo import DEMO_ACCOUNTS, DEMO_ADDRESS, DEMO_COLLEAGUES, _seed_content
 from .demo_models import DemoSandbox
 from .middleware import rate_limit_ip
 from .models import Membership, Station, UserProfile
@@ -71,6 +71,8 @@ BLOCKED_URL_NAMES = frozenset(
         # Würde Konten außerhalb der Demo-Wache hereinholen oder verändern.
         "team_create",
         "membership_mfa_reset",
+        "membership_password_reset",
+        "mfa_authenticator",
         # App-Zugänge überdauern die Sitzung und umgehen die Grenzen unten.
         "api_tokens_manage",
         "mobile_setup_qr",
@@ -84,6 +86,18 @@ BLOCKED_URL_NAMES = frozenset(
 
 # Abmelden und Rollenwechsel bleiben auch nach dem Änderungslimit möglich.
 WRITE_EXEMPT_URL_NAMES = frozenset({"logout", "demo_switch_role"})
+
+
+# Bausteine, für die der Server fremde Dienste abfragen würde. Besucher einer
+# öffentlichen Seite lösen keine Anfragen nach außen aus.
+OUTBOUND_STATION_FIELDS = ("weather_enabled", "traffic_enabled")
+
+
+def without_outbound_modules(request, data) -> bool:
+    """Wetter und Verkehrslage aus den Einstellungen einer Demo-Wache streichen."""
+    if getattr(request, "demo_sandbox", None) is None:
+        return False
+    return bool([field for field in OUTBOUND_STATION_FIELDS if data.pop(field, None)])
 
 
 class DemoUnavailable(Exception):
@@ -211,6 +225,7 @@ def create_sandbox() -> tuple[DemoSandbox, dict[str, User]]:
         holidays_enabled=True,
         checklists_enabled=True,
         is_active=True,
+        **DEMO_ADDRESS,
     )
     sandbox = DemoSandbox.objects.create(station=station, token=token)
     ensure_default_station_tasks(station)
@@ -482,7 +497,9 @@ def write_refusal(request, sandbox: DemoSandbox) -> str | None:
             )
     # Djangos ausgewerteter Medientyp ist klein geschrieben; der Multipart-Parser
     # nimmt jeden Untertyp von multipart/ an (auch „multipart/Form-Data“).
-    if (request.content_type or "").startswith("multipart/"):
+    # Chat-Medien kommen als octet-stream (core/chat_media.py).
+    content_type = request.content_type or ""
+    if content_type.startswith("multipart/") or content_type == "application/octet-stream":
         try:
             incoming = int(request.META.get("CONTENT_LENGTH") or 0)
         except ValueError:
@@ -746,8 +763,11 @@ def _tour_flags(sandbox: DemoSandbox) -> dict:
     return {key: bool(row.get(key)) for key in TOUR_FLAGS}
 
 
-def _ack_target(sandbox: DemoSandbox) -> str:
-    """Übergabe für Schritt 3: die eigene aus Schritt 2, sonst die dringendste."""
+def _ack_target(sandbox: DemoSandbox) -> tuple[str, str]:
+    """Übergabe für Schritt 3 (die eigene aus Schritt 2, sonst die dringendste) und die Rolle dafür.
+
+    Üblich ist Mara (Mitglied). Hat sie die Übergabe selbst geschrieben, quittiert die Schichtleitung.
+    """
     from .models import HandoverEntry
 
     handovers = HandoverEntry.objects.filter(station_id=sandbox.station_id).exclude(
@@ -758,7 +778,10 @@ def _ack_target(sandbox: DemoSandbox) -> str:
         or handovers.filter(priority=HandoverEntry.Priority.URGENT).order_by("-created_at").first()
         or handovers.order_by("-created_at").first()
     )
-    return reverse("handover_detail", args=[target.pk]) if target else reverse("handover_list")
+    if target is None:
+        return reverse("handover_list"), "mitglied"
+    own = target.author.username == sandbox_username(sandbox, "mitglied")
+    return reverse("handover_detail", args=[target.pk]), "schicht" if own else "mitglied"
 
 
 def tour_state(request, sandbox: DemoSandbox, *, refresh: bool = False) -> dict:
@@ -771,7 +794,8 @@ def tour_state(request, sandbox: DemoSandbox, *, refresh: bool = False) -> dict:
     state = None if refresh else request.session.get(TOUR_SESSION_KEY)
     if not isinstance(state, dict) or set(state.get("flags", {})) != set(TOUR_FLAGS):
         flags = _tour_flags(sandbox)
-        state = {"flags": flags, "ack_url": "" if flags["ack"] else _ack_target(sandbox)}
+        ack_url, ack_role = ("", "mitglied") if flags["ack"] else _ack_target(sandbox)
+        state = {"flags": flags, "ack_url": ack_url, "ack_role": ack_role}
         request.session[TOUR_SESSION_KEY] = state
     return state
 
@@ -779,6 +803,7 @@ def tour_state(request, sandbox: DemoSandbox, *, refresh: bool = False) -> dict:
 def build_tour(request, sandbox: DemoSandbox, state: dict) -> dict:
     flags = state["flags"]
     role = current_role_key(request, sandbox)
+    ack_role = state.get("ack_role", "mitglied")
     steps = [
         {
             "key": "overview",
@@ -806,9 +831,13 @@ def build_tour(request, sandbox: DemoSandbox, state: dict) -> dict:
             "short": _("Als Kollegin quittieren"),
             "text": _(
                 "Als Mara (Mitglied) die Übergabe öffnen und „Gelesen – quittieren“ antippen. Den Rollenwechsel erledigt der Rundgang."
+            )
+            if ack_role == "mitglied"
+            else _(
+                "Als Samira (Schichtleitung) die Übergabe öffnen und „Gelesen – quittieren“ antippen. Den Rollenwechsel erledigt der Rundgang."
             ),
             "url": state.get("ack_url") or reverse("handover_list"),
-            "role": "mitglied",
+            "role": ack_role,
             "done": flags["ack"],
         },
         {

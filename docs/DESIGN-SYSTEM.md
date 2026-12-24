@@ -23,6 +23,7 @@ Gerechnet: Tinte auf Papier 13,9:1, Tinte auf Lime 11,6:1, Lime auf Papier nur 1
 - Der Stab: zwei gekippte Hälften (24°), gegeneinander versetzt. Links die Schicht, die geht (Tinte, auf Dunkel Weiß), rechts die, die kommt (Lime). Auf Lime-Grund nur einfarbig.
 - Wortmarke: Das kursive Doppel-f in Sta*ff*eta ist die einzige Lime-Schrift. Sie steht nur im Logo, nie im Fließtext. Das „ff“ hat Abstand zu „a“ und „e“.
 - Das Schichtband zeigt „jetzt“ als Stab: Lime-Kern mit Tinte-Rand (`.sb-now`, `.sb-now-core`).
+- Der Sperrbildschirm des Wachenterminals trägt denselben Stab auf der Oberkante seiner Tafel: Das Band ist der Tag von 0 bis 24 Uhr (`.lock-day-now`). Foto scharf, Uhr und Angaben linksbündig, Spalten nur durch Linien getrennt, eine gefüllte Hauptaktion.
 
 ## Grenzen
 
@@ -160,14 +161,32 @@ zweite Schrift.
 ## Formen
 
 - Blätter (`.section-block`, `.form-card`, `.summary-list`): Fläche
-  `--surface`, 1 px Linie, 4 px Radius, kein Schatten.
+  `--surface`, 1 px Linie, eckig, kein Schatten.
 - Abschnitt = Kopfzeile mit 1 px Tintenlinie darunter, Zeilen mit
   Zeilenlinien. Die Kopfleiste der App schließt mit einer Doppellinie wie der
   Kopf einer Buchseite.
 - Logbuchzeile (`.list-row` mit `time`): Randspalte `--rail` mit Uhrzeit,
   Randlinie `--margin-rule` (1 px), Inhalt, Stempel rechts.
-- Knöpfe: 4 px Radius, mindestens 48 px hoch. Hauptknopf gefüllt in Petrol,
-  Nebenknopf Blatt mit Tintenrand. Kein Farbverlauf, kein Schatten.
+- **Rund löst etwas aus.** Voll rund (`--radius-button`) sind nur Knöpfe:
+  Haupt-, Neben- und Symbolknöpfe, Antworten und Filter zum Antippen, Schalter
+  sowie die Tasten von Ziffernblock und Bildschirmtastatur.
+- **Alles andere ist eckig** (`--radius`, `--radius-sm`, `--radius-lg` sind 0):
+  Stempel, Zeilen, Tabellen, Felder, Kästchen, Meldungen, Fotos und
+  Profilbilder, Blätter, Dialoge, Zähler. Das Logo behält seine Form, der
+  Auswahlkreis eines Radiofelds ist ein Zeichen und kein Knopf.
+- **Eckig und trotzdem antippbar** sind nur: Zeilen und Kacheln mit Pfeil, die
+  Leisten, Felder zum Schreiben oder Wählen, unterstrichene Links. Was wie ein
+  Knopf wirkt, sieht auch so aus; nichts ist rund, das nichts auslöst.
+- **Größe:** jedes Ziel mindestens 48 px (`--touch`), die Hauptaktion 56 px
+  (`--touch-main`), am Wachenterminal beides 64 px. Zwischen Knöpfen
+  mindestens 8 px.
+- Hauptknopf gefüllt in Tinte (`--brand`), Nebenknopf Blatt mit Tintenrand.
+  Lime steht nie auf Knöpfen. Kein Farbverlauf, kein Schatten.
+- Lange Beschriftungen brechen im runden Knopf um; Polster
+  `--button-inline`. Bei sehr großer Schrift auf schmaler Breite steht das
+  Symbol über dem Text und Knöpfe stehen untereinander.
+- `core/test_design_tokens.py` prüft die Regel: keine festen Radien in den
+  Stylesheets und eine Liste der Bausteine, die rund sein dürfen.
 - Nicht verwenden: farbige Seitenstreifen an Flächen (`border-left` in
   Signalfarbe), Symbol auf getönter Kachel, Pillen mit vollem Radius für
   Status, Schatten auf Blättern.
@@ -175,7 +194,7 @@ zweite Schrift.
 ## Stempel (Status)
 
 Jeder Status ist ein Stempel: ausgeschriebenes Adjektiv in Satzschreibung,
-rechteckig (2 px Radius), nie klickbar. Die **Randform** ist das zweite
+eckig, nie klickbar. Die **Randform** ist das zweite
 Signal neben der Farbe – sie bleibt auch in Graustufen und bei
 Farbfehlsichtigkeit lesbar.
 
@@ -295,8 +314,9 @@ Hinweises: Standard, `role="alert"` nur für Fehler. Fortschritt ist kein Live-B
    Accordion oder nur hinter Farbe.
 5. Status und Priorität werden immer ausgeschrieben. Farbe und Randform sind
    nur zusätzlich.
-6. Jedes interaktive Ziel ist mindestens 48 x 48 CSS-Pixel groß (kleine
-   Knöpfe in dichten Listen mindestens 44 x 44).
+6. Jedes interaktive Ziel ist mindestens 48 x 48 CSS-Pixel groß, auch in
+   dichten Listen; die Hauptaktion 56, am Wachenterminal 64. Nur Links mitten
+   im Satz sind ausgenommen.
 7. Mobile beginnt einspaltig; weitere Spalten entstehen erst ab ausreichendem
    Inhaltsplatz, nicht anhand bestimmter Gerätemodelle.
 8. Fließtext bleibt auf ungefähr 65 bis 70 Zeichen pro Zeile begrenzt.
@@ -342,6 +362,7 @@ So wird das Glossar geprüft:
 | Begriff | Englisch | Nicht verwenden | Bedeutung |
 |---|---|---|---|
 | Wache | station | – | Die Rettungswache. Alle Daten gehören genau einer Wache. |
+| Verwaltung | administration | – | Seite mit offenen Punkten, Einrichtung und Einstellungen, die zur eigenen Rolle oder Funktion gehören (`/verwaltung/`). |
 | Übergabe | handover | – | Schichtübergabe als Eintrag mit Status. Nie für ein Fahrzeug, dafür gibt es „Fahrzeugübernahme“. |
 | Lesebestätigung | read confirmation | `Lesequittierung` | Vermerk, dass eine Person eine Übergabe, Neuigkeit oder Dienstanweisung gelesen hat. |
 | Gelesen – quittieren | read – acknowledge | – | Schaltfläche für die Lesebestätigung. Nur mit dem eigenen Konto, nie am Wachenterminal. |
@@ -408,21 +429,25 @@ Leiste wählbar.
 | `tasks` | Tagesaufgaben | Aufgaben | – |
 | `calendar` | Kalender | Kalender | Kachel „Wachenkalender“ |
 | `reports` | Auswertung | Auswertung | Kachel „Auswertung & Kennzahlen“ |
-| `display_tokens` | Display-Links | – | Kachel „Display-Tokens“, h1 und Titel „Wachen-Display“ (wie das Display selbst) |
 | `audit` | Audit | – | Kachel „Audit-Logbuch“ |
 | `push` | Push-Benachrichtigungen | – | Kachel „Push-Mitteilungen“, Titel „Benachrichtigungen“ |
-| `team` | Team & Rollen | – | Titel „Team“ |
-| `invites` | Offene Aktivierungen | – | Kachel „Mitarbeiter-Aktivierungen“ |
 <!-- modulnamen:end -->
 
 ## Informationsarchitektur
 
-Die globale Navigation besitzt vier Punkte:
+Die globale Navigation besitzt vier feste Punkte:
 
 - `Uebersicht`: priorisierte aktive Übergaben und nächste Termine
 - `Uebergaben`: Aktiv, Dringend und Archiv mit Pagination
 - `Kalender`: chronologische Agenda
-- `Mehr`: aktivierte Zusatzmodule und rollenabhaengige Verwaltung
+- `Mehr`: aktivierte Zusatzmodule, eigenes Konto und Hilfe
+
+Wer etwas einrichten darf, sieht zusätzlich `Verwaltung` (`/verwaltung/`). Der
+Eintrag steht nicht im Katalog der Leiste und lässt sich darum nicht entfernen.
+Bis 48rem Breite weicht dafür `Hilfe` aus der Leiste; sie steht dann unter
+`Mehr` und im Fußbereich. Alle Zeilen der Seite stehen in
+`core/administration.py`. Ein Eintrag dort macht ein vorhandenes Recht sichtbar
+und erteilt keines.
 
 Kalendertermine, Tagesaufgaben, Kassenbuchungen, Geburtstagsfreigaben und
 Teamfreigaben werden jeweils auf einer eigenen Seite erfasst. Region zeigt nie
@@ -442,6 +467,25 @@ Neben der viergliedrigen Fachnavigation (`Uebersicht`, `Uebergaben`, `Kalender`,
 - **Barrierefreiheit & Touch-Ziele:** Mindestzielgroesse von **48 x 48 CSS-Pixeln** (`--touch`), sichtbarer Fokusring (`:focus-visible` mit `--focus` und Saum `--focus-ring`, siehe „Barrierefreiheit“), Kennzeichnung der aktiven Seite via `aria-current="page"`.
 - **Mobiles Verhalten:** Im Viewport unter 48rem bricht `.public-nav` sauber um (kein horizontales Scrollen bei 320 CSS-Pixeln) und überdeckt niemals die fixe mobile `app-nav` am unteren Bildschirmrand.
 
+
+### Weg A, Schritt 2: freigegeben für die Zeit nach dem Test
+
+Schritt 1 (runde, große Knöpfe) ist umgesetzt. Schritt 2 ist freigegeben, wird
+aber erst nach den ersten Testtagen gebaut. Bis dahin gilt die Navigation oben.
+
+- Neue Leiste: Heute, Übergaben, Aufgaben, Chat und Mehr.
+- Neue Startseite „Heute“: was für die eigene Rolle offen ist, gesperrte
+  Fahrzeuge, der nächste Termin und genau eine Hauptaktion am Daumen.
+- Neues „Mehr“ für alle übrigen Bereiche.
+
+Vier Bedingungen:
+
+1. „Abmelden“ bleibt an gemeinsam genutzten Geräten im Kopf.
+2. Die Leiste bleibt anpassbar.
+3. Vorher klären, ob der Nachweis beides braucht, „quittieren“ und
+   „verstanden“.
+4. Den zusätzlichen Tipp beobachten: Übergabe schreiben, Mangel melden, Fahrzeug
+   übernehmen und Kaffeekasse brauchen im Entwurf je einen Tipp mehr.
 
 ## Fachmodule (`modules.css`)
 

@@ -8,13 +8,14 @@ für die interne Organisation einer Rettungswache. Die Anwendung organisiert den
 Wachenalltag und ist **kein** Einsatzleit-, Alarmierungs-, Dienstplanungs- oder
 Patientendokumentationssystem.
 
-> **Live ausprobieren: [demo.rwsth.de](https://demo.rwsth.de/)** – anmelden mit
+> **Öffentliche Demo: [demo.staffeta.de](https://demo.staffeta.de/)** (wird gerade
+> eingerichtet, die Adresse antwortet eventuell noch nicht) – anmelden mit
 > **Demo** / **Demo**. Jeder Besuch bekommt eine eigene Wache mit erfundenen
 > Daten und einen kurzen Rundgang; beim Abmelden (spätestens nach zwei Stunden)
 > wird sie gelöscht. Wie die Demo betrieben wird: [`docs/DEMO.md`](docs/DEMO.md).
 
-[Projektwebseite](https://katschko-it.github.io/Rettungswache-Wachbuch/) ·
-[Quellcode der Webseite](site/index.html). Die Projektseite ist statisch, ohne
+[Projektwebseite](https://staffeta.de) ·
+[Quellcode der Webseite](site/vorlagen/de/index.html). Die Projektseite ist statisch, ohne
 JavaScript und ohne externe Ressourcen. Veröffentlichung und Konfiguration sind in
 [`site/README.md`](site/README.md) beschrieben.
 
@@ -285,8 +286,9 @@ Sperrbildschirms stehen unter freien Lizenzen: [`docs/BILDNACHWEISE.md`](docs/BI
 
 Für Handys oder gemeinsame Wachenterminale steht vor dem Loopback-Port ein
 Reverse-Proxy mit TLS. Der Installer richtet dafür den mitgelieferten Caddy ein
-(`--mode lan` oder `--mode domain`) und setzt die passenden Werte. Bei einem eigenen
-Proxy in `.env` mindestens:
+(`--mode lan` oder `--mode domain`) und setzt die passenden Werte. Für einen eigenen
+Proxy gibt es `--mode proxy` (Beispiel über Tailscale:
+[`docs/TESTBETRIEB-TAILSCALE.md`](docs/TESTBETRIEB-TAILSCALE.md)); von Hand in `.env` mindestens:
 
 ```dotenv
 SECURE_COOKIES=true
@@ -346,13 +348,14 @@ und Mitbestimmung sowie eine unabhängige Sicherheitsprüfung. Übersicht:
 
 ## Dokumentation
 
-- [Projektwebseite](https://katschko-it.github.io/Rettungswache-Wachbuch/) · [Quellseite](site/index.html)
+- [Projektwebseite](https://staffeta.de) · [bauen und veröffentlichen](site/README.md) · [Betreiberangaben eintragen](docs/HERMES-BETREIBERANGABEN.md)
 - [Review und Debugging 2026-10-22](docs/REVIEW-2026-10-22.md)
 - [Roadmap](docs/ROADMAP.md) · [Konkurrenzanalyse](docs/KONKURRENZANALYSE.md) · [Funktionsvorschläge](docs/FUNKTIONSVORSCHLAEGE.md) · [UX-Plan](docs/UX-PLAN.md) · [Remediation-Roadmap](docs/REMEDIATION-ROADMAP-2026-08.md)
 - [Fachmodule](docs/MODULES-RETTUNGSDIENST.md) · [Push-Relay für die App](docs/PUSH-RELAY.md)
 - [Architektur](docs/ARCHITECTURE.md)
 - [Betrieb, Backup und Updates](docs/OPERATIONS.md) · [Release veröffentlichen](docs/RELEASE-0.26.0.md)
-- [Öffentliche Demo](docs/DEMO.md) – live unter [demo.rwsth.de](https://demo.rwsth.de/)
+- [Öffentliche Demo](docs/DEMO.md) – Betrieb und Adresse ([demo.staffeta.de](https://demo.staffeta.de/))
+- [Betreiberangaben](docs/BETREIBERANGABEN.md) – eine Datei für Impressum, Datenschutz und Webseite
 - [Lokaler Betrieb ohne WAN](docs/OFFLINE-BETRIEB.md)
 - [API für Mobile-/Drittclients](docs/API.md)
 - [Krypto nach BSI TR-02102](docs/CRYPTO-BSI.md)

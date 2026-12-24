@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import math
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -13,12 +12,26 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_GET, require_http_methods
+from django.utils.translation import gettext
+from django.utils.translation import gettext_noop as _noop
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from . import chat_service
 from .access import CONTENT_ROLES, get_membership, membership_required, station_module_required
+from .auth_session import STEP_UP_MAX_AGE_SECONDS, is_auth_fresh, stale_auth_redirect
 from .avatars import initials_for
+from .chat_identity import IdentityError, save_identity
+from .chat_media import (
+    RATE_WINDOW_SECONDS,
+    ChatMediaError,
+    media_response,
+    readable_media,
+    store_upload,
+    upload_payload,
+)
 from .messaging import (
-    b64url_ok,
+    key_fingerprint,
     ordered_pair,
     parse_user_ids,
     public_keys_for_users,
@@ -29,11 +42,9 @@ from .messaging import (
 )
 from .models import (
     PrivateConversation,
-    PrivateMessage,
     SecureMail,
     SecureMailRecipient,
     UserCryptoIdentity,
-    UserProfile,
 )
 from .services import audit
 
@@ -54,67 +65,32 @@ def _require_crypto(user):
 def crypto_setup(request):
     if not request.user.is_authenticated:
         return redirect(f"{reverse('login')}?next={reverse('crypto_setup')}")
-    identity = _require_crypto(request.user)
     if request.method == "POST" and request.headers.get("Content-Type", "").startswith("application/json"):
         body = _json_body(request)
-        if not body or not isinstance(body, dict):
-            return JsonResponse({"ok": False, "error": "Ungültige Anfrage."}, status=400)
-        raw_iterations = body.get("kdf_iterations")
-        if raw_iterations is None or raw_iterations == "":
-            iterations = 210_000
-        else:
-            if isinstance(raw_iterations, float) and not math.isfinite(raw_iterations):
-                return JsonResponse({"ok": False, "error": "KDF-Iterationen ungültig."}, status=400)
-            try:
-                iterations = int(raw_iterations)
-            except TypeError, ValueError, OverflowError:
-                return JsonResponse({"ok": False, "error": "KDF-Iterationen ungültig."}, status=400)
-        public_jwk = body.get("public_jwk")
-        wrapped = body.get("wrapped_private_jwk")
-        salt = body.get("kdf_salt")
-        if (
-            not isinstance(public_jwk, dict)
-            or public_jwk.get("kty") != "EC"
-            or public_jwk.get("crv") != "P-256"
-            or not b64url_ok(public_jwk.get("x"), max_len=128)
-            or not b64url_ok(public_jwk.get("y"), max_len=128)
-        ):
-            return JsonResponse({"ok": False, "error": "Öffentlicher Schlüssel ungültig."}, status=400)
-        if not isinstance(wrapped, str) or len(wrapped) < 32 or len(wrapped) > 8000:
-            return JsonResponse({"ok": False, "error": "Privater Schlüsselumschlag ungültig."}, status=400)
-        if not isinstance(salt, str) or len(salt) < 16 or len(salt) > 128:
-            return JsonResponse({"ok": False, "error": "Salt ungültig."}, status=400)
-        if iterations < 100_000 or iterations > 1_000_000:
-            return JsonResponse({"ok": False, "error": "KDF-Iterationen ungültig."}, status=400)
-        if identity and not body.get("replace"):
-            return JsonResponse({"ok": False, "error": "Schlüssel existieren bereits."}, status=400)
-        with transaction.atomic():
-            identity, _ = UserCryptoIdentity.objects.update_or_create(
-                user=request.user,
-                defaults={
-                    "public_jwk": {
-                        "kty": "EC",
-                        "crv": "P-256",
-                        "x": public_jwk.get("x"),
-                        "y": public_jwk.get("y"),
-                    },
-                    "wrapped_private_jwk": wrapped,
-                    "kdf_salt": salt,
-                    "kdf_iterations": iterations,
-                },
-            )
-            UserProfile.for_user(request.user)
-            membership = get_membership(request.user)
-            audit(
+        if not body:
+            return JsonResponse({"ok": False, "error": gettext("Ungültige Anfrage.")}, status=400)
+        membership = get_membership(request.user)
+        try:
+            save_identity(
                 request.user,
                 membership.station if membership else None,
-                "crypto.keys_upserted",
-                identity,
-                {"fields": ["public_jwk"]},
+                body,
+                default_iterations=210_000,
+                allow_change=lambda replaced: _require_fresh_login(request),
             )
+        except IdentityError as exc:
+            status = 403 if exc.reason == "denied" else 400
+            return JsonResponse({"ok": False, "error": gettext(exc.message)}, status=status)
         return JsonResponse({"ok": True})
-    from .messaging import key_fingerprint
-
+    if request.method == "GET" and request.GET.get("aendern") == "1":
+        stale = stale_auth_redirect(
+            request,
+            f"{reverse('crypto_setup')}?aendern=1",
+            message=gettext("Zur Sicherheit bitte erneut anmelden, um den Chat-Schlüssel zu ändern."),
+        )
+        if stale:
+            return stale
+    identity = _require_crypto(request.user)
     return render(
         request,
         "core/crypto_setup.html",
@@ -122,8 +98,19 @@ def crypto_setup(request):
             "identity": identity,
             "has_keys": identity is not None,
             "fingerprint": key_fingerprint(identity.public_jwk) if identity else None,
+            "can_change": is_auth_fresh(request, STEP_UP_MAX_AGE_SECONDS),
+            "own_names": [request.user.first_name, request.user.last_name, request.user.get_username()],
         },
     )
+
+
+def _require_fresh_login(request) -> None:
+    """Eine offen gelassene Sitzung darf keinen Schlüssel austauschen."""
+    if not is_auth_fresh(request, STEP_UP_MAX_AGE_SECONDS):
+        raise IdentityError(
+            _noop("Zur Sicherheit bitte neu anmelden. Danach kannst du den Chat-Schlüssel 15 Minuten lang ändern."),
+            "denied",
+        )
 
 
 @require_GET
@@ -161,6 +148,7 @@ def station_member_keys(request):
 
 @membership_required(CONTENT_ROLES)
 @station_module_required("chat_enabled")
+@never_cache
 @require_http_methods(["GET", "POST"])
 def private_chat_home(request):
     station = request.membership.station
@@ -231,6 +219,7 @@ def private_chat_home(request):
 
 @membership_required(CONTENT_ROLES)
 @station_module_required("chat_enabled")
+@never_cache
 @require_http_methods(["GET", "POST"])
 def private_chat_thread(request, pk):
     station = request.membership.station
@@ -242,62 +231,70 @@ def private_chat_thread(request, pk):
     if request.method == "POST" and request.headers.get("Content-Type", "").startswith("application/json"):
         if not identity:
             return JsonResponse({"ok": False, "error": "Bitte zuerst Schlüssel einrichten."}, status=400)
-        body = _json_body(request)
-        if not body:
-            return JsonResponse({"ok": False, "error": "Ungültige Anfrage."}, status=400)
-        try:
-            payload = validate_encrypted_payload(
-                body,
-                required_recipient_ids={request.user.id, other.id},
-            )
-        except ValidationError as exc:
-            return JsonResponse({"ok": False, "error": " ".join(exc.messages)}, status=400)
-        message = PrivateMessage.objects.create(
-            conversation=conversation,
-            author=request.user,
-            ciphertext=payload["ciphertext"],
-            nonce=payload["nonce"],
-            key_wraps=payload["key_wraps"],
-            algo=payload["algo"],
-        )
-        conversation.updated_at = timezone.now()
-        conversation.save(update_fields=["updated_at"])
-        audit(
-            request.user,
-            station,
-            "private_chat.message_created",
-            message,
-            {
-                "fields": ["ciphertext"],
-            },
-        )
-        return JsonResponse({"ok": True, "id": message.pk})
+        return chat_service.send_response(request, conversation=conversation)
 
-    rows = list(PrivateMessage.objects.filter(conversation=conversation, is_hidden=False).select_related("author")[:80])
-    rows.reverse()
-    feed = [serialize_message_for_client(item, request.user.id) for item in rows]
-    for index, item in enumerate(rows):
-        feed[index]["author_name"] = item.author.first_name or item.author.username
-        feed[index]["is_own"] = item.author_id == request.user.id
-    peer_keys = public_keys_for_users([request.user, other])
     return render(
         request,
         "core/private_chat_thread.html",
         {
+            **chat_service.thread_context(
+                chat_service.visible_messages(station, conversation=conversation),
+                public_keys_for_users([request.user, other]),
+                request.membership,
+            ),
             "conversation": conversation,
             "other": other,
-            "other_initials": initials_for(other),
-            "feed": feed,
-            "feed_json": json.dumps(feed),
-            "peer_keys_json": json.dumps(peer_keys),
-            "has_keys": identity is not None,
-            "viewer_id": request.user.id,
         },
     )
 
 
 @membership_required(CONTENT_ROLES)
 @station_module_required("chat_enabled")
+@require_GET
+def private_chat_updates(request, pk):
+    station = request.membership.station
+    conversation = get_object_or_404(PrivateConversation, pk=pk, station=station)
+    if not user_can_access_conversation(request.user, conversation):
+        raise Http404
+    return chat_service.updates_response(
+        request,
+        chat_service.visible_messages(station, conversation=conversation),
+        public_keys_for_users([request.user, conversation.other_user(request.user)]),
+        request.membership,
+    )
+
+
+def _media_error(error):
+    response = JsonResponse({"ok": False, "error": gettext(error.message)}, status=error.status)
+    if error.status == 429:
+        response["Retry-After"] = str(RATE_WINDOW_SECONDS)
+    return response
+
+
+@membership_required(CONTENT_ROLES)
+@require_POST
+def chat_media_upload(request):
+    """Verschlüsselte Datei hochladen – wie ``POST /api/v1/chat/media/``, mit Sitzung und CSRF-Schutz."""
+    try:
+        media = store_upload(request, user=request.user, station=request.membership.station)
+    except ChatMediaError as exc:
+        return _media_error(exc)
+    return JsonResponse(upload_payload(media), status=201)
+
+
+@membership_required(CONTENT_ROLES)
+@require_GET
+def chat_media_download(request, pk):
+    try:
+        media = readable_media(pk, user=request.user, station=request.membership.station)
+    except ChatMediaError as exc:
+        return _media_error(exc)
+    return media_response(media)
+
+
+@membership_required(CONTENT_ROLES)
+@station_module_required("chat_enabled")
+@never_cache
 @require_http_methods(["GET", "POST"])
 def secure_mail_inbox(request):
     station = request.membership.station
@@ -371,6 +368,7 @@ def secure_mail_inbox(request):
 
 @membership_required(CONTENT_ROLES)
 @station_module_required("chat_enabled")
+@never_cache
 @require_GET
 def secure_mail_detail(request, pk):
     station = request.membership.station

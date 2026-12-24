@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Wer darf was" %} | {{ app_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'core/administration.css' %}">{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'administration' %}">{% translate "Zurück zur Verwaltung" %}</a>
+<header class="page-heading">
+  <h1>{% translate "Wer darf was" %}</h1>
+  <p class="lead">{% translate "Rechte der Rollen und Funktionen in dieser Wache. Rolle und Funktionen einer Person änderst du unter Team & Rollen." %}</p>
+</header>
+
+<nav class="administration-filter" aria-label="{% translate 'Nach Rolle filtern' %}">
+  <span class="administration-filter-label">{% translate "Rolle" %}</span>
+  <a href="?{% if function %}funktion={{ function }}{% endif %}"{% if not role %} aria-current="true"{% endif %}>{% translate "Alle" %}</a>
+  {% for value, label in roles %}<a href="?rolle={{ value }}{% if function %}&amp;funktion={{ function }}{% endif %}"{% if role == value %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+<nav class="administration-filter" aria-label="{% translate 'Nach Funktion filtern' %}">
+  <span class="administration-filter-label">{% translate "Funktion" %}</span>
+  <a href="?{% if role %}rolle={{ role }}{% endif %}"{% if not function %} aria-current="true"{% endif %}>{% translate "Keine" %}</a>
+  {% for value, label in functions %}<a href="?{% if role %}rolle={{ role }}&amp;{% endif %}funktion={{ value }}"{% if function == value %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+
+{% if function %}
+<div class="note-box administration-note">
+  <p><strong>{{ function_label }}:</strong> {% if function_gains %}{% translate "Darf zusätzlich zu einem Mitglied:" %} {% for right in function_gains %}{{ right.label }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% else %}{% translate "Gibt Erinnerungen, aber keine zusätzlichen Rechte." %}{% endif %}</p>
+</div>
+{% endif %}
+
+{% for area in areas %}
+<section class="section-block administration-block" aria-labelledby="rights-{{ area.key }}">
+  <h2 id="rights-{{ area.key }}">{{ area.title }}</h2>
+  <dl class="administration-rights">
+    {% for row in area.rows %}
+    <div>
+      <dt>{{ row.label }}{% if row.module_off %} <span class="status-label neutral">{% translate "Modul aus" %}</span>{% endif %}</dt>
+      <dd>{% for name in row.holders %}{{ name }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+    </div>
+    {% endfor %}
+  </dl>
+</section>
+{% endfor %}
+{% endblock %}

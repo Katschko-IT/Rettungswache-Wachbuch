@@ -84,12 +84,15 @@
   --focus-halo: #13212a;
   --focus-ring: 0 0 0 6px var(--focus-halo);
 
-  /* Formen: Papier hat Kanten. 2 px für Stempel, 4 px für Blätter und
-     Knöpfe, 6 px nur für schwebende Flächen (Dialoge). Keine Schatten auf
-     Blättern. */
-  --radius-sm: .125rem;
-  --radius: .25rem;
-  --radius-lg: .375rem;
+  /* Formen: Rund löst etwas aus, eckig ist Inhalt oder Zustand.
+     --radius-button gehört nur Knöpfen, Antworten, Filtern, Schaltern und
+     Tasten; Blätter, Stempel, Felder, Fotos und Dialoge haben gerade Ecken.
+     Die Liste der runden Bausteine prüft core/test_design_tokens.py.
+     Keine Schatten auf Blättern. */
+  --radius-button: 999px;
+  --radius-sm: 0;
+  --radius: 0;
+  --radius-lg: 0;
   --shadow: none;
   --shadow-soft: none;
   --shadow-overlay: 0 12px 32px rgba(19, 33, 42, .2);
@@ -111,6 +114,9 @@
   --safe-left: env(safe-area-inset-left, 0px);
   --nav-height: 4.5rem;
   --touch: 3rem; /* 48px – WCAG 2.5.5 */
+  --touch-main: 3.5rem; /* 56px – Hauptknopf */
+  /* Polster runder Knöpfe: So bleibt umbrochener Text neben der Rundung. */
+  --button-inline: min(1.5rem, 7vw);
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
 
   font-family: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

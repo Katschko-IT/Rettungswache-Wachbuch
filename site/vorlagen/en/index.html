@@ -1,0 +1,187 @@
+title: Staffeta – the self-hosted station logbook for ambulance stations
+description: Staffeta is an open-source station logbook for ambulance stations: handovers, vehicles, defects, medical devices, supplies and tasks on the station's own server.
+og_title: Staffeta – the station logbook for ambulance stations
+og_description: What the shift needs to know, at a glance. Self-hosted, open source, with day and night views.
+---
+<section id="top" class="pub-hero">
+  <div class="pub-wrap pub-hero-grid">
+    <div>
+      <p class="pub-kicker">Open source and self-hosted</p>
+      <h1>What the shift needs to know. At a glance.</h1>
+      <p class="pub-lead">The logbook for ambulance stations, on your own server. No cloud account and no trackers.</p>
+      <div class="pub-actions">
+        {{#demo_url}}<a class="pub-button primary pub-live" href="{{demo_url}}">Try the live demo</a>
+        <a class="wege-link" href="#installation">Install it yourself</a>{{/demo_url}}
+        {{^demo_url}}<a class="pub-button primary" href="#installation">Install it yourself</a>{{/demo_url}}
+      </div>
+      {{#demo_url}}<p class="pub-live-note">Sign in at {{demo_host}} with <strong>Demo</strong> / <strong>Demo</strong>. Every visit gets its own station with made-up data, deleted when you sign out. The sample data is in German.</p>{{/demo_url}}
+    </div>
+    <div class="pub-devices">
+      <figure class="device">
+        <img src="{{root}}assets/design/screens/overview-desktop-light.webp" width="1440" height="900" alt="Station overview on a desktop: the heading says seven items need attention, below it the time bar of the day, two urgent handovers, three open defects and two vehicles that are not ready.">
+      </figure>
+      <figure class="device device-phone">
+        <img src="{{root}}assets/design/screens/overview-phone-dark.webp" width="390" height="844" alt="The same overview on a phone in the dark night-shift mode.">
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="tag" class="pub-section">
+  <div class="pub-wrap">
+    <div class="pub-section-head">
+      <h2>One day at the station</h2>
+      <p class="pub-muted">From reading in the morning to handing over at night. That is all anyone needs to know at first.</p>
+    </div>
+  </div>
+  <div class="pub-wrap pub-band">
+    <div class="shift-band shift-band-art" aria-hidden="true">
+      <svg class="shift-band-svg" viewBox="0 0 1440 48" preserveAspectRatio="none" focusable="false">
+        <rect class="sb-past" x="0" y="0" width="875" height="48"/>
+        <line class="sb-rule" x1="0" y1="16" x2="1440" y2="16"/>
+        <line class="sb-rule" x1="0" y1="32" x2="1440" y2="32"/>
+        <line class="sb-hour" x1="360" y1="0" x2="360" y2="48"/>
+        <line class="sb-hour" x1="720" y1="0" x2="720" y2="48"/>
+        <line class="sb-hour" x1="1080" y1="0" x2="1080" y2="48"/>
+        <rect class="sb-event" x="540" y="3" width="90" height="10"/>
+        <rect class="sb-event" x="1140" y="3" width="60" height="10"/>
+        <line class="sb-entry" x1="395" y1="19" x2="395" y2="29"/>
+        <line class="sb-entry" x1="431" y1="19" x2="431" y2="29"/>
+        <line class="sb-entry sb-urgent" x1="668" y1="17" x2="668" y2="31"/>
+        <line class="sb-entry" x1="802" y1="19" x2="802" y2="29"/>
+        <rect class="sb-lock" x="820" y="35" width="105" height="10"/>
+        <line class="sb-lock-rule" x1="820" y1="35" x2="925" y2="35"/>
+        <line class="sb-lock-rule" x1="820" y1="45" x2="925" y2="45"/>
+        <line class="sb-due" x1="1020" y1="34" x2="1020" y2="46"/>
+        <line class="sb-now" x1="875" y1="0" x2="875" y2="48"/>
+        <line class="sb-now-core" x1="875" y1="0" x2="875" y2="48"/>
+        <line class="sb-now-head" x1="875" y1="0" x2="875" y2="7"/>
+      </svg>
+      <ol class="shift-band-hours"><li>0</li><li>6</li><li>12</li><li>18</li><li>24</li></ol>
+    </div>
+    <ul class="shift-band-key" aria-label="Marks in the time bar">
+      <li><svg viewBox="0 0 28 14" aria-hidden="true" focusable="false"><line class="sb-entry" x1="14" y1="2" x2="14" y2="12"/></svg>Handover</li>
+      <li><svg viewBox="0 0 28 14" aria-hidden="true" focusable="false"><line class="sb-entry sb-urgent" x1="14" y1="1" x2="14" y2="13"/></svg>Urgent</li>
+      <li><svg viewBox="0 0 28 14" aria-hidden="true" focusable="false"><rect class="sb-event" x="4" y="3" width="20" height="8"/></svg>Appointment</li>
+      <li><svg viewBox="0 0 28 14" aria-hidden="true" focusable="false"><rect class="sb-lock" x="4" y="2" width="20" height="10"/><line class="sb-lock-rule" x1="4" y1="2" x2="24" y2="2"/><line class="sb-lock-rule" x1="4" y1="12" x2="24" y2="12"/></svg>Device locked</li>
+      <li><svg viewBox="0 0 28 14" aria-hidden="true" focusable="false"><line class="sb-due" x1="14" y1="1" x2="14" y2="13"/></svg>Deadline due</li>
+      <li><svg viewBox="0 0 28 14" aria-hidden="true" focusable="false"><line class="sb-now" x1="14" y1="0" x2="14" y2="14"/><line class="sb-now-core" x1="14" y1="0" x2="14" y2="14"/></svg>Now</li>
+    </ul>
+  </div>
+  <div class="pub-wrap">
+    <ol class="tagesablauf">
+      <li>
+        <time datetime="07:00">07:00</time>
+        <div class="tag-text"><h3>Read what the night left behind</h3><p>The overview shows first what needs attention. Once you have read a handover, you acknowledge it with one tap.</p></div>
+        <figure class="tag-bild"><div class="device device-phone-flat"><img src="{{root}}assets/design/screens/overview-phone-light.webp" width="390" height="844" alt="Overview on a phone in the light day view: time bar, a disinfection in progress and urgent handovers." loading="lazy"></div></figure>
+      </li>
+      <li>
+        <time datetime="07:20">07:20</time>
+        <div class="tag-text"><h3>Take over the vehicle</h3><p>Record mileage, fill levels and check points, report defects with a photo. Inspection deadlines are shown with the vehicle.</p></div>
+        <figure class="tag-bild"><div class="device"><img src="{{root}}assets/design/screens/fleet-desktop-light.webp" width="1440" height="900" alt="Fleet with five vehicles: ready, restricted, being disinfected or in the workshop, plus open defects." loading="lazy"></div></figure>
+      </li>
+      <li>
+        <time datetime="14:30">14:30</time>
+        <div class="tag-text"><h3>Restock supplies</h3><p>Scan an item, enter the quantity. Whatever runs low goes into the order proposal.</p></div>
+        <figure class="tag-bild"><div class="device"><img src="{{root}}assets/design/screens/warehouse-desktop-light.webp" width="1440" height="900" alt="Stores with stock levels, batches, expiry dates and an item below minimum stock." loading="lazy"></div></figure>
+      </li>
+      <li>
+        <time datetime="19:00">19:00</time>
+        <div class="tag-text"><h3>Pass on the book</h3><p>Open items go to the next shift. They confirm them as understood or ask a question.</p></div>
+        <figure class="tag-bild"><div class="device device-phone-flat"><img src="{{root}}assets/design/screens/handovers-phone-light.webp" width="390" height="844" alt="Handovers on a phone: at the top the open items and defects left by the previous shift." loading="lazy"></div></figure>
+      </li>
+    </ol>
+    <p class="pub-muted bild-hinweis">All pictures show the German-language interface of the running application with synthetic data: an invented station, invented people, no real events. The interface is also available in English.</p>
+  </div>
+</section>
+
+<section id="dazu" class="pub-section">
+  <div class="pub-wrap">
+    <div class="pub-section-head">
+      <h2>And if you need more</h2>
+      <p class="pub-muted">Each station only switches on what it uses.</p>
+    </div>
+    <div class="dazu-grid">
+      <figure class="shot">
+        <div class="device device-phone-flat"><img src="{{root}}assets/design/screens/chat-phone-dark.webp" width="390" height="844" alt="Station chat on a phone in dark mode: Samira sends a picture of a newly sorted supply shelf and Mara replies." loading="lazy"></div>
+        <figcaption><strong>Chat for the station</strong>Station chat, groups and one-to-one chats, with pictures and short videos if you want them. The operator cannot read stored content. In the browser, the program comes from the server; for confidential matters the installed app is the stronger choice.</figcaption>
+      </figure>
+      <div class="dazu-breit">
+        <figure class="shot">
+          <div class="device"><img src="{{root}}assets/design/screens/lockscreen-tablet.webp" width="1280" height="800" alt="Lock screen of the station terminal: large clock, open handovers, tasks, an event and the state of the vehicles, with two round buttons to unlock and sign in." loading="lazy"></div>
+          <figcaption><strong>Station terminal and wall display</strong>One touch screen for everyone, with a station code and no keyboard. Plus a full-screen display for the vehicle bay.</figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="device"><img src="{{root}}assets/design/screens/admin-desktop-light.webp" width="1440" height="900" alt="Administration on a desktop: important items at the top, then the search and the settings for station and modules." loading="lazy"></div>
+          <figcaption><strong>Administration in one place</strong>Open items first, all settings below. An overview shows which role may do what.</figcaption>
+        </figure>
+      </div>
+    </div>
+    <ul class="feature-list zugang">
+      <li><strong>Android app</strong><span>It tells you about new versions itself and downloads them once you agree.{{#app_url}} <a href="{{app_url}}">Go to the app</a>{{/app_url}}</span></li>
+      <li><strong>iPhone and iPad</strong><span>Staffeta runs as a web app: open it in the browser and add it to the home screen.</span></li>
+      <li><strong>Your own account</strong><span>Everyone changes their own name, picture, password and second factor. A forgotten password is replaced by a one-time password sent by e-mail, provided the server can send e-mail.</span></li>
+    </ul>
+    <p><a class="wege-link" href="features.html">See all features</a></p>
+  </div>
+</section>
+
+<section id="grenzen" class="pub-section">
+  <div class="pub-wrap">
+    <div class="boundary">
+      <h2>For the station, not for the emergency</h2>
+      <p class="pub-muted">The boundary is intentional. It keeps data protection manageable and the interface simple.</p>
+      <ul class="boundary-list">
+        <li><strong>No incident command system</strong><span>No alerting, no dispatch centre link.</span></li>
+        <li><strong>No patient documentation system</strong><span>No field for patient, diagnosis or incident data.</span></li>
+        <li><strong>No duty scheduling</strong><span>No rosters, time accounts or performance ratings.</span></li>
+        <li><strong>No cloud service</strong><span>One installation belongs to one station. No telemetry.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="installation" class="pub-section">
+  <div class="pub-wrap">
+    <div class="pub-section-head">
+      <h2>Installed with one command</h2>
+      <p class="pub-muted">You need a 64-bit machine with Docker and Compose v2: a small server, a Raspberry Pi 5 or a Mac. Django and PostgreSQL run inside; the installer generates all keys itself.</p>
+    </div>
+    <pre class="code-block" tabindex="0"><code>curl -fsSL https://raw.githubusercontent.com/Katschko-IT/Rettungswache-Wachbuch/main/install.sh | sh</code></pre>
+    <ol class="steps">
+      <li><div><h3>Choose the mode</h3><p>This machine only, on the station Wi-Fi, with your own domain or behind an existing proxy.</p></div></li>
+      <li><div><h3>Set up the station</h3><p>With the setup code, the wizard at <code>/setup/</code> creates the station and the first admin account.</p></div></li>
+      <li><div><h3>Invite the team</h3><p>Everyone activates their account via a one-time link or QR code.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<section id="status" class="pub-section">
+  <div class="pub-wrap">
+    <div class="pub-section-head">
+      <h2>Pre-production, stated openly</h2>
+      <p class="pub-muted">The features are implemented and covered by tests. This is still open before production use:</p>
+    </div>
+    <ul class="open-list">
+      <li>Independent security review (penetration test)</li>
+      <li>External acceptance on real hardware in the station and with real phones</li>
+      <li>Data protection impact assessment, retention concept and staff representation by the operator</li>
+      <li>Writing without a network (outbox) in the app: not implemented</li>
+    </ul>
+    <p class="note"><strong>No production approval.</strong> This page describes the state of development. It does not confirm any compliance requirements.</p>
+  </div>
+</section>
+
+<section id="kontakt" class="pub-section">
+  <div class="pub-wrap">
+    <div class="pub-section-head">
+      <h2>Contact</h2>
+      {{#contact_hint}}<p class="pub-muted" lang="de">{{contact_hint}}</p>{{/contact_hint}}
+      {{^contact_hint}}<p class="pub-muted">Questions, bugs or an idea for your station? An e-mail is enough.</p>{{/contact_hint}}
+    </div>
+    <div class="pub-actions">
+      <a class="pub-button primary" href="{{mail_href}}">Send an e-mail</a>
+      <a class="wege-link" href="contact.html">All contact details</a>
+    </div>
+  </div>
+</section>

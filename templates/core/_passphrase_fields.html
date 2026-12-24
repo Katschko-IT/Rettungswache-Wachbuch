@@ -1,0 +1,7 @@
+{% load i18n %}
+{# Neue Passphrase; ohne name, damit sie nie in einer Anfrage landet. Verhalten: core/static/core/crypto_setup.js #}
+<p><label>{% translate "Neue Passphrase" %} <input type="password" data-secret="new" required minlength="14" autocomplete="new-password"></label></p>
+<p><label>{% translate "Wiederholen" %} <input type="password" data-secret="repeat" required minlength="14" autocomplete="new-password"></label></p>
+<p><button type="button" class="button secondary" data-passphrase-suggest>{% translate "Passphrase vorschlagen" %}</button></p>
+<p data-passphrase-shown role="status" hidden>{% translate "Schreib sie auf und bewahre sie sicher auf:" %} <strong class="key-fingerprint" data-passphrase-text></strong></p>
+<p class="helptext">{% translate "Mindestens 14 Zeichen, kein bekannter Satz und nicht dein Name. Nimm nicht dein Anmelde-Passwort: Das bekommt der Server bei jeder Anmeldung zu sehen, die Passphrase nie." %}</p>

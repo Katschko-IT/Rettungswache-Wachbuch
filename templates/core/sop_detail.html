@@ -126,7 +126,7 @@
   <h2>{% include "core/_icon.html" with name="shield" %}{% translate "QM-Prüfsumme (SHA-256)" %}</h2>
   <p class="mono text-strong m-0">{{ latest_revision.content_hash }}</p>
   <p class="muted text-small">
-    {% translate "Freigegeben durch" %}: {{ latest_revision.approved_by.get_full_name|default:latest_revision.approved_by.username|default:"Wachleitung / QM" }} &middot; {{ latest_revision.effective_date|date:"d.m.Y" }}
+    {% translate "Freigegeben durch" %}: {% if latest_revision.approved_by %}{{ latest_revision.approved_by.get_full_name|default:latest_revision.approved_by.username }}{% else %}Wachleitung / QM{% endif %} &middot; {{ latest_revision.effective_date|date:"d.m.Y" }}
     {% if latest_revision.change_summary %} &middot; <em>{{ latest_revision.change_summary }}</em>{% endif %}
   </p>
 </section>

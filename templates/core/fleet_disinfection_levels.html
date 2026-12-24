@@ -13,14 +13,14 @@
   </div>
   <div class="page-actions-bar">
     <a class="button secondary" href="{% url 'fleet_dashboard' %}">
-      {% include "core/_icon.html" with name="arrow-left" %}{% translate "Zurück zum Fuhrpark" %}
+      {% include "core/_icon.html" with name="back" %}{% translate "Zurück zum Fuhrpark" %}
     </a>
   </div>
 </header>
 
 <section class="section-block">
   <h2>{% translate "Desinfektionsstufen" %}</h2>
-  <div class="data-table-container">
+  <div class="table-responsive" tabindex="0" role="region" aria-label="{% translate 'Desinfektionsstufen mit Mittel, Freigaberegel und Einwirkzeit' %}">
     <table class="data-table">
 <caption class="visually-hidden">{% translate "Desinfektionsstufen mit Mittel, Freigaberegel und Einwirkzeit" %}</caption>
       <thead>

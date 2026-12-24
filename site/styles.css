@@ -2,8 +2,9 @@
  * Projektseite Staffeta – nur Seiteneigenheiten.
  * Farben, Schrift und Bausteine kommen aus assets/design/ (tokens.css,
  * fonts.css, public.css) – dieselben Dateien wie in der App, verteilt durch
- * scripts/sync_design_assets.py. Kein JavaScript, keine externen Ressourcen.
- * Formensprache wie in der App: 4 px Radius, Tintenrand, Doppellinie am
+ * scripts/sync_design_assets.py. Die Seiten baut build.py aus vorlagen/. Kein JavaScript, keine externen Ressourcen.
+ * Formensprache wie in der App: Knöpfe rund, alles andere mit geraden
+ * Ecken (Tokens --radius-button und --radius), Tintenrand, Doppellinie am
  * Kopf und Fuß der Seite, Fokusring in Kobalt.
  */
 
@@ -27,7 +28,7 @@ section[id] { scroll-margin-top: 1rem; }
   color: var(--on-primary);
   background: var(--brand);
   border: 1.5px solid var(--text);
-  border-radius: var(--radius);
+  border-radius: var(--radius-button);
   font-weight: 700;
 }
 .skip-link:focus { top: 1rem; }
@@ -50,12 +51,10 @@ section[id] { scroll-margin-top: 1rem; }
 .pub-footer a { display: inline-flex; align-items: center; min-height: var(--touch); }
 .pub-footer p { margin: 0; max-width: 60ch; }
 
-/* Sprachumschalter: ein Bedienelement mit Tintenrand. */
+/* Sprachumschalter: zwei runde Knöpfe, der gewählte ist gefüllt. */
 .lang-switch {
   display: inline-flex;
-  border: 1.5px solid var(--text);
-  border-radius: var(--radius);
-  overflow: hidden;
+  gap: .5rem;
   font-weight: 700;
 }
 .lang-switch > * {
@@ -64,15 +63,60 @@ section[id] { scroll-margin-top: 1rem; }
   display: grid;
   place-items: center;
   padding: 0 .75rem;
+  border: 1.5px solid var(--text);
+  border-radius: var(--radius-button);
 }
 .lang-switch span[aria-current="true"] { color: var(--on-primary); background: var(--brand); }
 .lang-switch a { color: var(--brand); background: var(--surface); text-decoration: none; }
 .lang-switch a:hover { background: var(--surface-soft); }
-.lang-switch :focus-visible { outline-offset: -3px; }
 
 /* Hinweis unter dem Knopf zur öffentlichen Live-Version */
 .pub-live-note { margin: .85rem 0 0; max-width: 34rem; color: var(--muted); font-size: .95rem; }
 .pub-live-note strong { color: var(--text); }
+
+/* Der zweite Weg neben dem Hauptknopf: ein Link, kein zweiter Knopf. */
+.wege-link { display: inline-flex; align-items: center; min-height: var(--touch); color: var(--text); font-weight: 700; }
+
+/* Ein Tag: Uhrzeit, Satz, Bild. Wie eine Seite im Wachbuch, Zeile für Zeile. */
+.pub-section .pub-band { margin-top: 0; }
+.tagesablauf { margin: 2.5rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--text); }
+.tagesablauf li {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 1rem clamp(1rem, 4vw, 3rem);
+  align-items: start;
+  padding: 2rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.tagesablauf time { font-family: var(--mono); font-size: 1.35rem; font-weight: 700; line-height: 1.3; }
+.tag-text { max-width: 26rem; }
+.pub-section .tag-text h3 { font-size: 1.35rem; }
+.tag-text p { margin: 0; color: var(--muted); }
+.tag-bild { margin: 0; }
+.tag-bild .device-phone-flat { max-width: 15rem; border: 5px solid #0d151b; border-radius: var(--radius); }
+.bild-hinweis { margin: 1.25rem 0 0; max-width: 60ch; font-size: .95rem; }
+
+/* Chat neben zwei breiten Bildern, damit keine Löcher entstehen. */
+.dazu-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: clamp(1.5rem, 4vw, 3rem); align-items: start; }
+.dazu-breit { display: grid; gap: clamp(1.5rem, 4vw, 2.5rem); }
+.zugang { margin: 2.5rem 0 1rem; border-top: 1px solid var(--text); }
+
+/* Unterseiten: eine ruhige Textspalte. */
+.seiten-kopf { padding-block: clamp(2rem, 5vw, 3.5rem); }
+.seite { padding-block: clamp(2rem, 5vw, 3.5rem) clamp(3rem, 7vw, 5rem); }
+.seite > * { max-width: 42rem; }
+.seite h1, .seiten-kopf h1 { margin: 0 0 1rem; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; }
+.seite h2 { margin: 2.25rem 0 .5rem; font-size: 1.25rem; line-height: 1.3; }
+.seite :is(h1, h2, p), .seiten-kopf h1, .angaben dd, .pub-section p { overflow-wrap: anywhere; }
+.angaben { margin: 2rem 0; border-top: 1px solid var(--text); }
+.angaben dt { padding-top: .9rem; font-weight: 700; }
+.angaben dd { margin: 0; padding-bottom: .9rem; border-bottom: 1px solid var(--line); }
+.angaben a { display: inline-flex; align-items: center; min-height: var(--touch); }
+.pub-section .gruppe { margin: 0; padding-bottom: .75rem; border-bottom: 1px solid var(--text); font-size: 1.15rem; line-height: 1.3; }
+
+.fuss-links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.pub-nav a[aria-current="page"] { color: var(--text); text-decoration: underline; text-underline-offset: .35em; text-decoration-thickness: 2px; }
+.vorschau { margin: 0; padding: .75rem 1rem; text-align: center; font-weight: 700; background: var(--warning-soft); border-bottom: 1.5px dashed var(--warning-accent); }
 
 code { font-family: var(--mono); font-size: .92em; }
 :not(pre) > code { padding: .1em .35em; background: var(--surface-soft); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
@@ -80,6 +124,14 @@ code { font-family: var(--mono); font-size: .92em; }
 @media (max-width: 46rem) {
   body { font-size: 1rem; }
   .pub-header-inner { min-height: 3.5rem; }
+  .tagesablauf li { grid-template-columns: minmax(0, 1fr); padding: 1.5rem 0; }
+  .dazu-grid { grid-template-columns: minmax(0, 1fr); }
+  .dazu-grid .device-phone-flat { max-width: 19rem; }
+}
+
+/* Sehr große Schrift auf schmaler Breite, wie in public.css. */
+@media (max-width: 15em) {
+  .seite :is(h1, h2, p), .seiten-kopf h1, .angaben { hyphens: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -89,5 +141,5 @@ code { font-family: var(--mono); font-size: .92em; }
 
 @media (prefers-contrast: more) {
   :root { --line: #6f7d88; --muted: #14212b; }
-  .pub-button, .lang-switch { border-width: 2px; }
+  .pub-button, .lang-switch > * { border-width: 2px; }
 }

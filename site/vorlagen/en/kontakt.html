@@ -1,0 +1,21 @@
+title: Contact – Staffeta
+description: How to reach the operator of Staffeta: e-mail, phone and postal address.
+og_title: Contact – Staffeta
+og_description: How to reach the operator of Staffeta: e-mail, phone and postal address.
+---
+<div class="pub-wrap seite">
+  <h1>Contact</h1>
+  {{#contact_hint}}<p class="pub-lead" lang="de">{{contact_hint}}</p>{{/contact_hint}}
+  {{^contact_hint}}<p class="pub-lead">Questions, bugs or an idea for your station? An e-mail is enough.</p>{{/contact_hint}}
+  <p class="pub-actions"><a class="pub-button primary" href="{{mail_href}}">Send an e-mail</a></p>
+  <dl class="angaben">
+    <dt>E-mail</dt>
+    <dd><a href="{{mail_href}}">{{email}}</a></dd>
+    {{#phone}}<dt>Phone</dt>
+    <dd>{{#tel_href}}<a href="{{tel_href}}">{{phone}}</a>{{/tel_href}}{{^tel_href}}{{phone}}{{/tel_href}}</dd>{{/phone}}
+    <dt>Postal address</dt>
+    <dd>{{operator_name}}<br>{{address}}</dd>
+  </dl>
+  <p>Please do not send patient or incident data. Report security issues by e-mail, not in public.</p>
+  <p><a href="imprint.html">Legal notice</a> · <a href="privacy.html">Privacy</a></p>
+</div>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% translate "Post" %} | {{ app_name }}{% endblock %}
 {% block content %}
 <a class="back-link" href="{% url 'secure_mail_inbox' %}">{% translate "Zurück zur Post" %}</a>
@@ -23,5 +23,6 @@
     {% for item in recipients %}{{ item.user.first_name|default:item.user.username }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
   </p>
 </section>
+<script src="{% static 'core/chat_trust.js' %}" defer></script>
 {% endif %}
 {% endblock %}

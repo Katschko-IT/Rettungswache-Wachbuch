@@ -2,6 +2,7 @@
 {% load i18n %}
 {% block title %}{% translate "Stammdaten importieren" %} | {{ app_name }}{% endblock %}
 {% block content %}
+<a class="back-link" href="{% url 'administration' %}">{% translate "Zurück zur Verwaltung" %}</a>
 <header class="page-heading">
   <p class="context-line">{% translate "Master-Admin" %}</p>
   <h1>{% translate "Stammdaten importieren" %}</h1>

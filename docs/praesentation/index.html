@@ -17,7 +17,7 @@
   <header class="pub-header deck-header">
     <div class="pub-wrap pub-header-inner">
       <span class="pub-brand"><img class="pub-brand-logo" src="design/brand-wachwerk.png" alt="Staffeta" width="480" height="176"></span>
-      <span class="deck-count" data-count aria-live="polite">1 / 8</span>
+      <span class="deck-count" data-count aria-live="polite">1 / 12</span>
     </div>
   </header>
 
@@ -27,7 +27,7 @@
         <div class="copy">
           <p class="pub-kicker">Wachbuch für Rettungswachen</p>
           <h2>Was die Schicht wissen muss. Auf einen Blick.</h2>
-          <p class="pub-lead">Die Übersicht zeigt zuerst, was Aufmerksamkeit braucht: dringende Übergaben, fällige Fristen, gesperrte Geräte, knappes Material. Alles Unauffällige steht in einer ruhigen Zeile.</p>
+          <p class="pub-lead">Die Übersicht zeigt zuerst, was Aufmerksamkeit braucht: dringende Übergaben, fällige Fristen, gesperrte Geräte, knappes Material.</p>
         </div>
         <div class="media media-duo">
           <figure class="device"><img src="design/screens/overview-desktop-light.webp" width="1440" height="900" alt="Übersicht einer Wache am Desktop: sieben Punkte brauchen Aufmerksamkeit, darunter zwei dringende Übergaben und fällige Fahrzeugfristen."></figure>
@@ -76,6 +76,49 @@
       </div>
     </section>
 
+    <section class="slide" data-title="Chat und Handy">
+      <div class="pub-wrap split">
+        <div class="copy">
+          <p class="pub-kicker">Chat und Handy</p>
+          <h2>Reden, ohne fremden Dienst.</h2>
+          <p class="pub-lead">Wachenchat, Gruppen und Einzelchats, auf Wunsch mit Bildern und kurzen Videos. Gespeicherte Inhalte kann der Betreiber nicht lesen; im Browser kommt das Programm vom Server.</p>
+          <p class="pub-lead slide-more">Für Android gibt es eine App, die neue Versionen selbst anzeigt. Auf dem iPhone läuft Staffeta als Web-App.</p>
+        </div>
+        <div class="media media-phones">
+          <figure class="device device-phone"><img src="design/screens/chat-phone-dark.webp" width="390" height="844" alt="Wachenchat auf dem Handy im dunklen Modus mit dem Bild eines neu sortierten Materialregals und einer Antwort."></figure>
+          <figure class="device device-phone"><img src="design/screens/account-phone-light.webp" width="390" height="844" alt="Mein Konto auf dem Handy mit Profilbild und persönlichen Einstellungen."></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-title="Terminal und Display">
+      <div class="pub-wrap split">
+        <div class="copy">
+          <p class="pub-kicker">Terminal und Display</p>
+          <h2>Ein Bildschirm für alle.</h2>
+          <p class="pub-lead">Das Wachenterminal öffnet mit dem Wachen-Code und braucht keine Tastatur. An der Wand zeigt das Display Aufgaben, Fahrzeuge und Fristen.</p>
+          <p class="bildnachweis">Hintergrund des Sperrbildschirms: Foto von Pauli-Pirat, Wikimedia Commons, CC BY-SA 4.0, bearbeitet.</p>
+        </div>
+        <div class="media media-pair">
+          <figure class="device"><img src="design/screens/lockscreen-tablet.webp" width="1280" height="800" alt="Sperrbildschirm des Wachenterminals mit großer Uhr, offenen Übergaben, Aufgaben und zwei runden Knöpfen."></figure>
+          <figure class="device device-second"><img src="design/screens/display-monitor-dark.webp" width="1440" height="810" alt="Wachen-Display im Vollbild mit Uhrzeit, Zeitband, Tagesaufgaben, Fahrzeugen und Gerätefristen."></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-title="Verwaltung">
+      <div class="pub-wrap split">
+        <div class="copy">
+          <p class="pub-kicker">Verwaltung</p>
+          <h2>Alles an einer Stelle.</h2>
+          <p class="pub-lead">Offene Punkte zuerst, darunter alle Einstellungen. Jede Wache schaltet nur ein, was sie nutzt. „Wer darf was“ zeigt die Rechte je Rolle.</p>
+        </div>
+        <div class="media media-desktop">
+          <figure class="device"><img src="design/screens/admin-desktop-light.webp" width="1440" height="900" alt="Verwaltung am Desktop: oben „Jetzt wichtig“, darunter die Suche und die Einstellungen für Wache und Module."></figure>
+        </div>
+      </div>
+    </section>
+
     <section class="slide" data-title="Tag und Nacht">
       <div class="pub-wrap split">
         <div class="copy">
@@ -100,7 +143,7 @@
             <li><strong>Kein Einsatzleitsystem</strong><span>Keine Alarmierung, keine Einsatzführung, keine Leitstellenanbindung.</span></li>
             <li><strong>Kein Patientendokumentationssystem</strong><span>Kein Feld für Patienten-, Diagnose- oder Einsatzdaten.</span></li>
             <li><strong>Keine Dienstplanung</strong><span>Keine Schichtpläne, Zeitkonten oder Leistungsbewertung.</span></li>
-            <li><strong>Kein Cloud-Dienst</strong><span>Eine Instanz gehört einer Wache. Keine zentrale Betreiberinstanz, keine Telemetrie.</span></li>
+            <li><strong>Kein Cloud-Dienst</strong><span>Eine Installation gehört einer Wache. Keine Telemetrie.</span></li>
           </ul>
         </div>
       </div>
@@ -110,15 +153,15 @@
       <div class="pub-wrap">
         <div class="copy">
           <p class="pub-kicker">Installation</p>
-          <h2>In 5 Minuten installiert.</h2>
+          <h2>Mit einem Befehl installiert.</h2>
           <p class="pub-lead">Ein 64-Bit-Rechner mit Docker und Compose v2 genügt: ein kleiner Server, ein Raspberry Pi 5 oder ein Mac. Der Installer prüft alles und erzeugt sämtliche Schlüssel selbst.</p>
         </div>
         <pre class="code-block"><code>curl -fsSL https://raw.githubusercontent.com/Katschko-IT/Rettungswache-Wachbuch/main/install.sh | sh</code></pre>
         <ol class="steps install-steps">
-          <li><div><h3>Betriebsart wählen</h3><p>Nur dieser Rechner, Wachen-WLAN mit eigener CA oder eigene Domain mit Let's Encrypt.</p></div></li>
+          <li><div><h3>Betriebsart wählen</h3><p>Nur dieser Rechner, im WLAN der Wache oder mit eigener Domain.</p></div></li>
           <li><div><h3>Wache einrichten</h3><p>Der Assistent legt mit dem Einrichtungscode Wache und erstes Admin-Konto an.</p></div></li>
           <li><div><h3>Team einladen</h3><p>Jede Person aktiviert ihr Konto per Einmal-Link oder QR-Code.</p></div></li>
-          <li><div><h3>Updates laufen lassen</h3><p>Nachts mit Backup vorher; startet die neue Fassung nicht, läuft wieder die vorherige.</p></div></li>
+          <li><div><h3>Updates laufen lassen</h3><p>Auf Wunsch nachts, mit Backup vorher; startet die neue Fassung nicht, läuft wieder die vorherige.</p></div></li>
         </ol>
       </div>
     </section>
@@ -128,7 +171,7 @@
         <div class="copy">
           <p class="pub-kicker">Quelloffen, selbst gehostet</p>
           <h2>Ein Server in der eigenen Wache.</h2>
-          <p class="pub-lead">Der vollständige Quellcode steht unter der AGPL-3.0. Es gibt keine zentrale Betreiberinstanz; die Daten bleiben auf dem eigenen Server.</p>
+          <p class="pub-lead">Der vollständige Quellcode steht unter der AGPL-3.0. Es gibt keine zentrale Instanz; die Daten bleiben auf dem eigenen Server.</p>
           <p class="source-link">github.com/Katschko-IT/Rettungswache-Wachbuch</p>
         </div>
         <div>
@@ -136,7 +179,7 @@
             <tbody>
               <tr><th scope="row">Lizenz</th><td>AGPL-3.0, vollständiger Quellcode</td></tr>
               <tr><th scope="row">Betrieb</th><td>Docker Compose, Images für amd64 und arm64</td></tr>
-              <tr><th scope="row">Zugang</th><td>Browser als Web-App, quelloffene Apps für iOS und Android</td></tr>
+              <tr><th scope="row">Zugang</th><td>Browser, Android-App, Web-App auf dem iPhone</td></tr>
               <tr><th scope="row">Stand</th><td>Vorproduktion</td></tr>
             </tbody>
           </table>
@@ -144,6 +187,25 @@
         </div>
       </div>
     </section>
+
+    <!-- KONTAKT:ANFANG Die Angaben setzt „site/build.py --praesentation“ aus betreiber.json ein. -->
+    <section class="slide" data-title="Kontakt">
+      <div class="pub-wrap">
+        <div class="copy">
+          <p class="pub-kicker">Kontakt</p>
+          <h2>Ausprobieren und melden.</h2>
+          <p class="pub-lead">Kontakt, Impressum und Datenschutz stehen auf der Webseite.</p>
+        </div>
+        <table class="facts slide-kontakt">
+          <tbody>
+            <tr><th scope="row">Webseite</th><td>staffeta.de</td></tr>
+            <tr><th scope="row">Vorführung</th><td>demo.staffeta.de</td></tr>
+            <tr><th scope="row">App</th><td>app.katschko.de/staffeta</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <!-- KONTAKT:ENDE -->
   </main>
 
   <nav class="deck-bar" data-bar aria-label="Folien">

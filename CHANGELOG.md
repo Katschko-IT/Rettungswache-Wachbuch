@@ -2,6 +2,8 @@
 
 ## [Unveröffentlicht]
 
+## [0.29.0] - 2026-12-24
+
 - **Übergabe mit offenen Punkten für die Folgeschicht (Roadmap 0.30):** Übergaben lassen sich als
   „Offen für die Folgeschicht“ markieren und erscheinen zusammen mit offenen Mängeln der letzten
   24 Stunden an Fahrzeugen mit Fahrzeugübernahme oben unter „Von der Vorschicht offen“ (Mängel
@@ -46,6 +48,138 @@
   `docs/OPERATIONS.md`, „Images prüfen“.
 - **SBOM-Scanner per Digest festgelegt (R-012):** `publish-image.yml` und `refresh-images.yml`
   nennen `docker/buildkit-syft-scanner:stable-1` mit festem SHA-256-Digest statt `sbom: true`.
+
+### Chat im Web, mit Bildern, Videos und Push
+
+- **Wachenchat und Gruppen im Web:** Beide gibt es jetzt auch in der Web-App, Ende-zu-Ende-verschlüsselt
+  und mit denselben Rechten wie in der App. Ein Menüpunkt „Chat“ führt zu Wachenchat, Gruppen,
+  Einzelchats und Post. Offene Unterhaltungen laden alle 15 Sekunden nach; Entwurf und Leseposition
+  bleiben. Wer eine Gruppe nicht selbst angelegt hat, kann sie verlassen.
+- **Bilder und kurze Videos:** Das Gerät verkleinert, entfernt Aufnahmeort und Kameradaten und
+  verschlüsselt vor dem Senden. Der Master-Admin schaltet sie je Wache ein (Standard: aus). Der Browser
+  sendet Videos nur als MP4 (H.264) bis 30 Sekunden und 8 MB. Dateien laufen nach
+  `CHAT_MEDIA_RETENTION_DAYS` (30 Tage) ab, nie gesendete nach 24 Stunden; `CHAT_MEDIA_QUOTA_MB` (2048)
+  begrenzt den Speicher je Wache. Entscheidung: `docs/adr/0003-chat-medien-und-push.md`.
+- **Push bei neuer Nachricht** für Browser und App, ohne Absender und Inhalt. Mehrere Nachrichten kurz
+  nacheinander ergeben eine Meldung je Gerät und Unterhaltung.
+- **Betreiber können gespeicherte Inhalte nicht lesen:** Jeder Sendeweg weist lesbaren Text ab. Neue
+  Chat-Passphrasen brauchen 14 Zeichen und dürfen nicht leicht zu erraten sein; ein Knopf schlägt sechs
+  zufällige Wörter vor. Die Passphrase lässt sich ändern, alte Nachrichten bleiben lesbar. Grenzen des
+  Schutzes nennen `docs/SECURITY-PRIVACY.md` und ADR 0004.
+- **Geänderte Schlüssel:** Der Browser merkt sich Sicherheitsnummern und sendet nach einem Wechsel erst
+  nach einer Entscheidung. Konto und Kollegen bekommen einen Hinweis, das Ersetzen braucht eine frische
+  Anmeldung. Die eigene Sicherheitsnummer gibt es als QR-Code im Format der App.
+- **Entsperrter Schlüssel nicht mehr lesbar auf der Festplatte:** Der Browser legt nur noch eine von zwei
+  Hälften ab. Nach dem Update entsperren alle den Chat einmal neu. Auf gemeinsam genutzten Computern
+  einmal alle Browserdaten löschen, alte Einträge können den Schlüssel noch enthalten.
+- Der Einzelchat zeigt, wenn eine Sicherheitsnummer noch nicht verglichen ist. Zu kurze alte Passphrasen
+  werden beim Entsperren gemeldet. Nennt der Server eine Person doppelt oder fehlerhaft, wird nichts gesendet.
+- **Empfänger stehen vor dem Senden fest:** Neue Leser werden genannt, alle Gruppenmitglieder erfahren,
+  wer dazukommt. Nur gültige öffentliche Schlüssel (Punkt auf P-256) werden angenommen.
+- Endgültig gescheiterte Push-Meldungen enden, statt alle fünf Minuten erneut versucht zu werden. Nach
+  einem Ausfall des Push-Dienstes meldet sich der Chat nach wenigen Minuten wieder. Wechselt auf einem
+  Gerät das Konto, kommen offene Meldungen der vorigen Person dort nicht mehr an.
+
+### Verwaltung
+
+- **Neuer Bereich „Verwaltung“** mit offenen Punkten, Einrichtungsliste und allen Einstellungen, direkt
+  aus der Leiste. Jede Rolle sieht nur, was sie schon bisher durfte. Alte Adressen gelten weiter.
+- **„Wer darf was“** zeigt Rechte je Rolle und Funktion, auch beim Vergeben einer Rolle.
+- **Neu für Master-Admins:** Checklisten, Lagerorte und Desinfektionsmittel lassen sich im Web anlegen
+  und ändern, ebenso Chat und Zeitzone der Wache.
+- Änderungen an Darstellung, Display-Links und Kalender-Abos stehen im Audit. Widerrufen, Ablehnen und
+  ein neuer zufälliger Wachen-Code fragen vorher nach.
+- Schlägt die Test-E-Mail fehl, steht dabei, was zu prüfen ist.
+
+### Konto, Passwort und zweiter Faktor
+
+- **Mein Konto:** Alle können Namen, E-Mail, Profilbild, Passwort und zweiten Faktor selbst ändern. Eine
+  neue E-Mail-Adresse verlangt das aktuelle Passwort, die bisherige Adresse bekommt einen Hinweis.
+- **Passwort vergessen?** schickt ein Einmalpasswort an die hinterlegte E-Mail-Adresse. Es gilt
+  30 Minuten und einmal; danach legt die Person ein eigenes Passwort fest. Das alte gilt bis dahin
+  weiter, ein eingerichteter zweiter Faktor bleibt nötig. Master-Admins können es für Mitglieder auslösen
+  oder einmal anzeigen.
+- **Zwei-Faktor ist freiwillig und empfohlen.** Der Assistent wählt die Pflicht nicht mehr vor,
+  `install.sh --demo` schaltet sie nicht mehr ein. Ein vorhandener Wert bleibt, eine später
+  eingeschaltete Pflicht gilt auch für schon verbundene Apps.
+- Ein neues Passwort beendet alle anderen Anmeldungen, App-Zugänge und Push-Anmeldungen des Kontos, auch
+  wenn es im Django-Admin oder mit `manage.py changepassword` gesetzt wird.
+
+### Wachenterminal, Touch und Display
+
+- **Sperrbildschirm neu gestaltet:** scharfes Foto des Tages, große Uhr, darunter eine ruhige Tafel statt
+  einzelner Kästen. Ein Band zeigt, wie weit der Tag ist. Wetter erscheint nur, wenn es eingerichtet ist,
+  und auf 800 × 480 passen sechs Fahrzeuge in eine Zeile.
+- **Wachenterminal für Ubuntu Desktop:** `deploy/lan/setup-kiosk.sh` richtet den Rechner, auf dem Staffeta
+  läuft, als Touch-Bildschirm ein und wieder zurück (`docs/WACHENTERMINAL-UBUNTU.md`).
+- **Ohne Tastatur bedienbar:** Beträge, Datum und Uhrzeit gehen mit der Bildschirmtastatur, auch in
+  Dialogen. Wer tippt, wird nicht mitten in der Eingabe gesperrt.
+- „Mit eigenem Konto anmelden“ gibt es auf dem Sperrbildschirm und im Alltagsmodus. Läuft eine
+  persönliche Anmeldung unbemerkt ab, wird auch der Browser-Speicher geleert.
+- Doppeltes Antippen legt Übergaben, Aushänge, Mängel und Buchungen nicht mehr doppelt an.
+- Ein abgemeldetes Wachen-Display zeigt keine alten Daten mehr. Nach einem Neustart des Servers geht es am
+  Terminal von selbst weiter.
+- Links und QR-Codes nennen die öffentliche Adresse, auch wenn sie am Bildschirm des Servers entstehen.
+
+### Bedienung und Aussehen
+
+- **Nur Knöpfe sind rund:** Was etwas auslöst, ist rund und mindestens 48 px groß, die Hauptaktion 56 px,
+  am Wachenterminal 64 px. Alles andere ist eckig, auch Profilbilder und Kästchen. Antippbare Zeilen und
+  aufklappbare Abschnitte zeigen einen Pfeil.
+- **Sehr große Schrift auf schmalen Bildschirmen:** Knöpfe brechen zwischen Wörtern um, Formulare, Tabellen
+  und Kaffeekasse laufen nicht mehr seitlich hinaus.
+- Handy: einzeilige Kopfzeile; Knöpfe in Listen stehen unter dem Eintrag.
+- Wachenterminal: Knöpfe auf dem Sperrbildschirm sind nicht mehr abgeschnitten, das Ziffernfeld ist auch auf
+  kleinen Bildschirmen ganz zu sehen. Auf dem Wachen-Display verdeckt nichts mehr den Ticker.
+- Breite Tabellen lassen sich mit der Tastatur rollen und haben einen Namen für Vorleseprogramme.
+- Auf der Fahrzeugseite war ein interner Kommentar als Text zu sehen.
+
+### Demo, Webseite und Betreiberangaben
+
+- **Betreiberangaben aus einer Datei:** `betreiber_uebernehmen` übernimmt Impressum und Datenschutzangaben aus
+  `betreiber.json`, mit Probelauf und ohne Werte im Audit (`docs/BETREIBERANGABEN.md`). Webseite und
+  Präsentation lesen dieselbe Datei; Kurzanleitung: `docs/HERMES-BETREIBERANGABEN.md`.
+- **Webseite für `staffeta.de`** auf Deutsch und Englisch mit Kontakt, Impressum und Datenschutz, neuen Bildern
+  und einer Vorlage für den eigenen Server. Fehlt eine Pflichtangabe, wird nichts gebaut. GitHub Pages
+  veröffentlicht nur noch von Hand und dient als Wegweiser.
+- **Demo für `demo.staffeta.de`** als eigene Installation mit eigener Datenbank. Sie zeigt offene Punkte der
+  Vorschicht, Checklisten und eine Chatgruppe, erklärt den leeren Chat und nennt den Kontakt zum Betreiber.
+- Mit `DEMO_MODE=true` gehen weder E-Mail noch Push hinaus, auch wenn Zugangsdaten eingetragen sind. Besucher
+  können Wetter und Verkehrslage nicht einschalten.
+- Das Zurücksetzen der gemeinsamen Demo scheitert nicht mehr an einem Mangel mit Demo-Fahrzeug.
+- Ein gleichzeitiger Abruf von `/service-worker.js` meldet nach einem Sitzungswechsel nicht mehr ab.
+- Öffentliche Seiten nennen die Android-App und die Web-App auf dem iPhone, keine iOS-App. Das Logo hat auf
+  dunklem Grund keine weißen Ecken mehr.
+- Präsentation mit zwölf Folien, darunter Chat, Terminal, Verwaltung und Kontakt.
+
+### Installation und Betrieb
+
+- **Betrieb hinter eigenem Proxy:** `install.sh --mode proxy --domain …` für einen vorhandenen
+  Reverse-Proxy, zum Beispiel über Tailscale (`docs/TESTBETRIEB-TAILSCALE.md`). Der Installer warnt, wenn
+  der Server am Proxy vorbei erreichbar ist.
+- `rotate-db-passwords.sh` startet die Dienste mit den neuen Passwörtern.
+- `staffeta update` entfernt nur noch den alten Signal-Container der eigenen Installation.
+- Liegt das letzte Backup in der Zukunft, entstehen nicht mehr ununterbrochen neue.
+- `curl … | sh` läuft auch dort durch, wo `sh` die bash ist. Ein abgebrochener Download führt nichts aus.
+- Schwellen für Anmeldefehler, `GUNICORN_PRELOAD` und `PUSH_RELAY_URL` wirken jetzt aus der `.env`.
+- CI: `pip-audit` ist ein eigener Pflichtjob; Ausnahmen gelten höchstens 30 Tage und sind begründet.
+- **Beim Update:** Migrationen 0089 bis 0091. Danach muss `grant_database_access` laufen, damit die Rolle
+  für Push ihr neues Leserecht bekommt.
+
+### Korrekturen aus dem Review vom 24. Dezember
+
+Alle Befunde stehen in `docs/REVIEW-2026-12-24.md`. Die wichtigsten:
+
+- **Sicherheit:** Ein fremder Passkey lässt sich nicht mehr übernehmen. Die Anmeldung nur mit Passkey
+  verlangt PIN oder Biometrie. „Zwei-Faktor zurücksetzen“ entfernt auch Passkeys und verlangt eine frische
+  Anmeldung. Der Handy-QR lässt sich nicht für Konten der Server-Verwaltung erzeugen.
+- **Lager:** Gleichzeitige Buchungen verlieren keine Abbuchungen mehr. Nachlieferungen mit bekannter
+  Chargennummer erhöhen den Bestand, leere Chargen gelten nicht mehr als abgelaufen.
+- **Kaffeekasse:** „Wieder aufnehmen“ berechnet den Beitrag ab dem laufenden Monat, nicht rückwirkend.
+- **Prüfbericht:** Offene Fristen von vor dem Zeitraum stehen im Bericht.
+- **App-Updates:** Angeboten wird die höchste veröffentlichte Version; Pflicht-Updates gelten weiter, wenn
+  eine normale Version folgt.
+- **Übergaben:** Die eigene Übergabe lässt sich auch über die App nicht selbst quittieren.
 
 ## [0.28.2] - 2026-12-18
 

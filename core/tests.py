@@ -199,7 +199,7 @@ class ProgressiveWebAppTests(PilotTestCase):
         self.assertContains(response, "core/screens/overview-desktop-light")
         self.assertNotContains(response, "Pexels")
         self.assertContains(response, "Alles, was eine Schicht braucht")
-        self.assertContains(response, "quelloffene Apps für iOS und Android")
+        self.assertContains(response, "auch auf dem iPhone. Dazu eine quelloffene App für Android.")
         self.assertNotContains(response, "Zur Anmeldung")
 
     def test_demo_one_click_login_requires_demo_mode(self):
@@ -1780,6 +1780,9 @@ class RegistrationAccountChatTests(PilotTestCase):
         self.assertEqual(self.client.get(reverse("dashboard")).status_code, 200)
 
     def test_account_home_updates_profile(self):
+        self.user.set_password("StrongPass-12345")
+        self.user.save()
+        self.client.force_login(self.user)
         response = self.client.post(
             reverse("account_home"),
             {
@@ -1787,6 +1790,7 @@ class RegistrationAccountChatTests(PilotTestCase):
                 "profile-first_name": "Mara",
                 "profile-last_name": "Muster",
                 "profile-email": "mara@example.org",
+                "profile-current_password": "StrongPass-12345",
             },
         )
         self.assertRedirects(response, reverse("account_home"))
@@ -2883,7 +2887,7 @@ class DatabaseRoleLeastPrivilegeTests(TestCase):
             "GRANT SELECT, DELETE ON core_pushsubscription TO rwsth_push",
             "GRANT SELECT, DELETE ON core_mobilepushdevice TO rwsth_push",
             "GRANT SELECT ON core_station TO rwsth_push",
-            "GRANT INSERT ON core_auditevent TO rwsth_push",
+            "GRANT INSERT, SELECT (id) ON core_auditevent TO rwsth_push",
             "GRANT USAGE, SELECT ON SEQUENCE core_auditevent_id_seq TO rwsth_push",
         }
         self.assertTrue(expected.issubset(set(executed)), executed)

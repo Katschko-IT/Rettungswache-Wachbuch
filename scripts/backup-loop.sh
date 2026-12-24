@@ -7,7 +7,9 @@
 # Fehler beenden die Schleife nie: ein Neustart des Containers würde sonst
 # sofort den nächsten Dump auslösen (Dump-Sturm). Stattdessen wird nach
 # BACKUP_RETRY_SECONDS erneut versucht. Nach einem Neustart wird erst gedumpt,
-# wenn der letzte Dump älter als das Intervall ist.
+# wenn der letzte Dump älter als das Intervall ist. Liegt er in der Zukunft
+# (Uhr verstellt, Raspberry Pi ohne Echtzeituhr), wird einmal
+# BACKUP_RETRY_SECONDS gewartet und dann im normalen Abstand gesichert.
 set -u
 
 BACKUP_DIR="${BACKUP_DIR:-/backups}"
@@ -155,13 +157,11 @@ run_once() {
     return 0
 }
 
-# Alter des neuesten Dumps in Sekunden, -1 wenn keiner existiert.
+# Alter des neuesten Dumps in Sekunden (negativ: er liegt in der Zukunft),
+# leer, wenn keiner existiert.
 latest_dump_age() {
     newest="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'rwsth-*.dump' 2>/dev/null | sort | tail -n 1)"
-    if [ -z "$newest" ]; then
-        echo -1
-        return
-    fi
+    [ -n "$newest" ] || return 0
     echo $(( $(date +%s) - $(stat -c %Y "$newest") ))
 }
 
@@ -186,15 +186,29 @@ if [ "${BACKUP_ENCRYPT_REMOTE:-false}" = "true" ] && [ -n "${BACKUP_OFF_TARGET:-
     prepare_gpg || err "Offsite-Kopien werden übersprungen, bis der Schlüssel verfügbar ist."
 fi
 
+clock_checked=0
 while true; do
     age="$(latest_dump_age)"
-    if [ "$age" -ge 0 ] && [ "$age" -lt "$BACKUP_INTERVAL_SECONDS" ]; then
+    if [ -n "$age" ] && [ "$age" -lt 0 ]; then
+        # Einmal warten, falls die Uhr gleich noch gestellt wird. Danach sichern:
+        # Ein weit vorausdatierter Dump darf neue Backups nicht verhindern.
+        if [ "$clock_checked" -eq 0 ]; then
+            clock_checked=1
+            err "Letztes Backup liegt in der Zukunft; Uhrzeit prüfen. Nächste Prüfung in ${BACKUP_RETRY_SECONDS} s."
+            pause "$BACKUP_RETRY_SECONDS"
+            continue
+        fi
+    elif [ -n "$age" ] && [ "$age" -lt "$BACKUP_INTERVAL_SECONDS" ]; then
         remaining=$((BACKUP_INTERVAL_SECONDS - age))
         log "Letztes Backup ist ${age} s alt; nächstes in ${remaining} s."
         pause "$remaining"
         continue
     fi
-    if ! run_once; then
+    if run_once; then
+        # Fester Abstand unabhängig vom Dateidatum: nie zwei Dumps direkt nacheinander.
+        log "Nächstes Backup in ${BACKUP_INTERVAL_SECONDS} s."
+        pause "$BACKUP_INTERVAL_SECONDS"
+    else
         err "Neuer Versuch in ${BACKUP_RETRY_SECONDS} s."
         pause "$BACKUP_RETRY_SECONDS"
     fi

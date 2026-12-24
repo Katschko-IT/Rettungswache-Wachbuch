@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load form_once i18n %}
 {% block title %}{{ title }} | {{ app_name }}{% endblock %}
 {% block content %}
 <a class="back-link" href="{% url 'coffee_cash' %}">{% translate "Zurück zur Kasse" %}</a>
@@ -9,7 +9,7 @@
   {% if lead %}<p class="lead">{{ lead }}</p>{% endif %}
 </header>
 <form method="post" class="form-card narrow">
-  {% csrf_token %}
+  {% csrf_token %}{% form_key %}
   {% include "core/form_errors.html" %}
   {% for field in form %}
     {% if field.field.widget.input_type == "radio" %}

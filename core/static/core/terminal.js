@@ -36,6 +36,13 @@
     } catch (error) {
       setText("[data-lock-date]", now.toLocaleDateString());
     }
+    var day = $("[data-lock-day]");
+    if (day) {
+      var position = ((now.getHours() * 60 + now.getMinutes()) / 1440) * 100 + "%";
+      $("[data-lock-day-past]").style.width = position;
+      $("[data-lock-day-now]").style.left = position;
+      day.hidden = false;
+    }
     var panel = document.querySelector("[data-unlock-panel]");
     if (now.toDateString() !== startDay && (!panel || panel.hidden)) {
       window.location.reload();
@@ -117,6 +124,21 @@
     }
   }
 
+  // Alte Daten dürfen nicht aktuell wirken (Server weg oder Terminal widerrufen).
+  var STALE_MS = 3 * 60 * 1000;
+  var updatedAt = new Date();
+
+  function showStale() {
+    var note = document.querySelector("[data-lock-stale]");
+    if (!note) {
+      return;
+    }
+    note.hidden = Date.now() - updatedAt.getTime() < STALE_MS;
+    note.textContent = (note.getAttribute("data-text") || "").replace(
+      "{time}", String(updatedAt.getHours()).padStart(2, "0") + ":" + String(updatedAt.getMinutes()).padStart(2, "0")
+    );
+  }
+
   function poll() {
     var url = root.getAttribute("data-data-url");
     if (!url) {
@@ -125,16 +147,110 @@
     }
     fetch(url, { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } })
       .then(function (response) {
+        if (response.status === 403) {
+          // Registrierung widerrufen: Die Seite erklärt, wie es weitergeht.
+          window.location.reload();
+        }
         if (!response.ok) {
           throw new Error("HTTP " + response.status);
         }
         return response.json();
       })
-      .then(apply)
+      .then(function (data) {
+        updatedAt = new Date();
+        apply(data);
+      })
       .catch(function () {})
       .then(function () {
+        showStale();
         window.setTimeout(poll, POLL_MS);
       });
+  }
+
+  // Code per fetch senden: Startet der Server gerade neu, bliebe sonst die
+  // Fehlerseite des Browsers stehen, ohne Tastatur ohne Weg zurück.
+  function setupCodeForm(form) {
+    var panel = document.querySelector("[data-unlock-panel]");
+    var input = form.querySelector("input[name=code]");
+    var error = form.querySelector(".terminal-unlock-error");
+    var busy = false;
+
+    function clear() {
+      input.value = "";
+      input.dispatchEvent(new Event("input"));
+    }
+
+    function say(message, shake) {
+      panel.classList.remove("has-error");
+      if (shake) {
+        void panel.offsetWidth; // Animation neu starten
+        panel.classList.add("has-error");
+      }
+      error.textContent = message;
+    }
+
+    function waitForServer() {
+      fetch(form.getAttribute("data-health-url"), { cache: "no-store" }).then(function (response) {
+        if (!response.ok) {
+          throw new Error("HTTP " + response.status);
+        }
+        busy = false;
+        clear();
+        say(form.getAttribute("data-text-ready"), false);
+      }).catch(function () {
+        window.setTimeout(waitForServer, 3000);
+      });
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (busy || !input.value) {
+        return;
+      }
+      busy = true;
+      fetch(form.getAttribute("action"), {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+        body: new FormData(form)
+      }).then(function (response) {
+        if (response.status >= 500) {
+          throw new Error("HTTP " + response.status);
+        }
+        var json = (response.headers.get("Content-Type") || "").indexOf("application/json") === 0;
+        if (!json) {
+          // Formularschutz abgelaufen oder Terminal widerrufen: Seite frisch laden.
+          window.location.reload();
+          return undefined;
+        }
+        return response.json().then(function (data) {
+          if (data.url) {
+            window.location.assign(data.url);
+            return;
+          }
+          busy = false;
+          clear();
+          say(data.error || "", true);
+        });
+      }).catch(function () {
+        clear();
+        say(form.getAttribute("data-text-down"), false);
+        window.setTimeout(waitForServer, 3000);
+      });
+    });
+  }
+
+  // Der Hinweis nach dem Sperren verdeckt sonst dauerhaft die Fahrzeuge.
+  window.setTimeout(function () {
+    document.querySelectorAll(".lock-notice:not([data-lock-stale])").forEach(function (notice) {
+      notice.hidden = true;
+    });
+  }, 60000);
+
+  var codeForm = document.querySelector("form[data-code-form]");
+  if (codeForm) {
+    setupCodeForm(codeForm);
   }
 
   tick();

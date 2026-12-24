@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Desinfektionsmittel" %} | {{ app_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'core/administration.css' %}">{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'administration' %}">{% translate "Zurück zur Verwaltung" %}</a>
+<header class="page-heading heading-with-action">
+  <div>
+    <h1>{% translate "Desinfektionsmittel" %}</h1>
+    <p class="lead">{% translate "Mittel, die im Desinfektionsprotokoll zur Wahl stehen. Gelöscht wird nichts: Nachweise behalten ihr Mittel." %}</p>
+  </div>
+  <div class="form-actions"><a class="button primary" href="{% url 'administration_disinfectant_create' %}">{% include "core/_icon.html" with name="plus" %}{% translate "Desinfektionsmittel anlegen" %}</a></div>
+</header>
+
+<section class="section-block administration-block">
+  {% if disinfectants %}
+  <ul class="administration-rows">
+    {% for agent in disinfectants %}
+    <li class="module-row administration-row">
+      <div class="row-main">
+        <a class="administration-title" href="{% url 'administration_disinfectant_edit' agent.pk %}">{{ agent.name }}</a>
+        <p>{% if agent.manufacturer %}{{ agent.manufacturer }} &middot; {% endif %}{{ agent.spectrum }} &middot; {% blocktranslate count minutes=agent.default_exposure_minutes %}{{ minutes }} Minute{% plural %}{{ minutes }} Minuten{% endblocktranslate %}{% if agent.is_vah_listed %} &middot; {% translate "VAH-gelistet" %}{% endif %}</p>
+      </div>
+      {% if not agent.is_active %}<span class="status-label neutral">{% translate "Nicht in Gebrauch" %}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="administration-links"><a class="administration-inline-link" href="{% url 'fleet_disinfection_levels_manage' %}">{% translate "Zum Desinfektionsplan" %}</a></p>
+  {% else %}
+  <p class="administration-empty">{% translate "Noch kein Desinfektionsmittel. Lege das Mittel an, das ihr auf der Wache benutzt." %}</p>
+  {% endif %}
+</section>
+{% endblock %}

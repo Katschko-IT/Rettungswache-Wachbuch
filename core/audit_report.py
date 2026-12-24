@@ -241,10 +241,14 @@ def _tables(station: Station, admin: bool, start: date, end: date) -> list[Table
         tables.append(_inventory(station, admin))
     if station.fleet_enabled:
         tables.append(_disinfections(station, admin, since, until))
+    # Auch vor dem Zeitraum fällige Fristen sind noch offen und gehören in den Bericht.
     deadlines = [
-        (str(source.due), source.what, source.name if admin else f"#{source.pk}")
+        (
+            str(source.due),
+            source.what if start <= source.due else _("%(what)s (vor dem Zeitraum fällig)") % {"what": source.what},
+            source.name if admin else f"#{source.pk}",
+        )
         for source in deadline_reminders._sources(station, end)
-        if start <= source.due
     ]
     tables.append(Table(_("Fristen"), (_("Fällig am"), _("Art"), _("Objekt")), sorted(deadlines)))
     if station.orga_enabled:

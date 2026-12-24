@@ -38,6 +38,7 @@ from .defect_refs import (
     resolve_reference,
 )
 from .device_status import IN_SERVICE, LOCKED_DEVICE_STATUSES, asset_locked_by_device, asset_release_blockers
+from .form_once import once_per_form
 from .models import Checklist, Membership
 from .services import audit
 from .wachalltag_models import (
@@ -132,6 +133,7 @@ def _lock_device_for_defect(device, defect, actor, station):
 
 @membership_required(allowed_roles=CONTENT_ROLES)
 @require_http_methods(["GET", "POST"])
+@once_per_form("defects_web")
 def defect_create(request):
     """Mangel in drei Tipps.
 
@@ -231,7 +233,8 @@ def defect_create(request):
                     medical_device_id=selected.device_id if selected else None,
                     priority=values["priority"],
                     status=Defect.Status.OPEN,
-                    owner=request.user if values["owner_self"] else None,
+                    # Das Dienstkonto des Wachenterminals ist keine Person, die sich kümmert.
+                    owner=request.user if values["owner_self"] and not is_service_user(request.user) else None,
                     due_at=_parse_local_datetime(values["due_at"]),
                     category=values["category"],
                     created_by=request.user,

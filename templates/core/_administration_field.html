@@ -1,0 +1,7 @@
+{% load i18n %}<div class="field">
+  {% if field.widget_type == "checkbox" %}<label class="checkbox-field" for="{{ field.id_for_label }}">{{ field }} <span>{{ field.label }}</span></label>
+  {% else %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {{ field }}{% endif %}
+  {% if field.help_text %}<p class="field-hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}
+  {% if field.errors and not hide_errors %}<p class="field-error" id="{{ field.auto_id }}_error">{{ field.errors|join:" " }}</p>{% endif %}
+</div>

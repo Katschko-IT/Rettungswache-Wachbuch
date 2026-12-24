@@ -21,18 +21,23 @@ Abhängigkeiten sind nur nach unten zulässig (höhere Ebene darf niedrigere Ebe
 
 | Modul | Ziel-App | Ebene |
 |---|---|---|
+| `core.account_forms` | `accounts` | 1 Querschnitt |
+| `core.account_service` | `accounts` | 1 Querschnitt |
 | `core.account_views` | `accounts` | 1 Querschnitt |
 | `core.auth_session` | `accounts` | 1 Querschnitt |
 | `core.auth_views` | `accounts` | 1 Querschnitt |
 | `core.community_views` | `accounts` | 1 Querschnitt |
 | `core.management.commands.qr_login_cleanup` | `accounts` | 1 Querschnitt |
 | `core.mfa` | `accounts` | 1 Querschnitt |
+| `core.password_reset` | `accounts` | 1 Querschnitt |
+| `core.password_reset_views` | `accounts` | 1 Querschnitt |
 | `core.qr_login` | `accounts` | 1 Querschnitt |
 | `core.qr_login_views` | `accounts` | 1 Querschnitt |
 | `core.setup_views` | `accounts` | 1 Querschnitt |
 | `core.setup_wizard` | `accounts` | 1 Querschnitt |
 | `core.webauthn_auth` | `accounts` | 1 Querschnitt |
 | `core.api` | `api` | 3 Oberflächen und Betrieb |
+| `core.api.account` | `api` | 3 Oberflächen und Betrieb |
 | `core.api.chat` | `api` | 3 Oberflächen und Betrieb |
 | `core.api.notifications` | `api` | 3 Oberflächen und Betrieb |
 | `core.api.sop` | `api` | 3 Oberflächen und Betrieb |
@@ -42,8 +47,15 @@ Abhängigkeiten sind nur nach unten zulässig (höhere Ebene darf niedrigere Ebe
 | `core.holidays` | `calendar` | 2 Fachmodule |
 | `core.management.commands.sync_waste_calendar` | `calendar` | 2 Fachmodule |
 | `core.waste_sync` | `calendar` | 2 Fachmodule |
+| `core.chat_delivery` | `chat` | 2 Fachmodule |
+| `core.chat_identity` | `chat` | 2 Fachmodule |
+| `core.chat_media` | `chat` | 2 Fachmodule |
+| `core.chat_service` | `chat` | 2 Fachmodule |
+| `core.chat_views` | `chat` | 2 Fachmodule |
 | `core.messaging` | `chat` | 2 Fachmodule |
 | `core.secure_views` | `chat` | 2 Fachmodule |
+| `core.checklists_admin_views` | `checklists` | 2 Fachmodule |
+| `core.checklists_forms` | `checklists` | 2 Fachmodule |
 | `core.checklists_models` | `checklists` | 2 Fachmodule |
 | `core.checklists_service` | `checklists` | 2 Fachmodule |
 | `core.checklists_views` | `checklists` | 2 Fachmodule |
@@ -68,11 +80,14 @@ Abhängigkeiten sind nur nach unten zulässig (höhere Ebene darf niedrigere Ebe
 | `core.csv_safety` | `core` | 0 Kern |
 | `core.errors` | `core` | 0 Kern |
 | `core.evidence` | `core` | 0 Kern |
+| `core.form_once` | `core` | 0 Kern |
 | `core.forms` | `core` | 0 Kern |
 | `core.gunicorn_logging` | `core` | 0 Kern |
 | `core.i18n` | `core` | 0 Kern |
 | `core.i18n_views` | `core` | 0 Kern |
 | `core.image_privacy` | `core` | 0 Kern |
+| `core.integration_models` | `core` | 0 Kern |
+| `core.integrations` | `core` | 0 Kern |
 | `core.logging_redaction` | `core` | 0 Kern |
 | `core.management` | `core` | 0 Kern |
 | `core.management.commands` | `core` | 0 Kern |
@@ -84,6 +99,7 @@ Abhängigkeiten sind nur nach unten zulässig (höhere Ebene darf niedrigere Ebe
 | `core.module_views` | `core` | 0 Kern |
 | `core.navigation` | `core` | 0 Kern |
 | `core.paper_backfill` | `core` | 0 Kern |
+| `core.password_reset_models` | `core` | 0 Kern |
 | `core.privacy_models` | `core` | 0 Kern |
 | `core.rate_limit` | `core` | 0 Kern |
 | `core.retire_views` | `core` | 0 Kern |
@@ -125,6 +141,10 @@ Abhängigkeiten sind nur nach unten zulässig (höhere Ebene darf niedrigere Ebe
 | `core.reminder_views` | `notifications` | 1 Querschnitt |
 | `core.signal_messenger` | `notifications` | 1 Querschnitt |
 | `core.signal_views` | `notifications` | 1 Querschnitt |
+| `core.administration` | `operations` | 3 Oberflächen und Betrieb |
+| `core.administration_state` | `operations` | 3 Oberflächen und Betrieb |
+| `core.administration_urls` | `operations` | 3 Oberflächen und Betrieb |
+| `core.administration_views` | `operations` | 3 Oberflächen und Betrieb |
 | `core.audit_report` | `operations` | 3 Oberflächen und Betrieb |
 | `core.data_catalog` | `operations` | 3 Oberflächen und Betrieb |
 | `core.data_flows` | `operations` | 3 Oberflächen und Betrieb |
@@ -138,13 +158,13 @@ Abhängigkeiten sind nur nach unten zulässig (höhere Ebene darf niedrigere Ebe
 | `core.help_views` | `operations` | 3 Oberflächen und Betrieb |
 | `core.host_health` | `operations` | 3 Oberflächen und Betrieb |
 | `core.integration_forms` | `operations` | 3 Oberflächen und Betrieb |
-| `core.integration_models` | `operations` | 3 Oberflächen und Betrieb |
 | `core.integration_views` | `operations` | 3 Oberflächen und Betrieb |
-| `core.integrations` | `operations` | 3 Oberflächen und Betrieb |
 | `core.legacy_cleanup` | `operations` | 3 Oberflächen und Betrieb |
 | `core.mail_backend` | `operations` | 3 Oberflächen und Betrieb |
 | `core.management.commands._watch` | `operations` | 3 Oberflächen und Betrieb |
 | `core.management.commands.apply_retention` | `operations` | 3 Oberflächen und Betrieb |
+| `core.management.commands.betreiber_uebernehmen` | `operations` | 3 Oberflächen und Betrieb |
+| `core.operator_file` | `operations` | 3 Oberflächen und Betrieb |
 | `core.management.commands.bootstrap_project` | `operations` | 3 Oberflächen und Betrieb |
 | `core.management.commands.cleanup_legacy_data` | `operations` | 3 Oberflächen und Betrieb |
 | `core.management.commands.data_catalog` | `operations` | 3 Oberflächen und Betrieb |
@@ -153,9 +173,11 @@ Abhängigkeiten sind nur nach unten zulässig (höhere Ebene darf niedrigere Ebe
 | `core.management.commands.purge_error_events` | `operations` | 3 Oberflächen und Betrieb |
 | `core.masterdata_import` | `operations` | 3 Oberflächen und Betrieb |
 | `core.masterdata_import_views` | `operations` | 3 Oberflächen und Betrieb |
+| `core.masterdata_views` | `operations` | 3 Oberflächen und Betrieb |
 | `core.paper` | `operations` | 3 Oberflächen und Betrieb |
 | `core.paper_urls` | `operations` | 3 Oberflächen und Betrieb |
 | `core.paper_views` | `operations` | 3 Oberflächen und Betrieb |
+| `core.templatetags.administration_tags` | `operations` | 3 Oberflächen und Betrieb |
 | `core.orga_forms` | `orga` | 2 Fachmodule |
 | `core.orga_models` | `orga` | 2 Fachmodule |
 | `core.orga_views` | `orga` | 2 Fachmodule |

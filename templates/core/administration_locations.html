@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Lagerorte" %} | {{ app_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'core/administration.css' %}">{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'administration' %}">{% translate "Zurück zur Verwaltung" %}</a>
+<header class="page-heading heading-with-action">
+  <div>
+    <h1>{% translate "Lagerorte" %}</h1>
+    <p class="lead">{% translate "Räume, Schränke, Koffer und Fahrzeuge, in denen Material liegt. Ein Lagerort kann in einem anderen liegen." %}</p>
+  </div>
+  <div class="form-actions"><a class="button primary" href="{% url 'administration_location_create' %}">{% include "core/_icon.html" with name="plus" %}{% translate "Lagerort anlegen" %}</a></div>
+</header>
+
+<section class="section-block administration-block">
+  {% if rows %}
+  <ul class="administration-rows">
+    {% for row in rows %}
+    <li class="module-row administration-row">
+      <div class="row-main">
+        <a class="administration-title" href="{% url 'administration_location_edit' row.location.pk %}">{{ row.location.name }}</a>
+        <p>{% if row.above %}{% blocktranslate with place=row.above %}Liegt in: {{ place }}{% endblocktranslate %} &middot; {% endif %}{{ row.location.get_kind_display }}{% if row.location.description %} &middot; {{ row.location.description }}{% endif %}</p>
+      </div>
+      {% if row.location.is_cold_storage %}<span class="administration-fact">{% translate "Gekühlt" %}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="administration-empty">{% translate "Noch kein Lagerort. Lege den ersten an oder übernimm mehrere über „Stammdaten importieren“." %}</p>
+  {% endif %}
+</section>
+{% endblock %}

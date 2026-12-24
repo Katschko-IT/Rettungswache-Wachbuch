@@ -15,12 +15,30 @@ from __future__ import annotations
 
 from django.conf import settings
 from django.utils import translation
+from django.utils.translation import gettext as _
 
 from .fleet_models import DEFAULT_LEVEL_NAMES, DisinfectantMaster, DisinfectionLevel
 
 
 def active_disinfectants(station):
     return DisinfectantMaster.objects.filter(station=station, is_active=True).order_by("name", "pk")
+
+
+def last_in_use_error(station, agent=None) -> str:
+    """Fehlertext, wenn ohne ``agent`` kein Mittel der Wache mehr in Gebrauch wäre, sonst leer.
+
+    Gemeinsame Regel für die Verwaltung und den Django-Admin: Ohne Mittel in
+    Gebrauch ließe sich keine Desinfektion mehr erfassen.
+    """
+    others = DisinfectantMaster.objects.filter(station=station, is_active=True)
+    if agent is not None and agent.pk:
+        others = others.exclude(pk=agent.pk)
+    if others.exists():
+        return ""
+    return _(
+        "Mindestens ein Mittel muss in Gebrauch bleiben, sonst kann niemand eine Desinfektion "
+        "erfassen. Bitte zuerst ein anderes Mittel auf „In Gebrauch“ setzen."
+    )
 
 
 def active_levels(station):

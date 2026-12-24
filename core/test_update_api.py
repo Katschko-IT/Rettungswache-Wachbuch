@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from django.urls import reverse
 
@@ -103,6 +103,56 @@ class CheckUpdateTests(PilotTestCase):
         payload = response.json()
         self.assertTrue(payload["has_update"])
         self.assertTrue(payload["force_update"])
+
+    def _release(self, version, days_ago=0, **extra):
+        return AppVersion.objects.create(
+            platform=AppVersion.Platform.ANDROID,
+            version=version,
+            release_date=date.today() - timedelta(days=days_ago),
+            **extra,
+        )
+
+    def test_highest_version_wins_over_later_hotfix_of_an_old_branch(self):
+        self._release("0.30.1", days_ago=8, version_code=301)
+        self._release("0.29.5", version_code=295)
+        payload = self.client.get(self._url(current="0.29.5")).json()
+        self.assertTrue(payload["has_update"])
+        self.assertEqual((payload["latest_version"], payload["version_code"]), ("0.30.1", 301))
+
+    def test_future_release_is_not_offered_yet(self):
+        self._release("0.40.0", days_ago=-3, is_forced=True, min_required_version="0.40.0")
+        self.assertFalse(self.client.get(self._url(current="0.30.1")).json()["has_update"])
+        self._release("0.30.1")
+        payload = self.client.get(self._url(current="0.30.1")).json()
+        self.assertEqual(payload["latest_version"], "0.30.1")
+        self.assertFalse(payload["has_update"])
+        self.assertFalse(payload["force_update"])
+
+    def test_forced_version_stays_binding_after_a_normal_release(self):
+        self._release("0.30.0", days_ago=1, is_forced=True)
+        self._release("0.30.1")
+        for current, has_update, forced in (
+            ("0.29.0", True, True),
+            ("0.30.0", True, False),
+            ("0.30.1", False, False),
+        ):
+            with self.subTest(current=current):
+                payload = self.client.get(self._url(current=current)).json()
+                self.assertEqual((payload["has_update"], payload["force_update"]), (has_update, forced))
+                self.assertEqual(payload["latest_version"], "0.30.1")
+
+    def test_minimum_version_of_an_older_release_still_counts(self):
+        self._release("0.9.0", days_ago=2, min_required_version="0.9.0")
+        self._release("0.30.0", days_ago=1, min_required_version="0.28.0")
+        self._release("0.30.1")
+        old = self.client.get(self._url(current="0.27.0")).json()
+        self.assertEqual((old["force_update"], old["min_required_version"]), (True, "0.28.0"))
+        self.assertFalse(self.client.get(self._url(current="0.28.0")).json()["force_update"])
+
+    def test_installed_forced_version_is_not_forced_again(self):
+        self._release("0.30.0", is_forced=True)
+        payload = self.client.get(self._url(current="0.30.0")).json()
+        self.assertEqual((payload["has_update"], payload["force_update"]), (False, False))
 
     def test_platforms_are_isolated(self):
         AppVersion.objects.create(

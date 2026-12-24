@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import io
 from datetime import timedelta
-from urllib.parse import urlencode, urlparse
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
@@ -13,6 +13,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -20,11 +21,14 @@ from . import rate_limit
 from .access import get_membership, membership_required
 from .display import display_payload
 from .lockscreen import background_for
+from .middleware import rate_limit_ip
 from .models import HandoverEntry, Membership
+from .public_url import public_origin, public_url
 from .services import audit
 from .setup_wizard import setup_pending
 from .task_board import day_board, month_tasks, week_board
 from .terminal import (
+    COOKIE_NAME,
     SESSION_LAST_SEEN,
     SESSION_TERMINAL,
     code_problem,
@@ -67,17 +71,9 @@ def _terminal_or_403(request):
     return terminal, None
 
 
-def server_origin(request) -> str:
-    configured = (getattr(settings, "SITE_URL", "") or "").strip().rstrip("/")
-    parsed = urlparse(configured)
-    if parsed.scheme in {"http", "https"} and parsed.netloc:
-        return configured
-    return request.build_absolute_uri("/").rstrip("/")
-
-
 def connect_link(request, *, pair: str = "") -> str:
     """App-Link für den Verbindungs-QR: Server, optional Zertifikat und Kopplungscode."""
-    params = {"url": server_origin(request)}
+    params = {"url": public_origin(request)}
     fingerprint = local_cert_fingerprint()
     if fingerprint:
         params["pin"] = f"sha256/{fingerprint}"
@@ -104,8 +100,7 @@ def _qr_png(payload: str) -> HttpResponse:
 def terminal_start(request, token: str):
     """Setzt das Gerätegeheimnis als Cookie; der Link gilt bis zum Widerruf."""
     _require_enabled()
-    ip = request.META.get("REMOTE_ADDR", "")
-    if not rate_limit.consume("terminal_start", ip, limit=10, window_seconds=60):
+    if not rate_limit.consume("terminal_start", rate_limit_ip(request), limit=10, window_seconds=60):
         return HttpResponse("Zu viele Versuche.", status=429, content_type="text/plain")
     terminal = StationTerminal.objects.select_related("station").filter(token_hash=hash_secret(token)).first()
     if terminal is None or not terminal.is_active:
@@ -135,7 +130,7 @@ def terminal_admin(request):
                 station, label=request.POST.get("label") or "", created_by=request.user
             )
             audit(request.user, station, "terminal.created", terminal, {"fields": ["label"]})
-            request.session["terminal_new_url"] = request.build_absolute_uri(reverse("terminal_start", args=[raw]))
+            request.session["terminal_new_url"] = public_url(request, reverse("terminal_start", args=[raw]))
         elif action == "create-here":
             # Dieser Browser (z. B. der Touch-Bildschirm des Pi) wird selbst zum
             # Terminal. Wie beim Start-Link endet die persönliche Anmeldung.
@@ -183,6 +178,12 @@ def terminal_admin(request):
             )
             if is_service_user(member.user):
                 raise Http404
+            target = member.user
+            if (target.is_superuser or target.is_staff) and not request.user.is_superuser and target != request.user:
+                # Der QR meldet als diese Person an: wie beim Passwort (admin_reset_problem)
+                # nicht für Konten, die den ganzen Server verwalten.
+                messages.error(request, _("Für dieses Konto ist das nicht möglich."))
+                return redirect("terminal_admin")
             from .mfa import mfa_enabled, mfa_required, user_has_confirmed_mfa
 
             # Fremdkopplung darf keinen zweiten Faktor umgehen: Wer MFA nutzt
@@ -240,6 +241,9 @@ def terminal_home(request):
         return redirect("terminal_menu")
     error_text = ""
     status = 200
+    # terminal.js sendet den Code per fetch, damit ein Neustart des Servers den
+    # Bildschirm nicht auf die Fehlerseite des Browsers wirft.
+    as_json = request.headers.get("Accept", "") == "application/json"
     if request.method == "POST":
         code_set = StationTerminalCode.objects.filter(station=terminal.station).select_related("service_user").first()
         if terminal_locked(terminal):
@@ -247,7 +251,7 @@ def terminal_home(request):
                 timezone.localtime(terminal.locked_until).strftime("%H:%M")
             )
         elif code_set is None:
-            error_text = "Noch kein Wachen-Code festgelegt. Ein Admin legt ihn unter Team → Wachenterminal fest."
+            error_text = "Noch kein Wachen-Code festgelegt. Ein Admin legt ihn unter Verwaltung → Wachenterminal fest."
         elif verify_code(terminal, request.POST.get("code", "")):
             if request.user.is_authenticated:
                 logout(request)
@@ -257,7 +261,11 @@ def terminal_home(request):
             request.session.set_expiry(idle_seconds() + 60)
             StationTerminal.objects.filter(pk=terminal.pk).update(last_used_at=timezone.now())
             audit(code_set.service_user, terminal.station, "terminal.unlocked_by_code", terminal, {})
-            return redirect("terminal_menu")
+            response = JsonResponse({"url": reverse("terminal_menu")}) if as_json else redirect("terminal_menu")
+            # Browser begrenzen Cookies auf 400 Tage. Ohne Verlängerung verlöre
+            # ein täglich benutztes Terminal nach gut einem Jahr seine Registrierung.
+            set_terminal_cookie(response, request, request.COOKIES[COOKIE_NAME])
+            return response
         else:
             audit(None, terminal.station, "terminal.code_failed", terminal, {"failures": terminal.failed_attempts})
             if terminal_locked(terminal):
@@ -267,6 +275,8 @@ def terminal_home(request):
             else:
                 error_text = "Falscher Code."
         status = 400
+        if as_json:
+            return JsonResponse({"error": error_text}, status=status)
     return render(
         request,
         "core/terminal_home.html",
@@ -329,6 +339,29 @@ def terminal_wifi_qr(request):
 def terminal_logout(request):
     _require_enabled()
     return end_terminal_session(request)
+
+
+@require_POST
+def terminal_active(request):
+    """Lebenszeichen bei echter Bedienung: Die Middleware hat die Sitzung schon verlängert."""
+    _require_enabled()
+    active = terminal_for_request(request) is not None and request.user.is_authenticated
+    if not active:
+        messages.info(request, _("Das Terminal hat sich nach Inaktivität gesperrt."))
+    return JsonResponse({"active": active}, status=200 if active else 401)
+
+
+@require_POST
+def terminal_personal_login(request):
+    """Vom Sperrbildschirm oder Alltagsmodus zur persönlichen Anmeldung.
+
+    Beendet immer zuerst die laufende Sitzung: Niemand landet im Konto der
+    vorigen Person oder nimmt die Sitzung des Dienstkontos mit.
+    """
+    _require_enabled()
+    if terminal_for_request(request) is None:
+        return redirect("login")
+    return end_terminal_session(request, to="login")
 
 
 # ---- Alltagsmodus ----------------------------------------------------------

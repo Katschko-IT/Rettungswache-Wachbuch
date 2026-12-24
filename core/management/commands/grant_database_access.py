@@ -56,7 +56,8 @@ class Command(BaseCommand):
             f"GRANT SELECT, DELETE ON core_pushsubscription TO {push_role}",
             f"GRANT SELECT, DELETE ON core_mobilepushdevice TO {push_role}",
             f"GRANT SELECT ON core_station TO {push_role}",
-            f"GRANT INSERT ON core_auditevent TO {push_role}",
+            # INSERT … RETURNING id braucht das Leserecht auf id, nur darauf.
+            f"GRANT INSERT, SELECT (id) ON core_auditevent TO {push_role}",
             f"GRANT USAGE, SELECT ON SEQUENCE core_auditevent_id_seq TO {push_role}",
             f"GRANT SELECT ON ALL TABLES IN SCHEMA public TO {backup_role}",
             f"GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {backup_role}",

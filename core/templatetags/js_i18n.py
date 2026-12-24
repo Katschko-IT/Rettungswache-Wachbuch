@@ -2,7 +2,7 @@
 
 Die msgids stehen als literale ``gettext``-Aufrufe im Renderingpfad, damit
 ``gettext`` erst zur Rendertime in der aktivierten Sprache aufloest und der
-Katalog-Extraktor dieselben 51 msgids wie zuvor aus dem Template findet.
+Katalog-Extraktor alle msgids findet.
 Das Template gibt das Ergebnis ueber ``json_script`` aus.
 """
 
@@ -14,9 +14,16 @@ register = template.Library()
 
 @register.simple_tag
 def js_i18n_data():
-    """Liefert die 51 JS-Texte in der aktuell aktiven Sprache."""
+    """Liefert die 106 JS-Texte in der aktuell aktiven Sprache."""
     return {
         "request_failed": gettext("Anfrage fehlgeschlagen."),
+        "submit_busy": gettext("Bitte warten …"),
+        "passkey_not_allowed": gettext(
+            "Kein Passkey bestätigt. Hat dieses Gerät keinen passenden Passkey, melde dich mit Passwort an."
+        ),
+        "passkey_wrong_address": gettext(
+            "Passkeys gelten nicht für die Adresse, unter der diese Seite geöffnet ist. Melde dich mit Passwort an."
+        ),
         "passkey_checking": gettext("Passkey wird geprüft …"),
         "passkey_unavailable": gettext("Passkeys sind hier nicht verfügbar."),
         "passkey_confirm_impossible": gettext("Passkey-Bestätigung nicht möglich."),
@@ -34,19 +41,87 @@ def js_i18n_data():
         "unlock_cancelled": gettext("Entsperren abgebrochen."),
         "setup_keys_first": gettext("Bitte zuerst unter Mein Konto Schlüssel einrichten."),
         "keys_unlocking": gettext("Schlüssel werden entsperrt …"),
-        "passphrase_too_short": gettext("Passphrase mindestens 10 Zeichen."),
+        "passphrase_too_short": gettext("Die Passphrase braucht mindestens 14 Zeichen."),
+        "passphrase_has_name": gettext("Bitte nicht deinen Namen oder Benutzernamen verwenden."),
+        "passphrase_common": gettext(
+            "Diese Passphrase ist zu leicht zu erraten. Nimm mehrere Wörter ohne Zusammenhang oder einen Vorschlag."
+        ),
+        "passphrase_changed": gettext("Passphrase geändert. Alte Nachrichten bleiben lesbar."),
+        "own_key_mismatch": gettext(
+            "Auf dem Server steht ein anderer Schlüssel als deiner. Schreib nichts Vertrauliches und melde das."
+        ),
+        "mail_recipient_key": gettext("Ein Empfänger hat keinen gültigen Schlüssel."),
+        "key_compared": gettext("Nummer verglichen, bestätigen"),
+        "key_was_confirmed": gettext("Den alten Schlüssel hattest du bestätigt."),
+        "key_use_anyway": gettext("Ohne Vergleich verwenden"),
+        "key_confirmed": gettext("bestätigt"),
+        "key_unconfirmed": gettext("noch nicht verglichen"),
+        "key_confirm": gettext("Nummer verglichen"),
+        "chat_check_first": gettext("Bitte zuerst die Warnung über dem Schreibfeld prüfen."),
+        "chat_recipients": gettext("Geht an:"),
+        "chat_recipients_none": gettext("Niemand außer dir kann das lesen."),
+        "chat_recipients_more": gettext("und %(count)s weitere (Liste unten)"),
+        "chat_not_compared": gettext("Nummer noch nicht verglichen:"),
+        "chat_not_compared_why": gettext("Erst nach dem Vergleich ist sicher, dass niemand sonst mitliest."),
+        "passphrase_is_short": gettext(
+            "Deine Passphrase ist kurz. Wer die Datenbank hat, könnte sie durchprobieren und deine Nachrichten lesen. "
+            "Ändere sie unter Mein Konto → Chat-Schlüssel."
+        ),
+        "chat_bad_list": gettext("Die Empfängerliste vom Server ist fehlerhaft. Es wird nichts gesendet."),
+        "chat_wrong_people": gettext(
+            "In diesem Einzelchat steht nicht genau dein Kollege. Es wird nichts gesendet. Bitte melde das."
+        ),
+        "chat_readable": gettext("Unverschlüsselt: Der Server konnte diese Nachricht lesen und schreiben."),
         "passphrases_mismatch": gettext("Passphrasen stimmen nicht überein."),
         "keys_generating": gettext("Schlüssel werden erzeugt …"),
         "key_setup_failed": gettext("Schlüsselsetup fehlgeschlagen."),
         "keys_unlocked": gettext("Schlüssel entsperrt."),
         "unlock_failed": gettext("Entsperren fehlgeschlagen."),
-        "decrypt_failed": gettext("Entschlüsseln fehlgeschlagen."),
         "encrypted_unreadable": gettext("Verschlüsselt – nicht entschlüsselbar (fehlende Schlüssel)."),
-        "no_keyed_colleagues": gettext("Noch keine Kollegen mit Schlüsseln."),
         "send_failed": gettext("Senden fehlgeschlagen."),
         "recipient_and_text_required": gettext("Empfänger und Text sind nötig."),
+        "media_image_unreadable": gettext("Dieses Bild kann dein Browser nicht lesen. Bitte wähle ein JPEG oder PNG."),
+        "media_image_failed": gettext("Das Bild konnte nicht verkleinert werden."),
+        "media_video_use_app": gettext(
+            "Der Browser kann Videos nicht verkleinern. Er sendet nur MP4 (H.264) bis 30 Sekunden und 8 MB. "
+            "Die Staffeta-App verkleinert Videos für dich."
+        ),
+        "media_source_too_large": gettext("Die Datei ist zu groß. Bitte wähle ein Bild bis 40 MB."),
+        "media_upload_failed": gettext("Die Datei konnte nicht hochgeladen werden."),
+        "media_invalid": gettext("Diese Datei wird nicht angezeigt, weil ihre Angaben nicht stimmen."),
+        "media_disabled": gettext("Bilder und Videos sind in dieser Wache ausgeschaltet."),
+        "media_image_load": gettext("Bild laden"),
+        "media_video_load": gettext("Video laden"),
+        "media_image_alt": gettext("Bild ohne Beschreibung"),
+        "media_video_label": gettext("Video ohne Beschreibung"),
+        "media_not_playable": gettext("Dein Browser kann diese Datei nicht anzeigen."),
+        "media_loading": gettext("Datei wird geladen …"),
+        "media_expired": gettext("Datei abgelaufen"),
+        "media_retry": gettext("Erneut versuchen"),
+        "media_load_failed": gettext("Die Datei konnte nicht geladen oder geprüft werden."),
+        "media_preparing": gettext("Datei wird vorbereitet …"),
+        "media_uploading": gettext("Datei wird hochgeladen …"),
+        "media_image": gettext("Bild"),
+        "media_video": gettext("Video"),
         "mail_undecryptable": gettext("Mail nicht entschlüsselbar."),
         "copied": gettext("Kopiert"),
+        "chat_signed_out": gettext("Deine Sitzung ist beendet. Bitte melde dich neu an."),
+        "chat_no_access": gettext("Du hast keinen Zugriff mehr auf diese Unterhaltung."),
+        "chat_offline": gettext("Keine Verbindung zum Server."),
+        "chat_without_key": gettext("Ohne Schlüssel, kann neue Nachrichten nicht lesen:"),
+        "chat_invalid_key": gettext("Ungültiger Schlüssel, Senden ist gesperrt:"),
+        "chat_joined": gettext("Neu dabei, liest ab jetzt mit:"),
+        "chat_joined_send": gettext("Es liest jemand neu mit. Bitte prüfen und noch einmal senden:"),
+        "chat_no_valid_key": gettext("kein gültiger Schlüssel"),
+        "chat_hide": gettext("Ausblenden"),
+        "chat_hide_confirm": gettext("Diese Nachricht für alle ausblenden? Eine Datei daran wird gelöscht."),
+        "chat_not_for_you": gettext("Diese Nachricht wurde nicht für deinen Schlüssel verschlüsselt."),
+        "chat_context_changed": gettext("Konto oder Wache wurde gewechselt. Bitte lade die Seite neu."),
+        "chat_own_key_changed": gettext("Dein Schlüssel wurde ersetzt. Bitte neu entsperren."),
+        "chat_refresh_failed": gettext("Neue Nachrichten konnten nicht geladen werden."),
+        "chat_locked": gettext("Gesperrt. Der Schlüssel ist aus diesem Fenster gelöscht."),
+        "chat_sending": gettext("Wird gesendet …"),
+        "passphrase_wrong": gettext("Die Passphrase stimmt nicht."),
         "qr_expired_renew": gettext("QR-Code ist abgelaufen. Bitte erneuern."),
         "qr_expired": gettext("QR-Code ist abgelaufen."),
         "qr_approved_closing": gettext("Anmeldung freigegeben! Anmeldung wird abgeschlossen …"),

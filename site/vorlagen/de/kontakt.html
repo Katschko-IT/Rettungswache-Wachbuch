@@ -1,0 +1,21 @@
+title: Kontakt – Staffeta
+description: So erreichst du den Betreiber von Staffeta: E-Mail, Telefon und Anschrift.
+og_title: Kontakt – Staffeta
+og_description: So erreichst du den Betreiber von Staffeta: E-Mail, Telefon und Anschrift.
+---
+<div class="pub-wrap seite">
+  <h1>Kontakt</h1>
+  {{#contact_hint}}<p class="pub-lead">{{contact_hint}}</p>{{/contact_hint}}
+  {{^contact_hint}}<p class="pub-lead">Fragen, Fehler oder eine Idee für deine Wache? Eine E-Mail genügt.</p>{{/contact_hint}}
+  <p class="pub-actions"><a class="pub-button primary" href="{{mail_href}}">E-Mail schreiben</a></p>
+  <dl class="angaben">
+    <dt>E-Mail</dt>
+    <dd><a href="{{mail_href}}">{{email}}</a></dd>
+    {{#phone}}<dt>Telefon</dt>
+    <dd>{{#tel_href}}<a href="{{tel_href}}">{{phone}}</a>{{/tel_href}}{{^tel_href}}{{phone}}{{/tel_href}}</dd>{{/phone}}
+    <dt>Anschrift</dt>
+    <dd>{{operator_name}}<br>{{address}}</dd>
+  </dl>
+  <p>Bitte schicke keine Patienten- oder Einsatzdaten. Melde Sicherheitslücken nicht öffentlich, sondern per E-Mail.</p>
+  <p><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></p>
+</div>

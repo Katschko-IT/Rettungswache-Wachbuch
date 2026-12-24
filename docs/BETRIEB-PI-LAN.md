@@ -2,8 +2,10 @@
 
 Diese Anleitung gilt für Wachwerk auf dem Raspberry Pi (`deploy/pi/setup-pi.sh`)
 und auf einem Thin Client oder PC im Wachen-Netz (`install.sh --mode lan` oder
-`--mode local`). Für einen Server im Internet gilt [`HETZNER.md`](HETZNER.md);
+`--mode local`, ebenso `--mode proxy`). Für einen Server im Internet gilt [`HETZNER.md`](HETZNER.md);
 dort läuft dieselbe Prüfung.
+Soll der Ubuntu-Rechner selbst als Touch-Bildschirm dienen:
+[`WACHENTERMINAL-UBUNTU.md`](WACHENTERMINAL-UBUNTU.md).
 
 Ziel (Roadmap 0.27, R-016): Fällt auf dem Pi ein Dienst im Hintergrund aus oder
 stimmt etwas mit der Datensicherung nicht, wird das in **unter 15 Minuten**
@@ -90,7 +92,8 @@ Prüfung und bis zu 30 Sekunden bis zum notify-worker – in der Regel 6 bis
 Während eines automatischen Updates ruhen Erreichbarkeit und Dienste.
 
 **Schwellenwerte für Anmeldefehler:** Die drei Einstellungen (Wert `0` schaltet
-die jeweilige Prüfung ab) stehen in `config/settings.py` und sind bewusst
+die jeweilige Prüfung ab) lassen sich in `.env` ändern und gelten nach
+`./staffeta start` für `web` und `notify-worker`. Die Standardwerte sind bewusst
 konservativ gewählt, damit Tippfehler im Schichtbetrieb (typische Wache mit
 10–60 Personen hinter gemeinsamer NAT-Adresse) keinen Fehlalarm auslösen:
 - `HEALTH_AUTH_FAILURES_MAX_15MIN=50`: entspricht etwa zehn vollen Sperren
@@ -167,7 +170,7 @@ behält eine eingetragene `PING_URL`. Neue Fassung der Prüfung später:
   - `--mode lan`: das Wurzelzertifikat von Caddy nach `/etc/wachwerk/lan-ca.crt`;
     geprüft wird `https://<WACHBUCH_HOSTNAME>/healthz/` lokal aufgelöst. Ist
     Caddy nicht erreichbar, prüft es `web` direkt über `http://127.0.0.1:<HTTP_PORT>`
-  - `--mode local`: `http://127.0.0.1:<HTTP_PORT>/healthz/`
+  - `--mode local` und `--mode proxy`: `http://127.0.0.1:<HTTP_PORT>/healthz/`
   - `FAILS_BEFORE_ALERT=2` (ein höherer Wert bleibt, das Skript warnt dann)
 - legt dieselben systemd-Timer an wie `harden-host.sh`: Prüfung alle 5 Minuten,
   Wiederherstellungsprobe sonntags um 05:10

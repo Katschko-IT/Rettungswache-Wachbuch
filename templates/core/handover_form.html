@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load form_once i18n %}
 {% block title %}{% translate "Übergabe anlegen" %} | {{ app_name }}{% endblock %}
 {% block content %}
 <a class="back-link" href="{% url 'handover_list' %}">{% translate "Zurück zu Übergaben" %}</a>
 <header class="page-heading narrow"><p class="context-line">{% translate "Wachbuch" %}</p><h1>{% translate "Übergabe anlegen" %}</h1><p class="lead">{% translate "Kurz, sachlich und für die nächste Schicht relevant." %}</p></header>
 <form method="post" enctype="multipart/form-data" class="form-card narrow">
-  {% csrf_token %}
+  {% csrf_token %}{% form_key %}
   {% include "core/form_errors.html" %}
   {{ form.non_field_errors }}
   <div class="field">{{ form.category.errors }}<label for="{{ form.category.id_for_label }}">{% translate "Kategorie" %}</label>{{ form.category }}</div>

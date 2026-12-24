@@ -80,6 +80,9 @@ def membership_required(allowed_roles=None):
             request.membership = membership
             return view_func(request, *args, **kwargs)
 
+        # Für die Rechteübersicht (core/administration.py) lesbar; functools.wraps
+        # reicht das Merkmal durch äußere Dekoratoren. None: jede Mitgliedschaft.
+        wrapped.allowed_roles = None if allowed_roles is None else frozenset(allowed_roles)
         return wrapped
 
     return decorator

@@ -6,11 +6,9 @@ BfArM-Rückrufsperre und 1-Scan GS1-DataMatrix Support).
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -26,6 +24,36 @@ from .warehouse_forms import (
     StockTransferForm,
 )
 from .warehouse_models import ItemBatch, MedicalItem, StockItem, StockMovement, StorageLocation
+
+
+def _lock_batches(**filters):
+    """Chargen für eine Buchung sperren, nur innerhalb von ``transaction.atomic()``.
+
+    Jede Buchung sperrt zuerst die Charge. So laufen Buchungen derselben Charge
+    nacheinander, jede liest den Bestand der vorigen, und ein Rückruf greift sofort.
+    """
+    # no_key: Fremdschlüssel anderer Buchungen auf die Charge bleiben möglich.
+    return ItemBatch.objects.select_for_update(no_key=True, of=("self",)).filter(**filters).order_by("pk")
+
+
+def _withdraw(stock: StockItem, quantity: int) -> None:
+    stock.quantity -= quantity
+    if stock.quantity == 0:
+        stock.delete()
+    else:
+        stock.save(update_fields=["quantity", "updated_at"])
+
+
+def _deposit(batch: ItemBatch, location: StorageLocation, quantity: int) -> None:
+    stock, _created = StockItem.objects.select_for_update().get_or_create(
+        station_id=batch.station_id,
+        item_id=batch.item_id,
+        batch=batch,
+        location=location,
+        defaults={"quantity": 0},
+    )
+    stock.quantity += quantity
+    stock.save(update_fields=["quantity", "updated_at"])
 
 
 @membership_required(allowed_roles=CONTENT_ROLES)
@@ -71,12 +99,11 @@ def warehouse_dashboard(request):
 
     filter_mode = request.GET.get("filter", "all").strip()
 
-    # Alle Chargen für die Wache analysieren
-    all_batches = (
-        ItemBatch.objects.filter(station=station).select_related("item").prefetch_related("stock_items__location")
-    )
+    # Nur Chargen mit Bestand: Leer gebuchte Chargen bleiben für das Journal erhalten,
+    # können aber nicht mehr verfallen.
+    in_stock = StockItem.objects.filter(batch_id=OuterRef("pk"), quantity__gt=0)
+    all_batches = ItemBatch.objects.filter(Exists(in_stock), station=station).select_related("item")
 
-    timezone.localdate()
     recalled_count = 0
     overdue_count = 0
     critical_count = 0
@@ -115,12 +142,8 @@ def warehouse_dashboard(request):
 
     # FEFO-Highlighting für jeden Artikel (nächstes Verfallsdatum)
     for it in items_list:
-        batches = [b for b in it.batches.all() if not b.is_recalled]
-        if batches:
-            batches.sort(key=lambda b: b.effective_date)
-            it.earliest_batch = batches[0]
-        else:
-            it.earliest_batch = None
+        batches = [si.batch for si in it.stock_items.all() if si.quantity > 0 and not si.batch.is_recalled]
+        it.earliest_batch = min(batches, key=lambda b: b.effective_date, default=None)
 
     recent_movements = StockMovement.objects.filter(station=station).select_related(
         "item", "batch", "source_location", "target_location", "actor"
@@ -243,31 +266,40 @@ def item_detail(request, slug: str):
 @require_POST
 @transaction.atomic
 def batch_create(request, slug: str):
-    """Neue Charge einbuchen (Wareneingang)."""
+    """Wareneingang: neue Charge anlegen oder Nachlieferung auf eine vorhandene buchen."""
     station = request.membership.station
-    item = get_object_or_404(MedicalItem, station=station, slug=slug)
+    # Sperre auf den Artikel: Zwei Eingänge derselben neuen Charge laufen nacheinander.
+    item = get_object_or_404(MedicalItem.objects.select_for_update(no_key=True), station=station, slug=slug)
 
     form = ItemBatchForm(request.POST, station=station)
     if form.is_valid():
-        batch = form.save(commit=False)
-        batch.station = station
-        batch.item = item
-        batch.save()
+        batch = _lock_batches(item=item, batch_number=form.cleaned_data["batch_number"]).first()
+        if batch is None:
+            batch = form.save(commit=False)
+            batch.station = station
+            batch.item = item
+            batch.save()
+        elif batch.is_recalled:
+            messages.error(request, f"Charge {batch.batch_number} ist gesperrt und darf nicht eingebucht werden!")
+            return redirect("warehouse_item_detail", slug=item.slug)
+        elif batch.manufacturer_exp_date != form.cleaned_data["manufacturer_exp_date"]:
+            messages.error(
+                request,
+                f"Charge {batch.batch_number} ist bereits mit MHD {batch.manufacturer_exp_date:%d.%m.%Y} angelegt. "
+                "Bitte Chargennummer und MHD prüfen.",
+            )
+            return redirect("warehouse_item_detail", slug=item.slug)
+        else:
+            # Die Kühlkette gilt je Charge; das frühere Datum ist das sichere.
+            out_of_fridge = form.cleaned_data["out_of_fridge_date"]
+            if out_of_fridge and (not batch.out_of_fridge_date or out_of_fridge < batch.out_of_fridge_date):
+                batch.out_of_fridge_date = out_of_fridge
+                batch.save(update_fields=["out_of_fridge_date", "calculated_exp_date"])
 
         location = form.cleaned_data["initial_location"]
         quantity = form.cleaned_data["initial_quantity"]
 
-        # Bestand anlegen
-        stock, created = StockItem.objects.get_or_create(
-            station=station,
-            item=item,
-            batch=batch,
-            location=location,
-            defaults={"quantity": quantity},
-        )
-        if not created:
-            stock.quantity += quantity
-            stock.save(update_fields=["quantity", "updated_at"])
+        _deposit(batch, location, quantity)
 
         # Buchungsjournal
         StockMovement.objects.create(
@@ -306,7 +338,7 @@ def _parse_positive_int(raw: str) -> int | None:
 def stock_transfer(request, batch_id: int):
     """Umlagerung einer Charge zwischen Lagerorten (z. B. Lager → RTW)."""
     station = request.membership.station
-    batch = get_object_or_404(ItemBatch, station=station, id=batch_id)
+    batch = get_object_or_404(_lock_batches(station=station), id=batch_id)
     item = batch.item
 
     if batch.is_recalled:
@@ -325,29 +357,16 @@ def stock_transfer(request, batch_id: int):
             messages.error(request, "Quell- und Ziellagerort dürfen nicht identisch sein.")
             return redirect("warehouse_item_detail", slug=item.slug)
 
-        source_stock = StockItem.objects.filter(station=station, batch=batch, location=source_loc).first()
+        source_stock = (
+            StockItem.objects.select_for_update().filter(station=station, batch=batch, location=source_loc).first()
+        )
         if not source_stock or source_stock.quantity < qty:
             available = source_stock.quantity if source_stock else 0
             messages.error(request, f"Nicht genug Bestand am Quellort (Verfügbar: {available}).")
             return redirect("warehouse_item_detail", slug=item.slug)
 
-        # Quellbestand abbuchen
-        source_stock.quantity -= qty
-        if source_stock.quantity == 0:
-            source_stock.delete()
-        else:
-            source_stock.save(update_fields=["quantity", "updated_at"])
-
-        # Zielbestand aufbuchen
-        target_stock, _ = StockItem.objects.get_or_create(
-            station=station,
-            item=item,
-            batch=batch,
-            location=target_loc,
-            defaults={"quantity": 0},
-        )
-        target_stock.quantity += qty
-        target_stock.save(update_fields=["quantity", "updated_at"])
+        _withdraw(source_stock, qty)
+        _deposit(batch, target_loc, qty)
 
         # Kühlkette prüfen (Out-of-Fridge aktivieren falls Ziellager ungekühlt)
         if mark_oof and item.requires_cooling and not target_loc.is_cold_storage and not batch.out_of_fridge_date:
@@ -385,7 +404,7 @@ def stock_transfer(request, batch_id: int):
 def stock_consume(request, batch_id: int):
     """Verbrauch oder Verfallsausscheidung verbuchen."""
     station = request.membership.station
-    batch = get_object_or_404(ItemBatch, station=station, id=batch_id)
+    batch = get_object_or_404(_lock_batches(station=station), id=batch_id)
     item = batch.item
 
     loc_id = request.POST.get("location_id")
@@ -405,17 +424,13 @@ def stock_consume(request, batch_id: int):
         return redirect("warehouse_item_detail", slug=item.slug)
 
     loc = get_object_or_404(StorageLocation, station=station, id=loc_id)
-    stock = StockItem.objects.filter(station=station, batch=batch, location=loc).first()
+    stock = StockItem.objects.select_for_update().filter(station=station, batch=batch, location=loc).first()
 
     if not stock or stock.quantity < qty:
         messages.error(request, "Kein ausreichender Bestand vorhanden.")
         return redirect("warehouse_item_detail", slug=item.slug)
 
-    stock.quantity -= qty
-    if stock.quantity == 0:
-        stock.delete()
-    else:
-        stock.save(update_fields=["quantity", "updated_at"])
+    _withdraw(stock, qty)
 
     kind = StockMovement.Kind.DISCARD_EXPIRED if is_discard else StockMovement.Kind.OUTBOUND
     StockMovement.objects.create(
@@ -449,8 +464,8 @@ def batch_recall(request):
             lot = form.cleaned_data["batch_number"].strip()
             reason = form.cleaned_data["reason"].strip()
 
-            matching_batches = ItemBatch.objects.filter(station=station, batch_number__iexact=lot)
-            if not matching_batches.exists():
+            matching_batches = list(_lock_batches(station=station, batch_number__iexact=lot))
+            if not matching_batches:
                 messages.error(request, f"Keine Charge mit der Lot-Nummer '{lot}' auf der Wache gefunden.")
             else:
                 updated_count = 0
@@ -616,12 +631,23 @@ def warehouse_reorder_proposal(request):
             return redirect("warehouse_reorder_proposal")
 
         task_title = f"Apotheken-Bestellung auslösen: {len(low_stock_proposals)} Artikel unter Mindestbestand"
-        if not StationTask.objects.filter(station=station, title=task_title).exists():
+        # Ohne Fälligkeit angelegte Alt-Aufgaben erscheinen nie und zählen deshalb nicht als offen.
+        is_open = StationTask.objects.filter(
+            station=station,
+            title=task_title,
+            is_active=True,
+            due_date__isnull=False,
+            completions__isnull=True,
+        ).exists()
+        if not is_open:
+            today = timezone.localdate()
             StationTask.objects.create(
                 station=station,
                 title=task_title,
                 band=StationTask.Band.EXTRA,
                 repeat=StationTask.Repeat.ONCE,
+                start_date=today,
+                due_date=today,
             )
             messages.success(request, f"Tagesaufgabe im Wachbuch angelegt: '{task_title}'.")
         else:
@@ -642,8 +668,12 @@ def warehouse_reorder_proposal(request):
 @membership_required(allowed_roles=CONTENT_ROLES)
 @station_module_required("warehouse_enabled")
 @require_POST
+@transaction.atomic
 def warehouse_express_transfer(request):
-    """1-Scan Schnellaufrüstung: Bucht Material direkt vom Zentrallager auf Zielfahrzeug."""
+    """1-Scan Schnellaufrüstung: Bucht Material aus Zentrallager oder Kühlschrank auf das Zielfahrzeug.
+
+    Unter den Chargen mit genug Bestand gewinnt die mit dem frühesten Verfall (FEFO).
+    """
     station = request.membership.station
     target_slug = request.POST.get("target_location_slug", "").strip()
     batch_id = request.POST.get("batch_id")
@@ -657,75 +687,74 @@ def warehouse_express_transfer(request):
 
     target_loc = get_object_or_404(StorageLocation, station=station, slug=target_slug)
 
-    batch = None
+    batches: list[ItemBatch] = []
     if batch_id:
-        batch = get_object_or_404(ItemBatch, id=batch_id, station=station)
+        batches = [get_object_or_404(_lock_batches(station=station), id=batch_id)]
     elif barcode:
-        batch = ItemBatch.objects.filter(station=station, batch_number__iexact=barcode, is_recalled=False).first()
-        if not batch:
+        batches = list(_lock_batches(station=station, batch_number__iexact=barcode, is_recalled=False))
+        if not batches:
             item = MedicalItem.objects.filter(
                 Q(station=station) & (Q(pzn__iexact=barcode) | Q(gtin__iexact=barcode))
             ).first()
             if item:
-                batch = item.batches.filter(is_recalled=False).order_by("calculated_exp_date").first()
+                batches = list(_lock_batches(item=item, is_recalled=False))
 
-    if not batch:
+    if not batches:
         messages.error(request, f"Keine passende Charge für Barcode '{barcode}' gefunden.")
         return redirect("warehouse_dashboard")
 
-    if batch.is_recalled:
-        messages.error(request, f"Charge {batch.batch_number} ist gesperrt und darf nicht gebucht werden!")
+    if batches[0].is_recalled:
+        messages.error(request, f"Charge {batches[0].batch_number} ist gesperrt und darf nicht gebucht werden!")
         return redirect("warehouse_dashboard")
 
-    central_loc = StorageLocation.objects.filter(
+    today = timezone.localdate()
+    usable = {batch.pk: batch for batch in batches if batch.effective_date >= today}
+    if not usable:
+        messages.error(request, "Alle passenden Chargen sind abgelaufen und dürfen nicht aufgerüstet werden!")
+        return redirect("warehouse_dashboard")
+
+    sources = StorageLocation.objects.filter(
         station=station, kind__in=[StorageLocation.Kind.CENTRAL, StorageLocation.Kind.FRIDGE]
-    ).first()
-    if not central_loc:
+    ).exclude(pk=target_loc.pk)
+    if not sources:
         messages.error(request, "Kein Zentrallager oder Medikamentenkühlschrank vorhanden.")
         return redirect("warehouse_dashboard")
 
-    with transaction.atomic():
-        src_stock = StockItem.objects.filter(station=station, location=central_loc, batch=batch).first()
-        if not src_stock or src_stock.quantity < quantity:
-            available = src_stock.quantity if src_stock else 0
-            messages.error(request, f"Nicht genug Bestand am Quellort (Verfügbar: {available}).")
-            return redirect("warehouse_dashboard")
+    stocks = list(
+        StockItem.objects.select_for_update()
+        .filter(station=station, batch__in=usable, location__in=[location.pk for location in sources])
+        .order_by("pk")
+    )
+    src_stock = min(
+        (stock for stock in stocks if stock.quantity >= quantity),
+        key=lambda stock: (usable[stock.batch_id].effective_date, stock.pk),
+        default=None,
+    )
+    if src_stock is None:
+        available = max((stock.quantity for stock in stocks), default=0)
+        messages.error(request, f"Nicht genug Bestand am Quellort (Verfügbar: {available}).")
+        return redirect("warehouse_dashboard")
 
-        src_stock.quantity -= quantity
-        if src_stock.quantity == 0:
-            src_stock.delete()
-        else:
-            src_stock.save(update_fields=["quantity", "updated_at"])
+    batch = usable[src_stock.batch_id]
+    source_loc = src_stock.location
+    _withdraw(src_stock, quantity)
+    _deposit(batch, target_loc, quantity)
 
-        target_stock, _ = StockItem.objects.get_or_create(
-            station=station,
-            item=batch.item,
-            batch=batch,
-            location=target_loc,
-            defaults={"quantity": 0},
-        )
-        target_stock.quantity += quantity
-        target_stock.save(update_fields=["quantity", "updated_at"])
+    if batch.item.requires_cooling and not target_loc.is_cold_storage and not batch.out_of_fridge_date:
+        batch.out_of_fridge_date = today
+        batch.save(update_fields=["out_of_fridge_date", "calculated_exp_date"])
 
-        if batch.item.requires_cooling and not target_loc.is_cold_storage and not batch.out_of_fridge_date:
-            batch.out_of_fridge_date = timezone.localdate()
-            if batch.item.room_temp_max_days:
-                calc_exp = batch.out_of_fridge_date + timedelta(days=batch.item.room_temp_max_days)
-                if not batch.calculated_exp_date or calc_exp < batch.calculated_exp_date:
-                    batch.calculated_exp_date = calc_exp
-            batch.save(update_fields=["out_of_fridge_date", "calculated_exp_date"])
-
-        StockMovement.objects.create(
-            station=station,
-            item=batch.item,
-            batch=batch,
-            source_location=central_loc,
-            target_location=target_loc,
-            quantity=quantity,
-            kind=StockMovement.Kind.TRANSFER,
-            actor=request.user,
-            note=f"1-Scan Express-Umlagerung nach {target_loc.name}",
-        )
+    StockMovement.objects.create(
+        station=station,
+        item=batch.item,
+        batch=batch,
+        source_location=source_loc,
+        target_location=target_loc,
+        quantity=quantity,
+        kind=StockMovement.Kind.TRANSFER,
+        actor=request.user,
+        note=f"1-Scan Express-Umlagerung nach {target_loc.name}",
+    )
 
     messages.success(
         request,

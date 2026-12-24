@@ -1,0 +1,8 @@
+{% load i18n %}
+{# Geänderte Schlüssel; Verhalten: core/static/core/chat_trust.js #}
+<div class="notice chat-key-warning" data-key-changed role="alert" hidden>
+  <p><strong>{% translate "Neuer Schlüssel. Es wird nichts gesendet, bis du entschieden hast." %}</strong> {% translate "Vielleicht hat der Kollege sein Gerät gewechselt. Vielleicht liest aber jemand anderes mit. Vergleicht die Nummer persönlich oder am Telefon, nicht hier im Chat." %}</p>
+  <ul data-key-changed-list></ul>
+</div>
+<p class="hint" data-key-replaced hidden>{% translate "Ersetzter Schlüssel, noch nicht verglichen:" %} <span data-key-replaced-names></span></p>
+<p class="hint" data-key-memory hidden>{% translate "Dieser Browser merkt sich keine Sicherheitsnummern (zum Beispiel im privaten Fenster). Geänderte Schlüssel fallen dann erst auf, solange die Seite offen ist." %}</p>

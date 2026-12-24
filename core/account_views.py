@@ -9,6 +9,7 @@ import secrets
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.models import User
+from django.db import transaction
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -16,7 +17,9 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from . import password_reset
 from .access import CONTENT_ROLES, get_membership, membership_required, station_module_required
+from .account_service import HINT_COOKIE, HINT_COOKIE_DAYS, personal_account_only
 from .api.views import generate_api_token
 from .auth_session import STEP_UP_MAX_AGE_SECONDS, is_auth_fresh, stale_auth_redirect
 from .mfa import mfa_enabled, mfa_required, user_has_confirmed_mfa, user_has_totp
@@ -28,9 +31,12 @@ from .models import (
     PushSubscription,
     WebAuthnCredential,
 )
-from .push import push_endpoint_allowed, vapid_public_key, web_push_enabled
+from .public_url import public_origin
+from .push import forget_previous_owner, push_endpoint_allowed, vapid_public_key, web_push_enabled
 from .services import audit
 from .webauthn_auth import (
+    PasskeyAlreadyRegistered,
+    PasskeyUserNotVerified,
     authentication_options,
     bytes_to_base64url,
     registration_options_for,
@@ -163,6 +169,12 @@ def passkey_login_verify(request):
         return JsonResponse({"ok": False, "error": "Ungültige Anfrage."}, status=400)
     try:
         user = verify_authentication(json.dumps(body["credential"]), challenge)
+    except PasskeyUserNotVerified:
+        error = (
+            "Dieser Passkey hat weder PIN noch Biometrie geprüft. Bitte mit Benutzername und Passwort anmelden; "
+            "der Passkey dient dann als zweiter Faktor."
+        )
+        return JsonResponse({"ok": False, "error": error}, status=400)
     except Exception:
         return JsonResponse({"ok": False, "error": "Passkey konnte nicht geprüft werden."}, status=400)
     if not getattr(user, "is_active", False):
@@ -207,9 +219,17 @@ def passkey_mfa_verify(request):
         locked = _mfa_failure(request)
         error = "Zu viele Fehlversuche." if locked else "Passkey ungültig."
         return JsonResponse({"ok": False, "error": error}, status=400)
+    if not password_reset.finish_first_factor(request, verified):
+        for key in ("mfa_pending_user_id", "mfa_next", "mfa_failures", "webauthn_auth_challenge"):
+            request.session.pop(key, None)
+        return JsonResponse(
+            {"ok": False, "error": _("Das Passwort gilt nicht mehr. Bitte erneut anmelden.")}, status=400
+        )
     request.session["auth_method"] = "passkey"
     login(request, verified, backend="django.contrib.auth.backends.ModelBackend")
     next_url = request.session.pop("mfa_next", None) or reverse("landing")
+    if password_reset.session_change_due(request):
+        next_url = password_reset.change_url()
     request.session.pop("mfa_pending_user_id", None)
     request.session.pop("mfa_failures", None)
     request.session.pop("webauthn_auth_challenge", None)
@@ -217,6 +237,7 @@ def passkey_mfa_verify(request):
 
 
 @require_GET
+@personal_account_only
 def passkey_register_options(request):
     if not webauthn_enabled() or not request.user.is_authenticated:
         raise Http404
@@ -228,6 +249,7 @@ def passkey_register_options(request):
 
 
 @require_POST
+@personal_account_only
 def passkey_register_verify(request):
     if not webauthn_enabled() or not request.user.is_authenticated:
         raise Http404
@@ -238,12 +260,14 @@ def passkey_register_verify(request):
     if not challenge or not body or "credential" not in body:
         return JsonResponse({"ok": False, "error": "Ungültige Anfrage."}, status=400)
     try:
-        credential, _created = verify_and_store_registration(
+        credential = verify_and_store_registration(
             request.user,
             json.dumps(body["credential"]),
             challenge,
             device_name=body.get("device_name", "")[:120],
         )
+    except PasskeyAlreadyRegistered:
+        return JsonResponse({"ok": False, "error": "Dieser Passkey ist bereits registriert."}, status=409)
     except Exception:
         return JsonResponse({"ok": False, "error": "Registrierung fehlgeschlagen."}, status=400)
     request.session.pop("webauthn_register_challenge", None)
@@ -262,6 +286,7 @@ def passkey_register_verify(request):
 
 
 @require_POST
+@personal_account_only
 def passkey_delete(request, pk):
     if not webauthn_enabled() or not request.user.is_authenticated:
         raise Http404
@@ -289,41 +314,59 @@ def passkey_delete(request, pk):
     return redirect("mfa_setup")
 
 
+@require_POST
+def mfa_hint_later(request):
+    """„Später“: Der Hinweis nach der Anmeldung ruht in diesem Browser. „Mein Konto“ empfiehlt weiter."""
+    response = redirect("landing")
+    if request.user.is_authenticated:
+        response.set_cookie(
+            HINT_COOKIE,
+            "1",
+            max_age=HINT_COOKIE_DAYS * 24 * 60 * 60,
+            path="/",
+            httponly=True,
+            samesite="Lax",
+            secure=request.is_secure(),
+        )
+    return response
+
+
 @membership_required(CONTENT_ROLES)
 @require_http_methods(["GET", "POST"])
 def push_settings(request):
     if not web_push_enabled():
         raise Http404
     station = request.membership.station
+    subscriptions = PushSubscription.objects.filter(user=request.user, station=station)
     if request.method == "POST":
         body = _json_body(request)
         if body is None and request.POST.get("action") == "unsubscribe":
-            PushSubscription.objects.filter(user=request.user, station=station).delete()
+            subscriptions.delete()
             messages.success(request, _("Push-Benachrichtigungen deaktiviert."))
             return redirect("push_settings")
         if body is None:
             return JsonResponse({"ok": False, "error": "Ungültige Anfrage."}, status=400)
-        if body.get("action") == "unsubscribe":
-            PushSubscription.objects.filter(user=request.user, station=station).delete()
-            return JsonResponse({"ok": True})
         endpoint = body.get("endpoint", "")
+        if not isinstance(endpoint, str) or "\x00" in endpoint:
+            return JsonResponse({"ok": False, "error": "Unvollständige Subscription."}, status=400)
+        if body.get("action") == "unsubscribe":
+            # Mit Adresse nur dieser Browser; andere Geräte melden sich sonst selbst wieder an.
+            (subscriptions.filter(endpoint=endpoint[:500]) if endpoint else subscriptions).delete()
+            return JsonResponse({"ok": True})
+        if body.get("action") == "status":
+            # Nur das eigene Abo: Fremde Adressen sehen aus wie unbekannte.
+            return JsonResponse({"ok": True, "registered": subscriptions.filter(endpoint=endpoint[:500]).exists()})
         keys = body.get("keys")
         p256dh = keys.get("p256dh") if isinstance(keys, dict) else None
         auth = keys.get("auth") if isinstance(keys, dict) else None
-        if (
-            not isinstance(endpoint, str)
-            or not endpoint
-            or not isinstance(p256dh, str)
-            or not p256dh
-            or not isinstance(auth, str)
-            or not auth
-        ):
+        if not endpoint or not isinstance(p256dh, str) or not p256dh or not isinstance(auth, str) or not auth:
             return JsonResponse({"ok": False, "error": "Unvollständige Subscription."}, status=400)
         if not push_endpoint_allowed(endpoint):
             return JsonResponse(
                 {"ok": False, "error": "Push-Endpunkt ist nicht in der HTTPS-Allowlist."},
                 status=400,
             )
+        forget_previous_owner(PushSubscription.objects.filter(endpoint=endpoint[:500]), request.user, station)
         PushSubscription.objects.update_or_create(
             endpoint=endpoint[:500],
             defaults={
@@ -335,7 +378,7 @@ def push_settings(request):
             },
         )
         return JsonResponse({"ok": True})
-    active = PushSubscription.objects.filter(user=request.user, station=station).exists()
+    active = subscriptions.exists()
     return render(
         request,
         "core/push_settings.html",
@@ -389,17 +432,29 @@ def calendar_feed_manage(request):
     if request.method == "POST":
         action = request.POST.get("action")
         if action == "create":
-            CalendarFeedToken.objects.create(
-                station=station,
-                token=secrets.token_urlsafe(32),
-                label=(request.POST.get("label") or "Kalender-Abo")[:120],
-                created_by=request.user,
-            )
+            with transaction.atomic():
+                feed = CalendarFeedToken.objects.create(
+                    station=station,
+                    token=secrets.token_urlsafe(32),
+                    label=(request.POST.get("label") or "").strip()[:120] or "Kalender-Abo",
+                    created_by=request.user,
+                )
+                # Nie den Link selbst und keine Bezeichnung (Freitext) ins Audit.
+                audit(request.user, station, "calendar.feed_created", feed, {"fields": ["label"]})
             messages.success(request, _("Abo-Link wurde erzeugt."))
         elif action == "revoke":
             token_id = _parse_token_id(request.POST.get("token_id"))
             if token_id is not None:
-                CalendarFeedToken.objects.filter(station=station, pk=token_id).update(is_active=False)
+                with transaction.atomic():
+                    feed = (
+                        CalendarFeedToken.objects.select_for_update()
+                        .filter(station=station, pk=token_id, is_active=True)
+                        .first()
+                    )
+                    if feed is not None:
+                        feed.is_active = False
+                        feed.save(update_fields=["is_active"])
+                        audit(request.user, station, "calendar.feed_revoked", feed, {"fields": ["is_active"]})
             messages.success(request, _("Abo-Link wurde widerrufen."))
         return redirect("calendar_feed_manage")
     tokens = CalendarFeedToken.objects.filter(station=station).select_related("created_by")
@@ -467,7 +522,7 @@ def api_tokens_manage(request):
         if plaintext is None:
             return redirect("api_tokens_manage")
     tokens = ApiToken.objects.filter(user=request.user).order_by("-created_at")
-    setup_url = request.build_absolute_uri("/").rstrip("/")
+    setup_url = public_origin(request)
     return render(
         request,
         "core/api_tokens.html",
@@ -492,7 +547,7 @@ def mobile_setup_qr(request):
         # Lokales Zertifikat (z. B. Raspberry Pi): Fingerabdruck mitgeben.
         setup_url = connect_link(request)
     else:
-        setup_url = request.build_absolute_uri("/").rstrip("/")
+        setup_url = public_origin(request)
     import qrcode
 
     image = qrcode.make(setup_url, box_size=6, border=2)

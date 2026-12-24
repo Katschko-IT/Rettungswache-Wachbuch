@@ -20,7 +20,7 @@ Diese Vorlage unterstützt die Dokumentation nach Art. 32 DSGVO. Betreiber müss
 - individuelle Benutzerkonten; keine geteilten Produktivkonten
 - stationsbezogene Mitgliedschaften und rollenbasierte Berechtigungen
 - Least-Privilege-Prinzip für App-, Feed- und Backup-Datenbankrollen
-- MFA für produktive Konten verpflichtend konfigurieren
+- MFA für Admin-Konten einrichten, für alle empfehlen; über die Pflicht entscheiden und das dokumentieren
 - regelmäßige Rezertifizierung aktiver Konten und Rollen
 - sofortige Sperrung/Aufhebung bei Rollenwechsel oder Ausscheiden
 

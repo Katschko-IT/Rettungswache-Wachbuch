@@ -1,13 +1,13 @@
 # Staffeta-Vorführung (Folien)
 
 Die Vorführung in der Web-App liegt unter **`/vorfuehrung/`** (CSP-konform,
-Musik nur nach Klick). Dieses Verzeichnis ist die eigenständige Fassung
-derselben acht Folien für Video-Export und Vorträge ohne laufenden
+Musik nur nach Klick) und ist kürzer. Dieses Verzeichnis ist die eigenständige
+Fassung mit zwölf Folien für Video-Export und Vorträge ohne laufenden
 Django-Prozess. Sie wird **nicht** über die App ausgeliefert.
 
 ## Aufbau
 
-- `index.html` – acht Folien, 16:9, ohne Inline-Skripte und -Styles
+- `index.html` – zwölf Folien, 16:9, ohne Inline-Skripte und -Styles
 - `slides.css` – nur die Bühne; Maßstab 80 × 45 rem (bei 1920 × 1080 ist 1 rem = 24 px)
 - `slides.js` – Blättern, Fortschritt, Musik
 - `design/` – Kopien von `tokens.css`, `fonts.css`, `public.css`, Schrift und
@@ -18,6 +18,20 @@ Die Folien folgen der Design-Sprache „Wachbuch Klar 2“: echte Aufnahmen der
 Oberfläche (synthetische Daten der „Rettungswache Nord“) statt Stockfotos,
 Warnmarkierung nur als Kante oben und als Rahmen der Produktgrenze, Farbe nur
 für Zustand.
+
+## Kontaktfolie mit den Betreiberangaben
+
+Die letzte Folie nennt ohne Bau nur die festen Adressen. Mit Name, E-Mail und
+Telefon entsteht sie aus derselben Datei wie die Webseite:
+
+```bash
+python3 site/build.py --file betreiber.json --praesentation --out _praesentation
+python3 -m http.server 8772 --directory _praesentation
+```
+
+`_praesentation/` steht in `.gitignore`. Die Angaben nie von Hand in
+`index.html` eintragen: Das Repository ist öffentlich. Fehlt eine Pflichtangabe,
+nennt der Befehl die Felder und baut nichts.
 
 ## Live zeigen
 
@@ -48,7 +62,7 @@ python3 docs/praesentation/render_video.py --capture --theme dark   # Nachtdiens
 nimmt jede Folie in 1920 × 1080 auf und schreibt
 `docs/praesentation/wachbuch-vorfuehrung.mp4` (5 s je Folie, lokal, nicht für
 Git vorgesehen). Benötigt `ffmpeg`. Mit eigenen Bildern:
-`render_video.py FRAMES_DIR [OUT.mp4]` (erwartet `slide-1.png` … `slide-8.png`).
+`render_video.py FRAMES_DIR [OUT.mp4]` (erwartet `slide-1.png` … `slide-12.png`).
 
 ## Inhaltliche Grenze
 

@@ -200,7 +200,22 @@ class AuditReportTests(TestCase):
         self.assertIn(("2026-03-31", "STK", "Gerät <B>"), deadlines.rows)
         self.assertIn(("2026-03-31", "QM-Überprüfung", "DA-XY"), deadlines.rows)
         response = self.client.get(self.url, {"von": "2026-03-02", "bis": "2026-03-30"})
-        self.assertEqual(response.context["report"]["tables"][3].rows, [])
+        self.assertEqual(
+            response.context["report"]["tables"][3].rows,
+            [("2026-03-01", "HU (vor dem Zeitraum fällig)", "RTW-XYZ")],
+        )
+
+    def test_deadline_overdue_since_before_the_default_period_is_listed(self):
+        due = timezone.localdate() - timedelta(days=430)
+        Vehicle.objects.filter(pk=self.vehicle.pk).update(next_hu_date=due)
+        for role, name in (
+            (Membership.Role.ADMIN, self.vehicle.call_sign),
+            (Membership.Role.AUDITOR, f"#{self.vehicle.pk}"),
+        ):
+            with self.subTest(role=role):
+                self.client.force_login(self.users[role])
+                deadlines = self.client.get(self.url).context["report"]["tables"][3]
+                self.assertIn((str(due), "HU (vor dem Zeitraum fällig)", name), deadlines.rows)
 
     def test_reading_counts_only_target_current_revision_and_station_in_period(self):
         Station.objects.filter(pk=self.station.pk).update(sop_receipt_names_agreed=True)

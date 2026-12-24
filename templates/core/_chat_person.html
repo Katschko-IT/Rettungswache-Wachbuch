@@ -1,0 +1,2 @@
+{% load i18n %}
+<label><input type="checkbox" name="{{ field }}" value="{{ person.user_id|stringformat:'d' }}"{% if person.user_id in selected %} checked{% endif %}><span>{{ person.label }}{% if not person.fingerprint %} {% translate "(ohne Schlüssel)" %}{% endif %}</span></label>

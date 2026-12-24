@@ -32,7 +32,7 @@ Bevorzugt wird ein App-Token unter **Mein Konto → App-Tokens** (`/konto/api/`)
 
 Die Antwort enthält das Token einmalig. Bei Konten mit verpflichtender MFA erzwingt der Server die MFA-Regeln auch am Token-Endpunkt. Relevante Fehlercodes sind `mfa_required` und `mfa_setup_required`; der Client darf diese nicht als generischen Serverfehler behandeln.
 
-Passwortwechsel oder expliziter Widerruf deaktivieren aktive App-Tokens entsprechend den Serverregeln.
+Ein Passwortwechsel im Web widerruft alle App-Tokens des Kontos. Ändert die App das Passwort selbst (`/api/v1/me/passwort/`), bleibt nur ihr eigenes Token gültig. In beiden Fällen enden alle Push-Anmeldungen des Kontos; die App registriert ihr Gerät danach neu (`/api/v1/push/geraete/`).
 
 ### Token widerrufen
 
@@ -61,17 +61,20 @@ Kanonische Codes: `validation_error`, `auth_required`, `forbidden`, `no_active_m
 | --- | --- | --- |
 | GET | `/api/v1/` | Discovery + Capabilities |
 | GET | `/api/v1/openapi.yaml` | OpenAPI-Schema |
-| POST | `/api/v1/token/`, `/anmeldung/` | App-Token gegen Login, MFA-Regeln gelten |
+| POST | `/api/v1/token/`, `/anmeldung/` | App-Token gegen Login, MFA-Regeln gelten; Einmalpasswörter aus „Passwort vergessen?“ gelten hier nicht, die App öffnet dafür `/anmelden/passwort-vergessen/` im Browser |
 | DELETE | `/api/v1/token/`, `/anmeldung/` | Vorliegendes App-Token widerrufen |
 | GET | `/api/v1/status/` | Auth-/Mitgliedschaftsstatus |
 | GET | `/api/v1/me/` | Nutzer, Rolle, Station, Module |
+| GET/PATCH | `/api/v1/me/profil/` | Eigene Angaben (Vorname, Nachname, E-Mail) lesen/ändern, Stand des zweiten Faktors |
+| GET/POST/DELETE | `/api/v1/me/profilbild/` | Eigenes Profilbild laden/hochladen/entfernen |
+| POST | `/api/v1/me/passwort/` | Eigenes Passwort ändern |
 | GET | `/api/v1/uebersicht/` | Dashboard + Wachalltag-Zähler |
 | GET/POST | `/api/v1/handovers/` | Übergaben lesen/anlegen |
 | GET | `/api/v1/handovers/<id>/` | Übergabe-Detail |
 | POST | `/api/v1/handovers/<id>/status/` | Übergabestatus |
 | GET/POST | `/api/v1/uebergaben/` … | Deutsche Handovers-Aliase |
 | GET | `/api/v1/handovers/<id>/acks/` | Quittierungen lesen |
-| POST | `/api/v1/handovers/<id>/ack/` | Pro Benutzer idempotent quittieren |
+| POST | `/api/v1/handovers/<id>/ack/` | Pro Benutzer idempotent quittieren; eigene Übergabe: `409` |
 | GET/POST | `/api/v1/defects/` | Mängel lesen/anlegen |
 | GET/PATCH | `/api/v1/defects/<id>/` | Mangel + Verlauf/Fotos lesen bzw. Metadaten ändern |
 | POST | `/api/v1/defects/<id>/status/` | Mangelstatus ändern |
@@ -93,6 +96,63 @@ Kanonische Codes: `validation_error`, `auth_required`, `forbidden`, `no_active_m
 | GET | `/api/v1/reports/` | leichte Stationsauswertung |
 
 Die vollständige, maschinenlesbare Beschreibung ist `core/api/openapi_v1.yaml` und wird unter `/api/v1/openapi.yaml` ausgeliefert.
+
+## Eigenes Konto
+
+Ab 0.30, erkennbar an `capabilities.account_self_service` in `GET /api/v1/`.
+Alle drei Endpunkte wirken nur auf das Konto des Tokens, für jede Rolle
+(auch Auditor und Kassenwart). `/api/v1/me/` bleibt unverändert und enthält
+weiterhin keine E-Mail, weil Clients es offline speichern dürfen; die Antworten
+hier gehören nicht in den Offline-Speicher.
+
+`GET /api/v1/me/profil/` (Scope `read:me`):
+
+```json
+{
+  "ok": true,
+  "user": {"id": 7, "username": "mara", "first_name": "Mara", "last_name": "Muster", "email": "mara@example.org"},
+  "avatar": {"exists": true, "updated_at": "2026-12-24T09:00:00+00:00", "url": "/api/v1/me/profilbild/"},
+  "two_factor": {"available": true, "enabled": true, "authenticator": true, "passkey_count": 1, "required": false, "manage_url": "/konto/mfa/"},
+  "can_edit": true,
+  "can_change_password": true
+}
+```
+
+- `can_edit: false`: Dem Token fehlt `write:me`, oder das Konto wird gemeinsam
+  genutzt. Tokens aus der Zeit vor 0.30 haben den Scope nicht und bekommen ihn
+  nicht nachträglich; die App bittet dann um eine neue Verbindung.
+- `PATCH` nimmt `first_name`, `last_name` und `email` einzeln oder zusammen und
+  antwortet wie `GET`. Andere Felder (`username`, `role` …) und Werte, die kein
+  Text sind, ergeben 422 mit `fields`; gespeichert wird dann nichts. Eine
+  andere (oder leere) `email` verlangt zusätzlich `current_password`, weil an
+  die Adresse das Einmalpasswort bei „Passwort vergessen?“ geht: fehlt es oder
+  ist es falsch, 422 mit `fields.current_password`. Diese Eingaben zählen zur
+  Grenze des Passwortwechsels (429).
+- **Zweiter Faktor:** nur lesbar. Ein gestohlenes Token darf ihn nicht
+  abschalten. Zum Ändern öffnet die App `manage_url` (Pfad auf dem eigenen
+  Server) im Browser; dort meldet sich die Person selbst an.
+
+`/api/v1/me/profilbild/`:
+
+- `GET` liefert das Bild (`image/jpeg`, 192×192) oder 404, wenn keines
+  hinterlegt ist. `avatar.updated_at` zeigt an, ob es neu geladen werden muss.
+- `POST` mit `{"content_type": "image/jpeg", "data_base64": "…"}` antwortet mit
+  201. Erlaubt sind JPEG, PNG und WebP bis 2 MB (sonst 413) und 25 Megapixel
+  (sonst 422); keine lesbare Bilddatei ergibt 415. Clients verkleinern Fotos vor
+  dem Senden. Der Server dreht nach EXIF und schreibt das Bild ohne Metadaten
+  neu. Höchstens 10 Bilder je Minute, Web und App zusammen.
+- `DELETE` ist wiederholbar und antwortet immer mit 200.
+
+`POST /api/v1/me/passwort/` mit `{"current_password": "…", "new_password": "…"}`:
+
+- Erfolg: `{"ok": true, "token_kept": true, "revoked_tokens": 2}`. Das Token des
+  Aufrufs bleibt gültig; alle anderen App-Tokens, alle Web-Sitzungen und offene
+  QR-Anmeldungen enden.
+- Falsches aktuelles oder zu schwaches neues Passwort: 422 mit
+  `fields.current_password` beziehungsweise `fields.new_password`. Nie 401 –
+  das Token bleibt gültig, die App meldet nicht ab.
+- Höchstens 10 Versuche in 15 Minuten je Konto, Web und App zusammen; danach
+  429 mit `Retry-After`. Nicht automatisch wiederholen.
 
 ## Wachalltag-Datenmodell
 
@@ -200,7 +260,7 @@ Ersatzfeld.
 
 Bestehende Scopes bleiben bewusst kompatibel:
 
-`read:me`, `read:handovers`, `write:handovers`, `read:calendar`, `write:calendar`, `read:coffee`, `write:coffee`, `read:checklists`, `write:checklists`.
+`read:me`, `write:me` (eigenes Konto ändern, ab 0.30), `read:handovers`, `write:handovers`, `read:calendar`, `write:calendar`, `read:coffee`, `write:coffee`, `read:checklists`, `write:checklists`.
 
 Wachalltag-Ressourcen nutzen aktuell die passenden Handovers-/Checklists-Scopes plus Rollen- und Stationsprüfung. Ein Scope ersetzt niemals die fachliche Rollenprüfung.
 
@@ -221,6 +281,60 @@ Adresse erreicht die Grenze im Alltag nicht.
 ## Retry-Regeln für Clients
 
 Clients dürfen GETs sowie nachweislich idempotente Operationen erneut senden. Nicht-idempotente Mutationen wie Token-Erzeugung, Mangelanlage, Foto-Upload, Asset-/Inventar-Stammdaten oder Checklistenabschluss dürfen bei verlorener Antwort **nicht automatisch wiederholt** werden. Checkout/Checkin, identische Statussetzung und Quittierung besitzen serverseitige Idempotenz-/Zustandsregeln.
+
+## Chat-Schlüssel
+
+`POST /api/v1/chat/identity/` nimmt `public_jwk`, `wrapped_private_jwk`, `kdf_salt` und
+`kdf_iterations`. Gibt es schon einen Schlüssel, braucht es `replace: true`, sonst `409`:
+
+- **Passphrase ändern** (gleicher öffentlicher Schlüssel): zusätzlich `rewrap: true`.
+  Ist der Token älter als 15 Minuten, auch `current_password` (Anmelde-Passwort),
+  sonst `403`.
+- **Schlüssel ersetzen:** immer `current_password`. Mit eingerichtetem zweiten Faktor
+  antwortet die API mit `403`; dann geht es nur im Browser. Das Konto und seine
+  Kollegen werden benachrichtigt.
+
+Alle Sendewege weisen lesbare Inhalte (`body`, `subject`, `is_encrypted: false`) mit
+`422` ab ([`adr/0004-schluesselvertrauen-im-chat.md`](adr/0004-schluesselvertrauen-im-chat.md)).
+
+## Gruppen im Chat
+
+| Methode | Pfad | Zweck |
+| --- | --- | --- |
+| `GET`/`POST` | `/api/v1/chat/groups/` | eigene Gruppen auflisten bzw. anlegen (`name` bis 120 Zeichen, `member_ids`) |
+| `GET`/`POST` | `/api/v1/chat/groups/<id>/` | Verlauf und Mitglieder lesen bzw. verschlüsselte Nachricht senden |
+| `POST` | `/api/v1/chat/groups/<id>/members/` | Mitglieder ändern: `add` und `remove` als Listen von Kontonummern |
+
+Nicht-Mitglieder bekommen `404`. Ändern dürfen die anlegende Person und
+Master-Admins, die Mitglied sind; andere bekommen `403`. Ausnahme: `{"remove":
+[<eigene Nummer>]}` ohne `add` verlässt die Gruppe; danach antworten ihre Adressen
+mit `404`. Die anlegende Person bleibt immer Mitglied.
+
+## Bilder und Videos im Chat
+
+Vertrag: [`adr/0003-chat-medien-und-push.md`](adr/0003-chat-medien-und-push.md).
+Der Server nimmt nur verschlüsselte Blöcke an und kennt weder Art noch Inhalt.
+
+| Methode | Pfad | Zweck |
+| --- | --- | --- |
+| `POST` | `/api/v1/chat/media/?scope=station` (auch `private:<id>`, `group:<id>`) | Block hochladen, `Content-Type: application/octet-stream`, höchstens 8 MiB + 16 Byte; Antwort `201` mit `id` und `expires_at`; Scope `write:chat` |
+| `GET` | `/api/v1/chat/media/<uuid>/` | Block einer gesendeten Nachricht laden; `410`, wenn er abgelaufen ist; Scope `read:chat` |
+
+Zum Senden steht `"media_ids": ["<uuid>"]` (höchstens eine) neben `ciphertext`,
+`nonce` und `key_wraps` in `POST /api/v1/chat/`, `/api/v1/chat/private/<id>/` und
+`/api/v1/chat/groups/<id>/`. Passt die Datei nicht (andere Person oder Unterhaltung,
+schon gesendet, abgelaufen, älter als 24 Stunden), antwortet der Server mit `422` und
+speichert die Nachricht nicht. Die Verläufe nennen keine Dateien: Kennung und Schlüssel
+stehen nur im verschlüsselten Text.
+
+Ob eine Wache Medien eingeschaltet hat, steht als `chat_media` neben `chat` in den
+Modulen von `/api/v1/me/` und `/api/v1/uebersicht/`; sonst antworten beide Adressen mit
+`404`. Weitere Antworten: `409` Speicher der Wache voll, `411` ohne `Content-Length`,
+`413` zu groß, `415` falscher Typ, `429` über 20 Uploads oder 240 Abrufe je Minute.
+Einen Upload nach verlorener Antwort nicht automatisch wiederholen.
+
+Neue Nachrichten melden sich per Push ohne Absender und Inhalt
+([`PUSH-RELAY.md`](PUSH-RELAY.md)).
 
 ## Offline-Lesen
 
@@ -256,7 +370,8 @@ freigegeben; der Hinweis fordert die Besatzung zur Prüfung und Freigabe auf.
 
 Arten im Posteingang: `vehicle_ready`, `coffee_due`, `system_health` (nur
 Master-Admins), `mpg_training_missing`, `deadline_due` (Fristen-Erinnerungen
-und Wochenübersicht) und `sop_due` (Lesefrist einer Dienstanweisung). Eine App,
+und Wochenübersicht), `sop_due` (Lesefrist einer Dienstanweisung) und
+`chat_security` (ersetzter Chat-Schlüssel, neue Gruppenmitglieder). Eine App,
 die nur einige Arten anzeigt, fragt mit `kinds` genau diese ab; so verdrängen
 ungelesene Fristen-Erinnerungen keine Hinweise, die die App kennt.
 Native Push-Zustellung: [`PUSH-RELAY.md`](PUSH-RELAY.md).

@@ -9,7 +9,7 @@
     {% for label in checkpoints %}<li>{{ forloop.counter }} = {{ label }}</li>{% endfor %}
   </ol>
   <p class="paper-hint">{% blocktranslate %}Kraftstoff und AdBlue: {{ fill_levels }}{% endblocktranslate %}</p>
-  <div class="paper-scroll">
+  <div class="paper-scroll" tabindex="0" role="region" aria-label="{% translate 'Fahrzeugübernahmen zum Ausfüllen' %}">
   <table class="paper-table paper-rows">
 <caption class="visually-hidden">{% translate "Fahrzeugübernahmen zum Ausfüllen" %}</caption>
     <thead>
