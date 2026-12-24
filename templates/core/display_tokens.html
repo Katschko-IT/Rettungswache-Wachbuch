@@ -3,11 +3,11 @@
 {% block title %}{% translate "Wachen-Display" %} | {{ app_name }}{% endblock %}
 {% block content %}
 <nav class="breadcrumb-nav" aria-label="{% translate 'Brotkrumen' %}">
-  <a class="back-link" href="{% url 'station_settings' %}">{% include "core/_icon.html" with name="back" %}{% translate "Zurück zu Einstellungen" %}</a>
+  <a class="back-link" href="{% url 'administration' %}">{% include "core/_icon.html" with name="back" %}{% translate "Zurück zur Verwaltung" %}</a>
 </nav>
 <header class="page-heading">
   <h1>{% translate "Wachen-Display" %}</h1>
-  <p class="lead">{% translate "Modulare Vollbild-Anzeige für Wandmonitore und Einsatzdisplays nach MagicMirror²-Architektur. Alle Bausteine, Zonen und Inhalte lassen sich frei zusammenstellen." %}</p>
+  <p class="lead">{% translate "Vollbild-Anzeige für einen Bildschirm in der Wache. Du legst fest, welche Bausteine zu sehen sind und wo." %}</p>
 </header>
 
 {% if new_url %}
@@ -34,7 +34,7 @@
     {% csrf_token %}
     <input type="hidden" name="action" value="save_modules">
 
-    <div class="table-responsive">
+    <div class="table-responsive" tabindex="0" role="region" aria-label="{% translate 'Bausteine und Bildschirm-Zonen der Wandanzeige' %}">
       <table class="table display-module-table">
 <caption class="visually-hidden">{% translate "Bausteine und Bildschirm-Zonen der Wandanzeige" %}</caption>
         <thead>
@@ -74,14 +74,14 @@
     </div>
 
     <div class="form-actions">
-      <button type="submit" class="button primary">{% translate "Modul-Konfiguration für Wachen-Display speichern" %}</button>
+      <button type="submit" class="button primary">{% translate "Speichern" %}</button>
     </div>
   </form>
 </section>
 
 {# Vorhandene Monitore #}
 <section class="section-block">
-  <h2>{% translate "Verbundene Monitore & Bildschirm-Links" %}</h2>
+  <h2>{% translate "Verbundene Bildschirme" %}</h2>
   {% if tokens %}
     <div class="item-list">
       {% for token in tokens %}
@@ -96,7 +96,7 @@
           {% if token.is_active %}
             <span class="cluster">
               <a class="button secondary" href="{% url 'display_token_configure' token.pk %}">{% include "core/_icon.html" with name="settings" %}{% translate "Individuell anpassen" %}</a>
-              <form class="inline" method="post" action="{% url 'display_token_revoke' token.pk %}">
+              <form class="inline" method="post" action="{% url 'display_token_revoke' token.pk %}" data-confirm="{% translate 'Diesen Display-Link widerrufen? Der Bildschirm zeigt dann nichts mehr an.' %}">
                 {% csrf_token %}
                 <button class="button danger" type="submit">{% translate "Widerrufen" %}</button>
               </form>
@@ -117,7 +117,7 @@
   <h2>{% translate "Neuen Monitor verbinden" %}</h2>
   {% if demo_banner %}
   {# Display-Links wirken außerhalb der Demo-Wache und sind in der Demo gesperrt. #}
-  <p class="helptext">{% translate "In der Demo gesperrt: Ein Bildschirm-Link würde ohne Anmeldung außerhalb deiner Demo-Wache funktionieren. Wie der Wandmonitor aussieht, zeigt die Vorschau." %}</p>
+  <p class="helptext">{% translate "In der Demo gesperrt: Ein Display-Link würde ohne Anmeldung außerhalb deiner Demo-Wache funktionieren. Wie der Wandmonitor aussieht, zeigt die Vorschau." %}</p>
   <p class="form-actions"><a class="button primary" href="{% url 'display_home' %}">{% translate "Vorschau öffnen" %}</a></p>
   {% else %}
   <form method="post" action="{% url 'display_token_create' %}">
@@ -127,7 +127,7 @@
       <input id="display-label" name="label" maxlength="80" placeholder="{% translate 'z. B. Aufenthaltsraum, Fahrzeughalle, Wachleitung' %}">
     </div>
     <div class="form-actions">
-      <button class="button secondary" type="submit">{% include "core/_icon.html" with name="plus" %}{% translate "Neuen Bildschirm-Link erzeugen" %}</button>
+      <button class="button secondary" type="submit">{% include "core/_icon.html" with name="plus" %}{% translate "Display-Link erzeugen" %}</button>
     </div>
   </form>
   {% endif %}

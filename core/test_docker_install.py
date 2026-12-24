@@ -954,6 +954,34 @@ class AutoUpdateCliTests(SimpleTestCase):
         self.assertEqual(self.state()["images"], self.images("0.26.0", self.NEW))
         self.assertFalse((self.dir / "logs" / "rollback").exists())
 
+    def update_with_signal_containers(self, own_project="rettungswache-wachbuch", own=True):
+        foreign = {"id": "f1", "name": "homeassistant-signal-1", "project": "homeassistant", "service": "signal"}
+        legacy = {"id": "s1", "name": f"{own_project}-signal-1", "project": own_project, "service": "signal"}
+        self.publish_release("0.26.0")
+        self.set_state(
+            images=self.images("0.25.0", self.OLD),
+            remote=self.images("0.26.0", self.NEW),
+            containers=[foreign, legacy] if own else [foreign],
+        )
+        result = self.run_cli("update", "0.26.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.state()["containers"], [foreign])
+        self.assertFalse([c for c in self.calls() if c[0] in ("stop", "rm") and "f1" in c])
+        return result
+
+    def test_update_never_touches_signal_containers_of_other_projects(self):
+        result = self.update_with_signal_containers(own=False)
+        self.assertNotIn("Signal", result.stdout + result.stderr)
+
+    def test_update_removes_own_signal_container_and_names_the_next_step(self):
+        result = self.update_with_signal_containers()
+        self.assertIn("rettungswache-wachbuch-signal-1", result.stdout)
+        self.assertIn("Verknüpfte Geräte", result.stderr)
+
+    def test_update_finds_own_signal_container_with_custom_project_name(self):
+        self.write_env(WACHBUCH_VERSION="0.25.0", COMPOSE_PROJECT_NAME="wache2")
+        self.assertIn("wache2-signal-1", self.update_with_signal_containers("wache2").stdout)
+
     def test_downgrade_needs_confirmation(self):
         self.write_env(WACHBUCH_VERSION="0.26.0")
         self.publish_release("0.25.0")
@@ -1363,13 +1391,14 @@ exit 0
         self.assertEqual(os.readlink(self.dir / "staffeta"), "wachbuch")
         self.assertIn(f"{self.dir}/staffeta start", result.stdout)
 
-    def test_demo_sets_sandbox_profile_and_mfa(self):
+    def test_demo_sets_sandbox_profile_and_leaves_mfa_optional(self):
         result = self.install(*self.DEMO, "--version", "0.26.0")
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         env = self.env()
         self.assertEqual(env["DEMO_MODE"], "true")
         self.assertEqual(env["DEMO_SANDBOX"], "true")
-        self.assertEqual(env["MFA_REQUIRED"], "true")
+        # Empfohlen, aber freiwillig; eine Pflicht legt der Betreiber selbst fest.
+        self.assertEqual(env.get("MFA_REQUIRED", "false"), "false")
         self.assertEqual(env["COMPOSE_PROFILES"], "https,demo")
         self.assertEqual(env["TRUSTED_PROXY"], "true")
         self.assertEqual(env["ALLOWED_HOSTS"], "demo.example.org,localhost,127.0.0.1")
@@ -1432,6 +1461,15 @@ exit 0
         self.assertEqual(env["SITE_URL"], "https://cloud.example.org")
         self.assertEqual(env["WEBAUTHN_RP_ID"], "cloud.example.org")
 
+    def test_proxy_mode_warns_when_reachable_past_the_proxy(self):
+        first = self.install("--mode", "proxy", "--domain", "cloud.example.org")
+        self.assertNotIn("am Proxy vorbei", first.stdout + first.stderr)
+        env_file = self.dir / ".env"
+        env_file.write_text(env_file.read_text().replace("HTTP_BIND_ADDRESS=127.0.0.1", "HTTP_BIND_ADDRESS=0.0.0.0"))
+        second = self.install("--mode", "proxy", "--domain", "cloud.example.org")
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertIn("am Proxy vorbei", second.stdout + second.stderr)
+
     def test_proxy_mode_refuses_missing_domain_and_ip(self):
         for args in ((), ("--domain", "192.168.1.20")):
             with self.subTest(args=args):
@@ -1453,6 +1491,53 @@ exit 0
         self.assertEqual(env["DEMO_MODE"], "false")
         self.assertNotIn("DEMO_SANDBOX", env)
         self.assertEqual(env["COMPOSE_PROFILES"], "https")
+
+
+class PipedInstallTests(SimpleTestCase):
+    """`curl … | sh` bis zum Ende: Kein Unterprogramm darf das Skript auslesen."""
+
+    # Wie das echte `docker compose exec -T`: liest die Standardeingabe leer.
+    FAKE_DOCKER = InstallDemoOptionTests.FAKE_DOCKER.replace(
+        "esac\n", '    "compose exec"*) cat >/dev/null; echo nein ;;\nesac\n', 1
+    )
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.bin = self.tmp / "bin"
+        self.bin.mkdir()
+        for name, content in (("docker", self.FAKE_DOCKER), ("curl", "#!/bin/sh\nexit 0\n")):
+            path = self.bin / name
+            path.write_text(content, encoding="utf-8")
+            path.chmod(0o755)
+
+    def install(self, shell, script):
+        return subprocess.run(
+            [shell, "-s", "--", "--yes", "--source", str(ROOT), "--dir", str(self.tmp / f"wache-{shell}")]
+            + ["--port", "18097", "--auto-update", "aus"],
+            input=script,
+            capture_output=True,
+            text=True,
+            env={"PATH": f"{self.bin}{os.pathsep}{os.environ.get('PATH', os.defpath)}", "HOME": str(self.tmp)},
+            timeout=60,
+            check=False,
+        )
+
+    def test_piped_installer_reaches_the_setup_code(self):
+        script = (ROOT / "install.sh").read_text(encoding="utf-8")
+        # macOS, Fedora und RHEL: sh ist bash und liest das Skript stückweise.
+        for shell in filter(shutil.which, ("sh", "bash")):
+            with self.subTest(shell=shell):
+                result = self.install(shell, script)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("Fertig. Das Wachbuch läuft.", result.stdout)
+                self.assertRegex(result.stdout, r"Einrichtungscode:  [A-Z2-9]{4}-")
+
+    def test_truncated_download_runs_nothing(self):
+        script = (ROOT / "install.sh").read_text(encoding="utf-8")
+        result = self.install("sh", script[: script.index("# --- 7. Images und Start")])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.tmp / "wache-sh").exists())
 
 
 class MigrateScriptDemoTests(SimpleTestCase):

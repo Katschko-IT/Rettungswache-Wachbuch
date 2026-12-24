@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static %}
+{% load form_once i18n static %}
 {% block title %}{% translate "Mangel anlegen" %} | {{ app_name }}{% endblock %}
 {% block content %}
 <a class="back-link" href="{% url 'defects_web' %}">{% translate "Zurück zu Mängeln" %}</a>
@@ -20,7 +20,7 @@
 
 {# Mangel in drei Tipps: Formular öffnen, Foto, Speichern (Bezug vorgewählt über ?asset=). #}
 <form method="post" enctype="multipart/form-data" class="form-card defect-quick-form" data-defect-form>
-  {% csrf_token %}
+  {% csrf_token %}{% form_key %}
 
   <fieldset class="field photo-capture-field">
     <legend class="field-label">{% translate "Foto" %}</legend>
@@ -139,9 +139,11 @@
     <input id="id_due_at" name="due_at" type="datetime-local" value="{{ values.due_at }}">
   </div>
 
+  {% if not terminal_open_mode %}
   <div class="field checkbox-field">
     <label><input type="checkbox" name="owner_self" value="1"{% if values.owner_self %} checked{% endif %}> {% translate "Mir zuordnen" %}</label>
   </div>
+  {% endif %}
 
   {% if errors.form %}<p class="field-error">{{ errors.form }}</p>{% endif %}
 

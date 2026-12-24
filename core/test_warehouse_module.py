@@ -1,12 +1,15 @@
+import threading
 from datetime import timedelta
+from unittest import skipUnless
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.db import connection
+from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from core.models import Membership, Station, StationTask
+from core.models import Membership, Station, StationTask, StationTaskCompletion
 from core.warehouse_models import ItemBatch, MedicalItem, StockItem, StockMovement, StorageLocation
 
 
@@ -435,12 +438,15 @@ class WarehouseModuleTests(TestCase):
             ("Rückruf", 1, True),
         ):
             item = MedicalItem.objects.create(station=self.station, name=name, slug=f"artikel-{days}")
-            ItemBatch.objects.create(
+            batch = ItemBatch.objects.create(
                 item=item,
                 station=self.station,
                 batch_number=name,
                 manufacturer_exp_date=today + timedelta(days=days),
                 is_recalled=recalled,
+            )
+            StockItem.objects.create(
+                station=self.station, item=item, batch=batch, location=self.central_loc, quantity=1
             )
         url = reverse("warehouse_dashboard")
         for mode, names in (
@@ -575,3 +581,252 @@ class WarehouseModuleTests(TestCase):
                     [(self.central_loc.pk, 10)],
                 )
                 self.assertFalse(self.batch_1.movements.exists())
+
+    def _batch(self, number, days, *stocks, item=None):
+        item = item or self.item_rocuronium
+        batch = ItemBatch.objects.create(
+            station=self.station,
+            item=item,
+            batch_number=number,
+            manufacturer_exp_date=timezone.localdate() + timedelta(days=days),
+        )
+        for location, quantity in stocks:
+            StockItem.objects.create(station=self.station, item=item, batch=batch, location=location, quantity=quantity)
+        return batch
+
+    def _messages(self, response):
+        return [str(message) for message in response.context["messages"]]
+
+    def test_dashboard_ignores_batches_without_stock(self):
+        self._batch("LEER-ALT", -40)
+        self._batch("NULL-ALT", -30, (self.central_loc, 0))
+        url = reverse("warehouse_dashboard")
+        context = self.client.get(url).context
+        self.assertEqual((context["overdue_count"], context["ok_count"]), (0, 1))
+        self.assertEqual(context["items"][0].earliest_batch, self.batch_1)
+        self.assertEqual(self.client.get(url, {"filter": "urgent"}).context["items"], [])
+
+    def _receive(self, **changes):
+        return self.client.post(
+            reverse("warehouse_batch_create", args=[self.item_rocuronium.slug]),
+            {
+                "batch_number": self.batch_1.batch_number,
+                "manufacturer_exp_date": self.batch_1.manufacturer_exp_date.isoformat(),
+                "initial_location": self.central_loc.pk,
+                "initial_quantity": "5",
+                **changes,
+            },
+            follow=True,
+        )
+
+    def test_second_delivery_of_the_same_batch_adds_stock(self):
+        self.assertEqual(self._receive().status_code, 200)
+        self._receive(initial_location=self.vehicle_loc.pk)
+        self.assertEqual(self.item_rocuronium.batches.count(), 1)
+        self.assertEqual(
+            dict(self.batch_1.stock_items.values_list("location_id", "quantity")),
+            {self.central_loc.pk: 15, self.vehicle_loc.pk: 5},
+        )
+        self.assertEqual(
+            list(self.batch_1.movements.values_list("kind", "quantity")), [(StockMovement.Kind.INBOUND, 5)] * 2
+        )
+        # Auch eine leer gebuchte Charge nimmt eine Nachlieferung an.
+        self.batch_1.stock_items.all().delete()
+        self._receive()
+        self.assertEqual(self.item_rocuronium.total_stock, 5)
+
+    def test_second_delivery_keeps_the_earlier_cooling_interruption(self):
+        today = timezone.localdate()
+        for posted, expected in ((today, today), (today - timedelta(days=3),) * 2, (today, today - timedelta(days=3))):
+            self._receive(out_of_fridge_date=posted.isoformat())
+            self.batch_1.refresh_from_db()
+            self.assertEqual(self.batch_1.out_of_fridge_date, expected)
+            self.assertEqual(self.batch_1.calculated_exp_date, expected + timedelta(days=84))
+
+    def test_second_delivery_with_other_expiry_or_recalled_batch_is_refused(self):
+        other_date = self.batch_1.manufacturer_exp_date + timedelta(days=1)
+        response = self._receive(manufacturer_exp_date=other_date.isoformat())
+        self.assertIn(f"bereits mit MHD {self.batch_1.manufacturer_exp_date:%d.%m.%Y}", self._messages(response)[0])
+        ItemBatch.objects.filter(pk=self.batch_1.pk).update(is_recalled=True)
+        self.assertIn("gesperrt", self._messages(self._receive())[0])
+        self.stock_1.refresh_from_db()
+        self.assertEqual(self.stock_1.quantity, 10)
+        self.assertFalse(StockMovement.objects.exists())
+
+    def test_reorder_task_is_due_today_and_only_open_tasks_block_a_new_one(self):
+        self.stock_1.delete()
+        today = timezone.localdate()
+        tasks = StationTask.objects.filter(station=self.station)
+        # Alt-Aufgabe ohne Termin: erscheint nie und darf die neue nicht verhindern.
+        StationTask.objects.create(
+            station=self.station,
+            title="Apotheken-Bestellung auslösen: 1 Artikel unter Mindestbestand",
+            band=StationTask.Band.EXTRA,
+            repeat=StationTask.Repeat.ONCE,
+        )
+
+        def create():
+            self.client.post(reverse("warehouse_reorder_proposal"), {"create_task": "1"})
+            return tasks.count()
+
+        self.assertEqual(create(), 2)
+        task = tasks.latest("pk")
+        self.assertTrue(task.applies_to_date(today))
+        self.assertEqual(create(), 2)
+        StationTaskCompletion.objects.create(task=task, station=self.station, work_date=today, completed_by=self.user)
+        self.assertEqual(create(), 3)
+        tasks.update(is_active=False)
+        self.assertEqual(create(), 4)
+
+    def _express(self, **data):
+        response = self.client.post(
+            reverse("warehouse_express_transfer"),
+            {"target_location_slug": self.vehicle_loc.slug, "quantity": "2", **data},
+            follow=True,
+        )
+        return self._messages(response)[0]
+
+    def test_express_transfer_finds_stock_in_the_fridge(self):
+        fridge = StorageLocation.objects.create(
+            station=self.station, slug="kuehl", name="Kühlschrank", kind=StorageLocation.Kind.FRIDGE
+        )
+        batch = self._batch("KALT", 200, (fridge, 20))
+        self._express(batch_id=batch.pk)
+        moved = StockMovement.objects.get()
+        self.assertEqual((moved.batch, moved.source_location, moved.quantity), (batch, fridge, 2))
+        self.assertEqual(batch.stock_items.get(location=fridge).quantity, 18)
+
+    def test_express_scan_skips_empty_short_and_expired_batches(self):
+        self._batch("LEER", 10)
+        self._batch("KNAPP", 20, (self.central_loc, 1))
+        expired = self._batch("ALT", -1, (self.central_loc, 9))
+        self._express(barcode=self.item_rocuronium.pzn)
+        self.assertEqual(StockMovement.objects.get().batch, self.batch_1)
+        self.assertIn("abgelaufen", self._express(batch_id=expired.pk))
+        self.assertIn("Verfügbar: 8", self._express(barcode=self.item_rocuronium.pzn, quantity="50"))
+        self.assertEqual(StockMovement.objects.count(), 1)
+
+    def test_express_transfer_does_not_use_the_target_as_source(self):
+        self._express(batch_id=self.batch_1.pk, target_location_slug=self.central_loc.slug)
+        self.assertFalse(StockMovement.objects.exists())
+
+
+@skipUnless(connection.vendor == "postgresql", "Sperrverhalten nur unter PostgreSQL prüfbar")
+class WarehouseLockTests(TransactionTestCase):
+    """Zwei gleichzeitige Anfragen mit eigener Verbindung."""
+
+    def setUp(self):
+        self.station = Station.objects.create(name="RW Sperre", slug="rw-sperre", warehouse_enabled=True)
+        self.user = User.objects.create_user(username="lager-sperre")
+        Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.SHIFT_LEAD)
+        self.central, self.vehicle = (
+            StorageLocation.objects.create(station=self.station, slug=kind, name=kind, kind=kind)
+            for kind in (StorageLocation.Kind.CENTRAL, StorageLocation.Kind.VEHICLE)
+        )
+        self.item = MedicalItem.objects.create(station=self.station, slug="artikel", name="Artikel")
+        self.exp = timezone.localdate() + timedelta(days=365)
+        self.batch = ItemBatch.objects.create(
+            station=self.station, item=self.item, batch_number="L1", manufacturer_exp_date=self.exp
+        )
+        StockItem.objects.create(
+            station=self.station, item=self.item, batch=self.batch, location=self.central, quantity=10
+        )
+
+    def _parallel(self, first, second):
+        """Beide Anfragen: Die erste hält beim Schreiben inne, bis die zweite wartet oder fertig ist."""
+        clients = [Client(), Client()]
+        for client in clients:
+            client.force_login(self.user)
+        writing, finished, errors = threading.Event(), threading.Event(), []
+        original = StockMovement.save
+
+        def slow_save(movement, *args, **kwargs):
+            if threading.current_thread().name == "erste":
+                writing.set()
+                # Ohne Sperre endet die zweite Anfrage sofort, mit Sperre wartet sie auf diese hier.
+                finished.wait(1)
+            return original(movement, *args, **kwargs)
+
+        def run(client, request):
+            try:
+                name, args, data = request
+                response = client.post(reverse(name, args=args), data)
+                if response.status_code != 302:
+                    errors.append(response.status_code)
+            except Exception as exc:  # pragma: no cover - nur bei Regression
+                errors.append(repr(exc))
+            finally:
+                connection.close()
+                if client is clients[1]:
+                    finished.set()
+
+        with patch.object(StockMovement, "save", slow_save):
+            one = threading.Thread(target=run, args=(clients[0], first), name="erste")
+            one.start()
+            self.assertTrue(writing.wait(10))
+            two = threading.Thread(target=run, args=(clients[1], second), name="zweite")
+            two.start()
+            for thread in (one, two):
+                thread.join(20)
+        self.assertEqual(errors, [])
+
+    def _stock(self):
+        return dict(self.batch.stock_items.values_list("location_id", "quantity"))
+
+    def _requests(self):
+        return {
+            "consume": (
+                "warehouse_stock_consume",
+                [self.batch.pk],
+                {"location_id": self.central.pk, "quantity": "6"},
+            ),
+            "transfer": (
+                "warehouse_stock_transfer",
+                [self.batch.pk],
+                {"source_location": self.central.pk, "target_location": self.vehicle.pk, "quantity": "6"},
+            ),
+            "express": (
+                "warehouse_express_transfer",
+                [],
+                {"target_location_slug": self.vehicle.slug, "barcode": "L1", "quantity": "6"},
+            ),
+        }
+
+    def test_parallel_withdrawals_cannot_exceed_the_stock(self):
+        requests = self._requests()
+        for first, second in (("consume", "consume"), ("transfer", "express"), ("express", "transfer")):
+            with self.subTest(first=first, second=second):
+                StockItem.objects.all().delete()
+                StockItem.objects.create(
+                    station=self.station, item=self.item, batch=self.batch, location=self.central, quantity=10
+                )
+                before = StockMovement.objects.count()
+                self._parallel(requests[first], requests[second])
+                self.assertEqual(StockMovement.objects.count() - before, 1)
+                self.assertEqual(self._stock()[self.central.pk], 4)
+
+    def test_parallel_deposits_are_both_kept(self):
+        name, args, data = self._requests()["transfer"]
+        small = (name, args, {**data, "quantity": "2"})
+        self._parallel(small, small)
+        self.assertEqual(self._stock(), {self.central.pk: 6, self.vehicle.pk: 4})
+
+    def test_recall_blocks_a_waiting_withdrawal(self):
+        recall = ("warehouse_batch_recall", [], {"batch_number": "L1", "reason": "Rückruf"})
+        self._parallel(recall, self._requests()["consume"])
+        self.assertEqual(self._stock(), {self.central.pk: 10})
+        self.assertEqual(StockMovement.objects.get().kind, StockMovement.Kind.RECALL_QUARANTINE)
+
+    def test_parallel_receipt_of_a_new_batch(self):
+        receipt = (
+            "warehouse_batch_create",
+            [self.item.slug],
+            {
+                "batch_number": "NEU",
+                "manufacturer_exp_date": self.exp.isoformat(),
+                "initial_location": self.central.pk,
+                "initial_quantity": "5",
+            },
+        )
+        self._parallel(receipt, receipt)
+        self.assertEqual(StockItem.objects.get(batch__batch_number="NEU").quantity, 10)

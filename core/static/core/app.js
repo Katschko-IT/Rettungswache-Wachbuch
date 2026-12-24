@@ -98,6 +98,14 @@
     return data;
   }
 
+  // Rohmeldungen des Browsers sind englisch und helfen niemandem weiter.
+  function passkeyMessage(error, fallback) {
+    if (!(error instanceof DOMException)) {
+      return error.message || fallback;
+    }
+    return error.name === "SecurityError" ? wbT("passkey_wrong_address", fallback) : fallback;
+  }
+
   async function runPasskeyLogin(statusEl) {
     setStatus(statusEl, wbT("passkey_checking", "Passkey wird geprüft …"));
     const optionsResponse = await fetch("/anmelden/passkey/optionen/", { credentials: "same-origin" });
@@ -152,6 +160,50 @@
     return output;
   }
 
+  // Push-Abo dieses Browsers. Der Server löscht es bei einem Passwortwechsel auf
+  // allen Geräten. Nach der nächsten Anmeldung (neues „check“) meldet es sich
+  // wieder an, aber nur für die Person, die es hier eingeschaltet hat („owner“).
+  const PUSH_KEY = "wachbuch-push";
+  const pushMeta = doc.querySelector('meta[name="push-check"]');
+
+  function readPush() {
+    try {
+      return JSON.parse(localStorage.getItem(PUSH_KEY)) || {};
+    } catch (_error) {
+      return {};
+    }
+  }
+
+  function rememberPush(owner) {
+    try {
+      localStorage.setItem(PUSH_KEY, JSON.stringify({ owner, check: pushMeta ? pushMeta.content : "" }));
+    } catch (_error) {
+      /* ohne Speicher fragt jede Seite erneut */
+    }
+  }
+
+  // true, wenn dieser Browser für das angemeldete Konto Push bekommt.
+  async function syncPush() {
+    if (!pushMeta || !("serviceWorker" in navigator) || !("PushManager" in window) || Notification.permission !== "granted") {
+      return false;
+    }
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      return false;
+    }
+    const { owner, url } = pushMeta.dataset;
+    const status = await postJson(url, { action: "status", endpoint: subscription.endpoint });
+    if (!status.registered) {
+      if (readPush().owner !== owner) {
+        return false;
+      }
+      await postJson(url, subscription.toJSON());
+    }
+    rememberPush(owner);
+    return true;
+  }
+
   async function runPushSubscribe(statusEl, config) {
     setStatus(statusEl, "Berechtigung wird angefragt …");
     const permission = await Notification.requestPermission();
@@ -164,6 +216,7 @@
       applicationServerKey: urlBase64ToUint8Array(config.vapidPublicKey),
     });
     await postJson(config.subscribeUrl, subscription.toJSON());
+    rememberPush(pushMeta ? pushMeta.dataset.owner : "");
     window.location.reload();
   }
 
@@ -171,10 +224,12 @@
     setStatus(statusEl, "Push wird deaktiviert …");
     const registration = await navigator.serviceWorker.ready;
     const subscription = await registration.pushManager.getSubscription();
+    const endpoint = subscription ? subscription.endpoint : "";
+    rememberPush("");
     if (subscription) {
       await subscription.unsubscribe();
     }
-    await postJson(config.subscribeUrl, { action: "unsubscribe" });
+    await postJson(config.subscribeUrl, { action: "unsubscribe", endpoint });
     window.location.reload();
   }
 
@@ -323,7 +378,9 @@
       try {
         await runPasskeyLogin(status);
       } catch (error) {
-        setStatus(status, error.message || wbT("passkey_login_failed", "Passkey-Anmeldung fehlgeschlagen."));
+        const failed = wbT("passkey_login_failed", "Passkey-Anmeldung fehlgeschlagen.");
+        const refused = error.name === "NotAllowedError";
+        setStatus(status, refused ? wbT("passkey_not_allowed", failed) : passkeyMessage(error, failed));
       }
     });
   }
@@ -335,7 +392,7 @@
       try {
         await runPasskeyMfa(status);
       } catch (error) {
-        setStatus(status, error.message || wbT("passkey_confirm_failed", "Passkey-Bestätigung fehlgeschlagen."));
+        setStatus(status, passkeyMessage(error, wbT("passkey_confirm_failed", "Passkey-Bestätigung fehlgeschlagen.")));
       }
     });
   }
@@ -347,7 +404,7 @@
       try {
         await runPasskeyRegister(status);
       } catch (error) {
-        setStatus(status, error.message || wbT("passkey_register_failed", "Passkey-Registrierung fehlgeschlagen."));
+        setStatus(status, passkeyMessage(error, wbT("passkey_register_failed", "Passkey-Registrierung fehlgeschlagen.")));
       }
     });
   }
@@ -358,6 +415,18 @@
     const status = doc.querySelector("[data-push-status]");
     const subscribeBtn = doc.querySelector("[data-push-subscribe]");
     const unsubscribeBtn = doc.querySelector("[data-push-unsubscribe]");
+    const state = doc.querySelector("[data-push-state]");
+    syncPush().then((active) => {
+      if (subscribeBtn) {
+        subscribeBtn.hidden = active;
+      }
+      if (unsubscribeBtn) {
+        unsubscribeBtn.hidden = !active;
+      }
+      if (state) {
+        state.textContent = active ? state.dataset.on : state.dataset.off;
+      }
+    }).catch(() => {});
     if (subscribeBtn) {
       subscribeBtn.addEventListener("click", async () => {
         try {
@@ -375,6 +444,18 @@
           setStatus(status, error.message || wbT("push_disable_failed", "Push konnte nicht deaktiviert werden."));
         }
       });
+    }
+  }
+
+  if (pushMeta && !pushConfigEl) {
+    const stored = readPush();
+    const mine = !stored.owner || stored.owner === pushMeta.dataset.owner;
+    if (mine && stored.check !== pushMeta.content) {
+      syncPush().then((active) => {
+        if (!active && !stored.owner) {
+          rememberPush("");
+        }
+      }).catch(() => {});
     }
   }
 
@@ -406,10 +487,8 @@
     );
   }
 
-  async function generateIdentity(passphrase) {
-    const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
-    const publicJwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
-    const privateJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+  /** Umschließt den privaten Schlüssel mit einer Passphrase; das Ergebnis darf der Server speichern. */
+  async function wrapPrivateJwk(privateJwk, passphrase) {
     const salt = bytesToB64url(crypto.getRandomValues(new Uint8Array(16)));
     // BSI TR-02102 / OWASP: PBKDF2-SHA256 with high iteration count (Web Crypto has no Argon2).
     const iterations = 600000;
@@ -421,37 +500,132 @@
       te.encode(JSON.stringify(privateJwk)),
     );
     return {
-      public_jwk: { kty: publicJwk.kty, crv: publicJwk.crv, x: publicJwk.x, y: publicJwk.y },
       wrapped_private_jwk: `${bytesToB64url(iv)}.${bytesToB64url(new Uint8Array(wrapped))}`,
       kdf_salt: salt,
       kdf_iterations: iterations,
-      private_jwk: privateJwk,
     };
   }
 
-  async function unlockIdentity(bundle, passphrase) {
+  const publicPart = (jwk) => ({ kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y });
+
+  async function generateIdentity(passphrase) {
+    const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+    const privateJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+    return {
+      public_jwk: publicPart(privateJwk),
+      private_jwk: privateJwk,
+      ...(await wrapPrivateJwk(privateJwk, passphrase)),
+    };
+  }
+
+  /** Merkt sich hier die eigene Sicherheitsnummer, damit ein Austausch später auffällt. */
+  async function rememberOwnKey(userId, privateJwk) {
+    if (window.StaffetaTrust) {
+      window.StaffetaTrust.open(Number(userId)).rememberOwn(await window.StaffetaTrust.number(publicPart(privateJwk)));
+    }
+  }
+
+  async function openIdentity(bundle, passphrase) {
     const [ivB64, dataB64] = String(bundle.wrapped_private_jwk || "").split(".");
     if (!ivB64 || !dataB64) {
       throw new Error(wbT("key_envelope_corrupt", "Gespeicherter Schlüsselumschlag ist beschädigt."));
     }
     const wrapKey = await deriveWrapKey(passphrase, bundle.kdf_salt, bundle.kdf_iterations || 600000);
-    const plain = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: b64urlToBytes(ivB64) },
-      wrapKey,
-      b64urlToBytes(dataB64),
-    );
+    let plain;
+    try {
+      plain = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: b64urlToBytes(ivB64) },
+        wrapKey,
+        b64urlToBytes(dataB64),
+      );
+    } catch (_error) {
+      throw new Error(wbT("passphrase_wrong", "Die Passphrase stimmt nicht."));
+    }
     const privateJwk = JSON.parse(td.decode(plain));
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(privateJwk));
+    const stored = bundle.public_jwk || {};
+    if (stored.x !== privateJwk.x || stored.y !== privateJwk.y) {
+      throw new Error(
+        wbT(
+          "own_key_mismatch",
+          "Auf dem Server steht ein anderer Schlüssel als deiner. Schreib nichts Vertrauliches und melde das.",
+        ),
+      );
+    }
     return privateJwk;
+  }
+
+  let shortPassphrase = false;
+
+  async function unlockIdentity(bundle, passphrase) {
+    const privateJwk = await openIdentity(bundle, passphrase);
+    shortPassphrase = Array.from(passphrase).length < 14; // wie MIN_LENGTH in passphrase.js
+    storeKey(privateJwk);
+    await rememberOwnKey(bundle.user_id, privateJwk);
+    return privateJwk;
+  }
+
+  async function ownBundle() {
+    const response = await fetch("/konto/crypto/bundle.json", { credentials: "same-origin", cache: "no-store" });
+    const bundle = await response.json();
+    if (!bundle.configured) {
+      throw new Error(wbT("setup_keys_first", "Bitte zuerst unter Mein Konto Schlüssel einrichten."));
+    }
+    return bundle;
+  }
+
+  // --- Entsperrter Schlüssel ---
+  // Browser schreiben sessionStorage auf die Festplatte, und dort bleibt es auch
+  // nach dem Löschen lesbar. Deshalb liegt dort nur der Schlüssel, überlagert mit
+  // gleich vielen Zufallsbytes. Die Zufallsbytes stehen in window.name, das zum
+  // offenen Fenster gehört. Eine Hälfte allein verrät nichts.
+  const PAD_PREFIX = "staffeta-chat-pad:";
+
+  const hasPad = () => String(window.name || "").startsWith(PAD_PREFIX);
+
+  function overlay(bytes, pad) {
+    return bytes.map((value, index) => value ^ pad[index]);
+  }
+
+  function storeKey(jwk) {
+    const bytes = te.encode(JSON.stringify(jwk));
+    const pad = crypto.getRandomValues(new Uint8Array(bytes.length));
+    sessionStorage.setItem(SESSION_KEY, bytesToB64url(overlay(bytes, pad)));
+    window.name = PAD_PREFIX + bytesToB64url(pad);
   }
 
   function loadSessionPrivateJwk() {
     try {
-      const raw = sessionStorage.getItem(SESSION_KEY);
-      return raw ? JSON.parse(raw) : null;
+      const stored = sessionStorage.getItem(SESSION_KEY);
+      if (!stored || !hasPad()) {
+        forgetKey(); // auch ein Schlüssel aus einer früheren Version
+        return null;
+      }
+      const pad = b64urlToBytes(window.name.slice(PAD_PREFIX.length));
+      const bytes = b64urlToBytes(stored);
+      return bytes.length === pad.length ? JSON.parse(td.decode(overlay(bytes, pad))) : null;
     } catch (_error) {
       return null;
     }
+  }
+
+  function forgetKey() {
+    if (hasPad()) {
+      window.name = "";
+    }
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+    } catch (_error) {
+      /* ohne Speicher gibt es nichts zu löschen */
+    }
+  }
+  // --- Ende entsperrter Schlüssel ---
+
+  // Nach dem Abmelden darf der Schlüssel nicht im Fenster liegen bleiben.
+  // Ohne Abmeldeformular ist niemand angemeldet.
+  const logoutForms = doc.querySelectorAll("[data-clear-cache-on-submit]");
+  logoutForms.forEach((form) => form.addEventListener("submit", forgetKey));
+  if (!logoutForms.length) {
+    forgetKey();
   }
 
   async function importPrivateKey(jwk) {
@@ -544,170 +718,50 @@
     if (!passphrase) {
       throw new Error(wbT("unlock_cancelled", "Entsperren abgebrochen."));
     }
-    const response = await fetch("/konto/crypto/bundle.json", { credentials: "same-origin" });
-    const bundle = await response.json();
-    if (!bundle.configured) {
-      throw new Error(wbT("setup_keys_first", "Bitte zuerst unter Mein Konto Schlüssel einrichten."));
-    }
+    const bundle = await ownBundle();
     setStatus(statusEl, wbT("keys_unlocking", "Schlüssel werden entsperrt …"));
-    privateJwk = await unlockIdentity(bundle, passphrase);
-    setStatus(statusEl, "");
+    try {
+      privateJwk = await unlockIdentity(bundle, passphrase);
+    } finally {
+      setStatus(statusEl, "");
+    }
     return privateJwk;
   }
 
-  const cryptoSetupForm = doc.querySelector("[data-crypto-setup]");
-  if (cryptoSetupForm) {
-    cryptoSetupForm.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const status = doc.querySelector("[data-crypto-status]");
-      const passphrase = cryptoSetupForm.querySelector("[name='passphrase']").value;
-      const confirm = cryptoSetupForm.querySelector("[name='passphrase2']").value;
-      if (passphrase.length < 10) {
-        setStatus(status, wbT("passphrase_too_short", "Passphrase mindestens 10 Zeichen."));
-        return;
-      }
-      if (passphrase !== confirm) {
-        setStatus(status, wbT("passphrases_mismatch", "Passphrasen stimmen nicht überein."));
-        return;
-      }
-      try {
-        setStatus(status, wbT("keys_generating", "Schlüssel werden erzeugt …"));
-        const identity = await generateIdentity(passphrase);
-        await postJson("/konto/crypto/", {
-          public_jwk: identity.public_jwk,
-          wrapped_private_jwk: identity.wrapped_private_jwk,
-          kdf_salt: identity.kdf_salt,
-          kdf_iterations: identity.kdf_iterations,
-          replace: cryptoSetupForm.dataset.replace === "1",
-        });
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify(identity.private_jwk));
-        window.location.reload();
-      } catch (error) {
-        setStatus(status, error.message || wbT("key_setup_failed", "Schlüsselsetup fehlgeschlagen."));
-      }
-    });
-  }
-
-  const cryptoUnlockForm = doc.querySelector("[data-crypto-unlock]");
-  if (cryptoUnlockForm) {
-    cryptoUnlockForm.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const status = doc.querySelector("[data-crypto-status]");
-      try {
-        const bundleResponse = await fetch("/konto/crypto/bundle.json", { credentials: "same-origin" });
-        const bundle = await bundleResponse.json();
-        await unlockIdentity(bundle, cryptoUnlockForm.querySelector("[name='passphrase']").value);
-        setStatus(status, wbT("keys_unlocked", "Schlüssel entsperrt."));
-        window.location.reload();
-      } catch (error) {
-        setStatus(status, error.message || wbT("unlock_failed", "Entsperren fehlgeschlagen."));
-      }
-    });
-  }
-
-  async function renderEncryptedFeed(rootEl, feed, privateJwk) {
-    for (const item of feed) {
-      const bodyEl = rootEl.querySelector(`[data-msg-body="${item.id}"]`);
-      if (!bodyEl) {
-        continue;
-      }
-      try {
-        bodyEl.textContent = await decryptEnvelope(item, privateJwk);
-      } catch (_error) {
-        bodyEl.textContent = item.is_encrypted
-          ? wbT("encrypted_unreadable", "Verschlüsselt – nicht entschlüsselbar (fehlende Schlüssel).")
-          : (item.legacy_body || "");
-      }
-    }
-  }
-
-  const chatRoot = doc.querySelector("[data-e2ee-chat]");
-  if (chatRoot) {
-    const status = chatRoot.querySelector("[data-crypto-status]");
-    const feed = JSON.parse(chatRoot.querySelector("[data-feed-json]").textContent || "[]");
-    const members = JSON.parse(chatRoot.querySelector("[data-members-json]").textContent || "[]");
-    const compose = chatRoot.querySelector("[data-e2ee-compose]");
-    (async () => {
-      try {
-        if (!chatRoot.dataset.hasKeys) {
-          return;
-        }
-        const privateJwk = await ensureUnlocked(status);
-        await renderEncryptedFeed(chatRoot, feed, privateJwk);
-      } catch (error) {
-        setStatus(status, error.message || wbT("decrypt_failed", "Entschlüsseln fehlgeschlagen."));
-      }
-    })();
-    if (compose) {
-      compose.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const input = compose.querySelector("[name='body']");
-        const text = (input.value || "").trim();
-        if (!text) {
-          return;
-        }
-        try {
-          const privateJwk = await ensureUnlocked(status);
-          const recipients = members.filter((item) => item.has_keys && item.public_jwk);
-          if (!recipients.length) {
-            throw new Error(wbT("no_keyed_colleagues", "Noch keine Kollegen mit Schlüsseln."));
-          }
-          // Ensure self is included for later reading.
-          const payload = await encryptForRecipients(text, recipients);
-          await postJson(window.location.pathname, payload);
-          window.location.reload();
-        } catch (error) {
-          setStatus(status, error.message || wbT("send_failed", "Senden fehlgeschlagen."));
-        }
-      });
-    }
-  }
-
-  const privateRoot = doc.querySelector("[data-e2ee-private]");
-  if (privateRoot) {
-    const status = privateRoot.querySelector("[data-crypto-status]");
-    const feed = JSON.parse(privateRoot.querySelector("[data-feed-json]").textContent || "[]");
-    const peers = JSON.parse(privateRoot.querySelector("[data-members-json]").textContent || "[]");
-    const compose = privateRoot.querySelector("[data-e2ee-compose]");
-    (async () => {
-      try {
-        const privateJwk = await ensureUnlocked(status);
-        await renderEncryptedFeed(privateRoot, feed, privateJwk);
-      } catch (error) {
-        setStatus(status, error.message || wbT("decrypt_failed", "Entschlüsseln fehlgeschlagen."));
-      }
-    })();
-    if (compose) {
-      compose.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const input = compose.querySelector("[name='body']");
-        const text = (input.value || "").trim();
-        if (!text) {
-          return;
-        }
-        try {
-          await ensureUnlocked(status);
-          const recipients = peers.filter((item) => item.has_keys && item.public_jwk);
-          const payload = await encryptForRecipients(text, recipients);
-          await postJson(window.location.pathname, payload);
-          window.location.reload();
-        } catch (error) {
-          setStatus(status, error.message || wbT("send_failed", "Senden fehlgeschlagen."));
-        }
-      });
-    }
-  }
+  // Für chat.js und crypto_setup.js. Der Schlüssel bleibt dort, wo er schon liegt.
+  window.StaffetaCrypto = {
+    csrfToken,
+    decryptEnvelope,
+    encryptForRecipients,
+    ensureUnlocked,
+    forgetKey,
+    generateIdentity,
+    openIdentity,
+    ownBundle,
+    passphraseIsShort: () => shortPassphrase,
+    postJson,
+    publicPart,
+    rememberOwnKey,
+    setStatus,
+    storedKey: loadSessionPrivateJwk,
+    storeKey,
+    unlockIdentity,
+    wrapPrivateJwk,
+  };
 
   const mailRoot = doc.querySelector("[data-e2ee-mail]");
   if (mailRoot) {
     const status = mailRoot.querySelector("[data-crypto-status]");
     const colleagues = JSON.parse(mailRoot.querySelector("[data-members-json]").textContent || "[]");
     const compose = mailRoot.querySelector("[data-e2ee-mail-compose]");
-    if (compose) {
+    if (compose && window.StaffetaTrust) {
+      const viewerId = Number(mailRoot.dataset.viewerId);
+      const trust = window.StaffetaTrust.open(viewerId);
+      const warnings = window.StaffetaTrust.warnings(mailRoot, trust, () => setStatus(status, ""));
       compose.addEventListener("submit", async (event) => {
         event.preventDefault();
-        const subject = (compose.querySelector("[name='subject']").value || "").trim();
-        const body = (compose.querySelector("[name='body']").value || "").trim();
+        const subject = compose.querySelector("[data-secret='subject']").value.trim();
+        const body = compose.querySelector("[data-secret='body']").value.trim();
         const selected = [...compose.querySelectorAll("[name='recipient_ids']:checked")].map((el) => Number(el.value));
         if (!selected.length || !body) {
           setStatus(status, wbT("recipient_and_text_required", "Empfänger und Text sind nötig."));
@@ -715,21 +769,21 @@
         }
         try {
           const privateJwk = await ensureUnlocked(status);
-          const viewerId = Number(mailRoot.dataset.viewerId);
-          const recipients = colleagues.filter((item) => selected.includes(item.user_id) && item.public_jwk);
-          const self = colleagues.find((item) => item.user_id === viewerId);
-          // Always wrap for sender + recipients; sender public key from bundle.
-          const bundle = await (await fetch("/konto/crypto/bundle.json", { credentials: "same-origin" })).json();
-          const allRecipients = [
-            ...recipients,
-            { user_id: viewerId, public_jwk: bundle.public_jwk, has_keys: true },
-          ];
-          const payload = await encryptForRecipients(JSON.stringify({ subject, body }), allRecipients);
+          // Der eigene Umschlag entsteht mit dem entsperrten Schlüssel, nicht mit dem vom Server gemeldeten.
+          const own = { user_id: viewerId, public_jwk: publicPart(privateJwk), has_keys: true };
+          const people = await Promise.all(
+            colleagues.filter((item) => selected.includes(item.user_id)).map(window.StaffetaTrust.inspect),
+          );
+          if (people.length !== selected.length || people.some((person) => person.state !== "ok")) {
+            throw new Error(wbT("mail_recipient_key", "Ein Empfänger hat keinen gültigen Schlüssel."));
+          }
+          if (warnings.show(trust.review("", people))) {
+            throw new Error(wbT("chat_check_first", "Bitte zuerst die Warnung über dem Schreibfeld prüfen."));
+          }
+          const payload = await encryptForRecipients(JSON.stringify({ subject, body }), [...people, own]);
           payload.recipient_ids = selected;
           const result = await postJson(window.location.pathname, payload);
           window.location.href = result.redirect || window.location.pathname;
-          void privateJwk;
-          void self;
         } catch (error) {
           setStatus(status, error.message || wbT("send_failed", "Senden fehlgeschlagen."));
         }

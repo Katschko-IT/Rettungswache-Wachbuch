@@ -136,7 +136,7 @@ class HandoverResponseForm(forms.Form):
 
 class TotpConfirmForm(forms.Form):
     token = forms.CharField(
-        max_length=8,
+        max_length=6,
         label=_("Einmalcode"),
         widget=forms.TextInput(
             attrs={
@@ -147,11 +147,23 @@ class TotpConfirmForm(forms.Form):
         ),
     )
 
+    def reject(self, message):
+        """Fehler am Code; das Feld ist danach leer, sonst hängt die nächste Eingabe an."""
+        self.add_error("token", message)
+        self.data = self.data.copy()
+        self.data[self.add_prefix("token")] = ""
+
 
 class CalendarEventForm(forms.ModelForm):
     class Meta:
         model = CalendarEvent
         fields = ["title", "description", "starts_at", "ends_at"]
+        labels = {
+            "title": _("Titel"),
+            "description": _("Beschreibung"),
+            "starts_at": _("Beginn"),
+            "ends_at": _("Ende"),
+        }
         widgets = {
             "description": forms.Textarea(attrs={"rows": 4}),
             "starts_at": DateTimeLocalInput(format="%Y-%m-%dT%H:%M"),
@@ -225,6 +237,12 @@ class MasterAdminCreateUserForm(forms.Form):
     username = forms.CharField(max_length=150, label=_("Benutzername (z. B. E-Mail)"))
     first_name = forms.CharField(max_length=150, label=_("Vorname"), required=False)
     last_name = forms.CharField(max_length=150, label=_("Nachname"), required=False)
+    email = forms.EmailField(
+        label=_("E-Mail-Adresse (freiwillig)"),
+        max_length=254,
+        required=False,
+        help_text=_("Für das Zurücksetzen des Passworts. Bitte genau prüfen."),
+    )
     password1 = forms.CharField(
         label=_("Startpasswort"),
         widget=forms.PasswordInput,
@@ -329,6 +347,13 @@ class TrafficConfigMixin:
         return value
 
 
+TIMEZONE_CHOICES = [
+    ("Europe/Berlin", "Europe/Berlin"),
+    ("Europe/Vienna", "Europe/Vienna"),
+    ("Europe/Zurich", "Europe/Zurich"),
+]
+
+
 class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
     class Meta:
         model = Station
@@ -340,6 +365,8 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
             "coffee_enabled",
             "feeds_enabled",
             "tasks_enabled",
+            "chat_enabled",
+            "chat_media_enabled",
             "pinboard_enabled",
             "holidays_enabled",
             "holiday_state",
@@ -347,6 +374,7 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
             "street",
             "postal_code",
             "city",
+            "timezone_name",
             "checklists_enabled",
             "mpg_enabled",
             "mpg_training_required",
@@ -374,14 +402,23 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
             "payment_note",
         ]
         labels = {
-            "name": _("Name der Organisationseinheit"),
-            "organization_profile": _("Profil dieser Einrichtung"),
+            "name": _("Name der Wache"),
+            "organization_profile": _("Art der Einrichtung"),
+            "calendar_enabled": _("Kalender"),
+            "birthdays_enabled": _("Geburtstage"),
+            "coffee_enabled": _("Kaffeekasse"),
+            "feeds_enabled": _("Externe Meldungen"),
+            "tasks_enabled": _("Tagesaufgaben"),
+            "chat_enabled": _("Chat"),
+            "pinboard_enabled": _("Pinnwand"),
+            "checklists_enabled": _("Checklisten"),
+            "chat_media_enabled": _("Bilder und kurze Videos im Chat"),
             "mpg_enabled": _("MPG & Medizingeräte (Medizinproduktebuch)"),
             "mpg_training_required": _("Einweisungspflicht bei Medizingeräten prüfen"),
             "warehouse_enabled": _("Lager & Materialwirtschaft"),
             "fleet_enabled": _("Fuhrpark & Fahrzeuge"),
             "display_enabled": _("Wachen-Display"),
-            "orga_enabled": _("Organisation & Desk"),
+            "orga_enabled": _("Dienstanweisungen & Telefonbuch"),
             "sop_receipt_names_agreed": _("Namen bei Lesebestätigungen von Dienstanweisungen anzeigen"),
             "safety_enabled": _("Arbeitssicherheit"),
             "safety_trainings_enabled": _("Unterweisungen (Arbeitssicherheit)"),
@@ -394,6 +431,7 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
             "street": _("Straße und Hausnummer"),
             "postal_code": _("Postleitzahl"),
             "city": _("Ort"),
+            "traffic_enabled": _("Verkehrslage (Baustellen und Sperrungen)"),
             "traffic_roads": _("Autobahnen und Bundesstraßen"),
             "traffic_radius_km": _("Umkreis in km"),
             "traffic_warning_areas": _("Gebiete für Bevölkerungswarnungen"),
@@ -407,6 +445,22 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
             "payment_note": _("Zahlungshinweis"),
         }
         help_texts = {
+            "organization_profile": _("Passt Begriffe und Vorgaben der Oberfläche an."),
+            "birthdays_enabled": _("Angezeigt wird nur, wer dem im eigenen Konto zugestimmt hat."),
+            "feeds_enabled": _("Die Quellen legt fest, wer den Server betreut."),
+            "checklists_enabled": _("Vorlagen legst du danach unter „Verwaltung“ → „Checklisten“ an."),
+            "chat_enabled": _(
+                "Wachenchat, Gruppen und Direktnachrichten. Ausgeschaltet kann niemand den Chat öffnen; "
+                "die Nachrichten bleiben gespeichert."
+            ),
+            "mpg_training_required": _(
+                "Warnt bei Funktionskontrollen ohne dokumentierte Einweisung und benachrichtigt MPG-Beauftragte."
+            ),
+            "chat_media_enabled": _(
+                "Nur einschalten, wenn die Vereinbarung mit der Beschäftigtenvertretung Bilder im Chat erlaubt. "
+                "Dateien sind Ende-zu-Ende-verschlüsselt und werden nach einer Frist gelöscht. Patienten- und "
+                "Einsatzfotos sind nicht erlaubt; der Server kann den Inhalt nicht prüfen."
+            ),
             "sop_receipt_names_agreed": _(
                 "Nur einschalten, wenn eine Vereinbarung mit der Beschäftigtenvertretung (Betriebsrat, "
                 "Personalrat oder MAV) das erlaubt (Vorlage: docs/MITBESTIMMUNG-VORLAGE.md). Aus: Schichtleitung "
@@ -418,9 +472,7 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
             "weather_enabled": _(
                 "5-Tage-Wetter am Wachenstandort über Open-Meteo abrufen. Erfordert eine hinterlegte Adresse."
             ),
-            "street": _("Straße und Hausnummer der Wache für die Wetterabfrage."),
-            "postal_code": _("Postleitzahl der Wache."),
-            "city": _("Ort der Wache für die Wetterabfrage."),
+            "street": _("Die Anschrift wird auch für Wetter und Verkehrslage gebraucht."),
             "traffic_roads": _("Kommagetrennt, z. B. A2, A33 (höchstens 6). Benötigt Koordinaten der Wache."),
             "traffic_radius_km": _("Baustellen weiter entfernt werden ausgeblendet (1–200 km)."),
             "traffic_warning_areas": _(
@@ -439,26 +491,131 @@ class StationSettingsForm(TrafficConfigMixin, forms.ModelForm):
             "bic": _("Optional, 8 oder 11 Zeichen."),
             "payment_note": _("Freitext, z. B. Verwendungszweck oder Ansprechpartner."),
             "waste_calendar_url": _(
-                "Vollständige https://…-URL zu einer ICS-Datei. Der Host muss in FEED_ALLOWED_HOSTS stehen."
+                "Vollständige Adresse (https://…) der ICS-Datei. Den Anbieter muss vorher freischalten, "
+                "wer den Server betreut (FEED_ALLOWED_HOSTS)."
             ),
         }
 
     waste_calendar_file = forms.FileField(
-        label="Müllkalender-Datei (ICS)",
+        label=_("Müllkalender-Datei (ICS)"),
         required=False,
-        help_text=(
+        help_text=_(
             "ICS-Datei aus dem Abfuhrkalender deiner Kommune. Wird beim Speichern "
             "eingelesen und ersetzt die bisherigen Termine. Alternative zur URL."
         ),
     )
 
+    # Abschnitte der Seite: (Sprungmarke, Überschrift, Hinweis, Felder). Die
+    # Sprungmarken sind Ziele von „Verwaltung“ (core/administration.py).
+    GROUPS = (
+        (
+            "wache",
+            _("Wachendaten"),
+            "",
+            (
+                "name",
+                "organization_profile",
+                "street",
+                "postal_code",
+                "city",
+                "holiday_state",
+                "timezone_name",
+            ),
+        ),
+        (
+            "module",
+            _("Module"),
+            _("Ausgeschaltete Bereiche verschwinden aus Leiste und „Mehr“. Ihre Daten bleiben gespeichert."),
+            (
+                "calendar_enabled",
+                "tasks_enabled",
+                "checklists_enabled",
+                "chat_enabled",
+                "pinboard_enabled",
+                "fleet_enabled",
+                "mpg_enabled",
+                "warehouse_enabled",
+                "orga_enabled",
+                "safety_enabled",
+                "safety_trainings_enabled",
+                "display_enabled",
+                "coffee_enabled",
+                "birthdays_enabled",
+                "feeds_enabled",
+            ),
+        ),
+        (
+            "regeln",
+            _("Pflichten und Vereinbarungen"),
+            _("Bitte vorher klären, ob eine Vereinbarung mit der Beschäftigtenvertretung nötig ist."),
+            (
+                "mpg_training_required",
+                "chat_media_enabled",
+                "sop_receipt_names_agreed",
+                "safety_names_agreed",
+            ),
+        ),
+        (
+            "umgebung",
+            _("Feiertage, Wetter, Verkehr und Müllkalender"),
+            _("Zusatzdaten für Kalender und Wachen-Display."),
+            (
+                "holidays_enabled",
+                "weather_enabled",
+                "waste_calendar_enabled",
+                "waste_calendar_url",
+                "waste_calendar_file",
+                "traffic_enabled",
+                "traffic_roads",
+                "traffic_radius_km",
+                "traffic_warning_areas",
+                "traffic_local_sources",
+                "latitude",
+                "longitude",
+            ),
+        ),
+        (
+            "zahlung",
+            _("Zahlungswege der Kaffeekasse"),
+            _("Sichtbar für alle im Team. Alle Angaben sind freiwillig."),
+            ("paypal_me_url", "wero_link", "iban", "bic", "payment_note"),
+        ),
+    )
+
+    def clean_timezone_name(self):
+        # Fehlt das Feld in der Anfrage, bleibt die gespeicherte Zeitzone.
+        return self.cleaned_data.get("timezone_name") or self.instance.timezone_name
+
+    def groups(self) -> list[dict]:
+        """Felder je Abschnitt; was keinem zugeordnet ist, steht unter „Weitere“."""
+        assigned = {name for *_head, names in self.GROUPS for name in names}
+        rest = tuple(name for name in self.fields if name not in assigned)
+        sections = [*self.GROUPS, ("weitere", _("Weitere Einstellungen"), "", rest)]
+        return [
+            {"key": key, "title": title, "hint": hint, "fields": [self[name] for name in names if name in self.fields]}
+            for key, title, hint, names in sections
+            if any(name in self.fields for name in names)
+        ]
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["organization_profile"].choices = _translated_profile_choices()
         self.fields["organization_profile"].required = False
         self.fields["organization_profile"].widget.attrs["required"] = "required"
         self.fields["holiday_state"].required = False
         self.fields["holiday_state"].widget.attrs["required"] = "required"
         self.fields["traffic_radius_km"].required = False
+        choices = list(TIMEZONE_CHOICES)
+        if self.instance.timezone_name not in dict(choices):
+            # Über Import oder Setup gesetzte Zeitzone nicht beim nächsten Speichern verlieren.
+            choices.append((self.instance.timezone_name, self.instance.timezone_name))
+        self.fields["timezone_name"] = forms.ChoiceField(
+            label=_("Zeitzone"),
+            choices=choices,
+            initial=self.instance.timezone_name,
+            required=False,
+            help_text=_("Gilt für Uhrzeiten auf dem Wachen-Display, die Wettervorhersage und den Prüfbericht."),
+        )
 
     def clean_latitude(self):
         value = self.cleaned_data.get("latitude")
@@ -654,22 +811,13 @@ class RegistrationForm(forms.Form):
         return cleaned
 
 
-class ProfileForm(forms.ModelForm):
-    class Meta:
-        model = User
-        fields = ["first_name", "last_name", "email"]
-        labels = {
-            "first_name": "Vorname",
-            "last_name": "Nachname",
-            "email": "E-Mail",
-        }
-
-
 class AvatarForm(forms.Form):
     avatar = forms.ImageField(
         required=False,
         label=_("Profilbild"),
-        help_text=_("JPEG, PNG oder WebP, max. 2 MB. Wird auf 192×192 verkleinert."),
+        help_text=_("JPEG, PNG oder WebP. Große Fotos vom Handy verkleinert der Browser vor dem Hochladen."),
+        # Mit genau diesen Typen wandelt das iPhone HEIC-Fotos selbst in JPEG um.
+        widget=forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp", "data-avatar-input": ""}),
     )
     clear_avatar = forms.BooleanField(required=False, label=_("Profilbild entfernen"))
 
@@ -691,20 +839,6 @@ class AvatarForm(forms.Form):
             cleaned["avatar_bytes"] = data
             cleaned["avatar_content_type"] = content_type
         return cleaned
-
-
-class ChatMessageForm(forms.Form):
-    body = forms.CharField(
-        max_length=500,
-        label=_("Kurze Nachricht"),
-        widget=forms.Textarea(
-            attrs={
-                "rows": 2,
-                "maxlength": 500,
-                "placeholder": "Kurze Nachricht an die Kollegen …",
-            }
-        ),
-    )
 
 
 class PinboardNoteForm(forms.ModelForm):
@@ -921,11 +1055,7 @@ class SetupWizardForm(TrafficConfigMixin, forms.Form):
     city = forms.CharField(label=_("Ort"), max_length=80, required=False)
     timezone_name = forms.ChoiceField(
         label=_("Zeitzone"),
-        choices=[
-            ("Europe/Berlin", "Europe/Berlin"),
-            ("Europe/Vienna", "Europe/Vienna"),
-            ("Europe/Zurich", "Europe/Zurich"),
-        ],
+        choices=TIMEZONE_CHOICES,
         initial="Europe/Berlin",
     )
     weather_enabled = forms.BooleanField(label=_("5-Tage-Wetter am Wachenstandort anzeigen"), required=False)
@@ -1025,9 +1155,9 @@ class SetupWizardForm(TrafficConfigMixin, forms.Form):
         label=_("Zwei-Faktor-Anmeldung für alle Konten verpflichtend"),
         required=False,
         help_text=_(
-            "Empfohlen, sobald Staffeta aus dem Internet erreichbar ist. Bei der nächsten Anmeldung "
-            "richtet jede Person eine Authenticator-App ein (Google Authenticator, Microsoft "
-            "Authenticator, Aegis, 2FAS oder die Passwörter-App des iPhones)."
+            "Der zweite Faktor ist für alle empfohlen, aber freiwillig: Jede Person kann ihn unter "
+            "„Mein Konto“ einrichten. Mit diesem Häkchen wird er für alle Pflicht und bei der nächsten "
+            "Anmeldung eingerichtet. Das lässt sich später unter Impressum & Datenschutz ändern."
         ),
     )
 
@@ -1052,7 +1182,7 @@ class SetupWizardForm(TrafficConfigMixin, forms.Form):
         self.smtp_available = not integrations.email_from_env() and not getattr(settings, "DEMO_SANDBOX", False)
         if self.smtp_available:
             # Optionaler Schritt „Anbindungen“: dieselben Felder und Prüfungen
-            # wie unter Einstellungen → Anbindungen.
+            # wie unter Verwaltung → Anbindungen.
             source = IntegrationEmailForm()
             for target, name in SMTP_SETUP_FIELDS.items():
                 field = source.fields[name]
@@ -1071,7 +1201,7 @@ class SetupWizardForm(TrafficConfigMixin, forms.Form):
                     attrs={"inputmode": "numeric", "pattern": "[0-9]{4}", "autocomplete": "off", "size": 6}
                 ),
                 help_text=_(
-                    "Damit entsperrt die Besatzung das Wachenterminal. Leer lassen und später unter Team → Wachenterminal festlegen."
+                    "Damit entsperrt die Besatzung das Wachenterminal. Leer lassen und später unter Verwaltung → Wachenterminal festlegen."
                 ),
             )
             self.fields["register_terminal"] = forms.BooleanField(
@@ -1233,6 +1363,12 @@ class EmployeeInviteForm(forms.Form):
     username = forms.CharField(label=_("Benutzername"), max_length=150)
     first_name = forms.CharField(label=_("Vorname"), max_length=150, required=False)
     last_name = forms.CharField(label=_("Nachname"), max_length=150, required=False)
+    email = forms.EmailField(
+        label=_("E-Mail-Adresse (freiwillig)"),
+        max_length=254,
+        required=False,
+        help_text=_("Für das Zurücksetzen des Passworts. Bitte genau prüfen."),
+    )
     role = forms.ChoiceField(
         label=_("Rolle"),
         choices=[
@@ -1302,6 +1438,10 @@ class SiteProfileForm(forms.ModelForm):
         help_texts = {
             "supervisory_authority": _(
                 "Die Landesdatenschutzbehörde am Sitz des Betreibers oder die kirchliche Datenschutzaufsicht (z. B. nach KDG oder DSG-EKD)."
+            ),
+            "mfa_required": _(
+                "Aus: Der zweite Faktor ist freiwillig und wird allen empfohlen. An: Er ist Pflicht, und jede "
+                "Person ohne zweiten Faktor richtet ihn sofort ein, bevor sie weiterarbeiten kann."
             ),
         }
 

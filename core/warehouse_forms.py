@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from django import forms
 from django.utils.text import slugify
+from django.utils.translation import gettext_lazy as _
 
 from .warehouse_models import ItemBatch, MedicalItem, StorageLocation
 
@@ -85,24 +86,63 @@ class StorageLocationForm(forms.ModelForm):
     class Meta:
         model = StorageLocation
         fields = ["name", "kind", "is_cold_storage", "parent", "description"]
-        widgets = {
-            "description": forms.TextInput(attrs={"placeholder": "z. B. Fach 3B rechts im RTW-Schrank"}),
+        labels = {
+            "name": _("Name"),
+            "kind": _("Art"),
+            "is_cold_storage": _("Gekühlter Lagerort"),
+            "parent": _("Liegt in"),
+            "description": _("Beschreibung"),
+        }
+        help_texts = {
+            "is_cold_storage": _(
+                "Für Kühlschränke. Kommt Kühlware an einen ungekühlten Ort, beginnt ihre Frist bei Raumtemperatur."
+            ),
+            "parent": _("Leer lassen, wenn der Lagerort für sich steht, zum Beispiel ein Raum oder ein Fahrzeug."),
+            "description": _("Hilft beim Finden, zum Beispiel „Fach 3 rechts“."),
         }
 
     def __init__(self, *args, station=None, **kwargs):
         self.station = station
         super().__init__(*args, **kwargs)
         if station:
-            self.fields["parent"].queryset = StorageLocation.objects.filter(station=station).order_by("name")
+            self.fields["parent"].empty_label = _("Kein übergeordneter Lagerort")
+            self.fields["parent"].queryset = (
+                StorageLocation.objects.filter(station=station)
+                .exclude(pk__in=self._own_branch())
+                .select_related("parent")
+                .order_by("name")
+            )
+
+    def _own_branch(self) -> set[int]:
+        """Der Lagerort selbst und alles, was in ihm liegt: Sonst entstünde ein Kreis."""
+        if not self.instance.pk:
+            return set()
+        children: dict[int | None, list[int]] = {}
+        for pk, parent_id in StorageLocation.objects.filter(station=self.station).values_list("pk", "parent_id"):
+            children.setdefault(parent_id, []).append(pk)
+        branch: set[int] = set()
+        queue = [self.instance.pk]
+        while queue:
+            pk = queue.pop()
+            if pk not in branch:
+                branch.add(pk)
+                queue.extend(children.get(pk, []))
+        return branch
 
     def clean(self):
         cleaned_data = super().clean()
         name = cleaned_data.get("name")
+        station = self.station or (self.instance.station if hasattr(self.instance, "station") else None)
+        if name and station and "parent" not in self.errors and {"name", "parent"} & set(self.changed_data):
+            twins = StorageLocation.objects.filter(
+                station=station, parent=cleaned_data.get("parent"), name__iexact=name
+            ).exclude(pk=self.instance.pk)
+            if twins.exists():
+                self.add_error("name", _("An dieser Stelle gibt es schon einen Lagerort mit diesem Namen."))
         if name and not self.instance.pk:
             base_slug = slugify(name)[:50] or "loc"
             slug = base_slug
             counter = 1
-            station = self.station or (self.instance.station if hasattr(self.instance, "station") else None)
             if station:
                 while StorageLocation.objects.filter(station=station, slug=slug).exists():
                     slug = f"{base_slug}-{counter}"

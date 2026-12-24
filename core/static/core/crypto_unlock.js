@@ -48,7 +48,9 @@
     const resolve = pendingResolve;
     pendingResolve = null;
     if (resolve) {
-      resolve(dialog.returnValue === "submit" ? input.value : null);
+      const value = dialog.returnValue === "submit" ? input.value : null;
+      input.value = "";
+      resolve(value);
     }
   });
 

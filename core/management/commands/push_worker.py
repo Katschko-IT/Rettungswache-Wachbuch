@@ -148,16 +148,20 @@ def _schedule_retry(outbox: PushOutbox, error_message: str) -> None:
 def _write_discard_audit(outbox: PushOutbox) -> None:
     """Emit a push.outbox_failed audit when a row is given up."""
     try:
-        audit(
-            actor=None,
-            station=outbox.station,
-            action="push.outbox_failed",
-            obj=outbox,
-            metadata={
-                "attempts": outbox.attempts,
-                "user_id": outbox.user_id,
-            },
-        )
+        # Eigener Sicherungspunkt: Ein Datenbankfehler beim Audit bricht unter
+        # PostgreSQL sonst die ganze Transaktion ab. Der Status ginge still
+        # verloren, und die Zeile käme für immer wieder an die Reihe.
+        with transaction.atomic():
+            audit(
+                actor=None,
+                station=outbox.station,
+                action="push.outbox_failed",
+                obj=outbox,
+                metadata={
+                    "attempts": outbox.attempts,
+                    "user_id": outbox.user_id,
+                },
+            )
     except Exception:  # pragma: no cover - audit is best effort
         logger.exception("Audit fuer PushOutbox fehlgeschlagen")
 
@@ -177,19 +181,7 @@ def _mark_failed(outbox: PushOutbox, error_message: str) -> None:
                 "status",
             ]
         )
-        try:
-            audit(
-                actor=None,
-                station=outbox.station,
-                action="push.outbox_failed",
-                obj=outbox,
-                metadata={
-                    "attempts": outbox.attempts,
-                    "user_id": outbox.user_id,
-                },
-            )
-        except Exception:  # pragma: no cover - audit is best effort
-            logger.exception("Audit fuer PushOutbox fehlgeschlagen")
+        _write_discard_audit(outbox)
 
 
 def _deliver_relay(outbox: PushOutbox) -> None:

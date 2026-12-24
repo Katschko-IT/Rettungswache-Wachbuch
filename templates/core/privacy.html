@@ -164,7 +164,7 @@
       <p><strong>{% translate "Serverstandort" %}:</strong> {{ site_profile.get_server_location_display }}.
       {% if site_profile.hosting_provider %}{% blocktranslate with provider=site_profile.hosting_provider %}Der Server wird bei {{ provider }} als Auftragsverarbeiter (Art. 28 DSGVO) betrieben.{% endblocktranslate %}{% elif site_profile.server_location == "station" %}{% translate "Die Daten werden ausschließlich auf dem eigenen Server in der Wache gespeichert; ein externer Hosting-Dienstleister ist nicht beteiligt." %}{% endif %}</p>
     {% else %}
-    <p>{% translate "Für die Vorführung ist Hosting bei Hetzner vorgesehen, aber hier noch nicht als tatsächliche Bereitstellung bestätigt. Konkreter Dienst, Vertragspartei, Serverstandort, Administrationszugriffe und gegebenenfalls erforderliche Auftragsverarbeitung nach Art. 28 DSGVO müssen vor Veröffentlichung festgestellt und dokumentiert werden. Ein deutscher Serverstandort wird nicht ohne Beleg behauptet. Weitere Empfänger sowie mögliche Drittlandübermittlungen sind in die Bestandsaufnahme einzubeziehen." %}</p>
+    <p>{% translate "Der Betreiber hat den Serverstandort und den Anbieter hier noch nicht eingetragen. Konkreter Dienst, Vertragspartei, Serverstandort, Administrationszugriffe und gegebenenfalls erforderliche Auftragsverarbeitung nach Art. 28 DSGVO müssen vor Veröffentlichung festgestellt und dokumentiert werden. Ein deutscher Serverstandort wird nicht ohne Beleg behauptet. Weitere Empfänger sowie mögliche Drittlandübermittlungen sind in die Bestandsaufnahme einzubeziehen." %}</p>
     {% endif %}
     <p>{% translate "Es werden keine externen Content Delivery Networks (CDNs), Tracking-Dienstleister oder extern gehostete Schriftarten (Fonts) eingebunden. Alle Schriftdateien (Atkinson Hyperlegible Next) und Stylesheets werden lokal vom selben Server ausgeliefert." %}</p>
 
@@ -213,13 +213,18 @@
       <li>{% translate "Content Security Policy (CSP) ohne" %} <code>unsafe-inline</code> {% translate "und ohne" %} <code>unsafe-eval</code>.</li>
       <li>{% translate "Schutz sensibler Kommunikationsbereiche (z. B. persönliche Nachrichten/Chat) durch clientseitige Ende-zu-Ende-Verschlüsselung (AES-256-GCM mit ECDH P-256)." %}</li>
     </ul>
+    <p><strong>{% translate "Chat und Post:" %}</strong> {% translate "Betreiber und Admins können den Inhalt aus der Datenbank und aus Backups nicht lesen, solange deine Passphrase stark und geheim ist. Sichtbar bleibt, wer wem wann schreibt, wer in welcher Gruppe ist, wie die Gruppe heißt und wie groß Nachrichten und Dateien sind. Im Browser kommt auch das Programm vom Server; für Vertrauliches ist die installierte App der stärkere Weg. Vergisst du die Passphrase, sind alte Nachrichten verloren." %}</p>
     <p><strong>{% translate "Grenzen des Vertrauensmodells:" %}</strong> {% translate "Bei einer Web-PWA bleiben der ausgelieferte Webclient und der Server Teil des Vertrauensmodells. Der Schutz gespeicherter Daten gegen unbefugte Dritte ersetzt keine Absicherung gegen einen kompromittierten Server. Aus den referenzierten Sicherheitsmaßnahmen folgt keine BSI-Zertifizierung des Produkts und keine Garantie absoluter Sicherheit." %}</p>
   </section>
 
   <section id="loeschung" class="privacy-section">
     <h2>{% translate "7. Speicherdauer, Reset und Löschung" %}</h2>
     <p>{% translate "Staffeta stellt technische Lösch- und Bereinigungsmechanismen bereit, bestimmt aber nicht pauschal die rechtlich zulässigen Fristen. Der Betreiber muss vor einem Produktivbetrieb ein freigegebenes Lösch- und Aufbewahrungskonzept je Datenklasse festlegen." %}</p>
+    {% if demo_sandbox_enabled %}
+    <p>{% translate "In dieser Demo gelten die Fristen aus Abschnitt 3. Beendete Demos sind sofort gesperrt; ein eigener Dienst löscht sie danach mit allen Einträgen, auch aus Kasse und Audit. Sicherungskopien der Datenbank können gelöschte Eingaben enthalten, bis sie ablaufen. Wie lange Sicherungen und Server-Protokolle bleiben, legt der Betreiber fest. Was dein Browser gespeichert hat, löschst du selbst." %}</p>
+    {% else %}
     <p>{% translate "Ein kontrollierter Neuaufbau der getrennten Demo ist vorgesehen; ein automatischer Reset, seine Häufigkeit und seine Wirksamkeit sind noch nicht nachgewiesen. Das erneute Einspielen von Seed-Daten allein beweist keine Löschung vorhandener Eingaben. Fachliche Revisions-, Kassen- und Auditzeilen bleiben append-only; Korrekturen erfolgen durch neue Buchungs- oder Revisionssätze. Für versehentlich eingegebene Echtdaten sind Sperrung, Kontaktkette, Vorfallbewertung und kontrollierte Entfernung einschließlich geschützter Log- und Sicherungsreste vor Start festzulegen. Ein serverseitiger Reset entfernt keine lokalen Browser-Caches auf fremden Endgeräten." %}</p>
+    {% endif %}
   </section>
 
   <section id="rechte" class="privacy-section">
@@ -257,7 +262,7 @@
     <p><strong>{% translate "Stand dieser technischen Dokumentation:" %}</strong> {% translate "16. Oktober 2026 (Demo- und Prüfstand)." %}</p>
     <p>{% translate "Änderungsprotokoll, Sicherheits- und Betriebsdokumentation sind Bestandteil der administrativen Freigabe." %}</p>
 
-    <p><a class="button secondary" href="{% url 'landing' %}">{% translate "Zur Startseite" %}</a> <a class="button primary" href="{% url 'login' %}">{% translate "Anmelden" %}</a></p>
+    <p class="form-actions">{% if terminal_open_mode %}<a class="button secondary" href="{% url 'terminal_menu' %}">{% translate "Zurück zum Start" %}</a>{% else %}<a class="button secondary" href="{% url 'landing' %}">{% translate "Zur Startseite" %}</a> <a class="button primary" href="{% url 'login' %}">{% translate "Anmelden" %}</a>{% endif %}</p>
   </section>
 </div>
 {% endblock %}

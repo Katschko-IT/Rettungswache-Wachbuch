@@ -1,19 +1,15 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{% translate "Private Chats" %} | {{ app_name }}{% endblock %}
+{% block title %}{% translate "Einzelchats" %} | {{ app_name }}{% endblock %}
 {% block content %}
 <header class="page-heading narrow">
   <p class="context-line">{% translate "Nur Teilnehmer" %}</p>
-  <h1>{% translate "Private Chats" %}</h1>
+  <h1>{% translate "Einzelchats" %}</h1>
   <p class="lead">{% translate "1:1 und Ende-zu-Ende-verschlüsselt. Master-Admin ohne Teilnahme kann den Inhalt nicht lesen." %}</p>
 </header>
-<nav class="chat-tabs" aria-label="{% translate 'Nachrichtenbereiche' %}">
-  <a href="{% url 'chat' %}">{% translate "Wache" %}</a>
-  <a href="{% url 'private_chat_home' %}" aria-current="page">{% translate "Privat" %}</a>
-  <a href="{% url 'secure_mail_inbox' %}">{% translate "Post" %}</a>
-</nav>
+{% include "core/_chat_tabs.html" with chat_tab="private" %}
 {% if not has_keys %}
-  <p class="notice"><a href="{% url 'crypto_setup' %}">{% translate "Chat-Schlüssel einrichten" %}</a>{% translate ", bevor private Chats funktionieren." %}</p>
+  <p class="notice"><a href="{% url 'crypto_setup' %}">{% translate "Chat-Schlüssel einrichten" %}</a>{% translate ", bevor Einzelchats funktionieren." %}</p>
 {% endif %}
 <section class="section-block narrow">
   <h2>{% translate "Unterhaltungen" %}</h2>
@@ -27,7 +23,7 @@
         <a class="button secondary" href="{% url 'private_chat_thread' item.id %}">{% translate "Öffnen" %}</a>
       </article>
     {% empty %}
-      <p class="empty-state">{% translate "Noch keine privaten Chats." %}</p>
+      <p class="empty-state">{% translate "Noch keine Einzelchats." %}</p>
     {% endfor %}
   </div>
 </section>
@@ -50,4 +46,5 @@
     <button class="button primary" type="submit">{% translate "Chat öffnen" %}</button>
   </form>
 </section>
+{% include "core/_chat_privacy.html" %}
 {% endblock %}

@@ -44,6 +44,7 @@ from typing import ClassVar, Protocol
 
 from django.core import signing
 from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import IntegrityError, models, transaction
 from django.utils import timezone, translation
 from django.utils.text import slugify
@@ -1841,6 +1842,12 @@ class InvitationHandler(KindHandler):
         last_name = cells.text("last_name", 150) or ""
         raw_role = norm(cells.raw("role")) if cells.has("role") else ""
         email = cells.text("email", 254) or ""
+        if email:
+            # Dorthin geht später das Einmalpasswort: genau eine gültige Adresse, keine Liste.
+            try:
+                validate_email(email)
+            except ValidationError as exc:
+                cells.fail("email", exc.messages[0])
 
         result.label = username or " · ".join(part for part in (first_name, last_name) if part)
 

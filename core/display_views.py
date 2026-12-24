@@ -12,6 +12,7 @@ import time
 
 from django.contrib import messages
 from django.core.cache import cache
+from django.db import transaction
 from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -23,7 +24,10 @@ from django.views.decorators.http import require_GET, require_http_methods
 from .access import CONTENT_ROLES, get_membership, membership_required
 from .display import display_payload, strip_emoji, without_emoji
 from .display_models import DEFAULT_DISPLAY_CONFIG, DisplayToken
+from .middleware import rate_limit_ip
 from .models import Membership
+from .public_url import public_url
+from .services import audit
 
 COOKIE_NAME = "rwsth_display"
 COOKIE_PATH = "/display/"
@@ -83,8 +87,7 @@ def display_start(request, token: str):
     Dadurch steht das Geheimnis nicht dauerhaft in der Adresszeile und taucht
     bei späteren Abrufen nicht in Proxy-Protokollen auf.
     """
-    ip = request.META.get("REMOTE_ADDR", "")
-    if _rate_limited(ip):
+    if _rate_limited(rate_limit_ip(request)):
         return _harden(HttpResponse("Zu viele Versuche.", status=429, content_type="text/plain"))
 
     record = DisplayToken.objects.filter(token_hash=_hash(token)).select_related("station").first()
@@ -364,7 +367,7 @@ AVAILABLE_MODULES = [
         "name": _("Heutige Termine"),
         "icon": "",
         "default_pos": "middle_left",
-        "desc": _("Kalendertermine, Schichtbeginn und Einsätze des aktuellen Tages."),
+        "desc": _("Termine aus dem Wachenkalender für den aktuellen Tag."),
     },
     {
         "id": "waste",
@@ -429,7 +432,7 @@ AVAILABLE_MODULES = [
         "name": _("Dringende Übergaben"),
         "icon": "",
         "default_pos": "bottom_bar",
-        "desc": _("Akute Alarmierungshinweise und Übergaben im Fußbereich."),
+        "desc": _("Offene Übergaben mit der Priorität „Dringend“ im Fußbereich."),
     },
 ]
 
@@ -447,6 +450,26 @@ ALL_POSITIONS = [
 ]
 
 
+def _modules_from_post(data) -> list[dict]:
+    """Bausteine aus dem Formular; eine unbekannte Zone fällt auf die Vorgabe zurück."""
+    zones = {key for key, _label in ALL_POSITIONS}
+    modules = []
+    for mod in AVAILABLE_MODULES:
+        mod_id = mod["id"]
+        position = data.get(f"mod_{mod_id}_pos", mod["default_pos"])
+        modules.append(
+            {
+                "id": mod_id,
+                "module": mod_id,
+                "position": position if position in zones else mod["default_pos"],
+                "enabled": data.get(f"mod_{mod_id}_enabled") == "1",
+                "header": (data.get(f"mod_{mod_id}_header") or "").strip()[:80],
+                "config": {},
+            }
+        )
+    return modules
+
+
 @membership_required({Membership.Role.ADMIN})
 @require_http_methods(["GET", "POST"])
 def configure_display_token(request, pk: int):
@@ -460,25 +483,11 @@ def configure_display_token(request, pk: int):
 
     if request.method == "POST":
         current_config = dict(token.layout_config or DEFAULT_DISPLAY_CONFIG)
-        updated_modules = []
-        for mod in AVAILABLE_MODULES:
-            mod_id = mod["id"]
-            enabled = request.POST.get(f"mod_{mod_id}_enabled") == "1"
-            position = request.POST.get(f"mod_{mod_id}_pos", mod["default_pos"])
-            header = (request.POST.get(f"mod_{mod_id}_header") or "").strip()[:80]
-            updated_modules.append(
-                {
-                    "id": mod_id,
-                    "module": mod_id,
-                    "position": position,
-                    "enabled": enabled,
-                    "header": header,
-                    "config": {},
-                }
-            )
-        current_config["modules"] = updated_modules
+        current_config["modules"] = _modules_from_post(request.POST)
         token.layout_config = current_config
-        token.save(update_fields=["layout_config"])
+        with transaction.atomic():
+            token.save(update_fields=["layout_config"])
+            audit(request.user, token.station, "display.link_updated", token, {"fields": ["layout_config"]})
         messages.success(request, _("Konfiguration für '%(label)s' gespeichert.") % {"label": token.label})
         return redirect("display_tokens")
 
@@ -515,14 +524,17 @@ def create_display_token(request):
     membership = get_membership(request.user)
     raw = secrets.token_urlsafe(32)
     cached_config = cache.get(f"station_display_config:{membership.station_id}")
-    DisplayToken.objects.create(
-        station=membership.station,
-        label=(request.POST.get("label") or "Wandmonitor")[:80],
-        token_hash=_hash(raw),
-        layout_config=cached_config or DEFAULT_DISPLAY_CONFIG,
-        created_by=request.user,
-    )
-    url = request.build_absolute_uri(reverse("display_start", args=[raw]))
+    with transaction.atomic():
+        token = DisplayToken.objects.create(
+            station=membership.station,
+            label=(request.POST.get("label") or "").strip()[:80] or "Wandmonitor",
+            token_hash=_hash(raw),
+            layout_config=cached_config or DEFAULT_DISPLAY_CONFIG,
+            created_by=request.user,
+        )
+        # Nie den Link selbst und keine Bezeichnung (Freitext) ins Audit.
+        audit(request.user, membership.station, "display.link_created", token, {"fields": ["label"]})
+    url = public_url(request, reverse("display_start", args=[raw]))
     request.session["display_new_url"] = url
     return redirect("display_tokens")
 
@@ -530,7 +542,7 @@ def create_display_token(request):
 @membership_required({Membership.Role.ADMIN})
 @require_http_methods(["GET", "POST"])
 def display_tokens(request):
-    """Zentrale Übersicht für Wandmonitore und modulare MagicMirror-Bausteine."""
+    """Zentrale Übersicht für Wandmonitore und ihre Bausteine."""
     membership = get_membership(request.user)
     tokens = DisplayToken.objects.filter(station=membership.station).select_related("created_by")
     new_url = request.session.pop("display_new_url", "")
@@ -546,27 +558,19 @@ def display_tokens(request):
     modules_map = {m["id"]: m for m in config.get("modules", [])}
 
     if request.method == "POST" and request.POST.get("action") == "save_modules":
-        updated_modules = []
-        for mod in AVAILABLE_MODULES:
-            mod_id = mod["id"]
-            enabled = request.POST.get(f"mod_{mod_id}_enabled") == "1"
-            position = request.POST.get(f"mod_{mod_id}_pos", mod["default_pos"])
-            header = (request.POST.get(f"mod_{mod_id}_header") or "").strip()[:80]
-            updated_modules.append(
-                {
-                    "id": mod_id,
-                    "module": mod_id,
-                    "position": position,
-                    "enabled": enabled,
-                    "header": header,
-                    "config": {},
-                }
-            )
-        new_config = {"version": 1, "theme": "dark", "modules": updated_modules}
+        new_config = {"version": 1, "theme": "dark", "modules": _modules_from_post(request.POST)}
         # Auf alle aktiven Tokens der Station anwenden
-        DisplayToken.objects.filter(station=membership.station, revoked_at__isnull=True).update(
-            layout_config=new_config
-        )
+        with transaction.atomic():
+            updated = DisplayToken.objects.filter(station=membership.station, revoked_at__isnull=True).update(
+                layout_config=new_config
+            )
+            audit(
+                request.user,
+                membership.station,
+                "display.link_updated",
+                membership.station,
+                {"fields": ["layout_config"], "displays": updated},
+            )
         cache.set(f"station_display_config:{membership.station_id}", new_config, 86400 * 30)
         messages.success(request, _("Modul- und Baustein-Konfiguration für Wachen-Display erfolgreich gespeichert."))
         return redirect("display_tokens")
@@ -603,5 +607,15 @@ def display_tokens(request):
 @require_http_methods(["POST"])
 def revoke_display_token(request, pk: int):
     membership = get_membership(request.user)
-    DisplayToken.objects.filter(pk=pk, station=membership.station).update(revoked_at=timezone.now())
+    with transaction.atomic():
+        token = (
+            DisplayToken.objects.select_for_update()
+            .filter(pk=pk, station=membership.station, revoked_at__isnull=True)
+            .first()
+        )
+        if token is not None:
+            token.revoked_at = timezone.now()
+            token.save(update_fields=["revoked_at"])
+            audit(request.user, membership.station, "display.link_revoked", token, {"fields": ["revoked_at"]})
+            messages.success(request, _("Display-Link widerrufen. Der Bildschirm zeigt nichts mehr an."))
     return redirect("display_tokens")

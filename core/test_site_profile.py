@@ -105,13 +105,24 @@ class WizardOperatorTests(TestCase):
         self.assertFalse(mfa_required())
         self.assertFalse(DataProtectionOfficer.objects.exists())
 
-    def test_domain_defaults_to_public_and_2fa(self):
+    def test_domain_defaults_to_public_but_2fa_stays_a_choice(self):
         with self.settings(ALLOWED_HOSTS=["rwsth.de", "10.42.0.1", "testserver"]):
             public = self.client.get(reverse("setup_wizard"), HTTP_HOST="rwsth.de")
             lan = self.client.get(reverse("setup_wizard"), HTTP_HOST="10.42.0.1")
         self.assertContains(public, 'id="id_public_site" checked')
-        self.assertContains(public, 'id="id_mfa_required" checked')
+        self.assertContains(public, 'id="id_mfa_required"')
+        self.assertNotContains(public, 'id="id_mfa_required" checked')
+        self.assertContains(public, "für alle empfohlen, aber freiwillig")
         self.assertNotContains(lan, 'id="id_public_site" checked')
+
+    def test_kiosk_on_the_server_uses_the_configured_address(self):
+        def setup_page(site_url):
+            with self.settings(ALLOWED_HOSTS=["localhost", "testserver"], SITE_URL=site_url):
+                return self.client.get(reverse("setup_wizard"), HTTP_HOST="localhost:8090")
+
+        self.assertContains(setup_page("https://wache.example.org"), 'id="id_public_site" checked')
+        for private in ("", "http://localhost:8090", "https://10.42.0.1", "https://wachbuch.lan"):
+            self.assertNotContains(setup_page(private), 'id="id_public_site" checked')
 
 
 @override_settings(MFA_REQUIRED=False)

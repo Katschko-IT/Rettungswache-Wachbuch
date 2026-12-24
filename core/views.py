@@ -31,6 +31,7 @@ from .access import (
     station_module_required,
     users_awaiting_station_access,
 )
+from .account_service import login_two_factor_hint, personal_account_only
 from .account_views import _ics_escape
 from .api.wachalltag import (
     MAX_ATTACHMENT_BYTES,
@@ -51,6 +52,7 @@ from .errors import (
     label_for_code,
     log_exception,
 )
+from .form_once import once_per_form
 from .forms import (
     BirthdayForm,
     CalendarEventForm,
@@ -90,7 +92,9 @@ from .models import (
     TotpDevice,
     WebAuthnCredential,
 )
+from .password_reset_views import reset_panel
 from .services import (
+    OwnHandoverError,
     acknowledge_handover,
     archive_pinboard_note,
     audit,
@@ -329,6 +333,10 @@ def service_worker(request):
     )
     response["Service-Worker-Allowed"] = "/"
     response["Cache-Control"] = "no-cache"
+    # Der Browser holt diese Datei neben jedem Seitenaufruf. Wechselt gerade die Sitzung
+    # (Rollenwechsel in der Demo, neues Passwort), kommt sie mit dem alten Cookie; Django
+    # würde dann das neue Sitzungs-Cookie löschen. Ohne Sitzung fasst es das Cookie nicht an.
+    del request.session
     return response
 
 
@@ -713,6 +721,7 @@ def dashboard(request):
         "tasks_enabled": station.tasks_enabled,
         "task_progress": task_progress,
         "operations": operations,
+        "two_factor_hint": login_two_factor_hint(request, station),
     }
     return render(request, "core/dashboard.html", context)
 
@@ -815,6 +824,7 @@ def handover_list(request):
 
 @membership_required(CONTENT_ROLES)
 @require_http_methods(["GET", "POST"])
+@once_per_form("handover_list")
 def handover_create(request):
     from .demo_sandbox import tour_form_initial
     from .paper_backfill import can_backfill
@@ -866,10 +876,11 @@ def handover_detail(request, pk):
     if request.method == "POST" and request.POST.get("action") == "acknowledge":
         if not can_ack:
             raise PermissionDenied
-        if is_author:
+        try:
+            _ack, created = acknowledge_handover(handover, request.user)
+        except OwnHandoverError:
             messages.info(request, _("Deine eigene Übergabe quittieren die Kolleginnen und Kollegen."))
             return redirect("handover_detail", pk=pk)
-        _ack, created = acknowledge_handover(handover, request.user)
         messages.success(request, _("Als gelesen quittiert.") if created else _("Bereits quittiert."))
         return redirect("handover_detail", pk=pk)
     if request.method == "POST" and request.POST.get("action") == "respond":
@@ -1273,6 +1284,7 @@ def notification_read(request, pk):
     return redirect("dashboard")
 
 
+@membership_required()
 def more(request):
     return render(request, "core/more.html")
 
@@ -1285,6 +1297,12 @@ def team(request):
     # Eine Demo-Wache sieht keine Konten der Installation (auch nicht deren Anzahl).
     in_demo = getattr(request, "demo_sandbox", None) is not None
     pending_count = 0 if in_demo else users_awaiting_station_access(station).count()
+    # Der Einrichtungsschritt „Zweiter Faktor“ führt hierher: Hier steht, wen er meint.
+    without_mfa = set()
+    if mfa_enabled() and not in_demo:
+        from .administration_state import admins_without_mfa
+
+        without_mfa = set(admins_without_mfa(station).values_list("pk", flat=True))
     return render(
         request,
         "core/team.html",
@@ -1292,6 +1310,7 @@ def team(request):
             "page_obj": page_for(request, members, 25),
             "pending_count": pending_count,
             "pending_registrations": pending_registrations,
+            "without_mfa": without_mfa,
         },
     )
 
@@ -1310,6 +1329,7 @@ def team_user_create(request):
                     password=form.cleaned_data["password1"],
                     first_name=form.cleaned_data.get("first_name") or "",
                     last_name=form.cleaned_data.get("last_name") or "",
+                    email=form.cleaned_data.get("email") or "",
                 )
                 from .models import UserProfile
 
@@ -1325,7 +1345,7 @@ def team_user_create(request):
                     "membership.user_created",
                     membership,
                     {
-                        "fields": ["user", "role", "is_active"],
+                        "fields": ["user", "role", "is_active", *(["email"] if user.email else [])],
                     },
                 )
         except IntegrityError:
@@ -1343,6 +1363,10 @@ def team_user_create(request):
 @require_http_methods(["GET", "POST"])
 def team_create(request):
     form = MembershipAssignmentForm(request.POST or None, station=request.membership.station)
+    person = request.GET.get("person", "")
+    # Vorauswahl aus „Offene Registrierungen“: nur Konten, die ohnehin zur Wahl stehen.
+    if person.isdecimal() and len(person) < 12 and form.fields["user"].queryset.filter(pk=person).exists():
+        form.initial["user"] = int(person)
     if request.method == "POST" and form.is_valid():
         station = request.membership.station
         user = form.cleaned_data["user"]
@@ -1498,7 +1522,11 @@ def membership_update(request, pk):
         {
             "form": form,
             "edited_membership": membership,
-            "member_has_totp": TotpDevice.objects.filter(user=membership.user, is_confirmed=True).exists(),
+            "password_reset": reset_panel(request.user, membership),
+            "member_has_mfa": (
+                TotpDevice.objects.filter(user=membership.user, is_confirmed=True).exists()
+                or WebAuthnCredential.objects.filter(user=membership.user).exists()
+            ),
         },
     )
 
@@ -1508,13 +1536,33 @@ def membership_update(request, pk):
 def membership_mfa_reset(request, pk):
     """Zwei-Faktor einer Person zurücksetzen (z. B. Handy verloren); nur Admins, mit Audit."""
     membership = get_object_or_404(Membership, pk=pk, station=request.membership.station)
-    removed, _details = TotpDevice.objects.filter(user=membership.user).delete()
-    if removed:
-        from .qr_login import revoke_open_requests_for_user
+    from .auth_session import stale_auth_redirect
+    from .mfa import disable_all_mfa
+    from .qr_login import revoke_open_requests_for_user
 
+    target = membership.user
+    if (target.is_superuser or target.is_staff) and not request.user.is_superuser and target.pk != request.user.pk:
+        # Wie beim Passwort (admin_reset_problem): nicht für die Server-Verwaltung.
+        messages.error(request, _("Für dieses Konto ist das nicht möglich."))
+        return redirect("membership_update", pk=membership.pk)
+    # Entfernt auch Passkeys: wie beim eigenen Konto nur mit frischer Anmeldung.
+    stale = stale_auth_redirect(request, reverse("membership_update", args=[membership.pk]))
+    if stale:
+        return stale
+    with transaction.atomic():
+        fields = []
+        if TotpDevice.objects.filter(user=membership.user).exists():
+            fields.append("totp")
+        if WebAuthnCredential.objects.filter(user=membership.user).exists():
+            fields.append("webauthn")
+        disable_all_mfa(membership.user)
         revoke_open_requests_for_user(membership.user)
-        audit(request.user, request.membership.station, "mfa.reset", membership, {"fields": ["totp"]})
+        if fields:
+            audit(request.user, request.membership.station, "mfa.reset", membership, {"fields": fields})
+    if fields:
         messages.success(request, _("Zwei-Faktor-Anmeldung wurde zurückgesetzt."))
+    else:
+        messages.info(request, _("Für diese Person ist kein zweiter Faktor eingerichtet."))
     return redirect("membership_update", pk=membership.pk)
 
 
@@ -1525,27 +1573,41 @@ def presentation_settings(request):
     from .navigation import CATALOG, PINNED, nav_config, parse_order_more
 
     station = request.membership.station
+    error = ""
     if request.method == "POST":
         order = [part.strip() for part in (request.POST.get("order") or "").split(",") if part.strip()]
         order = [key for key in order if key in CATALOG]
         if not order:
             order = list(CATALOG.keys())
+        # Doppelte Schlüssel aus einer veränderten Anfrage zählen nur einmal.
+        order = list(dict.fromkeys(order))
         primary = [key for key in order if key in PINNED or request.POST.get(f"inbar_{key}")]
         # Alles, was nicht oben steht, erscheint unter „Mehr“ – in derselben
         # Reihenfolge wie in der Liste.
         below = [key for key in order if key not in primary]
+        before = {"nav_order": station.nav_order, "more_order": station.more_order}
         station.nav_order = ",".join(primary)
         station.more_order = ",".join(parse_order_more(",".join(below)))
-        station.save(update_fields=["nav_order", "more_order"])
-        messages.success(request, _("Darstellung gespeichert."))
-        return redirect("presentation_settings")
+        if len(station.nav_order) <= (Station._meta.get_field("nav_order").max_length or 0):
+            changed = [name for name, value in before.items() if getattr(station, name) != value]
+            with transaction.atomic():
+                station.save(update_fields=["nav_order", "more_order"])
+                if changed:
+                    audit(request.user, station, "station.presentation_updated", station, {"fields": changed})
+            messages.success(request, _("Darstellung gespeichert."))
+            return redirect("presentation_settings")
+        # Die Auswahl bleibt im Formular stehen; gespeichert ist nichts.
+        error = _("Das sind zu viele Bereiche für die Leiste. Bitte einige Häkchen entfernen.")
 
     config = nav_config(station)
     by_key = {option["key"]: option for option in config["options"]}
     rows = [by_key[key] for key in config["sequence"] if key in by_key]
     rows += [option for option in config["options"] if not option["selected"]]
+    if error:
+        # Die Leiste dieser Seite zeigt weiter den gespeicherten Stand.
+        station.nav_order, station.more_order = before["nav_order"], before["more_order"]
 
-    return render(request, "core/presentation.html", {"rows": rows})
+    return render(request, "core/presentation.html", {"rows": rows, "error": error})
 
 
 @membership_required({Membership.Role.ADMIN})
@@ -1589,12 +1651,20 @@ def station_settings(request):
         post_data = request.POST.copy()
         post_data.setdefault("organization_profile", station.organization_profile)
         post_data.setdefault("holiday_state", getattr(station, "holiday_state", "NW") or "NW")
+        post_data.setdefault("timezone_name", station.timezone_name)
         # Fehlen die Koordinatenfelder ganz (ältere Formulare), bleiben die
         # gespeicherten Werte erhalten; ein leeres Feld löscht sie bewusst.
         for coord_field in ("latitude", "longitude"):
             current = getattr(station, coord_field, None)
             if current is not None:
                 post_data.setdefault(coord_field, str(current))
+        from .demo_sandbox import without_outbound_modules
+
+        if without_outbound_modules(request, post_data):
+            messages.info(
+                request,
+                _("Wetter und Verkehrslage bleiben in der Demo aus: Dafür müsste der Server fremde Dienste abfragen."),
+            )
     else:
         post_data = None
     form = StationSettingsForm(post_data, request.FILES or None, instance=station)
@@ -1630,6 +1700,8 @@ def station_settings(request):
                     saved.save(update_fields=["waste_calendar_enabled"])
                 imported = store_station_waste(saved, upload.read())
         messages.success(request, _("Einstellungen wurden gespeichert."))
+        if "chat_enabled" in changed_fields and not saved.chat_enabled:
+            messages.info(request, _("Der Chat ist aus. Die Nachrichten bleiben gespeichert."))
         if imported is not None:
             messages.success(request, _("Müllkalender übernommen: %(count)s Termine.") % {"count": imported})
         return redirect("station_settings")
@@ -1640,6 +1712,7 @@ def station_settings(request):
         "core/station_settings.html",
         {
             "form": form,
+            "groups": form.groups(),
             "can_read_feedback": can_read_feedback(request),
         },
     )
@@ -1652,7 +1725,8 @@ def audit_log(request):
     events = AuditEvent.objects.filter(station=request.membership.station).select_related("actor")
     page = page_for(request, events, 30)
     page.object_list = annotate(page.object_list)
-    return render(request, "core/audit_log.html", {"page_obj": page})
+    hint = login_two_factor_hint(request, request.membership.station)
+    return render(request, "core/audit_log.html", {"page_obj": page, "two_factor_hint": hint})
 
 
 @require_http_methods(["GET", "POST"])
@@ -1686,8 +1760,17 @@ def mfa_verify(request):
         if device and verify_login_totp(device, form.cleaned_data["token"]):
             from django.contrib.auth import login
 
+            from . import password_reset
+
+            if not password_reset.finish_first_factor(request, user):
+                for key in ("mfa_pending_user_id", "mfa_next", "mfa_failures"):
+                    request.session.pop(key, None)
+                messages.error(request, _("Das Passwort gilt nicht mehr. Bitte erneut anmelden."))
+                return redirect("login")
             login(request, user, backend="django.contrib.auth.backends.ModelBackend")
             next_url = request.session.pop("mfa_next", None) or reverse("landing")
+            if password_reset.session_change_due(request):
+                next_url = password_reset.change_url()
             request.session.pop("mfa_pending_user_id", None)
             request.session.pop("mfa_failures", None)
             return redirect(next_url)
@@ -1699,7 +1782,7 @@ def mfa_verify(request):
             request.session.pop("mfa_failures", None)
             messages.error(request, _("Zu viele Fehlversuche. Bitte erneut anmelden."))
             return redirect("login")
-        form.add_error("token", _("Code ungültig oder abgelaufen."))
+        form.reject(_("Code ungültig oder abgelaufen."))
     return render(
         request,
         "registration/mfa_verify.html",
@@ -1712,6 +1795,7 @@ def mfa_verify(request):
 
 
 @require_http_methods(["GET", "POST"])
+@personal_account_only
 def mfa_setup(request):
     if not mfa_enabled():
         raise Http404
@@ -1729,17 +1813,19 @@ def mfa_setup(request):
                 "device": existing,
                 "passkeys": passkeys,
                 "webauthn_enabled": webauthn_enabled(),
+                "mfa_required": mfa_required(),
             },
         )
     if existing:
         # Ein bestätigter Faktor wird nie überschrieben; ersetzen heißt erst abschalten.
         return redirect("mfa_setup")
-    if passkeys:
-        from .auth_session import stale_auth_redirect
+    # Auch der erste Faktor: Sonst könnte jemand an einem offen gelassenen PC den
+    # eigenen Code hinterlegen und die Person aus ihrem Konto aussperren.
+    from .auth_session import stale_auth_redirect
 
-        stale = stale_auth_redirect(request, reverse("mfa_setup"))
-        if stale:
-            return stale
+    stale = stale_auth_redirect(request, reverse("mfa_setup"))
+    if stale:
+        return stale
     device = pending_device(request.user)
     form = TotpConfirmForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -1747,28 +1833,89 @@ def mfa_setup(request):
             _audit_mfa(request, "mfa.totp_confirmed")
             messages.success(request, _("Zwei-Faktor-Authentifizierung ist aktiv."))
             return redirect("mfa_setup")
-        form.add_error("token", _("Code ungültig. Bitte erneut scannen und prüfen."))
+        form.reject(_("Code ungültig. Bitte erneut scannen und prüfen."))
         device = TotpDevice.objects.get(pk=device.pk)
+    return _totp_setup_page(
+        request,
+        device,
+        form,
+        {
+            "webauthn_enabled": webauthn_enabled(),
+            "passkeys": passkeys,
+            "mfa_required": mfa_enabled() and mfa_required(),
+        },
+    )
+
+
+def _totp_setup_page(request, device, form, context):
     secret = totp_plaintext(device)
     uri = provisioning_uri(device)
     response = render(
         request,
         "registration/mfa_setup.html",
         {
+            **context,
             "form": form,
             "secret": secret,
             "secret_groups": [secret[i : i + 4] for i in range(0, len(secret), 4)],
             "provisioning_uri": uri,
             "qr_data_uri": _qr_data_uri(uri),
-            "webauthn_enabled": webauthn_enabled(),
-            "passkeys": passkeys,
-            "mfa_required": mfa_enabled() and mfa_required(),
         },
     )
     # Enthält das TOTP-Geheimnis: nie zwischenspeichern.
     response["Cache-Control"] = "no-store, max-age=0"
     response["Referrer-Policy"] = "same-origin"  # no-referrer liesse Chrome Origin: null senden (CSRF)
     return response
+
+
+SESSION_NEW_TOTP = "mfa_new_totp_secret"
+
+
+@require_http_methods(["GET", "POST"])
+@personal_account_only
+def mfa_authenticator(request):
+    """Authenticator-App ergänzen (neben Passkeys) oder auf ein neues Handy übertragen.
+
+    Der bisherige Faktor gilt, bis der erste Code des neuen Geräts stimmt. So
+    geht der Wechsel auch bei verpflichtendem zweiten Faktor ohne Admin.
+    """
+    if not mfa_enabled():
+        raise Http404
+    if not request.user.is_authenticated:
+        return redirect(f"{reverse('login')}?{urlencode({'next': reverse('mfa_authenticator')})}")
+    from .auth_session import stale_auth_redirect
+    from .crypto_at_rest import encrypt_secret
+    from .mfa import new_totp_secret, user_has_confirmed_mfa, user_has_totp, verify_totp
+
+    if not user_has_confirmed_mfa(request.user):
+        return redirect("mfa_setup")
+    stale = stale_auth_redirect(request, reverse("mfa_authenticator"))
+    if stale:
+        return stale
+    replacing = user_has_totp(request.user)
+    if request.method == "GET" or SESSION_NEW_TOTP not in request.session:
+        # Verschlüsselt in der Sitzung auf dem Server, bis der Code bestätigt ist.
+        request.session[SESSION_NEW_TOTP] = encrypt_secret(new_totp_secret())
+    device = TotpDevice(user=request.user, secret=request.session[SESSION_NEW_TOTP])
+    form = TotpConfirmForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        if verify_totp(device, form.cleaned_data["token"]):
+            with transaction.atomic():
+                TotpDevice.objects.update_or_create(
+                    user=request.user,
+                    defaults={"secret": device.secret, "is_confirmed": True, "confirmed_at": timezone.now()},
+                )
+                _audit_mfa(request, "mfa.totp_replaced" if replacing else "mfa.totp_confirmed")
+            del request.session[SESSION_NEW_TOTP]
+            messages.success(
+                request,
+                _("Das neue Gerät gilt ab jetzt. Der alte Eintrag in der Authenticator-App ist ungültig.")
+                if replacing
+                else _("Authenticator-App wurde hinzugefügt."),
+            )
+            return redirect("mfa_setup")
+        form.reject(_("Code ungültig. Bitte erneut scannen und prüfen."))
+    return _totp_setup_page(request, device, form, {"managing": True, "replacing": replacing})
 
 
 def _audit_mfa(request, action):
@@ -1789,18 +1936,28 @@ def _qr_data_uri(payload: str) -> str:
 
 
 @require_POST
+@personal_account_only
 def mfa_disable(request):
     if not mfa_enabled() or not request.user.is_authenticated:
         return redirect("login")
-    if mfa_enabled() and mfa_required():
+    from .auth_session import stale_auth_redirect
+    from .mfa import disable_all_mfa, disable_device
+    from .webauthn_auth import user_has_passkey, webauthn_enabled
+
+    only_totp = request.POST.get("factor") == "totp"
+    keeps_factor = only_totp and webauthn_enabled() and user_has_passkey(request.user)
+    if mfa_required() and not keeps_factor:
         messages.error(request, _("MFA ist für diese Installation vorgeschrieben."))
         return redirect("mfa_setup")
-    from .auth_session import stale_auth_redirect
-    from .mfa import disable_all_mfa
 
     stale = stale_auth_redirect(request, reverse("mfa_setup"))
     if stale:
         return stale
+    if only_totp:
+        disable_device(request.user)
+        _audit_mfa(request, "mfa.totp_removed")
+        messages.success(request, _("Authenticator-App wurde entfernt."))
+        return redirect("mfa_setup")
     disable_all_mfa(request.user)
     _audit_mfa(request, "mfa.disabled")
     messages.success(request, _("Zwei-Faktor-Authentifizierung wurde deaktiviert."))
@@ -1836,6 +1993,7 @@ def pinboard(request):
 @membership_required(CONTENT_ROLES)
 @station_module_required("pinboard_enabled")
 @require_http_methods(["GET", "POST"])
+@once_per_form("pinboard")
 def pinboard_create(request):
     form = PinboardNoteForm(request.POST or None)
     if request.method == "POST" and form.is_valid():

@@ -11,9 +11,18 @@ from __future__ import annotations
 import json
 
 from django.conf import settings
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from .models import WebAuthnCredential
+
+
+class PasskeyAlreadyRegistered(ValueError):
+    """Die Kennung des Passkeys ist schon einem Konto zugeordnet."""
+
+
+class PasskeyUserNotVerified(ValueError):
+    """Der Passkey hat weder PIN noch Biometrie geprüft."""
 
 
 def bytes_to_base64url(value):
@@ -92,19 +101,23 @@ def verify_and_store_registration(user, credential_json, expected_challenge, dev
     )
     credential_id = bytes_to_base64url(verification.credential_id)
     public_key = bytes_to_base64url(verification.credential_public_key)
-    credential, created = WebAuthnCredential.objects.update_or_create(
-        credential_id=credential_id,
-        defaults={
-            "user": user,
-            "public_key": public_key,
-            "sign_count": verification.sign_count,
-            "device_name": (device_name or "")[:120],
-        },
-    )
-    return credential, created
+    # Nie eine bestehende Zeile überschreiben: Die Kennung wählt der Client.
+    # Sonst nähme ein fremdes Konto der Person ihren zweiten Faktor weg.
+    try:
+        with transaction.atomic():
+            return WebAuthnCredential.objects.create(
+                user=user,
+                credential_id=credential_id,
+                public_key=public_key,
+                sign_count=verification.sign_count,
+                device_name=(device_name or "")[:120],
+            )
+    except IntegrityError as exc:
+        raise PasskeyAlreadyRegistered("Passkey ist bereits registriert.") from exc
 
 
 def authentication_options(user=None):
+    """Ohne ``user`` für die Anmeldung ohne Passwort: PIN oder Biometrie ist dann Pflicht."""
     from webauthn import generate_authentication_options, options_to_json
     from webauthn.helpers.structs import UserVerificationRequirement
 
@@ -114,12 +127,20 @@ def authentication_options(user=None):
     options = generate_authentication_options(
         rp_id=rp_id(),
         allow_credentials=allow or None,
-        user_verification=UserVerificationRequirement.PREFERRED,
+        user_verification=(
+            UserVerificationRequirement.REQUIRED if user is None else UserVerificationRequirement.PREFERRED
+        ),
     )
     return options, options_to_json(options)
 
 
 def verify_authentication(credential_json, expected_challenge, expected_user=None):
+    """Prüft die Passkey-Antwort und gibt das Konto zurück.
+
+    Ohne ``expected_user`` (Anmeldung ohne Passwort) ist der Passkey der einzige
+    Nachweis und muss PIN oder Biometrie geprüft haben. Als zweiter Faktor
+    genügt der Besitz.
+    """
     from webauthn import verify_authentication_response
 
     payload = json.loads(credential_json)
@@ -141,6 +162,8 @@ def verify_authentication(credential_json, expected_challenge, expected_user=Non
         credential_current_sign_count=stored.sign_count,
         require_user_verification=False,
     )
+    if expected_user is None and not verification.user_verified:
+        raise PasskeyUserNotVerified("Passkey ohne PIN oder Biometrie.")
     stored.sign_count = verification.new_sign_count
     stored.last_used_at = timezone.now()
     stored.save(update_fields=["sign_count", "last_used_at"])

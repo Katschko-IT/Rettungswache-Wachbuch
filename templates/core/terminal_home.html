@@ -73,9 +73,22 @@
     {% endif %}
   </main>
 
-  <button type="button" class="terminal-unlock-hint" data-unlock-open>
-    {% include "core/_icon.html" with name="lock" %}{% translate "Zum Entsperren antippen" %}
-  </button>
+  {% if messages %}
+    <div class="lock-notice" role="status">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>
+  {% endif %}
+  <p class="lock-notice" data-lock-stale data-text="{% translate 'Stand {time}, keine Verbindung zum Server' %}" role="status" hidden></p>
+
+  <div class="terminal-lock-actions">
+    <button type="button" class="terminal-unlock-hint" data-unlock-open>
+      {% include "core/_icon.html" with name="lock" %}{% translate "Zum Entsperren antippen" %}
+    </button>
+    {% if not preview %}
+    <form method="post" action="{% url 'terminal_personal_login' %}" data-lock-ignore>
+      {% csrf_token %}
+      <button type="submit" class="terminal-unlock-hint terminal-personal-login">{% include "core/_icon.html" with name="account" %}{% translate "Mit eigenem Konto anmelden" %}</button>
+    </form>
+    {% endif %}
+  </div>
   {% if preview %}
   <aside class="terminal-preview-note" aria-labelledby="terminal-preview-title">
     <p id="terminal-preview-title"><strong>{% translate "Vorschau aus der Demo" %}</strong></p>
@@ -101,7 +114,9 @@
   {% endif %}
 
   <div class="terminal-unlock{% if error_text %} has-error{% endif %}" data-unlock-panel role="dialog" aria-modal="true" aria-labelledby="terminal-unlock-title"{% if not error_text %} hidden{% endif %}>
-    {% if preview %}<div class="terminal-unlock-inner">{% else %}<form method="post" class="terminal-unlock-inner" autocomplete="off">
+    {% if preview %}<div class="terminal-unlock-inner">{% else %}<form method="post" action="{% url 'terminal_home' %}" class="terminal-unlock-inner" autocomplete="off" data-code-form
+      data-health-url="{% url 'healthz' %}" data-text-down="{% translate 'Der Server antwortet gerade nicht. Es geht gleich von selbst weiter …' %}"
+      data-text-ready="{% translate 'Der Server ist wieder da. Bitte den Code neu eingeben.' %}">
       {% csrf_token %}{% endif %}
       <p class="terminal-unlock-station">{{ terminal.station.name }}</p>
       <h1 id="terminal-unlock-title">{% translate "Wachen-Code eingeben" %}</h1>

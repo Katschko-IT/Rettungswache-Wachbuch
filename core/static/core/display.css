@@ -18,6 +18,8 @@
   --display-ok: #9ad07a;
   --display-bg: #0d151b;
   --display-panel: rgba(20, 33, 43, 0.82);
+  /* Wie in tokens.css: rund sind nur die beiden Knöpfe der Anzeige. */
+  --radius-button: 999px;
   background: var(--display-bg);
   height: 100%;
 }
@@ -209,7 +211,7 @@
   height: clamp(1.6rem, calc(2.6 * var(--vw, 1vw)), 3rem);
   background: var(--display-panel);
   border: 1px solid rgba(233, 238, 232, 0.5);
-  border-radius: 0.125rem;
+  border-radius: 0;
   box-sizing: border-box;
 }
 
@@ -305,7 +307,7 @@
   font-size: clamp(0.98rem, calc(1.35 * var(--vw, 1vw)), 1.35rem);
   padding: 0.35rem 0.75rem;
   border: 1px solid var(--display-rule);
-  border-radius: 0.125rem;
+  border-radius: 0;
   color: var(--display-dim);
 }
 
@@ -330,7 +332,7 @@
 
 .display-progress {
   height: 0.8rem;
-  border-radius: 0.125rem;
+  border-radius: 0;
   background: rgba(233, 238, 232, 0.16);
   overflow: hidden;
 }
@@ -409,7 +411,7 @@
   gap: 0.12rem;
   padding: 0.3rem 0.65rem;
   border: 1px solid var(--display-line);
-  border-radius: 0.125rem;
+  border-radius: 0;
   min-width: 0;
 }
 
@@ -463,7 +465,7 @@
   padding: 0.25rem 0.9rem;
   background: var(--display-warn);
   border: 2px solid var(--display-warn);
-  border-radius: 0.125rem;
+  border-radius: 0;
   color: var(--display-on-warn);
 }
 
@@ -501,6 +503,35 @@
   font-size: clamp(0.86rem, calc(1.25 * var(--vw, 1vw)), 1.2rem);
 }
 
+/* Keine Verbindung oder Display-Link widerrufen (display.js, showConnection). */
+.display-connection {
+  position: fixed;
+  z-index: 6;
+  top: 0.8rem;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.5rem 1.2rem;
+  border: 1px solid var(--display-rule);
+  border-radius: 0;
+  background: var(--display-panel);
+  color: var(--display-text);
+  font-size: 1.2rem;
+}
+
+.display-connection.is-revoked {
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(40rem, 90vw);
+  padding: 2rem;
+  font-size: 1.6rem;
+  text-align: center;
+}
+
+.display-connection[hidden] {
+  display: none;
+}
+
 .display-fullscreen-prompt {
   position: fixed;
   z-index: 5;
@@ -518,9 +549,15 @@
 
 .display-fullscreen-button,
 .display-exit-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Innenabstand zählt mit, sonst wird der Knopf 72 px hoch und verdeckt den Ticker. */
+  box-sizing: border-box;
+  min-height: 3rem;
   font: inherit;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: var(--radius-button);
   border: 1px solid var(--display-rule);
   background: var(--display-panel);
   color: var(--display-text);
@@ -636,11 +673,11 @@ body.is-display-open {
   gap: 0.35rem;
   background: transparent;
   border: 1px solid var(--line-strong, rgba(233, 238, 232, 0.5));
-  border-radius: 4px;
+  border-radius: var(--radius-button);
   color: inherit;
   cursor: pointer;
-  padding: 0.35rem 0.6rem;
-  min-height: 2.25rem;
+  padding: 0.35rem 1rem;
+  min-height: 3rem;
 }
 
 .nav-display-toggle:hover,
@@ -686,7 +723,7 @@ body.is-display-open {
   color: var(--display-accent, #b9c9c4);
   background: var(--display-panel);
   border: 1px solid var(--display-rule);
-  border-radius: 0.125rem;
+  border-radius: 0;
   padding: 0.35rem 1.2rem;
   box-sizing: border-box;
 }
@@ -713,7 +750,7 @@ body.is-display-open {
 @media (max-width: 900px) {
   .display-ticker {
     flex-wrap: wrap;
-    border-radius: 0.125rem;
+    border-radius: 0;
   }
 
   .display-ticker-text {
@@ -776,7 +813,7 @@ body.is-display-open {
   box-sizing: border-box;
   padding: 0.05rem 0.5rem;
   border: 2px solid var(--display-dim);
-  border-radius: 0.125rem;
+  border-radius: 0;
   color: var(--display-text);
   font-weight: 600;
 }

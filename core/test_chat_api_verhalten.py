@@ -16,7 +16,7 @@ from .models import (
     SecureMail,
     SecureMailRecipient,
 )
-from .test_chat_api import ChatApiBase, make_envelope
+from .test_chat_api import P256_JWK, ChatApiBase, make_envelope
 
 # JSON-Zahlen wie 1e999 liest Python als unendlich; ein Client kann sie schicken.
 OVERFLOW_NUMBER = "1e999"
@@ -350,12 +350,17 @@ class ChatApiEingabeTests(ChatApiVerhaltenBase):
         self.assertEqual(event.metadata["removed"], 0)
 
     def test_identity_grenzwerte(self):
+        # Ein anderer Schlüssel braucht das Anmelde-Passwort (core/api/chat.py).
+        self.alex.set_password("login-passwort-1")
+        self.alex.save()
+        self.raw = self._token(self.alex)  # Das alte Token endet mit dem Passwort.
         url = reverse("api_v1_chat_identity")
         base = {
-            "public_jwk": {"kty": "EC", "crv": "P-256", "x": "AAAA", "y": "BBBB"},
+            "public_jwk": P256_JWK,
             "wrapped_private_jwk": "A" * 40,
             "kdf_salt": "c2FsdHNhbHRzYWx0",
             "replace": True,
+            "current_password": "login-passwort-1",
         }
         for label, patch, status in [
             ("zu wenige Iterationen", {"kdf_iterations": 99_999}, 422),
@@ -375,18 +380,44 @@ class ChatApiEingabeTests(ChatApiVerhaltenBase):
                 self.assertEqual(self._post_json(url, self.raw, payload).status_code, status)
 
     def test_identity_ersetzen_schreibt_audit_ohne_privaten_schluessel(self):
+        # Ein anderer Schlüssel braucht das Anmelde-Passwort (core/api/chat.py).
+        self.alex.set_password("login-passwort-1")
+        self.alex.save()
+        self.raw = self._token(self.alex)  # Das alte Token endet mit dem Passwort.
         url = reverse("api_v1_chat_identity")
         payload = {
-            "public_jwk": {"kty": "EC", "crv": "P-256", "x": "AAAA", "y": "BBBB"},
+            "public_jwk": P256_JWK,
             "wrapped_private_jwk": "GEHEIMERUMSCHLAG" * 4,
             "kdf_salt": "c2FsdHNhbHRzYWx0",
             "kdf_iterations": 600_000,
             "replace": True,
+            "current_password": "login-passwort-1",
         }
         self.assertEqual(self._post_json(url, self.raw, payload).status_code, 200)
         event = AuditEvent.objects.get(action="crypto.keys_upserted")
         self.assertNotIn("GEHEIMERUMSCHLAG", json.dumps(event.metadata))
         self.assertEqual(event.station, self.station)
+
+    def test_identity_nimmt_nur_kanonische_punkte_auf_der_kurve(self):
+        url = reverse("api_v1_chat_identity")
+        for label, patch in [
+            ("zu kurz", {"x": "AAAA"}),
+            ("33 Byte", {"x": "A" * 44}),
+            ("größer als die Feldprimzahl", {"x": "_" * 43}),
+            ("nicht auf der Kurve", {"y": P256_JWK["x"]}),
+            ("Punkt im Unendlichen", {"x": "A" * 43, "y": "A" * 43}),
+            ("mit Auffüllzeichen", {"x": P256_JWK["x"] + "="}),
+            # Letztes Zeichen trägt nur vier Bit: „Z“ dekodiert wie „Y“.
+            ("nicht kanonisch", {"x": P256_JWK["x"][:-1] + "Z"}),
+        ]:
+            with self.subTest(label):
+                payload = {
+                    "public_jwk": {**P256_JWK, **patch},
+                    "wrapped_private_jwk": "A" * 40,
+                    "kdf_salt": "c2FsdHNhbHRzYWx0",
+                    "replace": True,
+                }
+                self.assertEqual(self._post_json(url, self.raw, payload).status_code, 422)
 
     def test_identity_ohne_koordinaten_wird_abgelehnt(self):
         payload = {
@@ -407,7 +438,7 @@ class ChatApiEingabeTests(ChatApiVerhaltenBase):
             (
                 "identity",
                 reverse("api_v1_chat_identity"),
-                '{"public_jwk":{"kty":"EC","crv":"P-256","x":"AAAA","y":"BBBB"},'
+                f'{{"public_jwk":{json.dumps(P256_JWK)},'
                 f'"wrapped_private_jwk":"{"A" * 40}","kdf_salt":"c2FsdHNhbHRzYWx0",'
                 f'"kdf_iterations":{OVERFLOW_NUMBER},"replace":true}}',
             ),

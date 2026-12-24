@@ -17,7 +17,7 @@
   <header>
     <strong>{{ report.station }}</strong> · {{ report.start }} – {{ report.end }}<br>
     {% translate "Stand" %} <time datetime="{{ generated_at|date:'c' }}">{{ generated_at|date:"d.m.Y H:i:s" }}</time> ({{ report.zone }})
-    <p>{% translate "Der Zeitraum gilt für Nachweise und offene Fristen. Das Bestandsverzeichnis zeigt den aktuellen Stand." %}</p>
+    <p>{% translate "Der Zeitraum gilt für Nachweise. Offene Fristen stehen bis zum Ende des Zeitraums im Bericht, auch ältere. Das Bestandsverzeichnis zeigt den aktuellen Stand." %}</p>
     {% if current_membership.station.orga_enabled %}<p>{% translate "Die Lesequote zählt Bestätigungen im Zeitraum für die aktuelle Version und Zielgruppe jeder gültigen Pflichtlektüre." %}</p>{% endif %}
     {% if not admin %}<p>{% translate "Die Nummern mit # sind Objekt-IDs. Fachliche Freitexte sind ausgeblendet." %}</p>{% endif %}
   </header>

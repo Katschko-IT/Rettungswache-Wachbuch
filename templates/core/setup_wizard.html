@@ -21,7 +21,7 @@
     </ol>
   </nav>
 
-  <form method="post" action="{% url 'setup_wizard' %}" class="form-card wizard-form" data-wizard>
+  <form method="post" action="{% url 'setup_wizard' %}" class="form-card wizard-form" data-wizard data-password-reveal="{% translate 'Passwort anzeigen' %}" data-password-hide="{% translate 'Passwort verbergen' %}">
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="alert alert-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
 
@@ -72,7 +72,7 @@
 
     <section class="wizard-step" id="wizard-admin" data-wizard-step="admin">
       <h2 tabindex="-1">{% translate "Admin-Konto" %}</h2>
-      <p class="help-text">{% translate "Dein persönliches Konto mit allen Rechten. Die Besatzung bekommt später eigene Konten über Team → Einladungen." %}</p>
+      <p class="help-text">{% translate "Dein persönliches Konto mit allen Rechten. Die Besatzung bekommt später eigene Konten über Verwaltung → Einladungen." %}</p>
       {% include "core/_setup_field.html" with field=form.admin_username %}
       {% include "core/_setup_field.html" with field=form.admin_first_name %}
       {% include "core/_setup_field.html" with field=form.admin_last_name %}
@@ -119,7 +119,7 @@
     <section class="wizard-step" id="wizard-integrations" data-wizard-step="integrations">
       <h2 tabindex="-1">{% translate "Anbindungen" %}</h2>
       {% if form.smtp_host %}
-        <p class="help-text">{% translate "Freiwillig: E-Mail-Versand für Erinnerungen und Störungsmeldungen. Leer lassen und später unter Einstellungen → Anbindungen eintragen ist jederzeit möglich." %}</p>
+        <p class="help-text">{% translate "Freiwillig: E-Mail-Versand für Erinnerungen und Störungsmeldungen. Leer lassen und später unter Verwaltung → Anbindungen eintragen ist jederzeit möglich." %}</p>
         {% include "core/_setup_field.html" with field=form.smtp_host %}
         {% include "core/_setup_field.html" with field=form.smtp_port %}
         {% include "core/_setup_field.html" with field=form.smtp_security %}

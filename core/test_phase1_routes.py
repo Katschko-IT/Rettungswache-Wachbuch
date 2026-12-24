@@ -140,8 +140,8 @@ class ChatHideRouteTests(BasePhase1RoutesTestCase):
         self.message_a.refresh_from_db()
         self.assertFalse(self.message_a.is_hidden)
 
-    def test_chat_page_hides_messages_and_references_removal(self):
-        """Der Wachenchat zeigt keine Nachrichtenverläufe und keine aktive Signal-Anbindung mehr."""
+    def test_chat_page_omits_hidden_messages_and_signal(self):
+        """Ausgeblendete Nachrichten fehlen auch in den mitgelieferten Daten; von Signal ist nichts übrig."""
         client_lead = Client()
         client_lead.force_login(self.user_lead)
         client_lead.post(self.hide_url_a)
@@ -151,10 +151,10 @@ class ChatHideRouteTests(BasePhase1RoutesTestCase):
         response = client_member.get(reverse("chat"))
         self.assertEqual(response.status_code, 200)
         body = response.content.decode()
-        self.assertIn("docs/SIGNAL.md", body)
-        # Weder der Nachrichtentext noch die interne Feed-Struktur erscheinen.
+        self.assertNotIn("Signal", body)
         self.assertNotIn(self.message_a.body, body)
-        self.assertNotIn("chat-feed", body)
+        self.assertNotIn(self.message_b.body, body)
+        self.assertEqual(response.context["feed"], [])
 
     def test_audit_log_remains_content_free(self):
         client = Client()

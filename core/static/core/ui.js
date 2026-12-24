@@ -17,8 +17,12 @@
  *   data-auto-submit               sendet das Formular bei Änderung ab
  *   data-print                     öffnet den Druckdialog
  *   data-confirm="Frage?"          Formular nur nach Bestätigung absenden
- *   data-submit-once               Formular nur einmal absenden (Doppelklick);
- *                                  nach „Zurück“ im Browser wieder frei
+ *   data-submit-once               Formular nur einmal absenden; nach „Zurück“ im
+ *                                  Browser wieder frei. Ohne das Attribut ist jedes
+ *                                  POST-Formular nach dem Absenden 10 s gesperrt
+ *                                  (Doppeltipp); Ausnahme: data-submit-repeat
+ *   data-password-reveal="Text"    Formular: Knopf „Passwort anzeigen“ an jedem
+ *     data-password-hide="Text"    … Passwortfeld (autocomplete enthält „password“)
  *   data-scanner                   Kamera-Scanner im Modal (siehe unten)
  *   data-filter-input="selector"   Live-Filter über Karten (Seite „Mehr“)
  *   data-pin-pad="input-id"        Ziffernblock für ein Code-Feld (Wachenterminal)
@@ -29,6 +33,11 @@
  *                                  Eingabe ab; Restzeit in [data-idle-countdown];
  *                                  20 s vorher erscheinen [data-idle-warning] und
  *                                  [data-idle-extend] („Weiter arbeiten“)
+ *     data-idle-ping="/pfad/"      … meldet echte Bedienung gedrosselt an den Server,
+ *                                  damit dort dieselbe Frist läuft wie in der Anzeige
+ *   data-terminal-device           (body) fremde Adressen und neue Fenster öffnen sich
+ *                                  nicht, sondern in #terminal-viewer: Ohne Tastatur
+ *                                  gibt es dort keinen Weg zurück
  *   data-checklist-progress        Formular mit Prüfpunkten ([data-item-id]): zeigt in
  *                                  [data-progress-box] „x von y beantwortet“ (Fortschritt,
  *                                  kein Live-Bereich); ohne JS bleibt der Kasten verborgen
@@ -82,7 +91,9 @@
         break;
       }
       Array.prototype.forEach.call(parent.children, function (sibling) {
-        if (sibling !== node && !sibling.inert && sibling.tagName !== "SCRIPT") {
+        // Die Bildschirmtastatur bleibt bedienbar, sonst nimmt das Modal keinen Text an.
+        if (sibling !== node && !sibling.inert && sibling.tagName !== "SCRIPT" &&
+            !sibling.matches("#osk-root, .osk-toggle")) {
           sibling.inert = true;
           inertedByModal.push(sibling);
         }
@@ -209,6 +220,44 @@
     }
   });
 
+  // --- Absendesperre --------------------------------------------------------
+
+  var SUBMIT_LOCK_MS = 10000;
+
+  function lockForm(form, submitter) {
+    form.setAttribute("data-submitted", "1");
+    each("[type=submit], button:not([type])", form, function (button) {
+      button.setAttribute("aria-disabled", "true");
+    });
+    if (submitter && submitter.tagName === "BUTTON" && submitter.classList.contains("primary")) {
+      // Beschriftung nur verstecken: Der Knopf sendet seinen name/value noch mit.
+      var label = document.createElement("span");
+      label.className = "submit-label";
+      label.hidden = true;
+      while (submitter.firstChild) {
+        label.appendChild(submitter.firstChild);
+      }
+      var busy = document.createElement("span");
+      busy.className = "submit-busy";
+      busy.textContent = window.wbT ? window.wbT("submit_busy", "Bitte warten …") : "…";
+      submitter.appendChild(label);
+      submitter.appendChild(busy);
+    }
+    if (!form.hasAttribute("data-submit-once")) {
+      // Antwortet der Server mit einem Download, bleibt die Seite stehen.
+      window.setTimeout(function () { unlockForm(form); }, SUBMIT_LOCK_MS);
+    }
+  }
+
+  function unlockForm(form) {
+    form.removeAttribute("data-submitted");
+    each("[type=submit], button:not([type])", form, function (button) {
+      button.removeAttribute("aria-disabled");
+      each(".submit-busy", button, function (busy) { busy.remove(); });
+      each(".submit-label", button, function (label) { label.replaceWith.apply(label, label.childNodes); });
+    });
+  }
+
   document.addEventListener("submit", function (event) {
     var form = event.target;
     var question = form.getAttribute && form.getAttribute("data-confirm");
@@ -216,27 +265,24 @@
       event.preventDefault();
       return;
     }
-    if (form.hasAttribute && form.hasAttribute("data-submit-once")) {
+    if (event.defaultPrevented || !form.getAttribute) {
+      // Ein anderes Skript sendet selbst (z. B. Chat, Schlüssel).
+      return;
+    }
+    var posts = (form.getAttribute("method") || "").toLowerCase() === "post";
+    if (form.hasAttribute("data-submit-once") || (posts && !form.hasAttribute("data-submit-repeat"))) {
       if (form.getAttribute("data-submitted") === "1") {
         event.preventDefault();
         return;
       }
-      form.setAttribute("data-submitted", "1");
-      each("[type=submit]", form, function (button) {
-        button.setAttribute("aria-disabled", "true");
-      });
+      lockForm(form, event.submitter);
     }
   });
 
   // Aus dem Browser-Verlauf wiederhergestellte Seiten: Formulare wieder freigeben.
   window.addEventListener("pageshow", function (event) {
     if (event.persisted) {
-      each("form[data-submit-once][data-submitted]", document, function (form) {
-        form.removeAttribute("data-submitted");
-        each("[type=submit]", form, function (button) {
-          button.removeAttribute("aria-disabled");
-        });
-      });
+      each("form[data-submitted]", document, unlockForm);
     }
   });
 
@@ -473,7 +519,7 @@
       }
     }
     body.addEventListener("click", function (event) {
-      if (panel.hidden && !event.target.closest("[data-unlock-panel], .terminal-app-qr, .terminal-preview-note")) {
+      if (panel.hidden && !event.target.closest("[data-unlock-panel], [data-lock-ignore], .terminal-app-qr, .terminal-preview-note")) {
         open();
       }
     });
@@ -527,15 +573,60 @@
       }
       warned = on;
     }
-    function reset() {
+
+    // Der Server zählt ab der letzten Anfrage. Wer lange an einem Text schreibt,
+    // meldet sich deshalb zwischendurch, höchstens alle pingEvery Millisekunden.
+    var pingUrl = form.getAttribute("data-idle-ping");
+    var token = form.querySelector("input[name=csrfmiddlewaretoken]");
+    var pingEvery = Math.min(25, Math.floor(seconds / 3)) * 1000;
+    var pingedAt = Date.now();
+    var pingTimer = null;
+    function ping() {
+      window.clearTimeout(pingTimer);
+      pingTimer = null;
+      pingedAt = Date.now();
+      fetch(pingUrl, {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        redirect: "manual",
+        headers: { "X-CSRFToken": token ? token.value : "" }
+      }).then(function (response) {
+        if (response.status === 401 && !sent) {
+          sent = true;
+          window.location.replace(form.getAttribute("data-idle-home") || "/terminal/");
+        }
+      }).catch(function () { /* Server kurz weg: die nächste Berührung meldet sich wieder. */ });
+    }
+    function report(now) {
+      if (!pingUrl || sent) {
+        return;
+      }
+      var wait = pingedAt + pingEvery - Date.now();
+      if (now || wait <= 0) {
+        ping();
+      } else if (!pingTimer) {
+        pingTimer = window.setTimeout(ping, wait);
+      }
+    }
+    function reset(event) {
+      if (event && !event.isTrusted) {
+        return;
+      }
       deadline = Date.now() + seconds * 1000;
       if (warned) {
         showWarning(false);
+        report(true);
+      } else {
+        report(false);
       }
     }
     ["pointerdown", "keydown", "touchstart", "wheel"].forEach(function (name) {
       document.addEventListener(name, reset, { passive: true });
     });
+    if (extend) {
+      extend.addEventListener("click", reset);
+    }
     window.setInterval(function () {
       var left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
       if (counter) {
@@ -583,7 +674,7 @@
     if (!label) {
       label = control.closest("label");
     }
-    return label ? label.textContent.replace(/\s+/g, " ").trim() : "";
+    return label ? label.textContent.replace(/\s+/g, " ").trim().replace(/\s*:$/, "") : "";
   }
 
   function setupFormErrors() {
@@ -881,6 +972,85 @@
     show(startIndex(), false);
   }
 
+  // --- Passwort anzeigen --------------------------------------------------
+
+  function setupPasswordReveal(form) {
+    var fields = [];
+    each("input[type=password][autocomplete*=password]", form, function (input) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "text-action password-reveal";
+      if (input.id) {
+        button.setAttribute("aria-controls", input.id);
+      }
+      function show(visible) {
+        input.type = visible ? "text" : "password";
+        button.setAttribute("aria-pressed", String(visible));
+        button.textContent = form.getAttribute(visible ? "data-password-hide" : "data-password-reveal");
+      }
+      show(false);
+      button.addEventListener("click", function () { show(input.type === "password"); });
+      input.insertAdjacentElement("afterend", button);
+      fields.push(show);
+    });
+    // Beim Absenden wieder verdecken: Browser merken sich Klartextfelder.
+    form.addEventListener("submit", function () {
+      fields.forEach(function (show) { show(false); });
+    });
+  }
+
+  // --- Wachenterminal: keine fremden Seiten, keine neuen Fenster -------------
+
+  function setupTerminalLinks(viewer) {
+    var title = viewer.querySelector("[data-viewer-title]");
+    var text = viewer.querySelector("[data-viewer-text]");
+    var address = viewer.querySelector("[data-viewer-address]");
+    var image = viewer.querySelector("[data-viewer-image]");
+
+    function open(heading, message, url) {
+      title.textContent = heading;
+      text.textContent = message;
+      text.hidden = !message;
+      address.textContent = url;
+      address.hidden = !url;
+      image.hidden = true;
+      image.removeAttribute("src");
+      if (!viewer.open) {
+        viewer.showModal();
+      }
+    }
+
+    image.addEventListener("load", function () {
+      image.hidden = false;
+      text.hidden = true;
+    });
+    image.addEventListener("error", function () {
+      if (image.getAttribute("src")) {
+        text.textContent = viewer.getAttribute("data-text-file");
+        text.hidden = false;
+      }
+    });
+    viewer.querySelector("[data-viewer-close]").addEventListener("click", function () { viewer.close(); });
+
+    document.addEventListener("click", function (event) {
+      var link = event.target.closest && event.target.closest("a[href]");
+      if (!link) {
+        return;
+      }
+      var label = link.textContent.trim().replace(/\s+/g, " ");
+      if (link.origin !== window.location.origin) {
+        event.preventDefault();
+        open(viewer.getAttribute("data-title-external"), viewer.getAttribute("data-text-external"),
+          link.href.replace(/^(mailto|tel):/, ""));
+      } else if (link.target && link.target !== "_self") {
+        event.preventDefault();
+        open(label, viewer.getAttribute("data-text-loading"), "");
+        image.alt = label;
+        image.src = link.href;
+      }
+    }, true);
+  }
+
   function init() {
     applyLayoutHints(document);
     each("[data-shift-band]", document, setupShiftBand);
@@ -894,6 +1064,8 @@
     each("[data-lock-screen]", document, setupLockScreen);
     each("form[data-idle-logout]", document, setupIdleLogout);
     each("form[data-wizard]", document, setupWizard);
+    each("form[data-password-reveal]", document, setupPasswordReveal);
+    each("body[data-terminal-device] #terminal-viewer", document, setupTerminalLinks);
   }
 
   if (document.readyState === "loading") {

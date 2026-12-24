@@ -12,7 +12,7 @@
   {% endif %}
 </header>
 <section class="section-block flush">
-  <p><a class="text-action" href="{% url 'calendar_feed_ics' %}">{% translate "Gesamten Kalender als ICS" %}</a></p>
+  {% if not terminal_open_mode %}<p><a class="text-action" href="{% url 'calendar_feed_ics' %}">{% translate "Gesamten Kalender als ICS" %}</a></p>{% endif %}
   <div class="agenda">
     {% for event in page_obj %}
       <article class="agenda-row {% if event.kind == 'holiday' %}agenda-holiday{% elif event.kind == 'waste' %}agenda-waste{% elif event.kind == 'birthday' %}agenda-holiday{% endif %}">
@@ -22,7 +22,7 @@
           {% if event.description %}<p>{{ event.description|linebreaksbr }}</p>{% endif %}
           {% if event.kind == 'event' %}
             <small>{% translate "Bis" %} {{ event.ends_at|date:"d.m.Y H:i" }}</small>
-            {% if event.source_pk %}<p><a class="text-action" href="{% url 'calendar_event_ics' event.source_pk %}">{% translate "Als ICS speichern" %}</a></p>{% endif %}
+            {% if event.source_pk and not terminal_open_mode %}<p><a class="text-action" href="{% url 'calendar_event_ics' event.source_pk %}">{% translate "Als ICS speichern" %}</a></p>{% endif %}
           {% elif event.kind == 'waste' %}
             <small>{% translate "Müllabfuhr (externe ICS-Quelle)" %}</small>
           {% elif event.kind == 'birthday' %}

@@ -1,7 +1,7 @@
 """SMTP-Versand mit den Verbindungsdaten aus ``core/integrations.py``.
 
 Die Daten werden beim Erzeugen der Verbindung gelesen; eine Änderung unter
-Einstellungen → Anbindungen wirkt ohne Neustart. Ohne Einrichtung wird nichts
+Verwaltung → Anbindungen wirkt ohne Neustart. Ohne Einrichtung wird nichts
 gesendet und keine Verbindung geöffnet.
 """
 

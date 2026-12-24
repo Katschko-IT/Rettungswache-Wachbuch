@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import base64
 import re
 
+from cryptography.hazmat.primitives.asymmetric import ec
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import connection
@@ -14,12 +16,38 @@ from .models import UserCryptoIdentity
 B64_RE = re.compile(r"[A-Za-z0-9_\-=]+")
 MAX_CIPHER_CHARS = 8000
 MAX_WRAPS = 80
+# Felder, in denen ein alter oder fehlerhafter Client Lesbares mitschicken könnte.
+PLAINTEXT_FIELDS = ("body", "legacy_body", "text", "plaintext", "message", "subject", "passphrase", "private_jwk")
 
 
 def b64url_ok(value, *, max_len=4096):
     if not isinstance(value, str) or not value or len(value) > max_len:
         return False
     return bool(B64_RE.fullmatch(value))
+
+
+def _p256_coordinate(value) -> int | None:
+    """32-Byte-Koordinate in kanonischem base64url ohne Auffüllzeichen, sonst ``None``."""
+    if not b64url_ok(value, max_len=43) or len(value) != 43 or "=" in value:
+        return None
+    raw = base64.urlsafe_b64decode(value + "=")
+    if base64.urlsafe_b64encode(raw).rstrip(b"=").decode() != value:
+        return None
+    return int.from_bytes(raw)
+
+
+def is_p256_public_jwk(jwk) -> bool:
+    """Punkt auf P-256? Ein ungültiger Schlüssel verhindert sonst das Verschlüsseln für alle."""
+    if not isinstance(jwk, dict) or jwk.get("kty") != "EC" or jwk.get("crv") != "P-256":
+        return False
+    x, y = _p256_coordinate(jwk.get("x")), _p256_coordinate(jwk.get("y"))
+    if x is None or y is None:
+        return False
+    try:
+        ec.EllipticCurvePublicNumbers(x, y, ec.SECP256R1()).public_key()
+    except ValueError:
+        return False
+    return True
 
 
 def parse_user_ids(values):
@@ -32,12 +60,14 @@ def parse_user_ids(values):
 
 
 def station_content_users(station):
+    """Personen mit Zugriff auf Nachrichten; ohne das gemeinsame Dienstkonto des Wachenterminals."""
     return (
         User.objects.filter(
             is_active=True,
             station_memberships__station=station,
             station_memberships__is_active=True,
             station_memberships__role__in=CONTENT_ROLES,
+            terminal_station_code__isnull=True,
         )
         .distinct()
         .order_by("first_name", "username")
@@ -94,6 +124,8 @@ def validate_encrypted_payload(data, *, required_recipient_ids):
     """Validate client ciphertext without ever decrypting it."""
     if not isinstance(data, dict):
         raise ValidationError("Ungültige verschlüsselte Nachricht.")
+    if not data.get("is_encrypted", True) or any(data.get(name) for name in PLAINTEXT_FIELDS):
+        raise ValidationError("Nachrichten werden nur verschlüsselt angenommen. Bitte App oder Seite neu laden.")
     ciphertext = data.get("ciphertext")
     nonce = data.get("nonce")
     wraps = data.get("key_wraps")

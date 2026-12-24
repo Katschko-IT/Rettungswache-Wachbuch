@@ -30,6 +30,8 @@ class UserNotification(models.Model):
         # Fristen-Erinnerungen (core/deadline_reminders.py)
         DEADLINE_DUE = "deadline_due", "Frist läuft ab"
         SOP_DUE = "sop_due", "Dienstanweisung: Lesefrist offen"
+        # Ersetzte Chat-Schlüssel und neue Gruppenmitglieder (core/chat_identity.py)
+        CHAT_SECURITY = "chat_security", "Sicherheit im Chat"
 
     station = models.ForeignKey(Station, on_delete=models.CASCADE, related_name="user_notifications")
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")

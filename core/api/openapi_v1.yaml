@@ -76,6 +76,99 @@ paths:
         "200": { description: Profile payload }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+  /me/profil/:
+    get:
+      summary: Own account details and state of the second factor (scope read:me)
+      responses:
+        "200":
+          description: Own account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OwnAccount" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Change own first name, last name or e-mail (scope write:me)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                first_name: { type: string, maxLength: 150 }
+                last_name: { type: string, maxLength: 150 }
+                email: { type: string, format: email, maxLength: 254 }
+                current_password:
+                  type: string
+                  format: password
+                  description: Required when email changes
+      responses:
+        "200":
+          description: Own account after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OwnAccount" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /me/profilbild/:
+    get:
+      summary: Own profile picture (scope read:me)
+      responses:
+        "200":
+          description: Profile picture, 192x192
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Upload own profile picture, at most 2 MB and 25 megapixels (scope write:me)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content_type, data_base64]
+              properties:
+                content_type: { type: string, enum: [image/jpeg, image/png, image/webp] }
+                data_base64: { type: string, format: byte }
+      responses:
+        "201": { description: Picture stored without metadata }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Remove own profile picture, idempotent (scope write:me)
+      responses:
+        "200": { description: No picture stored }
+        "403": { $ref: "#/components/responses/Error" }
+  /me/passwort/:
+    post:
+      summary: Change own password (scope write:me)
+      description: >-
+        Needs the current password. The presented token stays valid; all other app tokens and
+        web sessions of the account end. At most 10 attempts per account in 15 minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              properties:
+                current_password: { type: string, format: password }
+                new_password: { type: string, format: password }
+      responses:
+        "200": { description: Password changed; revoked_tokens counts the other tokens }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
   /status/:
     get:
       summary: Lightweight auth/membership status
@@ -623,6 +716,36 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/ErrorResponse" }
   schemas:
+    OwnAccount:
+      type: object
+      properties:
+        ok: { type: boolean }
+        user:
+          type: object
+          properties:
+            id: { type: integer }
+            username: { type: string }
+            first_name: { type: string }
+            last_name: { type: string }
+            email: { type: string }
+        avatar:
+          type: object
+          properties:
+            exists: { type: boolean }
+            updated_at: { type: string, format: date-time, nullable: true }
+            url: { type: string }
+        two_factor:
+          type: object
+          description: Read-only; can only be changed in the browser under manage_url
+          properties:
+            available: { type: boolean }
+            enabled: { type: boolean }
+            authenticator: { type: boolean }
+            passkey_count: { type: integer }
+            required: { type: boolean }
+            manage_url: { type: string }
+        can_edit: { type: boolean }
+        can_change_password: { type: boolean }
     ErrorResponse:
       type: object
       required: [ok, error]

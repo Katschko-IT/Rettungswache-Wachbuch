@@ -119,6 +119,68 @@ class ComposeNetworkContractTests(unittest.TestCase):
                 self.assertTrue(self.networks(services[name]) & db_networks, f"{name} erreicht db nicht")
 
 
+class EnvironmentReachesServicesTests(unittest.TestCase):
+    """Was .env verspricht, muss in den Diensten ankommen, die es auswerten."""
+
+    # Von config/settings.py gelesen, aber im Dienst web bewusst nicht gesetzt.
+    NOT_FOR_WEB = {
+        # Entwicklung, Tests und Installationen ohne diese Compose-Datei
+        "SECRET_KEY",
+        "DATABASE_URL",
+        "DB_PORT",
+        "REDIS_PASSWORD",
+        "QR_LOGIN_ALLOW_INSECURE_TEST_ORIGIN",
+        "DATA_UPLOAD_MAX_MEMORY_SIZE",
+        # Nur push-worker (Token) und notify-worker (Adresse für Meldungen)
+        "PUSH_RELAY_TOKEN",
+        "HEALTH_ALERT_EMAIL",
+    }
+    # Von staffeta auf dem Host ausgewertet, nicht von einem Dienst.
+    HOST_ONLY = {"WACHBUCH_AUTO_UPDATE", "WACHBUCH_AUTO_UPDATE_TIME"}
+    THRESHOLDS = {
+        "HEALTH_AUTH_FAILURES_MAX_15MIN": "50",
+        "HEALTH_AUTH_LOCKOUTS_MAX_24H": "10",
+        "HEALTH_TOKEN_RATE_LIMIT_HITS_MAX_15MIN": "10",
+    }
+
+    def setUp(self):
+        self.source = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+        self.services = ComposeNetworkContractTests.services(self.source)
+
+    def keys(self, service):
+        environment = self.services[service].split("\n    environment:\n", 1)[1]
+        environment = re.split(r"\n    (?=[a-z])", environment, maxsplit=1)[0]
+        return set(re.findall(r"^      ([A-Z][A-Z0-9_]*):", environment, re.MULTILINE))
+
+    def test_web_gets_every_variable_read_by_settings(self):
+        settings = (ROOT / "config" / "settings.py").read_text(encoding="utf-8")
+        read = set(re.findall(r"(?:getenv|env_bool|environ\.get)\(\s*\"([A-Z][A-Z0-9_]*)\"", settings))
+        self.assertIn("PUSH_RELAY_URL", read)
+        self.assertEqual(read - self.keys("web") - self.NOT_FOR_WEB, set())
+        self.assertEqual(self.NOT_FOR_WEB & self.keys("web"), set())
+
+    def test_every_variable_in_env_example_is_used(self):
+        example = (ROOT / ".env.example").read_text(encoding="utf-8")
+        offered = set(re.findall(r"^(?:# )?([A-Z][A-Z0-9_]*)=", example, re.MULTILINE))
+        used = set(re.findall(r"\$\{([A-Z][A-Z0-9_]*)", self.source))
+        used |= set(re.findall(r"^      ([A-Z][A-Z0-9_]*):$", self.source, re.MULTILINE))
+        self.assertLessEqual({"GUNICORN_PRELOAD", *self.THRESHOLDS}, offered)
+        self.assertEqual(offered - used - self.HOST_ONLY, set())
+
+    def test_relay_token_stays_with_the_push_worker(self):
+        holders = {name for name, block in self.services.items() if "PUSH_RELAY_TOKEN" in block}
+        self.assertEqual(holders, {"push-worker"})
+
+    def test_thresholds_from_env_reach_web_and_notify_worker(self):
+        for service in ("web", "notify-worker"):
+            for key, default in self.THRESHOLDS.items():
+                with self.subTest(service=service, key=key):
+                    self.assertIn(f"      {key}: ${{{key}:-{default}}}\n", self.services[service])
+        settings = (ROOT / "config" / "settings.py").read_text(encoding="utf-8")
+        for key, default in self.THRESHOLDS.items():
+            self.assertIn(f'os.getenv("{key}", "").strip() or "{default}"', settings)
+
+
 class HealthStatusMountTests(unittest.TestCase):
     """Zustand der Host-Überwachung: nur web und notify-worker, nur lesend."""
 

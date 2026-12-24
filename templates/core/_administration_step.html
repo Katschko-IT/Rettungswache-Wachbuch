@@ -1,0 +1,8 @@
+{% load i18n %}<li class="module-row administration-row" data-step="{{ step.key }}">
+  <div class="row-main">
+    <a class="administration-title" href="{{ step.url }}">{{ step.title }}</a>
+    <p>{{ step.text }}</p>
+    {% if step.links %}<p class="administration-links">{% for label, url in step.links %}<a class="administration-inline-link" href="{{ url }}">{{ label }}</a>{% endfor %}</p>{% endif %}
+  </div>
+  <span class="status-label {{ step.state.tone }}">{{ step.state.text }}</span>
+</li>

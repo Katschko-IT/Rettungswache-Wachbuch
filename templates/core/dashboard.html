@@ -14,6 +14,8 @@
   </div>
 </header>
 
+{% if two_factor_hint and not terminal_device %}{% include "core/_two_factor_hint.html" with can_postpone=True %}{% endif %}
+
 {# Schichtband: der Tag als 24-Stunden-Leiste (core/shift_band.py, docs/DESIGN-SYSTEM.md). #}
 {% include "core/_shift_band.html" with band=shift_band %}
 

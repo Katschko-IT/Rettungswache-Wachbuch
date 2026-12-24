@@ -2,6 +2,7 @@
 {% load i18n %}
 {% block title %}{% translate "Team" %} | {{ app_name }}{% endblock %}
 {% block content %}
+<a class="back-link" href="{% url 'administration' %}">{% translate "Zurück zur Verwaltung" %}</a>
 <header class="page-heading heading-with-action">
   <div>
     <p class="context-line">{% translate "Master-Admin" %}</p>
@@ -11,7 +12,7 @@
   <div class="form-actions">
     <a class="button primary" href="{% url 'team_user_create' %}">{% translate "Benutzer anlegen" %}</a>
     {% if not demo_banner %}<a class="button secondary" href="{% url 'team_create' %}">{% translate "Zugang freigeben" %}{% if pending_count %} ({{ pending_count }}){% endif %}</a>{% endif %}
-    <a class="button secondary" href="{% url 'team_invites' %}">{% translate "Offene Aktivierungen" %}</a>
+    <a class="button secondary" href="{% url 'team_invites' %}">{% translate "Einladungen" %}</a>
     {% if terminal_feature and not demo_banner %}<a class="button secondary" href="{% url 'terminal_admin' %}">{% translate "Wachenterminal" %}</a>{% endif %}
   </div>
 </header>
@@ -28,14 +29,14 @@
           {% if item.preferred_station %}<span>{% translate "Wunsch:" %} {{ item.preferred_station.name }}</span>{% endif %}
           {% if item.note %}<span>{{ item.note }}</span>{% endif %}
         </div>
-        <a class="button secondary" href="{% url 'team_create' %}">{% translate "Freigeben" %}</a>
-        <form method="post" action="{% url 'registration_reject' item.pk %}">{% csrf_token %}<button class="button secondary" type="submit">{% translate "Ablehnen" %}</button></form>
+        <a class="button secondary" href="{% url 'team_create' %}?person={{ item.user_id }}">{% translate "Freigeben" %}</a>
+        <form method="post" action="{% url 'registration_reject' item.pk %}" data-confirm="{% translate 'Registrierung ablehnen? Das Konto wird dabei gesperrt.' %}">{% csrf_token %}<button class="button secondary" type="submit">{% translate "Ablehnen" %}</button></form>
       </article>
     {% endfor %}
   </div>
 </section>
 {% endif %}
 
-<section class="section-block flush"><div class="member-list-clean">{% for member in page_obj %}<article><div><strong>{{ member.user.first_name|default:member.user.username }}</strong>{% if not demo_banner %}<span>{{ member.user.username }}</span>{% endif %}{% if member.function_labels %}<span class="field-hint member-functions">{{ member.function_labels|join:", " }}</span>{% endif %}</div><span>{{ member.get_role_display }}</span><span class="status-label {% if member.is_active %}success{% else %}neutral{% endif %}">{% if member.is_active %}{% translate "Aktiv" %}{% else %}{% translate "Inaktiv" %}{% endif %}</span><a href="{% url 'membership_update' member.pk %}">{{ member.user.first_name|default:member.user.username }} {% translate "bearbeiten" %}</a></article>{% empty %}<p class="empty-state">{% translate "Noch keine Mitgliedschaften." %}</p>{% endfor %}</div></section>
+<section class="section-block flush"><div class="member-list-clean">{% for member in page_obj %}<article><div><strong>{{ member.user.first_name|default:member.user.username }}</strong>{% if not demo_banner %}<span>{{ member.user.username }}</span>{% endif %}{% if member.function_labels %}<span class="field-hint member-functions">{{ member.function_labels|join:", " }}</span>{% endif %}{% if member.pk in without_mfa %}<span class="field-hint member-mfa">{% translate "Ohne zweiten Faktor" %}</span>{% endif %}</div><span>{{ member.get_role_display }}</span><span class="status-label {% if member.is_active %}success{% else %}neutral{% endif %}">{% if member.is_active %}{% translate "Aktiv" %}{% else %}{% translate "Inaktiv" %}{% endif %}</span><a href="{% url 'membership_update' member.pk %}">{{ member.user.first_name|default:member.user.username }} {% translate "bearbeiten" %}</a></article>{% empty %}<p class="empty-state">{% translate "Noch keine Mitgliedschaften." %}</p>{% endfor %}</div></section>
 {% include "core/pagination.html" %}
 {% endblock %}

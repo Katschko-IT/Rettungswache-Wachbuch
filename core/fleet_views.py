@@ -26,6 +26,7 @@ from .fleet_forms import DisinfectionLevelRuleForm, DisinfectionProtocolForm, Ve
 from .fleet_models import DisinfectantMaster, DisinfectionLevel, DisinfectionProtocol, Vehicle, VehicleHandover
 from .models import Membership
 from .paper_backfill import backfill_audit_metadata, can_backfill, newest_event_first
+from .public_url import public_url
 from .services import audit
 from .wachalltag_models import Defect, DefectEvent, StationAsset
 
@@ -34,7 +35,7 @@ def ensure_default_disinfectant(station):
     """Ein neutraler Eintrag, damit Protokolle sofort möglich sind.
 
     Bewusst ohne Produktnamen: Mittel, Konzentration und Einwirkzeit legt die
-    Wache fest (Django-Admin „Desinfektionsmittel“); die Einwirkzeit ist im
+    Wache fest (Verwaltung → Desinfektionsmittel); die Einwirkzeit ist im
     Protokoll anpassbar.
     """
     if not DisinfectantMaster.objects.filter(station=station).exists():
@@ -638,7 +639,7 @@ def vehicle_qr(request, slug: str):
     station = request.membership.station
     vehicle = get_object_or_404(Vehicle, station=station, slug=slug)
 
-    target_url = request.build_absolute_uri(reverse("fleet_vehicle_detail", args=[vehicle.slug]))
+    target_url = public_url(request, reverse("fleet_vehicle_detail", args=[vehicle.slug]))
     image = qrcode.make(target_url)
 
     buffer = BytesIO()

@@ -12,6 +12,14 @@ from .models import (
     UserCryptoIdentity,
 )
 
+# Gültiger Punkt auf P-256 (Basispunkt der Kurve); die API prüft die Lage auf der Kurve.
+P256_JWK = {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+    "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU",
+}
+
 
 def make_envelope(recipient_ids):
     """Structurally valid ciphertext envelope (no real crypto needed for API tests)."""
@@ -90,7 +98,7 @@ class ChatIdentityTests(ChatApiBase):
             reverse("api_v1_chat_identity"),
             raw,
             {
-                "public_jwk": {"kty": "EC", "crv": "P-256", "x": "AAAA", "y": "BBBB"},
+                "public_jwk": P256_JWK,
                 "wrapped_private_jwk": "AAAABBBBCCCCDDDD.EEEEFFFFGGGGHHHHIIIIJJJJKKKKLLLL",
                 "kdf_salt": "c2FsdHNhbHRzYWx0",
                 "kdf_iterations": 600000,
@@ -110,7 +118,7 @@ class ChatIdentityTests(ChatApiBase):
             reverse("api_v1_chat_identity"),
             raw,
             {
-                "public_jwk": {"kty": "EC", "crv": "P-256", "x": "AAAA", "y": "BBBB"},
+                "public_jwk": P256_JWK,
                 "wrapped_private_jwk": "AAAABBBBCCCCDDDD.EEEEFFFFGGGGHHHHIIIIJJJJKKKKLLLL",
                 "kdf_salt": "c2FsdHNhbHRzYWx0",
                 "kdf_iterations": 600000,

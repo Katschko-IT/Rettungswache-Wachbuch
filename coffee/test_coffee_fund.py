@@ -98,6 +98,37 @@ class MonthlyFeeTests(CoffeeFixture):
         logic.ensure_fees(self.station, logic.add_months(MONTH, 2))
         self.assertEqual(CoffeeEntry.objects.filter(kind=CoffeeEntry.Kind.FEE).count(), 1)
 
+    def test_resuming_starts_with_the_current_month_and_keeps_former_years(self):
+        current = logic.month_start(logic.station_today(self.station))
+        first = dt.date(current.year - 1, 1, 1)
+        last = logic.add_months(first, 2)
+        participant = CoffeeParticipant.objects.create(station=self.station, user=self.member, since=first, until=last)
+        self.client.force_login(self.cashier)
+        url = reverse("coffee_participants")
+        data = {"action": "resume", "participant": participant.pk}
+        self.client.post(url, data)
+        logic.ensure_fees(self.station)
+        periods = CoffeeEntry.objects.filter(kind=CoffeeEntry.Kind.FEE).order_by("period")
+        self.assertEqual(
+            list(periods.values_list("period", flat=True)), [first, logic.add_months(first, 1), last, current]
+        )
+        participant.refresh_from_db()
+        self.assertEqual((participant.since, participant.until), (current, None))
+        for year, open_months in ((current.year - 1, 3), (current.year, 1)):
+            with self.subTest(year=year):
+                rows = self.client.get(reverse("coffee_book"), {"jahr": year}).context["rows"]
+                self.assertEqual([row["user"] for row in rows], [self.member])
+                self.assertEqual(sum(cell.status == logic.OPEN for cell in rows[0]["cells"]), open_months)
+
+    def test_ending_and_resuming_in_the_same_month_keeps_the_start(self):
+        current = logic.month_start(logic.station_today(self.station))
+        participant = self.join(self.member, logic.add_months(current, -2))
+        self.client.force_login(self.cashier)
+        for action in ("end", "resume"):
+            self.client.post(reverse("coffee_participants"), {"action": action, "participant": participant.pk})
+        participant.refresh_from_db()
+        self.assertEqual((participant.since, participant.until), (logic.add_months(current, -2), None))
+
     def test_waiver_settles_exactly_one_month(self):
         self.join(self.member, logic.add_months(MONTH, -1))
         logic.ensure_fees(self.station, MONTH)

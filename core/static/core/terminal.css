@@ -29,6 +29,11 @@
   --lock-focus: #a9c1ff;
   /* QR-Codes brauchen eine helle Fläche, damit Kameras sie lesen. */
   --lock-paper: #ffffff;
+  /* Wie in tokens.css, die der Sperrbildschirm nicht lädt. */
+  --radius-button: 999px;
+  --radius: 0;
+  --radius-sm: 0;
+  --radius-lg: 0;
 }
 
 .terminal-root {
@@ -46,20 +51,56 @@
 
 /* ---- Sperrbildschirm: Wachen-Display, Antippen öffnet den Ziffernblock ---- */
 
-.terminal-unlock-hint {
+.terminal-lock-actions {
   position: fixed;
   z-index: 10;
   left: 50%;
   bottom: 1.6rem;
   transform: translateX(-50%);
+  display: flex;
+  gap: 1rem;
+}
+
+.terminal-lock-actions form {
+  margin: 0;
+}
+
+/* Hinweis nach Zeitablauf oder ohne Verbindung. */
+.lock-notice {
+  position: fixed;
+  z-index: 10;
+  left: 50%;
+  bottom: 6.2rem;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(44rem, 90vw);
+  margin: 0;
+  padding: 0.7rem 1.2rem;
+  border: 2px solid var(--lock-due);
+  border-radius: var(--radius);
+  background: var(--lock-surface);
+  color: var(--lock-ink);
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+.lock-notice[hidden] {
+  display: none;
+}
+
+.lock-notice p {
+  margin: 0;
+}
+
+.terminal-unlock-hint {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  min-width: 3rem;
-  min-height: 3rem;
+  min-width: 4rem;
+  min-height: 4rem;
   padding: 0.9rem 1.8rem;
   border: 2px solid var(--lock-control-line);
-  border-radius: var(--radius, 0.25rem);
+  border-radius: var(--radius-button);
   background: var(--lock-glass-strong);
   color: var(--lock-ink);
   font: inherit;
@@ -99,7 +140,7 @@
   gap: 1rem;
   padding: 0.5rem 0.6rem;
   border: 1px solid var(--lock-line);
-  border-radius: var(--radius-lg, 0.375rem);
+  border-radius: var(--radius-lg);
   background: var(--lock-glass);
   color: var(--lock-ink);
   font-size: 0.8rem;
@@ -118,7 +159,7 @@
 .terminal-app-qr img {
   background: var(--lock-paper);
   padding: 0.3rem;
-  border-radius: var(--radius, 0.25rem);
+  border-radius: var(--radius);
 }
 
 .terminal-app-qr strong {
@@ -127,7 +168,7 @@
   width: 1.2rem;
   height: 1.2rem;
   margin-right: 0.2rem;
-  border-radius: var(--radius-sm, 0.125rem);
+  border-radius: var(--radius-sm);
   background: var(--lock-ink);
   color: var(--lock-bg);
   font-size: 0.75rem;
@@ -187,7 +228,7 @@
   width: 1rem;
   height: 1rem;
   border: 2px solid var(--lock-ink);
-  border-radius: var(--radius-sm, 0.125rem);
+  border-radius: var(--radius-sm);
   transition: background 0.12s ease;
 }
 
@@ -222,7 +263,7 @@
   max-width: min(22rem, calc(100vw - 2.5rem));
   padding: 0.9rem 1.1rem;
   border: 1px solid var(--lock-line);
-  border-radius: var(--radius-lg, 0.375rem);
+  border-radius: var(--radius-lg);
   background: var(--lock-glass-strong);
   color: var(--lock-ink);
   font-size: 0.92rem;
@@ -239,7 +280,7 @@
 .terminal-preview-note a {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
+  min-height: 3rem;
   color: var(--lock-ink);
   font-weight: 700;
   text-underline-offset: 0.2em;
@@ -300,7 +341,7 @@
   width: 5.4rem;
   height: 5.4rem;
   border: 2px solid var(--lock-control-line);
-  border-radius: var(--radius, 0.25rem);
+  border-radius: var(--radius-button);
   background: var(--lock-glass-strong);
   color: var(--lock-ink);
   font: inherit;
@@ -334,12 +375,12 @@
 }
 
 .terminal-unlock-cancel {
-  min-width: 3rem;
-  min-height: 3rem;
+  min-width: 4rem;
+  min-height: 4rem;
   margin-top: 0.4rem;
-  padding: 0.6rem 1.4rem;
+  padding: 0.6rem 1.8rem;
   border: 2px solid var(--lock-control-line);
-  border-radius: var(--radius, 0.25rem);
+  border-radius: var(--radius-button);
   background: var(--lock-glass);
   color: var(--lock-ink);
   font: inherit;
@@ -381,7 +422,29 @@
   }
 }
 
+/* Niedriges Querformat (z. B. 800 x 480): Text und „Abbrechen“ links, Tasten rechts,
+   sonst läge die unterste Reihe außerhalb des Bildschirms. */
+@media (max-height: 580px) and (min-width: 40rem) {
+  .terminal-unlock-inner {
+    grid-template-columns: minmax(0, 20rem) auto;
+    grid-template-rows: 1fr repeat(5, auto) 1fr;
+    column-gap: 2.5rem;
+    align-items: center;
+  }
+  .terminal-unlock-station { align-self: end; }
+  .terminal-unlock-inner > :not(.terminal-keypad) { grid-column: 1; }
+  .terminal-keypad { grid-column: 2; grid-row: 1 / -1; }
+}
+
 /* ---- Alltagsmodus (innerhalb der normalen Oberfläche) ---- */
+
+/* Am Wachenterminal messen alle Ziele 64 px, auch mit Handschuhen. */
+body[data-terminal-device] {
+  --touch: 4rem;
+  --touch-main: 4rem;
+}
+body[data-terminal-device] .task-row form button,
+body[data-terminal-device] .task-row .button { min-width: var(--touch); min-height: var(--touch); }
 
 .terminal-session-bar {
   position: sticky;
@@ -400,6 +463,23 @@
 
 .terminal-session-bar form {
   margin: 0;
+}
+
+/* Kleiner Schirm (oder Zoom): eine Zeile, sonst fehlt der Platz über der Tastatur. */
+@media (max-width: 62rem) and (min-width: 40rem) {
+  .terminal-session-bar {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    padding: 0.35rem 0.75rem;
+  }
+  .terminal-session-bar > span {
+    font-size: 0.9rem;
+    line-height: 1.25;
+  }
+  .terminal-session-bar .button {
+    padding-inline: 0.75rem;
+    white-space: nowrap;
+  }
 }
 
 .terminal-cockpit-head {
@@ -443,11 +523,12 @@
 
 /* Kacheln: ruhige Fläche mit Tintenrand, Symbol frei in Textfarbe. */
 .terminal-tile {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   min-height: 6.5rem;
-  padding: 1rem;
+  padding: 1rem 2.25rem 1rem 1rem;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--line-strong);
@@ -463,6 +544,19 @@
   width: 2rem;
   height: 2rem;
   color: var(--text);
+}
+
+/* Eckig, weil sie nur öffnet: Der Pfeil zeigt, dass man sie antippen kann. */
+.terminal-tile::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 1.1rem;
+  width: 0.65rem;
+  height: 0.65rem;
+  border: solid var(--muted);
+  border-width: 2px 2px 0 0;
+  transform: translateY(-50%) rotate(45deg);
 }
 
 /* Stempel „dringend“: gefüllt. */
@@ -525,8 +619,9 @@
 
 .terminal-week {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 0.4rem;
+  /* Schmale Karte: Die Tage brechen in eine zweite Reihe um, statt hinauszulaufen. */
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -535,11 +630,12 @@
 .terminal-week a {
   display: grid;
   justify-items: center;
+  align-content: center;
   gap: 0.2rem;
   min-height: var(--touch, 3rem);
   padding: 0.6rem 0.2rem;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
+  border-radius: var(--radius-button);
   background: var(--surface-soft);
   color: inherit;
   text-decoration: none;
@@ -557,6 +653,52 @@
 .terminal-week .is-today a {
   background: var(--brand);
   color: var(--on-primary);
+}
+
+.terminal-card-head a,
+.terminal-open .list-row a:not(.button),
+.terminal-open .section-heading a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch, 3rem);
+  min-height: var(--touch, 3rem);
+  padding-inline: 0.75rem;
+}
+
+.terminal-week a {
+  min-width: var(--touch, 3rem);
+}
+
+.terminal-session-bar .button {
+  min-height: var(--touch, 3rem);
+}
+
+/* Datei oder fremde Adresse, statt eines neuen Fensters (ui.js). */
+.terminal-viewer {
+  width: min(56rem, 94vw);
+  max-height: 92vh;
+  padding: 1.25rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+}
+
+.terminal-viewer::backdrop {
+  background: var(--scrim);
+}
+
+.terminal-viewer img {
+  display: block;
+  max-width: 100%;
+  max-height: 62vh;
+  margin: 0 auto 1rem;
+  background: var(--paper);
+}
+
+.terminal-viewer img[hidden] {
+  display: none;
 }
 
 .terminal-month-date {

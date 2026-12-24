@@ -21,15 +21,20 @@ def current_membership(request):
             .exclude(status=HandoverEntry.Status.DONE)
             .count()
         )
+    from .administration import has_administration, is_administration_page
     from .host_health import banner_for
     from .navigation import more_config, nav_config
+    from .push import browser_check
 
     station = membership.station if membership else None
     config = nav_config(station)
     nav_keys = [entry["key"] for entry in config["entries"]]
     current = _current_url_name(request)
+    administration_nav = has_administration(membership)
+    administration_active = administration_nav and is_administration_page(current)
     for entry in config["entries"]:
-        entry["current"] = _matches_prefix(current, entry["active"])
+        # Auf Seiten der Verwaltung ist nur „Verwaltung“ markiert.
+        entry["current"] = not administration_active and _matches_prefix(current, entry["active"])
     return {
         "current_membership": membership,
         "nav_urgent_count": nav_urgent_count,
@@ -37,10 +42,15 @@ def current_membership(request):
         "nav_keys": nav_keys,
         # „Mehr“ gilt als aktiv, wenn die aktuelle Seite zu einem Bereich
         # gehört, der nicht in der Leiste steht.
-        "more_active": _more_tab_is_active(request, nav_keys),
+        "more_active": not administration_active and _more_tab_is_active(request, nav_keys),
+        # „Verwaltung“ steht nicht im Katalog: Keine Wache kann den Eintrag entfernen.
+        "administration_nav": administration_nav,
+        "administration_active": administration_active,
         # Bereiche der eigenen Funktion stehen unter „Mehr“ vorn.
         "more_order": more_config(station, membership),
         "display_station": station,
+        # Abgleich des Push-Abos in diesem Browser (app.js).
+        "push_check": browser_check(request, membership),
         # Host-Überwachung: nur Master-Admins echter Wachen, ohne Abfrage
         # (base.html blendet es am Wachenterminal aus).
         "host_health_banner": banner_for(membership) if membership else None,

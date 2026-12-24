@@ -47,6 +47,13 @@ def csp_connect_src(allowed_hosts=None):
 
 
 CAMERA_SCANNER_VIEWS = frozenset({"mpg_dashboard", "fleet_dashboard", "warehouse_dashboard"})
+# Seiten, die entschlüsselte Bilder und Videos aus dem Speicher zeigen (ADR-0003).
+CHAT_MEDIA_VIEWS = frozenset({"chat", "chat_group_thread", "private_chat_thread"})
+
+
+def _shows_chat_media(request, match) -> bool:
+    station = getattr(getattr(request, "membership", None), "station", None)
+    return bool(match and match.url_name in CHAT_MEDIA_VIEWS and getattr(station, "chat_media_enabled", False))
 
 
 class SecurityHeadersMiddleware:
@@ -63,14 +70,18 @@ class SecurityHeadersMiddleware:
         if location and location.startswith("//"):
             response.headers["Location"] = "/"
 
+        match = getattr(request, "resolver_match", None)
+        # blob: nur im Chat und nur, wenn die Wache Bilder und Videos erlaubt.
+        img_src, media_src = "'self' data:", ""
+        if _shows_chat_media(request, match):
+            img_src, media_src = "'self' data: blob:", "media-src 'self' blob:; "
         response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; img-src 'self' data:; style-src 'self'; "
+            f"default-src 'self'; img-src {img_src}; {media_src}style-src 'self'; "
             f"script-src 'self'; font-src 'self'; connect-src {csp_connect_src()}; "
             "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
         )
         # Kamera nur auf den Seiten mit optionalem Code-Scanner, und nur für
         # die eigene Origin; überall sonst bleibt sie gesperrt.
-        match = getattr(request, "resolver_match", None)
         camera = "(self)" if match and match.url_name in CAMERA_SCANNER_VIEWS else "()"
         response.headers["Permissions-Policy"] = (
             f"camera={camera}, microphone=(), geolocation=(), payment=(), usb=(), "

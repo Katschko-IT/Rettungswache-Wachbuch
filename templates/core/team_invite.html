@@ -8,7 +8,7 @@
 </header>
 
 <div class="alert" role="status">
-  <p>{% translate "Dieser Link und der QR-Code werden" %} <strong>{% translate "nur jetzt" %}</strong> {% translate "angezeigt. Der Server speichert nur einen Hash des Tokens. Rolle:" %} {{ role }}.</p>
+  <p>{% translate "Dieser Link und der QR-Code werden" %} <strong>{% translate "nur jetzt" %}</strong> {% translate "angezeigt. Danach lassen sie sich nicht mehr abrufen. Rolle:" %} {{ role }}.</p>
   <p>{% translate "Gültig bis" %} {{ activation.expires_at }} · {% translate "Einmalig verwendbar und widerrufbar" %}</p>
 </div>
 

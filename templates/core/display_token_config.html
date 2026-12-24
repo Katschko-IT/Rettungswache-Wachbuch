@@ -10,13 +10,13 @@
 
 <header class="page-heading">
   <h1>{% blocktranslate with label=token.label %}Display-Konfiguration: {{ label }}{% endblocktranslate %}</h1>
-  <p class="lead">{% translate "Module und Bildschirmzonen nach MagicMirror-Prinzip frei zusammenstellen." %}</p>
+  <p class="lead">{% translate "Lege fest, welche Bausteine dieser Bildschirm zeigt und wo sie stehen." %}</p>
 </header>
 
 <form method="post" class="section-block stack">
   {% csrf_token %}
 
-  <div class="table-responsive">
+  <div class="table-responsive" tabindex="0" role="region" aria-label="{% translate 'Bausteine und Bildschirm-Zonen der Wandanzeige' %}">
     <table class="table display-module-table">
 <caption class="visually-hidden">{% translate "Bausteine und Bildschirm-Zonen der Wandanzeige" %}</caption>
       <thead>

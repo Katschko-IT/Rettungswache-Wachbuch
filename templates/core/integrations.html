@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% translate "Anbindungen" %} | {{ app_name }}{% endblock %}
 {% block content %}
-<a class="back-link" href="{% url 'station_settings' %}">{% translate "Zurück zu den Einstellungen" %}</a>
+<a class="back-link" href="{% url 'administration' %}">{% translate "Zurück zur Verwaltung" %}</a>
 <header class="page-heading narrow">
   <p class="context-line">{% translate "Einstellungen" %}</p>
   <h1>{% translate "Anbindungen" %}</h1>
@@ -16,11 +16,11 @@
     {% if email_active %}<span class="status-label status-done">{% translate "Eingerichtet" %}</span>
     {% else %}<span class="status-label neutral">{% translate "Nicht eingerichtet" %}</span>{% endif %}
   </div>
-  <p>{% translate "Für Erinnerungen an Fristen, die Kaffeekasse und Störungsmeldungen des Servers." %}</p>
+  <p>{% translate "Für das Zurücksetzen von Passwörtern, Erinnerungen und Störungsmeldungen des Servers." %}</p>
   {% if email_env %}
     <p class="field-hint">{% blocktranslate with host=email_active.host %}Die Verbindung zu {{ host }} steht in der Datei .env auf dem Server und wird dort geändert.{% endblocktranslate %}</p>
   {% else %}
-    <form method="post">
+    <form method="post" action="{% url 'integrations' %}">
       {% csrf_token %}
       <input type="hidden" name="action" value="email">
       {% include "core/form_errors.html" with form=email_form %}
@@ -35,15 +35,15 @@
     </form>
   {% endif %}
   {% if email_active %}
-    <form method="post" class="integration-inline" data-submit-once>
+    <form method="post" action="{% url 'integrations' %}" class="integration-inline" data-submit-once>
       {% csrf_token %}
       <input type="hidden" name="action" value="email_test">
       <button class="button secondary" type="submit">{% translate "Test-E-Mail an mich senden" %}</button>
-      {% if not request.user.email %}<span class="field-hint">{% translate "Dafür muss in deinem Konto eine E-Mail-Adresse stehen." %}</span>{% endif %}
+      {% if not request.user.email %}<span class="field-hint">{% translate "Dafür muss in deinem Konto eine E-Mail-Adresse stehen." %}</span> <a class="button secondary" href="{% url 'account_home' %}">{% translate "Mein Konto" %}</a>{% endif %}
     </form>
   {% endif %}
   {% if email_stored and not email_env %}
-    <form method="post" class="integration-inline">
+    <form method="post" action="{% url 'integrations' %}" class="integration-inline" data-confirm="{% translate 'E-Mail-Anbindung entfernen? Danach verschickt der Server keine E-Mails mehr.' %}">
       {% csrf_token %}
       <input type="hidden" name="action" value="email_remove">
       <button class="button danger" type="submit">{% translate "E-Mail-Anbindung entfernen" %}</button>
@@ -61,7 +61,7 @@
   {% if health_env %}
     <p class="field-hint">{% translate "Die Empfänger stehen in der Datei .env auf dem Server (HEALTH_ALERT_EMAIL) und werden dort geändert." %}</p>
   {% else %}
-    <form method="post">
+    <form method="post" action="{% url 'integrations' %}">
       {% csrf_token %}
       <input type="hidden" name="action" value="health">
       {% include "core/_setup_field.html" with field=health_form.health_alert_email %}

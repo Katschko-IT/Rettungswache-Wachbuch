@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% translate "Wachenterminal" %} | {{ app_name }}{% endblock %}
 {% block content %}
-<a class="back-link" href="{% url 'team' %}">{% translate "Zurück zu Team & Rollen" %}</a>
+<a class="back-link" href="{% url 'administration' %}">{% translate "Zurück zur Verwaltung" %}</a>
 <header class="page-heading narrow">
   <h1>{% translate "Wachenterminal" %}</h1>
   <p class="lead">{% blocktranslate with seconds=idle_seconds %}Ein Wachenterminal ist ein Touch-Bildschirm auf der Wache. Gesperrt zeigt er das Wachen-Display; mit dem gemeinsamen vierstelligen Wachen-Code öffnet er den Alltagsmodus (Übergaben, Kalender, Aufgaben, Müll, Wetter, Mängel). Nach {{ seconds }} Sekunden ohne Eingabe sperrt er sich wieder.{% endblocktranslate %}</p>
@@ -34,17 +34,21 @@
       {% endif %}
       {% translate "Einträge im Alltagsmodus erscheinen unter „Wachenterminal“. Wer einen Eintrag persönlich verantworten muss (z. B. Medizingeräte, Fahrzeugübernahme), nutzt das eigene Konto." %}
     </p>
-    <form method="post" class="card" autocomplete="off">
+    <form method="post" class="form-card" autocomplete="off">
       {% csrf_token %}
       <input type="hidden" name="action" value="set-code">
-      <label for="terminal-code-new">{% translate "Neuer Code (4 Ziffern)" %}</label>
-      <input id="terminal-code-new" type="password" name="code" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="4" required>
-      <label for="terminal-code-repeat">{% translate "Code wiederholen" %}</label>
-      <input id="terminal-code-repeat" type="password" name="code_repeat" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="4" required>
+      <p>
+        <label for="terminal-code-new">{% translate "Neuer Code (4 Ziffern)" %}</label>
+        <input id="terminal-code-new" type="password" name="code" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="4" required>
+      </p>
+      <p>
+        <label for="terminal-code-repeat">{% translate "Code wiederholen" %}</label>
+        <input id="terminal-code-repeat" type="password" name="code_repeat" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="4" required>
+      </p>
       <p class="helptext">{% translate "Keine Folgen wie 1234 und nicht viermal dieselbe Ziffer. Nach Fehlversuchen sperrt sich das Terminal stufenweise (1 min bis 24 h)." %}</p>
       <button type="submit" class="button primary">{% translate "Code speichern" %}</button>
     </form>
-    <form method="post">
+    <form method="post" class="terminal-admin-action"{% if code_record %} data-confirm="{% translate 'Neuen Wachen-Code erzeugen? Der bisherige gilt dann nicht mehr.' %}"{% endif %}>
       {% csrf_token %}
       <input type="hidden" name="action" value="generate-code">
       <button type="submit" class="button secondary">{% translate "Zufälligen Code erzeugen" %}</button>
@@ -86,11 +90,13 @@
         <li class="list-row"><div class="row-content">{% translate "Noch kein Terminal registriert." %}</div></li>
       {% endfor %}
     </ul>
-    <form method="post" class="card">
+    <form method="post" class="form-card terminal-admin-action">
       {% csrf_token %}
       <input type="hidden" name="action" value="create">
-      <label for="terminal-label">{% translate "Bezeichnung" %}</label>
-      <input id="terminal-label" type="text" name="label" maxlength="80" value="{% translate 'Wachenterminal' %}" required>
+      <p>
+        <label for="terminal-label">{% translate "Bezeichnung" %}</label>
+        <input id="terminal-label" type="text" name="label" maxlength="80" value="{% translate 'Wachenterminal' %}" required>
+      </p>
       <div class="form-actions">
         <button type="submit" class="button primary">{% translate "Terminal-Link erzeugen" %}</button>
         {% if not this_device %}

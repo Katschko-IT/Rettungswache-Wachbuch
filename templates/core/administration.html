@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Verwaltung" %} | {{ app_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'core/administration.css' %}">{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <h1>{% translate "Verwaltung" %}</h1>
+  <p class="context-line">{{ current_membership.station.name }} &middot; {{ current_membership.get_role_display }}{% for label in current_membership.function_labels %}, {{ label }}{% endfor %}</p>
+</header>
+
+<section class="section-block administration-block" aria-labelledby="administration-attention">
+  <h2 id="administration-attention">{% translate "Jetzt wichtig" %}</h2>
+  {% if attention %}
+  <ul class="administration-rows">
+    {% for item in attention %}
+      <li class="module-row administration-row">
+        <div class="row-main"><a class="administration-title" href="{{ item.url }}">{{ item.text }}</a></div>
+        <span class="status-label {% if item.urgent %}priority-urgent{% else %}warning{% endif %}">{% if item.urgent %}{% translate "Dringend" %}{% else %}{% translate "Offen" %}{% endif %}</span>
+      </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="administration-empty">{% translate "Gerade ist nichts zu erledigen." %}</p>
+  {% endif %}
+</section>
+
+{% if setup %}
+<section class="section-block administration-block" aria-labelledby="administration-setup" id="einrichtung">
+  <h2 id="administration-setup">{% translate "Einrichtung" %}</h2>
+  {% if setup.complete and not setup_all %}
+  <p class="administration-empty">{% translate "Einrichtung abgeschlossen." %} <a class="administration-inline-link" href="?einrichtung=alle#einrichtung">{% translate "Alle Schritte ansehen" %}</a></p>
+  {% else %}
+  <div class="administration-progress">
+    <p id="administration-progress-text">{% blocktranslate with done=setup.required_done total=setup.required_total %}{{ done }} von {{ total }} Pflichtschritten fertig{% endblocktranslate %}</p>
+    <progress value="{{ setup.required_done }}" max="{{ setup.required_total }}" aria-labelledby="administration-progress-text"></progress>
+  </div>
+  {% if setup.open_steps %}
+  <ul class="administration-rows">
+    {% for step in setup.open_steps %}{% include "core/_administration_step.html" %}{% endfor %}
+  </ul>
+  {% endif %}
+  {% if setup.done_steps %}
+  <details class="administration-done"{% if setup_all %} open{% endif %}>
+    <summary>{% blocktranslate count total=setup.done_steps|length %}{{ total }} fertiger Schritt{% plural %}{{ total }} fertige Schritte{% endblocktranslate %}</summary>
+    <ul class="administration-rows">
+      {% for step in setup.done_steps %}{% include "core/_administration_step.html" %}{% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+  {% endif %}
+</section>
+{% endif %}
+
+{% if reminders_only %}
+<p class="note-box administration-note">{% translate "Du bekommst Erinnerungen aus diesem Bereich. Anlegen und ändern können Schichtleitung und Master-Admin." %}</p>
+{% endif %}
+
+{% if show_search %}
+<div class="administration-search">
+  <label for="administration-search">{% translate "Einstellung suchen" %}</label>
+  <input type="search" id="administration-search" data-filter-input="#administration-groups" autocomplete="off" enterkeyhint="search">
+</div>
+{% endif %}
+
+<div id="administration-groups">
+{% for group in groups %}
+<section class="section-block administration-block" data-filter-group aria-labelledby="administration-{{ group.key }}">
+  <h2 id="administration-{{ group.key }}">{{ group.title }}</h2>
+  <ul class="administration-rows">
+    {% for row in group.rows %}
+    <li class="module-row administration-row" data-filter-item data-entry="{{ row.key }}">
+      <div class="row-main">
+        {% if row.url %}<a class="administration-title" href="{{ row.url }}">{{ row.title }}</a>{% else %}<strong class="administration-title">{{ row.title }}</strong>{% endif %}
+        <p>{{ row.text }}{% if row.switched_off %} {% translate "Einschalten kann das nur, wer Zugriff auf den Server hat (Datei .env)." %}{% endif %}</p>
+        {% if row.server_wide %}<p class="administration-scope">{% translate "Gilt für den ganzen Server" %}</p>{% endif %}
+      </div>
+      {% if row.state %}{% if row.state.tone %}<span class="status-label {{ row.state.tone }}">{{ row.state.text }}</span>{% else %}<span class="administration-fact">{{ row.state.text }}</span>{% endif %}{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+</div>
+{% endblock %}

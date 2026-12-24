@@ -220,6 +220,7 @@ class KontoTests(CommunityBase):
                 "profile-first_name": "Maria",
                 "profile-last_name": "Muster",
                 "profile-email": "maria@example.org",
+                "profile-current_password": PASSWORD,
             },
         )
         self.assertRedirects(ok, self.url, fetch_redirect_response=False)
@@ -397,10 +398,10 @@ class WachenchatTests(CommunityBase):
         self.assertEqual(self._client(self.mara).get(self.url).status_code, 404)
         self.assertEqual(self._client(self.lead).post(reverse("chat_hide", args=[1])).status_code, 404)
 
-    def test_startseite_zeigt_hinweis_und_signal_routen_entfernt(self):
+    def test_startseite_zeigt_verlauf_und_signal_routen_entfernt(self):
         client = self._client(self.mara)
-        self.assertFalse(client.get(self.url).context["can_configure"])
-        self.assertTrue(self._client(self.admin).get(self.url).context["can_configure"])
+        self.assertFalse(client.get(self.url).context["can_moderate"])
+        self.assertTrue(self._client(self.admin).get(self.url).context["can_moderate"])
         for removed_path in ("/konto/signal/", "/einstellungen/signal/", "/chat/qr.png"):
             with self.subTest(path=removed_path):
                 self.assertEqual(client.get(removed_path).status_code, 404)

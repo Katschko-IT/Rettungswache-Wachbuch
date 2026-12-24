@@ -214,6 +214,7 @@ class RepositoryCatalogTests(SimpleTestCase):
             "Wiki": "etablierter Fachbegriff, im Englischen identisch",
             "Filter": "im Englischen identisch",
             "Demo": "im Englischen identisch",
+            "System": "im Englischen identisch",
             "Feedback": "im Englischen identisch",
             "Name": "im Englischen identisch",
             "Hardware": "im Englischen identisch",
@@ -226,7 +227,6 @@ class RepositoryCatalogTests(SimpleTestCase):
             "Export (CSV)": "im Englischen identisch",
             "BIC (optional)": "Bankbegriff, im Englischen identisch",
             "openapi.yaml": "Dateiname",
-            "/anmelden/qr/": "Route, laut Projektregel unveraenderlich",
             # Protokoll-, Header- und Sicherheitsbegriffe
             "Audit": "Fachbegriff, im Englischen identisch",
             "MFA": "Akronym",
@@ -252,6 +252,7 @@ class RepositoryCatalogTests(SimpleTestCase):
             "Status": "Lehnwort, identisch",
             "Team": "Lehnwort, identisch",
             "Version": "Lehnwort, identisch",
+            "Video": "Lehnwort, identisch",
             # Aus der Hilfe-/Systemseite (Lane A): im Englischen bewusst identisch.
             "Installation": "Lehnwort, identisch",
             "Build %(commit)s": "Versionszeile, Produktwort",
@@ -259,6 +260,7 @@ class RepositoryCatalogTests(SimpleTestCase):
             "Server": "Fachbegriff, identisch",
             "Slug": "Fachbegriff, identisch",
             "Text": "Feldbezeichnung, identisch",
+            "Minute": "Datumsauswahl der Bildschirmtastatur, identisch",
             "Version %(version)s": "Versionszeile, Produktwort",
             "Revision %(rev_num)s": "Versionszeile, Produktwort",
             "Max.": "Abkuerzung, identisch",

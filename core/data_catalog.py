@@ -187,6 +187,20 @@ RETENTION_RULES = {
             automatic=True,
         ),
         RetentionRule(
+            "one_time_password",
+            "Einmalpasswort",
+            "gilt 30 Minuten; gelöscht, sobald ein eigenes Passwort gesetzt ist, sonst nach Ablauf (`housekeeping`). "
+            "Steht das eigene Passwort nach der Anmeldung noch aus, bleibt der Vermerk bis dahin",
+            automatic=True,
+        ),
+        RetentionRule(
+            "account_mail",
+            "Auftrag für eine Konto-E-Mail",
+            "mit dem Versand gelöscht, meist nach Sekunden; unzustellbare nach 20 Minuten (Passwort vergessen) "
+            "bzw. 24 Stunden (Hinweise)",
+            automatic=True,
+        ),
+        RetentionRule(
             "terminal_pairing",
             "Kopplungscode",
             "gilt 120 Sekunden; abgelaufene Codes löscht die nächste Kopplung nach einem Tag",
@@ -233,6 +247,18 @@ RETENTION_RULES = {
             automatic=True,
         ),
         RetentionRule(
+            "chat_media",
+            "Bilder und Videos im Chat",
+            "Datei nach 30 Tagen (CHAT_MEDIA_RETENTION_DAYS, `housekeeping`), nie gesendete nach 24 Stunden, "
+            "beim Ausblenden der Nachricht sofort; danach bleiben nur Zuordnung und Zeiten bei der Nachricht",
+            lambda: (
+                f"Datei nach {_days(settings.CHAT_MEDIA_RETENTION_DAYS)} (CHAT_MEDIA_RETENTION_DAYS, `housekeeping`), "
+                "nie gesendete nach 24 Stunden, beim Ausblenden der Nachricht sofort; "
+                "danach bleiben nur Zuordnung und Zeiten bei der Nachricht"
+            ),
+            automatic=True,
+        ),
+        RetentionRule(
             "rate_limit",
             "Rate-Limit-Zähler",
             "abgelaufene Zähler stündlich (`housekeeping`); gespeichert ist nur ein Hash",
@@ -263,7 +289,7 @@ RETENTION_RULES = {
         RetentionRule(
             "device_unregister",
             "Gerätebindung",
-            "beim Abmelden des Geräts oder wenn der Push-Dienst die Adresse als ungültig meldet",
+            "beim Abmelden des Geräts, bei Passwortwechsel, Ende des Zugangs oder wenn der Push-Dienst die Adresse als ungültig meldet",
             automatic=True,
         ),
         RetentionRule(
@@ -503,6 +529,26 @@ MODULES = (
                 ("public", "admin"),
                 ("web", "public"),
                 "gap",
+            ),
+            ModelSpec(
+                "core.OneTimePassword",
+                "Einmalpasswort nach „Passwort vergessen?“ (nur Hash)",
+                ("system",),
+                ("self", "admin", "system"),
+                (),
+                "one_time_password",
+                note="Den Klartext sieht nur die Person in ihrer E-Mail. Verschickt der Server keine E-Mails oder fehlt "
+                "eine eigene Adresse, sieht ihn einmalig der Master-Admin, um ihn persönlich weiterzugeben (Audit).",
+            ),
+            ModelSpec(
+                "core.AccountMail",
+                "Aufträge für E-Mails zum eigenen Konto: Einmalpasswort, Hinweis auf neues Passwort oder neue Adresse",
+                ("system",),
+                ("public", "self", "admin"),
+                ("email",),
+                "account_mail",
+                note="Enthält kurz die Eingabe aus „Passwort vergessen?“ oder die bisherige E-Mail-Adresse, "
+                "nie das Einmalpasswort.",
             ),
             ModelSpec(
                 "core.EmployeeActivation",
@@ -1142,17 +1188,18 @@ MODULES = (
                 "core.Checklist",
                 "Checkliste mit Beschreibung",
                 C + ("terminal",),
-                ("superuser",),
+                ("admin", "superuser"),
                 ("web", "app", "terminal", "export"),
-                note="Anlegen und Bearbeiten (auch „Erfordert persönliche Anmeldung“) nur im Django-Admin; Web und App zeigen Checklisten nur an.",
+                note="Anlegen und Bearbeiten (auch „Erfordert persönliche Anmeldung“) unter Verwaltung → Checklisten, nur "
+                "Master-Admin; die App zeigt Checklisten nur an. Nicht löschen, sondern „In Gebrauch“ abwählen.",
             ),
             ModelSpec(
                 "core.ChecklistItem",
                 "Punkte einer Checkliste",
                 C + ("terminal",),
-                ("superuser",),
+                ("admin", "superuser"),
                 ("web", "app", "terminal", "export"),
-                note="Anlegen und Bearbeiten nur im Django-Admin. Jeder Lauf speichert eine Kopie von Text, Einheit, Grenzwerten und Pflicht.",
+                note="Anlegen, Bearbeiten und Entfernen unter Verwaltung → Checklisten, nur Master-Admin. Jeder Lauf speichert eine Kopie von Text, Einheit, Grenzwerten und Pflicht.",
             ),
             ModelSpec(
                 "core.ChecklistCompletion",
@@ -1232,7 +1279,9 @@ MODULES = (
         web_prefixes=("/chat/", "/post/", "/konto/crypto/"),
         entry_url="chat",
         note="Der Server speichert verschlüsselte Inhalte; der ausgelieferte Webclient und der Server bleiben Teil des Vertrauensmodells. "
-        "Für die Empfängerauswahl sehen alle Inhaltsrollen die Mitglieder der Wache mit Namen.",
+        "Für die Empfängerauswahl sehen alle Inhaltsrollen die Mitglieder der Wache mit Namen. "
+        "Eine Gruppe sehen nur ihre Mitglieder, auch Master-Admins nur als Mitglied; Gruppenname und Mitgliederliste "
+        "sind nicht verschlüsselt.",
         models=(
             ModelSpec(
                 "core.UserCryptoIdentity",
@@ -1271,6 +1320,17 @@ MODULES = (
             ModelSpec("core.ChatGroupMember", "Gruppenmitglieder", ("self",), C, ("web", "app"), "gap"),
             ModelSpec(
                 "core.GroupMessage", "Gruppennachricht (verschlüsselt)", ("self",), ("self",), ("web", "app"), "gap"
+            ),
+            ModelSpec(
+                "core.ChatMedia",
+                "Bild oder kurzes Video zu einer Nachricht (verschlüsselt, Größe, Person, Zeit)",
+                C,
+                C,
+                ("web", "app"),
+                "chat_media",
+                note="Nur wenn „Bilder und kurze Videos im Chat“ eingeschaltet ist (Standard: aus). Abrufen können nur "
+                "Personen, die die Unterhaltung lesen dürfen. Der Server kennt weder Art noch Inhalt. "
+                "Ausblenden einer Nachricht im Wachenchat löscht auch die Datei.",
             ),
         ),
     ),
@@ -1417,8 +1477,8 @@ MODULES = (
                 C,
                 ("system", "admin"),
                 ("web", "export"),
-                note="Die Standardlagerorte legt Staffeta beim ersten Aufruf des Lagers an; weitere Lagerorte nur über den "
-                "Stammdaten-Import (Master-Admin). Eine Oberfläche zum Bearbeiten gibt es nicht.",
+                note="Die Standardlagerorte legt Staffeta beim ersten Aufruf des Lagers an; weitere Lagerorte legt der "
+                "Master-Admin unter Verwaltung → Lagerorte oder über den Stammdaten-Import an. Nicht löschbar.",
             ),
             ModelSpec(
                 "core.MedicalItem",
@@ -1498,20 +1558,22 @@ MODULES = (
                 "core.DisinfectantMaster",
                 "Desinfektionsmittel",
                 C,
-                ("system", "superuser"),
+                ("system", "admin", "superuser"),
                 ("web", "export"),
                 "config",
-                note="Das Standardmittel legt Staffeta beim ersten Aufruf des Fuhrparks an; weitere Mittel nur im Django-Admin. "
+                note="Das Standardmittel legt Staffeta beim ersten Aufruf des Fuhrparks an; weitere Mittel pflegt der "
+                "Master-Admin unter Verwaltung → Desinfektionsmittel. "
                 "Nicht löschen, sondern „In Gebrauch“ abwählen; ein Mittel bleibt immer in Gebrauch.",
             ),
             ModelSpec(
                 "core.DisinfectionLevel",
                 "Stufe des Desinfektionsplans: Name, Mittel, Freigaberegel, Einwirkzeit, Bestätigung",
                 C,
-                ("system",),
+                ("system", *CS),
                 ("web",),
-                note="Kein Nachweis. Die Standardstufen legt Staffeta an (Migration und erster Aufruf des Fuhrparks); eine "
-                "Oberfläche zum Bearbeiten des Plans gibt es noch nicht. Die Namen der Stufen sehen alle Inhaltsrollen in "
+                note="Kein Nachweis. Die Standardstufen legt Staffeta an (Migration und erster Aufruf des Fuhrparks). Mittel, "
+                "Freigaberegel und Einwirkzeit bestätigen Schichtleitung, Master-Admin und Mitglieder mit der Funktion "
+                "Hygiene im Desinfektionsplan. Die Namen der Stufen sehen alle Inhaltsrollen in "
                 "der Auswahl des Protokolls; welche Stufe eine Desinfektion hatte, sehen nur die durchführende Person, "
                 "Schichtleitung und Master-Admin (Entscheidung D2). Nicht löschen, sondern „In Verwendung“ abwählen.",
             ),
@@ -1831,6 +1893,10 @@ FIELD_OVERRIDES = {
         "Freitext",
         "nur bei unverschlüsselten Altnachrichten; neue Nachrichten stehen verschlüsselt in ciphertext",
     ),
+    "core.ChatMedia.data": (
+        "verschlüsselt",
+        "Bild oder Video; der Schlüssel steht nur in der verschlüsselten Nachricht",
+    ),
     "core.Station.iban": ("Kontakt/Name", "Zahlungsangabe der Kaffeekasse"),
     "core.Station.bic": ("Wert", "Zahlungsangabe der Kaffeekasse"),
     "core.Station.latitude": ("Wert", "auf 4 Nachkommastellen gerundet, Standort der Wache"),
@@ -1857,7 +1923,7 @@ FIELD_OVERRIDES = {
         f"{D2_NOTE}; Bemerkungen von vor Migration 0067 (Feld „Transportgrund“) leert der einmalige Befehl `cleanup_legacy_data`",
     ),
     "core.DisinfectionLevel.name": ("Wert", "Umfang oder Wirkbereich, nie ein Erreger (Prüfung beim Speichern)"),
-    "core.DisinfectionLevel.rule_confirmed_by": (None, "bestätigt den Plan; eine Oberfläche dafür gibt es noch nicht"),
+    "core.DisinfectionLevel.rule_confirmed_by": (None, "bestätigt die Stufe im Desinfektionsplan"),
     "core.DisinfectantMaster.is_active": (None, "nicht löschen, sondern aus dem Gebrauch nehmen"),
     "core.MedicalDevice.legacy_imported_at": (
         None,
@@ -1981,6 +2047,7 @@ STATION_FLAGS_WITHOUT_OWN_DATA = (
     "weather_enabled",
     "traffic_enabled",
     "traffic_local_sources",
+    "chat_media_enabled",  # Unterschalter von chat_enabled; Tabelle steht im Modul „chat“
     "safety_trainings_enabled",  # Unterschalter von safety_enabled; Tabellen stehen im Modul „safety“
 )
 
@@ -2374,6 +2441,7 @@ def _module_section(module, *, live: bool) -> list[str]:
 
 
 def _device_section() -> list[str]:
+    from core.account_service import HINT_COOKIE, HINT_COOKIE_DAYS
     from core.display_views import COOKIE_NAME as DISPLAY_COOKIE
     from core.terminal import COOKIE_NAME as TERMINAL_COOKIE
 
@@ -2388,6 +2456,11 @@ def _device_section() -> list[str]:
             "Cookie, HttpOnly",
             f"gewählte Sprache; {language_days} Tage; gesetzt beim Sprachwechsel und bei der Anmeldung, wenn im Profil eine Sprache hinterlegt ist",
         ),
+        (
+            f"`{HINT_COOKIE}`",
+            "Cookie, HttpOnly",
+            f"Hinweis auf den zweiten Faktor mit „Später“ weggelegt; {HINT_COOKIE_DAYS} Tage; Wert immer 1, ohne Angabe zur Person",
+        ),
         ("`wb_theme`", "Cookie, per JavaScript lesbar", "helle oder dunkle Darstellung; 365 Tage"),
         (
             f"`{TERMINAL_COOKIE}`",
@@ -2401,14 +2474,30 @@ def _device_section() -> list[str]:
             "Hinweis zur Installation als App ausgeblendet",
         ),
         (
+            "`wachbuch-push`",
+            "localStorage",
+            "nur bei eingeschaltetem Web-Push: Prüfwerte, für welches Konto dieser Browser Push erneuert und wann er zuletzt gefragt hat",
+        ),
+        (
+            "`staffeta-chat-trust-…`",
+            "localStorage",
+            "nur bei eingeschaltetem Chat: je Konto die Konto-IDs der Kollegen mit bekannter oder bestätigter Sicherheitsnummer und wer in einer Unterhaltung mitliest; keine Namen, Texte oder Schlüssel; bleibt beim Abmelden, damit ein ausgetauschter Schlüssel auffällt",
+        ),
+        (
+            "`staffeta-chat-media-notice-…`",
+            "localStorage",
+            "Hinweis zu Bildern und Videos im Chat gelesen; Wert immer 1",
+        ),
+        (
             "privater Chat-Schlüssel",
             "sessionStorage",
-            "nur während der Sitzung im Browser, nur bei eingeschaltetem Chat",
+            "nur bei eingeschaltetem Chat; im Speicher liegt nur eine Hälfte, die andere im offenen Fenster "
+            "(window.name); „Sperren“ und Abmelden löschen beide",
         ),
         (
             "Service Worker",
             "Browser-Cache",
-            "Programmdateien, Offline-Seite und zuletzt aufgerufene Seiten für die Anzeige ohne Netz; Abmelden leert den Cache; auf Wachenterminals gesperrt",
+            "Programmdateien, Offline-Seite und zuletzt aufgerufene Seiten für die Anzeige ohne Netz, nie Chat und Post; Abmelden leert den Cache; auf Wachenterminals gesperrt",
         ),
         ("App", "Gerät", "App-Token im sicheren Speicher; Lesecache ab App 1.1 laut docs/CLIENT-OFFLINE-CONTRACT.md"),
     )

@@ -57,7 +57,7 @@
       {% for rev in revisions %}
         <div>
           <strong>{% blocktranslate with rev_num=rev.number %}Revision {{ rev_num }}{% endblocktranslate %}</strong>
-          <span>{{ rev.created_at|date:"d.m.Y H:i" }} · {{ rev.edited_by.first_name|default:rev.edited_by.username|default:"—" }}</span>
+          <span>{{ rev.created_at|date:"d.m.Y H:i" }} · {% if rev.edited_by %}{{ rev.edited_by.first_name|default:rev.edited_by.username }}{% else %}—{% endif %}</span>
           <span>{% if rev.app_version %}{{ rev.app_version }}{% else %}—{% endif %}</span>
         </div>
       {% endfor %}

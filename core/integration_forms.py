@@ -1,4 +1,4 @@
-"""Formulare der Seite Einstellungen → Anbindungen."""
+"""Formulare der Seite Verwaltung → Anbindungen."""
 
 from __future__ import annotations
 

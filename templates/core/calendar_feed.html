@@ -22,7 +22,7 @@
         <strong>{{ item.label|default:"Abo" }}</strong>
         {% if item.is_active %}
           <code class="mfa-uri">{{ request.scheme }}://{{ request.get_host }}{% url 'calendar_feed_token_ics' item.token %}</code>
-          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="revoke"><input type="hidden" name="token_id" value="{{ item.pk }}"><button class="button secondary" type="submit">{% translate "Widerrufen" %}</button></form>
+          <form method="post" data-confirm="{% translate 'Dieses Kalender-Abo widerrufen? Der Link funktioniert dann nicht mehr.' %}">{% csrf_token %}<input type="hidden" name="action" value="revoke"><input type="hidden" name="token_id" value="{{ item.pk }}"><button class="button secondary" type="submit">{% translate "Widerrufen" %}</button></form>
         {% else %}
           <span class="status-label neutral">{% translate "Widerrufen" %}</span>
         {% endif %}

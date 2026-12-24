@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% translate "Post" %} | {{ app_name }}{% endblock %}
 {% block content %}
 <header class="page-heading narrow">
@@ -7,11 +7,7 @@
   <h1>{% translate "Post" %}</h1>
   <p class="lead">{% translate "Interne Post wird im Browser verschlüsselt gespeichert. Datenbank und Backups enthalten Ciphertext; ausgelieferter Webclient und Server bleiben Teil des Vertrauensmodells." %}</p>
 </header>
-<nav class="chat-tabs" aria-label="{% translate 'Nachrichtenbereiche' %}">
-  <a href="{% url 'chat' %}">{% translate "Wache" %}</a>
-  <a href="{% url 'private_chat_home' %}">{% translate "Privat" %}</a>
-  <a href="{% url 'secure_mail_inbox' %}" aria-current="page">{% translate "Post" %}</a>
-</nav>
+{% include "core/_chat_tabs.html" with chat_tab="mail" %}
 {% if not has_keys %}
   <p class="notice"><a href="{% url 'crypto_setup' %}">{% translate "Chat-Schlüssel einrichten" %}</a></p>
 {% else %}
@@ -43,15 +39,18 @@
     {% empty %}<p class="empty-state">{% translate "Noch nichts gesendet." %}</p>{% endfor %}
   </div>
   <h2>{% translate "Neue Post" %}</h2>
+  {% include "core/_chat_key_warnings.html" %}
   <form class="form-card" data-e2ee-mail-compose>
     <fieldset>
       <legend>{% translate "Empfänger" %}</legend>
       <div class="recipient-picks" data-recipient-picks></div>
     </fieldset>
-    <p><label>{% translate "Betreff" %} <input type="text" name="subject" maxlength="160"></label></p>
-    <p><label>{% translate "Nachricht" %} <textarea name="body" rows="5" maxlength="4000" required></textarea></label></p>
+    <p><label>{% translate "Betreff" %} <input type="text" data-secret="subject" maxlength="160" autocomplete="off"></label></p>
+    <p><label>{% translate "Nachricht" %} <textarea data-secret="body" rows="5" maxlength="4000" autocomplete="off" required></textarea></label></p>
     <button class="button primary" type="submit">{% translate "Verschlüsselt senden" %}</button>
   </form>
 </section>
+<script src="{% static 'core/chat_trust.js' %}" defer></script>
 {% endif %}
+{% include "core/_chat_privacy.html" %}
 {% endblock %}

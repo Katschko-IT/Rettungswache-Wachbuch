@@ -51,10 +51,14 @@ def user_label(user):
     return user.get_username()
 
 
-def create_pending_device(user):
+def new_totp_secret() -> str:
     import pyotp
 
-    secret = pyotp.random_base32()
+    return pyotp.random_base32()
+
+
+def create_pending_device(user):
+    secret = new_totp_secret()
     device, _ = TotpDevice.objects.update_or_create(
         user=user,
         defaults={

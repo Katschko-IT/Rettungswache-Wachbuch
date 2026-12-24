@@ -260,7 +260,7 @@ FLOW_SPECS: tuple[DataFlowSpec, ...] = (
         personal_data="ja",
         switch="WEB_PUSH_ENABLED",
         pilot_recommendation="aus",
-        description="Browser-Benachrichtigungen für dringende Mitteilungen.",
+        description="Browser-Benachrichtigungen, z. B. für dringende Übergaben und neue Chatnachrichten (ohne Absender und Inhalt).",
         in_application=True,
         checker=_check_web_push,
     ),
@@ -271,7 +271,7 @@ FLOW_SPECS: tuple[DataFlowSpec, ...] = (
         personal_data="ja",
         switch="PUSH_RELAY_URL",
         pilot_recommendation="aus",
-        description="Weiterleitung von Benachrichtigungen an mobile Endgeräte (App).",
+        description="Weiterleitung von Benachrichtigungen an mobile Endgeräte (App), bei Chatnachrichten ohne Absender und Inhalt.",
         in_application=True,
         checker=_check_push_relay,
     ),
@@ -283,7 +283,8 @@ FLOW_SPECS: tuple[DataFlowSpec, ...] = (
         switch="EMAIL_HOST",
         pilot_recommendation="nach Entscheidung",
         description=(
-            "E-Mail-Versand für Kaffeekasse, technische Servermeldungen und – nur für Personen, die das selbst "
+            "E-Mail-Versand für Einmalpasswörter („Passwort vergessen?“) und Hinweise zum eigenen Konto, "
+            "für Kaffeekasse, technische Servermeldungen und – nur für Personen, die das selbst "
             "eingeschaltet haben – Fristen-Erinnerungen und Wochenübersicht."
         ),
         in_application=True,

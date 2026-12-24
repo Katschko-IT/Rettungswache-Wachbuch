@@ -5,15 +5,16 @@
 <header class="page-heading narrow">
   <p class="context-line">{% translate "Gerät" %}</p>
   <h1>{% translate "Push-Benachrichtigungen" %}</h1>
-  <p class="lead">{% translate "Nur für dringende Übergaben dieser Wache. Kein Tracking, keine Werbung." %}</p>
+  <p class="lead">{% translate "Für dringende Übergaben und neue Chatnachrichten dieser Wache, ohne Absender und Inhalt der Nachricht. Kein Tracking, keine Werbung." %}</p>
 </header>
 <section class="content-flow narrow">
-  <p>{% if push_active %}{% translate "Push ist auf diesem Konto aktiv." %}{% else %}{% translate "Push ist noch nicht aktiviert." %}{% endif %}</p>
+  <p data-push-state role="status" data-on="{% translate 'In diesem Browser ist Push eingeschaltet.' %}" data-off="{% translate 'In diesem Browser ist Push aus.' %}">{% if push_active %}{% translate "Push ist auf diesem Konto aktiv." %}{% else %}{% translate "Push ist noch nicht aktiviert." %}{% endif %}</p>
   <div class="form-actions">
     <button type="button" class="button primary" data-push-subscribe {% if push_active %}hidden{% endif %}>{% translate "Aktivieren" %}</button>
     <button type="button" class="button secondary" data-push-unsubscribe {% if not push_active %}hidden{% endif %}>{% translate "Deaktivieren" %}</button>
   </div>
   <p class="hint" data-push-status hidden></p>
+  <p class="hint">{% translate "Das gilt für diesen Browser. Wenn du dein Passwort änderst, endet Push auf allen Geräten. Es läuft dort weiter, sobald du dich wieder anmeldest." %}</p>
   {{ push_config|json_script:"push-config" }}
 </section>
 {% endblock %}

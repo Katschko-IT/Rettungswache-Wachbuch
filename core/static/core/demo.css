@@ -278,3 +278,11 @@ body.demo-deck-active .site-footer { display: none; }
   .demo-deck.is-js .demo-deck-bar { border-top: 2px solid var(--text); }
   .demo-progress-fill { background: var(--text); }
 }
+
+/* Sehr große Schrift auf schmaler Breite: Die Leiste bleibt niedrig, sonst
+   verdeckt sie die Folie. Die Ziele behalten 48 px. */
+@media (max-width: 15em) {
+  .demo-deck.is-js .demo-deck-bar { gap: .25rem; padding-block: .25rem; font-size: .6rem; }
+  .demo-deck-bar-end { flex-wrap: wrap; justify-content: end; gap: .25rem; }
+  .demo-deck-bar .pub-button { min-width: 48px; min-height: 48px; padding: .25rem .4rem; font-size: .6rem; overflow-wrap: normal; hyphens: manual; }
+}

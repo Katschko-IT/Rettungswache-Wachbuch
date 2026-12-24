@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Checklisten verwalten" %} | {{ app_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'core/administration.css' %}">{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'administration' %}">{% translate "Zurück zur Verwaltung" %}</a>
+<header class="page-heading heading-with-action">
+  <div>
+    <h1>{% translate "Checklisten verwalten" %}</h1>
+    <p class="lead">{% translate "Vorlagen mit Prüfpunkten, Messwerten und Grenzen. Gelöscht wird nichts: Eine Checkliste, die ihr nicht mehr braucht, nimmst du aus dem Gebrauch." %}</p>
+  </div>
+  <div class="form-actions"><a class="button primary" href="{% url 'administration_checklist_create' %}">{% include "core/_icon.html" with name="plus" %}{% translate "Checkliste anlegen" %}</a></div>
+</header>
+
+<section class="section-block administration-block">
+  {% if checklists %}
+  <ul class="administration-rows">
+    {% for checklist in checklists %}
+    <li class="module-row administration-row">
+      <div class="row-main">
+        <a class="administration-title" href="{% url 'administration_checklist_edit' checklist.pk %}">{{ checklist.title }}</a>
+        <p>{% blocktranslate count total=checklist.item_total %}{{ total }} Prüfpunkt{% plural %}{{ total }} Prüfpunkte{% endblocktranslate %}{% if checklist.requires_personal_login %} &middot; {% translate "Erfordert persönliche Anmeldung" %}{% endif %}</p>
+      </div>
+      {% if not checklist.is_active %}<span class="status-label neutral">{% translate "Nicht in Gebrauch" %}</span>{% elif not checklist.item_total %}<span class="status-label warning">{% translate "Ohne Prüfpunkte" %}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="administration-links"><a class="administration-inline-link" href="{% url 'checklist_schedules_web' %}">{% translate "Prüfintervalle festlegen" %}</a></p>
+  {% else %}
+  <p class="administration-empty">{% translate "Noch keine Checkliste. Lege die erste an, zum Beispiel für den täglichen Fahrzeugcheck." %}</p>
+  {% endif %}
+</section>
+{% endblock %}

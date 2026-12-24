@@ -19,6 +19,9 @@ def stamp_auth_session(sender, request, user, **kwargs):
         request.session[SESSION_KEY_AUTH_USER_ID] = user.pk
         if not request.session.get(SESSION_KEY_AUTH_METHOD):
             request.session[SESSION_KEY_AUTH_METHOD] = "password"
+        from .password_reset import mark_session
+
+        mark_session(request, user)
 
 
 def get_auth_method(request) -> str | None:
@@ -68,7 +71,7 @@ def is_auth_fresh(request, max_age_seconds: int) -> bool:
 STEP_UP_MAX_AGE_SECONDS = 15 * 60
 
 
-def stale_auth_redirect(request, next_url: str, max_age_seconds: int = STEP_UP_MAX_AGE_SECONDS):
+def stale_auth_redirect(request, next_url: str, max_age_seconds: int = STEP_UP_MAX_AGE_SECONDS, *, message: str = ""):
     """None bei frischer Anmeldung; sonst abmelden und zur Anmeldung leiten.
 
     Schützt Änderungen am zweiten Faktor vor einer offen gelassenen Sitzung
@@ -84,5 +87,5 @@ def stale_auth_redirect(request, next_url: str, max_age_seconds: int = STEP_UP_M
     from django.utils.translation import gettext as _
 
     logout(request)
-    messages.info(request, _("Zur Sicherheit bitte erneut anmelden, um den zweiten Faktor zu ändern."))
+    messages.info(request, message or _("Zur Sicherheit bitte erneut anmelden, um den zweiten Faktor zu ändern."))
     return redirect_to_login(next_url, reverse("login"))

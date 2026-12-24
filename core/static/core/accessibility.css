@@ -27,11 +27,11 @@
 }
 
 /* Touch-Ziele (Audit 2026-10-22: Handy, Tablet, 14″-Pi, 22″-Monitor).
-   Felder und Knöpfe mindestens 44 px; kleine Text-Links bekommen eine
+   Felder und Knöpfe mindestens 48 px; kleine Text-Links bekommen eine
    größere Trefferfläche, ohne das Layout zu verschieben. */
 main input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
 main select {
-  min-height: 2.75rem;
+  min-height: var(--touch);
 }
 
 main select {
@@ -45,10 +45,45 @@ main input[type="radio"] {
   height: 1.5rem;
 }
 
+/* Kästchen: eckig, gewählt in Tinte mit Haken (Formregel, docs/DESIGN-SYSTEM.md).
+   Steht hier, weil die Feldregeln in app.css (.field input) sonst Höhe und Polster
+   eines Textfelds setzen. Dasselbe gilt für den Auswahlkreis. */
+input[type="radio"] { min-height: 0; padding: 0; flex: none; }
+input[type="checkbox"] {
+  width: 1.5rem;
+  height: 1.5rem;
+  min-height: 0;
+  flex: none;
+  display: inline-grid;
+  place-content: center;
+  padding: 0;
+  color: var(--on-primary);
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  vertical-align: middle;
+  appearance: none;
+  print-color-adjust: exact;
+}
+input[type="checkbox"]::before {
+  content: "";
+  width: .9rem;
+  height: .9rem;
+  background: currentColor;
+  clip-path: polygon(14% 44%, 0 60%, 38% 96%, 100% 20%, 84% 6%, 37% 66%);
+  visibility: hidden;
+}
+input[type="checkbox"]:checked { background: var(--brand); border-color: var(--brand); }
+input[type="checkbox"]:checked::before { visibility: visible; }
+input[type="checkbox"]:disabled { opacity: .55; }
+@media (forced-colors: active) {
+  input[type="checkbox"] { appearance: auto; }
+  input[type="checkbox"]::before { display: none; }
+}
+
 /* Die ganze Zeile mit Kästchen ist die Trefferfläche. */
 main label:has(> input[type="checkbox"]),
 main label:has(> input[type="radio"]) {
-  min-height: 2.75rem;
+  min-height: var(--touch);
   display: flex;
   align-items: center;
   gap: .55rem;
@@ -61,16 +96,16 @@ main th a:not(.button),
 main .module-row a:not(.button),
 main .list-row a:not(.button) {
   display: inline-block;
-  min-width: 2.75rem;
-  padding-block: .65rem;
-  margin-block: -.65rem;
+  min-width: var(--touch);
+  padding-block: .9rem;
+  margin-block: -.9rem;
 }
 
 .footer-links a {
   display: inline-flex;
   align-items: center;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
+  min-width: var(--touch);
+  min-height: var(--touch);
 }
 
 @media (max-width: 48rem) {
@@ -220,23 +255,61 @@ main .list-row a:not(.button) {
   }
 }
 
-/* WCAG 2.2, Ziel 2.5.8: Links, die allein in Absatz, Listenpunkt oder Legende stehen,
-   sind echte Bedienziele und brauchen mindestens 24 x 24 px. Links mitten im Satz sind
-   ausgenommen und bleiben unverändert.
+/* Links, die allein in Absatz, Listenpunkt oder Legende stehen, sind echte Bedienziele:
+   rund 48 px Trefferfläche über ein unsichtbares ::after, damit sich weder Layout noch
+   Fokusring ändern. Links mitten im Satz sind ausgenommen (WCAG 2.2, Ziel 2.5.8).
    :where() hält die Spezifität bei 0: Das ist nur der Grundwert. Eigene Klassenregeln
    (z. B. .attention-row als Grid, .text-action als inline-flex) gewinnen sonst nicht. */
 :where(p > a:only-child, li > a:first-child, .shift-band-legend a, .calm-line a, .context-line a) {
+  position: relative;
   display: inline-block;
   min-height: 1.5rem;
   padding-block: .1rem;
   line-height: 1.3;
 }
+:where(p > a:only-child, li > a:first-child, .shift-band-legend a, .calm-line a, .context-line a):where(:not([class]))::after {
+  content: "";
+  position: absolute;
+  inset: -.75rem 0;
+}
+/* Kurzer Link in der Pfadzeile („Hilfe“): auch in der Breite rund 48 px. */
+:where(.context-line a):where(:not([class]))::after { inset-inline: -.5rem; }
+/* Reine Linklisten: Zeilen mit eigenem Abstand, sonst überlappen die Ziele. */
+main li:has(> a:only-child) { min-height: var(--touch); align-content: center; }
 
 /* Rechtsfuß der Vorführung: eigenständige Links, kein Satzbestandteil. */
-.demo-legal a { display: inline-block; min-height: 1.5rem; padding-block: .1rem; line-height: 1.3; }
+.demo-legal a { position: relative; display: inline-block; min-height: 1.5rem; padding-block: .1rem; line-height: 1.3; }
+.demo-legal a::after { content: ""; position: absolute; inset: -.75rem -.25rem; }
 
 /* Terminal-Sperre: Vorwarnung (ui.js, data-idle-warning). */
 .idle-warning { font-weight: 700; color: var(--danger); }
 
 /* Unsichtbare Eingaben (z. B. Datei-Auswahl) dürfen die Seite nicht verbreitern. */
 main input.visually-hidden, main select.visually-hidden { width: 1px !important; height: 1px !important; min-height: 0 !important; }
+
+/* Sehr große Schrift auf schmaler Breite (200 % bei 320 px): em misst hier die im
+   Browser eingestellte Schriftgröße. Lange Beschriftungen brechen um, nichts läuft
+   seitlich hinaus, und das Symbol steht im Knopf über statt neben dem Text. */
+@media (max-width: 15em) {
+  main .button { flex-wrap: wrap; min-width: 0; padding-block: 1.1rem; }
+  .button, .pub-button { overflow-wrap: anywhere; hyphens: auto; }
+  main .button.small { padding-block: .7rem; }
+  main .filter-tabs a, main .filter-nav a, main label, main legend { max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
+  main fieldset, main .field, main .row-content, main .toc-list a, main .section-heading a { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
+  main .filter-tabs a, main .filter-nav a { flex-wrap: wrap; justify-content: center; padding: 1.1rem 1.25rem; line-height: 1.3; text-align: center; }
+  main .checklist-item-row .radio-label { padding: .85rem 1rem; line-height: 1.3; }
+  main .section-heading { flex-wrap: wrap; }
+  main .status-label { white-space: normal; }
+  main, main a, main strong { overflow-wrap: anywhere; hyphens: auto; }
+  main code { overflow-wrap: anywhere; hyphens: manual; }
+  main .toc-list a, main .administration-filter a { justify-content: center; padding: 1.1rem 1.25rem; line-height: 1.3; text-align: center; }
+  main input:not([type="checkbox"], [type="radio"]), main select, main textarea { width: 100%; min-width: 0; max-width: 100%; }
+  main .list-row { grid-template-columns: minmax(0, 1fr); }
+  main .choice-tiles { grid-template-columns: minmax(0, 1fr); }
+  main .table-wrap, main .table-scroll, main .table-responsive { overflow-wrap: normal; }
+  main .form-actions, main .defect-form-actions { position: static; display: grid; grid-template-columns: minmax(0, 1fr); }
+  main .form-row, main .form-row > *, main .stack-list > *, main .item-controls, main .item-controls > *, main .stamp-main, main .content-flow > * { min-width: 0; max-width: 100%; }
+  main .attention-row { grid-template-columns: 2rem minmax(0, 1fr); gap: 0 .35rem; }
+  main .attention-chevron { display: none; }
+  main .coffee-movements li span { min-width: min(10rem, 100%); }
+}

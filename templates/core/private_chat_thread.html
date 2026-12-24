@@ -1,44 +1,27 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% translate "Chat mit" %} {{ other.first_name|default:other.username }} | {{ app_name }}{% endblock %}
 {% block content %}
-<a class="back-link" href="{% url 'private_chat_home' %}">{% translate "Zurück zu Privat" %}</a>
+<a class="back-link" href="{% url 'private_chat_home' %}">{% translate "Zurück zu den Einzelchats" %}</a>
 <header class="page-heading narrow">
-  <p class="context-line">{% translate "Privat · E2EE" %}</p>
+  <p class="context-line">{% translate "Einzelchat" %}</p>
   <h1>{{ other.first_name|default:other.username }}</h1>
   <p class="lead">{% translate "Der Browser verschlüsselt den Verlauf für euch beide. Die Datenbank speichert Ciphertext; ausgelieferter Webclient und Server bleiben Teil des Vertrauensmodells." %}</p>
 </header>
-<nav class="chat-tabs" aria-label="{% translate 'Nachrichtenbereiche' %}">
-  <a href="{% url 'chat' %}">{% translate "Wache" %}</a>
-  <a href="{% url 'private_chat_home' %}" aria-current="page">{% translate "Privat" %}</a>
-  <a href="{% url 'secure_mail_inbox' %}">{% translate "Post" %}</a>
-</nav>
+{% include "core/_chat_tabs.html" with chat_tab="private" %}
 {% if not has_keys %}
-  <p class="notice"><a href="{% url 'crypto_setup' %}">{% translate "Schlüssel einrichten" %}</a></p>
+  <p class="notice">{% translate "Zum Lesen und Schreiben brauchst du zuerst einen eigenen Schlüssel." %} <a href="{% url 'crypto_setup' %}">{% translate "Chat-Schlüssel einrichten" %}</a></p>
 {% else %}
-<section class="chat-thread" data-e2ee-private data-viewer-id="{{ viewer_id }}">
-  <p class="hint" data-crypto-status hidden></p>
+{% if current_membership.station.chat_media_enabled %}{% url 'chat_media_upload' as media_url %}{% endif %}
+<section class="chat-thread" data-chat data-viewer-id="{{ viewer_id }}" data-peer-id="{{ other.pk|stringformat:'d' }}" data-context="{{ page_context }}" data-updates-url="{% url 'private_chat_updates' conversation.pk %}" data-avatar-url="{% url 'avatar_image' 0 %}" data-needs-all="1"{% if media_url %} data-media-url="{{ media_url }}" data-media-scope="private:{{ conversation.pk|stringformat:'d' }}"{% endif %}>
   {{ feed_json|json_script:"private-feed-json" }}
-  {{ peer_keys_json|json_script:"private-members-json" }}
-  {% for item in feed %}
-    <article class="chat-bubble {% if item.is_own %}is-own{% endif %}">
-      <div class="chat-avatar" aria-hidden="true"><span>{{ other_initials }}</span></div>
-      <div class="chat-body">
-        <header>
-          <strong>{{ item.author_name }}</strong>
-          <time>{{ item.created_at }}</time>
-        </header>
-        <p data-msg-body="{{ item.id }}">…</p>
-        <small class="crypto-tag">{% translate "E2EE · privat" %}</small>
-      </div>
-    </article>
-  {% empty %}
-    <p class="empty-state">{% translate "Noch keine privaten Nachrichten." %}</p>
-  {% endfor %}
-  <form class="form-card narrow chat-compose" data-e2ee-compose>
-    <p><label>{% translate "Nachricht" %} <textarea name="body" rows="2" maxlength="500" required placeholder="{% translate 'Private Nachricht …' %}"></textarea></label></p>
-    <button class="button primary" type="submit">{% translate "Verschlüsselt senden" %}</button>
-  </form>
+  {{ members_json|json_script:"private-members-json" }}
+  {% include "core/_chat_thread.html" %}
 </section>
+{% if media_url %}{% include "core/_chat_media_notice.html" %}{% endif %}
+<script src="{% static 'core/chat_media.js' %}" defer></script>
+<script src="{% static 'core/chat_trust.js' %}" defer></script>
+<script src="{% static 'core/key_qr.js' %}" defer></script>
+<script src="{% static 'core/chat.js' %}" defer></script>
 {% endif %}
 {% endblock %}

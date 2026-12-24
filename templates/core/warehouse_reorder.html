@@ -33,7 +33,7 @@
   <h2>{% translate "Artikel mit Nachbestell-Bedarf" %} ({{ total_low_count }})</h2>
 
   {% if proposals %}
-    <div class="table-responsive">
+    <div class="table-responsive" tabindex="0" role="region" aria-label="{% translate 'Bestellvorschläge' %}">
       <table class="data-table">
 <caption class="visually-hidden">{% translate "Bestellvorschläge" %}</caption>
         <thead>

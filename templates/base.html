@@ -16,6 +16,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="description" content="{% translate 'Mobiles Wachbuch für die interne Organisation einer Rettungswache.' %}">
   <meta name="csrf-token" content="{{ csrf_token }}">
+  {% if push_check and not terminal_device %}<meta name="push-check" content="{{ push_check.check }}" data-owner="{{ push_check.owner }}" data-url="{% url 'push_settings' %}">{% endif %}
   <link rel="manifest" href="{% url 'web_manifest' %}">
   <link rel="icon" href="{% static 'core/icons/icon-192.png' %}" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="{% static 'core/icons/icon-192.png' %}">
@@ -26,7 +27,7 @@
   <link rel="stylesheet" href="{% static 'core/modules.css' %}">
   <link rel="stylesheet" href="{% static 'core/accessibility.css' %}">
   <link rel="stylesheet" href="{% static 'core/crypto_unlock.css' %}">
-  {% if terminal_session %}<link rel="stylesheet" href="{% static 'core/terminal.css' %}">{% endif %}
+  {% if terminal_session or terminal_device %}<link rel="stylesheet" href="{% static 'core/terminal.css' %}">{% endif %}
   {% if osk_enabled %}<link rel="stylesheet" href="{% static 'core/osk.css' %}">{% endif %}
   {% block extra_css %}{% endblock %}
 </head>
@@ -49,6 +50,8 @@
         {# Alltagsmodus: kein Konto-Menü, Sperren über die Terminal-Leiste. #}
       {% elif request.user.is_authenticated %}
         <div class="account">
+          {# Auf dem Handy ist der Name ausgeblendet; dort führt dieses Symbol zum Konto. #}
+          <a class="icon-button account-button" href="{% url 'account_home' %}" aria-label="{% translate 'Mein Konto' %}" title="{% translate 'Mein Konto' %}">{% include "core/_icon.html" with name="account" %}</a>
           <div class="identity">
             <strong><a class="account-link" href="{% url 'account_home' %}">{{ request.user.first_name|default:request.user.username }}</a></strong>
             {% if current_membership %}<span>{{ current_membership.get_role_display }}</span>{% endif %}
@@ -83,9 +86,24 @@
       <span class="idle-warning" data-idle-warning role="alert" hidden>{% translate "Das Terminal sperrt sich in wenigen Sekunden." %}</span>
       <button type="button" class="button secondary" data-idle-extend hidden>{% translate "Weiter arbeiten" %}</button>
       {% if terminal_open_mode %}<a class="button secondary" href="{% url 'terminal_menu' %}">{% include "core/_icon.html" with name="home" %}{% translate "Start" %}</a>{% endif %}
-      <form method="post" action="{% url 'terminal_logout' %}" data-idle-logout="{{ terminal_idle_seconds }}" data-clear-cache-on-submit>
+      {% if terminal_open_mode %}
+        <form method="post" action="{% url 'terminal_personal_login' %}" data-clear-cache-on-submit>
+          {% csrf_token %}
+          <button type="submit" class="button secondary">{% include "core/_icon.html" with name="account" %}{% translate "Mit eigenem Konto anmelden" %}</button>
+        </form>
+      {% endif %}
+      <form method="post" action="{% url 'terminal_logout' %}" data-idle-logout="{{ terminal_idle_seconds }}" data-idle-ping="{% url 'terminal_active' %}" data-idle-home="{% url 'terminal_home' %}" data-clear-cache-on-submit>
         {% csrf_token %}
         <button type="submit" class="button primary">{% include "core/_icon.html" with name="lock" %}{% translate "Sperren" %}</button>
+      </form>
+    </div>
+  {% elif terminal_device %}
+    {# Anmeldeseiten am Terminal: gleicher Rückweg, auch ohne Bedienung. #}
+    <div class="terminal-session-bar">
+      <span>{% translate "Wachenterminal" %} · {% blocktranslate with seconds=terminal_idle_seconds %}Zurück zum Sperrbildschirm in <strong data-idle-countdown aria-hidden="true">{{ seconds }}</strong> s ohne Eingabe{% endblocktranslate %}</span>
+      <form method="post" action="{% url 'terminal_logout' %}" data-idle-logout="{{ terminal_idle_seconds }}" data-clear-cache-on-submit>
+        {% csrf_token %}
+        <button type="submit" class="button secondary">{% include "core/_icon.html" with name="lock" %}{% translate "Zum Sperrbildschirm" %}</button>
       </form>
     </div>
   {% endif %}
@@ -104,7 +122,7 @@
   {% endif %}
 
   {% if current_membership and not terminal_open_mode %}
-    <nav class="app-nav" aria-label="{% translate 'Hauptnavigation' %}">
+    <nav class="app-nav{% if administration_nav %} has-administration{% endif %}" aria-label="{% translate 'Hauptnavigation' %}">
       <div class="nav-inner">
         {% if current_membership.role == 'auditor' %}
           <a href="{% url 'audit_log' %}" aria-current="page">
@@ -113,11 +131,17 @@
           </a>
         {% else %}
           {% for item in nav_conf.entries %}
-            <a data-order="{{ item.order }}" {% if item.key == 'handovers' %}class="nav-handovers" {% endif %}href="{% if item.key == 'chat' and 'private_chat' in request.resolver_match.url_name %}{% url 'chat' %}{% else %}{% url item.url_name %}{% endif %}"{% if item.current or item.key == 'more' and more_active %} aria-current="page"{% endif %}>
+            <a data-nav="{{ item.key }}" data-order="{{ item.order }}" {% if item.key == 'handovers' %}class="nav-handovers" {% endif %}href="{% if item.key == 'chat' and 'private_chat' in request.resolver_match.url_name %}{% url 'chat' %}{% else %}{% url item.url_name %}{% endif %}"{% if item.current or item.key == 'more' and more_active %} aria-current="page"{% endif %}>
               {% include "core/_icon.html" with name=item.key %}
               <span>{{ item.label }}{% if item.key == 'handovers' and nav_urgent_count %} <span class="nav-badge" aria-label="{% blocktranslate %}{{ nav_urgent_count }} dringend{% endblocktranslate %}">{{ nav_urgent_count }}</span>{% endif %}</span>
             </a>
           {% endfor %}
+          {% if administration_nav %}
+            <a data-nav="administration" data-order="{{ nav_conf.entries|length|add:1 }}" href="{% url 'administration' %}"{% if administration_active %} aria-current="page"{% endif %}>
+              {% include "core/_icon.html" with name="settings" %}
+              <span>{% translate "Verwaltung" context "Leiste" %}</span>
+            </a>
+          {% endif %}
         {% endif %}
       </div>
     </nav>
@@ -172,10 +196,15 @@
 
   <footer class="site-footer">
     <div class="footer-links">
-      <a href="{{ source_url }}" rel="noopener noreferrer">{% translate "Quellcode (AGPL-3.0)" %}</a>
+      {% if terminal_device or osk_enabled %}
+        {# Vollbild ohne Tastatur: Von einer fremden Seite gibt es keinen Weg zurück. #}
+        <span class="footer-source">{% translate "Quellcode (AGPL-3.0)" %}: {{ source_url }}</span>
+      {% else %}
+        <a href="{{ source_url }}" rel="noopener noreferrer">{% translate "Quellcode (AGPL-3.0)" %}</a>
+      {% endif %}
       {% if not current_membership %}<a href="{% url 'vorfuehrung' %}"{% if request.resolver_match.url_name == 'vorfuehrung' %} aria-current="page"{% endif %}>{% translate "Vorführung" %}</a>{% endif %}
-      {% if feedback_enabled %}<a href="{% url 'feedback' %}"{% if request.resolver_match.url_name == 'feedback' %} aria-current="page"{% endif %}>{% translate "Feedback" %}</a>{% endif %}
-      <a href="{% url 'install_guide' %}"{% if request.resolver_match.url_name == 'install_guide' %} aria-current="page"{% endif %}>{% translate "Selbst betreiben" %}</a>
+      {% if feedback_enabled and not terminal_open_mode %}<a href="{% url 'feedback' %}"{% if request.resolver_match.url_name == 'feedback' %} aria-current="page"{% endif %}>{% translate "Feedback" %}</a>{% endif %}
+      {% if not terminal_open_mode %}<a href="{% url 'install_guide' %}"{% if request.resolver_match.url_name == 'install_guide' %} aria-current="page"{% endif %}>{% translate "Selbst betreiben" %}</a>{% endif %}
       {% if not current_membership %}<a href="{% url 'it_privacy' %}"{% if request.resolver_match.url_name == 'it_privacy' %} aria-current="page"{% endif %}>{% translate "IT & Datenschutz" %}</a>{% endif %}
       <a href="{% url 'legal_notice' %}"{% if request.resolver_match.url_name == 'legal_notice' %} aria-current="page"{% endif %}>{% translate "Impressum" %}</a>
       <a href="{% url 'privacy' %}"{% if request.resolver_match.url_name == 'privacy' %} aria-current="page"{% endif %}>{% translate "Datenschutz & Cookies" %}</a>
@@ -188,7 +217,7 @@
       <h2 id="crypto-unlock-title">{% translate "Schlüssel entsperren" %}</h2>
       <p id="crypto-unlock-description">{% translate "Gib die Passphrase für deinen Ende-zu-Ende-Schlüssel ein. Die Eingabe bleibt nur in diesem Browser." %}</p>
       <label for="crypto-unlock-input">{% translate "Passphrase" %}</label>
-      <input id="crypto-unlock-input" name="passphrase" type="password" autocomplete="current-password" required aria-invalid="false" aria-describedby="crypto-unlock-error" />
+      <input id="crypto-unlock-input" data-secret="current" type="password" autocomplete="off" required aria-invalid="false" aria-describedby="crypto-unlock-error" />
       <p id="crypto-unlock-error" class="crypto-unlock-error" role="alert" aria-live="assertive" hidden></p>
       <div class="crypto-unlock-actions">
         <button type="button" id="crypto-unlock-cancel" class="button secondary">{% translate "Abbrechen" %}</button>
@@ -196,6 +225,19 @@
       </div>
     </form>
   </dialog>
+  {% if terminal_device %}
+    <dialog id="terminal-viewer" class="terminal-viewer" aria-labelledby="terminal-viewer-title"
+            data-title-external="{% translate 'Adresse außerhalb der Wache' %}"
+            data-text-external="{% translate 'Fremde Seiten öffnen sich am Wachenterminal nicht. Du kannst die Adresse am Handy oder PC aufrufen:' %}"
+            data-text-loading="{% translate 'Datei wird geladen …' %}"
+            data-text-file="{% translate 'Am Wachenterminal lassen sich hier nur Bilder zeigen. Öffne diesen Inhalt am Handy oder PC mit deinem Konto.' %}">
+      <h2 id="terminal-viewer-title" data-viewer-title></h2>
+      <p data-viewer-text role="status"></p>
+      <p class="token-value" data-viewer-address></p>
+      <img data-viewer-image alt="" hidden>
+      <button type="button" class="button primary" data-viewer-close autofocus>{% translate "Schließen" %}</button>
+    </dialog>
+  {% endif %}
   {% include "core/_js_i18n.html" %}
   <script src="{% static 'core/i18n.js' %}" defer></script>
   <script src="{% static 'core/json_data.js' %}" defer></script>
@@ -204,11 +246,15 @@
   <script src="{% static 'core/ui.js' %}" defer></script>
   <script src="{% static 'core/boundary_guard.js' %}" defer></script>
   {% if osk_enabled %}
-    <div id="osk-root" class="osk" hidden role="group" aria-label="{% translate 'Bildschirmtastatur' %}"
+    <div id="osk-root" class="osk" hidden{% if osk_touch_only %} data-osk-touch-only{% endif %} role="group" aria-label="{% translate 'Bildschirmtastatur' %}"
          data-osk-show="{% translate 'Tastatur einblenden' %}" data-osk-hide="{% translate 'Tastatur ausblenden' %}"
          data-osk-backspace="{% translate 'Löschen' %}" data-osk-enter="{% translate 'Weiter' %}"
          data-osk-shift="{% translate 'Umschalttaste' %}" data-osk-symbols="{% translate 'Ziffern und Sonderzeichen' %}"
-         data-osk-letters="{% translate 'Buchstaben' %}" data-osk-space="{% translate 'Leertaste' %}"></div>
+         data-osk-letters="{% translate 'Buchstaben' %}" data-osk-space="{% translate 'Leertaste' %}"
+         data-osk-today="{% translate 'Heute' %}" data-osk-tomorrow="{% translate 'Morgen' %}" data-osk-next-week="{% translate 'In 7 Tagen' %}"
+         data-osk-day="{% translate 'Tag' %}" data-osk-month="{% translate 'Monat' %}" data-osk-year="{% translate 'Jahr' %}"
+         data-osk-hour="{% translate 'Stunde' %}" data-osk-minute="{% translate 'Minute' %}"
+         data-osk-clear="{% translate 'Leeren' %}" data-osk-done="{% translate 'Fertig' %}"></div>
     <script src="{% static 'core/osk.js' %}" defer></script>
   {% endif %}
 </body>

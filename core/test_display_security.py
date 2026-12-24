@@ -330,3 +330,19 @@ class RealStationAppTokenTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 200)
+
+
+@override_settings(TRUSTED_PROXY=True)
+class DisplayStartRateLimitTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def test_start_link_limit_counts_each_client_behind_the_proxy(self):
+        def start(client_ip):
+            return self.client.get(
+                reverse("display_start", args=["falsch"]), HTTP_X_FORWARDED_FOR=client_ip
+            ).status_code
+
+        self.assertEqual([start("203.0.113.7") for _ in range(11)], [403] * 10 + [429])
+        self.assertEqual(start("203.0.113.8"), 403)

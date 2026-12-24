@@ -85,8 +85,8 @@
     <div class="note-box">{{ vehicle.status_note }}</div>
   {% endif %}
 
-  {# Schnellwahl; „Desinfektion“ setzt nur das Desinfektionsprotokoll. „Eingeschränkt“
-     führt zur Mangelmeldung: Der Grund steht im Mangel, nicht am Zustand. #}
+  {# Schnellwahl; „Desinfektion“ setzt nur das Desinfektionsprotokoll. #}
+  {# „Eingeschränkt“ führt zur Mangelmeldung: Der Grund steht im Mangel, nicht am Zustand. #}
   <form class="cluster fleet-status-buttons" method="post" action="{% url 'fleet_vehicle_status_change' vehicle.slug %}">
     {% csrf_token %}
     <button type="submit" name="status" value="ready" class="button secondary" {% if vehicle.tactical_status == 'ready' or vehicle.is_disinfection_locked %}disabled{% endif %}>

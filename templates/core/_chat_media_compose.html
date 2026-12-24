@@ -1,0 +1,13 @@
+{% load i18n %}
+{# Datei im Chat-Schreibfeld (ADR-0003). Verhalten: core/static/core/chat_media.js #}
+<div class="chat-media-compose" data-media-compose>
+  <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4" data-media-input aria-label="{% translate 'Bild oder Video wählen' %}" hidden>
+  <button type="button" class="button secondary" data-media-pick aria-describedby="chat-media-hint">{% translate "Bild oder Video wählen" %}</button>
+  <p id="chat-media-hint" class="helptext">{% translate "Keine Patienten- oder Einsatzfotos. Bilder werden vor dem Senden verkleinert und ohne Aufnahmeort verschlüsselt." %}</p>
+  <div class="chat-media-selected" data-media-selected hidden>
+    <img data-media-preview alt="{% translate 'Vorschau des gewählten Bildes' %}" hidden>
+    <span data-media-label></span>
+    <button type="button" class="button secondary" data-media-remove>{% translate "Datei entfernen" %}</button>
+  </div>
+  <p class="chat-media-note" data-media-status role="status"></p>
+</div>

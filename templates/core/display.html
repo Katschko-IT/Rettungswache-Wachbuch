@@ -17,6 +17,10 @@
     {% include "core/_display_surface.html" %}
   </div>
 
+  <p class="display-connection" data-display-connection role="status" hidden
+     data-text-revoked="{% translate 'Dieses Display wurde abgemeldet. Ein Admin kann unter Einstellungen einen neuen Display-Link erzeugen.' %}"
+     data-text-stale="{% translate 'Stand {time}, keine Verbindung zum Server' %}"></p>
+
   <div class="display-fullscreen-prompt" data-display-prompt hidden>
     {% if display_via_session %}
     <a class="display-exit-link" href="{% url 'dashboard' %}">{% translate "Zurück zur Übersicht" %}</a>

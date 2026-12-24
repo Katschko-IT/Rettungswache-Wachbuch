@@ -57,6 +57,14 @@ class TerminalDeviceTests(TerminalTestCase):
         self.assertEqual(cookie["samesite"], "Strict")
         self.assertEqual(self.client.get(reverse("terminal_start", args=["falsch"])).status_code, 403)
 
+    @override_settings(TRUSTED_PROXY=True)
+    def test_start_link_limit_counts_each_client_behind_the_proxy(self):
+        def start(token, client_ip):
+            return self.client.get(reverse("terminal_start", args=[token]), HTTP_X_FORWARDED_FOR=client_ip).status_code
+
+        self.assertEqual([start("falsch", "203.0.113.7") for _ in range(11)], [403] * 10 + [429])
+        self.assertEqual(start(self.raw, "203.0.113.8"), 302)
+
     def test_lock_screen_needs_a_registered_terminal(self):
         self.assertEqual(self.client.get(reverse("terminal_home")).status_code, 403)
         self.use_terminal()
@@ -94,6 +102,8 @@ class TerminalCodeTests(TerminalTestCase):
         self.assertContains(page, "Müllabfuhr")
         self.assertContains(page, "data-idle-logout")
         self.assertTrue(AuditEvent.objects.filter(action="terminal.unlocked_by_code").exists())
+        # Browser kürzen Cookies auf 400 Tage: Jedes Entsperren verlängert die Registrierung.
+        self.assertEqual(response.cookies[COOKIE_NAME].value, self.raw)
 
     def test_code_without_terminal_is_useless(self):
         self.assertEqual(self.unlock().status_code, 403)
@@ -231,6 +241,19 @@ class TerminalOpenModeTests(TerminalTestCase):
 
 
 class TerminalAdminTests(TerminalTestCase):
+    def test_links_for_other_devices_use_the_public_address(self):
+        """Am Kiosk (localhost) erzeugte Links müssen auf Tablet, TV und Handy öffnen."""
+        self.client.force_login(self.admin)
+        with self.settings(SITE_URL="https://wache.example.org", ALLOWED_HOSTS=["localhost"]):
+            kiosk = {"HTTP_HOST": "localhost:8090", "follow": True}
+            terminal = self.client.post(reverse("terminal_admin"), {"action": "create"}, **kiosk)
+            display = self.client.post(reverse("display_token_create"), {"label": "TV"}, **kiosk)
+            tokens = self.client.get(reverse("api_tokens_manage"), **kiosk)
+        self.assertContains(terminal, "https://wache.example.org/terminal/start/")
+        self.assertContains(display, "https://wache.example.org/display/start/")
+        self.assertContains(tokens, "https://wache.example.org")
+        self.assertNotContains(tokens, "http://localhost")
+
     def test_admin_registers_terminal_and_sets_code(self):
         self.client.force_login(self.admin)
         self.client.post(reverse("terminal_admin"), data={"action": "create", "label": "Halle 2"})

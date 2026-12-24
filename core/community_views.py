@@ -1,4 +1,4 @@
-"""Registration, personal account area, and station chat."""
+"""Registration and personal account area."""
 
 from __future__ import annotations
 
@@ -8,19 +8,23 @@ from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.models import User
 from django.db import transaction
-from django.http import Http404, HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .access import CONTENT_ROLES, get_membership, membership_required, station_module_required
+from . import account_service, password_reset
+from .access import get_membership, membership_required
+from .account_forms import OwnPasswordForm, ProfileForm
+from .auth_session import stale_auth_redirect
 from .avatars import initials_for
-from .forms import AvatarForm, ChatMessageForm, ProfileForm, RegistrationForm
+from .forms import AvatarForm, RegistrationForm
 from .middleware import rate_limit_ip
-from .models import ChatMessage, Membership, RegistrationRequest, UserProfile
+from .models import Membership, RegistrationRequest, UserProfile
 from .rate_limit import consume as rate_limit_consume
-from .services import audit, revoke_api_tokens_for_user
+from .services import audit
 
 
 def registration_enabled():
@@ -91,11 +95,40 @@ def register(request):
     return render(request, "registration/register.html", {"form": form})
 
 
+def _own_password_after_reset(request):
+    """Nach dem Einmalpasswort: nur dieser eine Schritt, ohne altes Passwort."""
+    stale = stale_auth_redirect(
+        request,
+        password_reset.change_url(),
+        password_reset.CHANGE_MAX_AGE_SECONDS,
+        message=_("Das hat zu lange gedauert. Bitte mit einem neuen Einmalpasswort anmelden."),
+    )
+    if stale:
+        return stale
+    # Nur dieses Formular; Profil und Bild lassen sich erst danach ändern.
+    submitted = request.method == "POST" and request.POST.get("action") == "password"
+    form = OwnPasswordForm(request.user, request.POST if submitted else None, prefix="password")
+    if submitted and form.is_valid():
+        membership = get_membership(request.user)
+        account_service.change_password(form, membership.station if membership else None)
+        update_session_auth_hash(request, request.user)
+        password_reset.own_password_set(request.user, request)
+        messages.success(request, _("Dein eigenes Passwort gilt ab jetzt."))
+        return redirect(settings.LOGIN_REDIRECT_URL)
+    return render(request, "core/account_own_password.html", {"password_form": form})
+
+
 @require_http_methods(["GET", "POST"])
 def account_home(request):
     if not request.user.is_authenticated:
         return redirect(f"{reverse('login')}?next={reverse('account_home')}")
+    if password_reset.session_change_due(request) and password_reset.change_due(request.user):
+        return _own_password_after_reset(request)
+    if request.method == "POST" and account_service.is_shared_account(request.user):
+        messages.error(request, _("Dieses Konto wird gemeinsam genutzt und lässt sich hier nicht ändern."))
+        return redirect("account_home")
     membership = get_membership(request.user)
+    station = membership.station if membership else None
     registration = RegistrationRequest.objects.filter(user=request.user).first()
     profile = UserProfile.for_user(request.user)
     action = request.POST.get("action") if request.method == "POST" else None
@@ -104,27 +137,19 @@ def account_home(request):
         profile_form = ProfileForm(request.POST, instance=request.user, prefix="profile")
         password_form = PasswordChangeForm(request.user, prefix="password")
         if profile_form.is_valid():
-            profile_form.save()
+            account_service.save_profile(request.user, profile_form, station)
             messages.success(request, "Profil wurde gespeichert.")
             return redirect("account_home")
     elif action == "password":
         profile_form = ProfileForm(instance=request.user, prefix="profile")
+        if not account_service.password_attempt_allowed(request.user):
+            messages.error(request, _("Zu viele Versuche. Bitte in 15 Minuten erneut versuchen."))
+            return redirect("account_home")
         password_form = PasswordChangeForm(request.user, request.POST, prefix="password")
         if password_form.is_valid():
-            user = password_form.save()
-            revoked = revoke_api_tokens_for_user(user)
-            update_session_auth_hash(request, user)
+            revoked = account_service.change_password(password_form, station)
+            update_session_auth_hash(request, request.user)
             if revoked:
-                audit(
-                    user,
-                    membership.station if membership else None,
-                    "api.tokens_revoked_password",
-                    user,
-                    {
-                        "fields": ["is_active"],
-                        "count": revoked,
-                    },
-                )
                 messages.success(
                     request,
                     "Passwort wurde geändert. Alle App-Tokens wurden widerrufen – bitte neu erzeugen.",
@@ -133,38 +158,22 @@ def account_home(request):
                 messages.success(request, "Passwort wurde geändert.")
             return redirect("account_home")
     elif action == "avatar":
+        if not account_service.avatar_upload_allowed(request.user):
+            messages.error(request, _("Zu viele Anfragen. Bitte später erneut versuchen."))
+            return redirect("account_home")
         profile_form = ProfileForm(instance=request.user, prefix="profile")
         password_form = PasswordChangeForm(request.user, prefix="password")
         avatar_form = AvatarForm(request.POST, request.FILES, prefix="avatar")
         if avatar_form.is_valid():
             if avatar_form.cleaned_data.get("clear_avatar"):
-                profile.avatar = None
-                profile.avatar_content_type = ""
-                profile.avatar_updated_at = None
-                profile.save(update_fields=["avatar", "avatar_content_type", "avatar_updated_at", "updated_at"])
-                audit(
-                    request.user,
-                    membership.station if membership else None,
-                    "profile.avatar_cleared",
-                    request.user,
-                    {
-                        "fields": ["avatar"],
-                    },
-                )
+                account_service.clear_avatar(request.user, station)
                 messages.success(request, "Profilbild wurde entfernt.")
             else:
-                profile.avatar = avatar_form.cleaned_data["avatar_bytes"]
-                profile.avatar_content_type = avatar_form.cleaned_data["avatar_content_type"]
-                profile.avatar_updated_at = timezone.now()
-                profile.save(update_fields=["avatar", "avatar_content_type", "avatar_updated_at", "updated_at"])
-                audit(
+                account_service.save_avatar(
                     request.user,
-                    membership.station if membership else None,
-                    "profile.avatar_updated",
-                    request.user,
-                    {
-                        "fields": ["avatar"],
-                    },
+                    avatar_form.cleaned_data["avatar_bytes"],
+                    avatar_form.cleaned_data["avatar_content_type"],
+                    station,
                 )
                 messages.success(request, "Profilbild wurde gespeichert.")
             return redirect("account_home")
@@ -182,6 +191,8 @@ def account_home(request):
             "initials": initials_for(request.user),
             "membership": membership,
             "registration": registration,
+            "shared_account": account_service.is_shared_account(request.user),
+            "two_factor_hint": account_service.two_factor_hint(request, station),
         },
     )
 
@@ -199,154 +210,6 @@ def avatar_image(request, user_id):
     response = HttpResponse(bytes(profile.avatar), content_type=profile.avatar_content_type or "image/jpeg")
     response["Cache-Control"] = "private, max-age=300"
     return response
-
-
-@membership_required(CONTENT_ROLES)
-@station_module_required("chat_enabled")
-@require_http_methods(["GET", "POST"])
-def chat(request):
-    import json
-
-    from .messaging import (
-        public_keys_for_users,
-        serialize_message_for_client,
-        station_content_users,
-        validate_encrypted_payload,
-    )
-    from .models import UserCryptoIdentity
-
-    station = request.membership.station
-    # Die Weboberfläche speichert und zeigt keine Chatverläufe; die E2EE-JSON-
-    # Schnittstelle bleibt für bestehende App-Clients unverändert.
-    if request.method == "GET":
-        return render(
-            request,
-            "core/chat_info.html",
-            {
-                "can_configure": request.membership.role == "admin",
-            },
-        )
-    identity = UserCryptoIdentity.objects.filter(user=request.user).first()
-    if request.method == "POST" and request.headers.get("Content-Type", "").startswith("application/json"):
-        if not identity:
-            return JsonResponse(
-                {"ok": False, "error": "Bitte zuerst Schlüssel unter Mein Konto einrichten."}, status=400
-            )
-        try:
-            body = json.loads(request.body.decode("utf-8") or "{}")
-        except UnicodeDecodeError, json.JSONDecodeError:
-            return JsonResponse({"ok": False, "error": "Ungültige Anfrage."}, status=400)
-        members = list(station_content_users(station))
-        keyed_ids = set(UserCryptoIdentity.objects.filter(user__in=members).values_list("user_id", flat=True))
-        # Encrypt for everyone who already has keys, always including author.
-        required = set(keyed_ids) | {request.user.id}
-        if request.user.id not in keyed_ids:
-            return JsonResponse({"ok": False, "error": "Eigene Schlüssel fehlen."}, status=400)
-        from django.core.exceptions import ValidationError
-
-        try:
-            payload = validate_encrypted_payload(body, required_recipient_ids=required)
-        except ValidationError as exc:
-            return JsonResponse({"ok": False, "error": " ".join(exc.messages)}, status=400)
-        message = ChatMessage.objects.create(
-            station=station,
-            author=request.user,
-            body="",
-            ciphertext=payload["ciphertext"],
-            nonce=payload["nonce"],
-            key_wraps=payload["key_wraps"],
-            algo=payload["algo"],
-            is_encrypted=True,
-        )
-        audit(
-            request.user,
-            station,
-            "chat.message_created",
-            message,
-            {
-                "fields": ["ciphertext"],
-                "encrypted": True,
-            },
-        )
-        return JsonResponse({"ok": True, "id": message.pk})
-
-    # Legacy plaintext form path disabled for new posts when crypto is expected.
-    form = ChatMessageForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        messages.error(
-            request,
-            "Neue Wachenchats sind Ende-zu-Ende-verschlüsselt. Bitte JavaScript nutzen bzw. Schlüssel einrichten.",
-        )
-        return redirect("chat")
-
-    page = ChatMessage.objects.filter(station=station, is_hidden=False).select_related("author")[:80]
-    thread = list(reversed(list(page)))
-    profile_map = {
-        profile.user_id: profile
-        for profile in UserProfile.objects.filter(user_id__in={item.author_id for item in thread})
-    }
-    feed = []
-    client_feed = []
-    for item in thread:
-        profile = profile_map.get(item.author_id)
-        feed.append(
-            {
-                "message": item,
-                "initials": initials_for(item.author),
-                "has_avatar": bool(profile and profile.has_avatar),
-                "is_own": item.author_id == request.user.id,
-                "envelope": serialize_message_for_client(item, request.user.id),
-            }
-        )
-        client_feed.append(
-            {
-                **serialize_message_for_client(item, request.user.id),
-                "author_name": item.author.first_name or item.author.username,
-                "initials": initials_for(item.author),
-                "has_avatar": bool(profile and profile.has_avatar),
-                "is_own": item.author_id == request.user.id,
-            }
-        )
-    members = public_keys_for_users(station_content_users(station))
-    return render(
-        request,
-        "core/chat.html",
-        {
-            "form": form,
-            "feed": feed,
-            "feed_json": json.dumps(client_feed),
-            "members_json": json.dumps(members),
-            "has_keys": identity is not None,
-            "viewer_id": request.user.id,
-            "can_moderate": request.membership.role
-            in {
-                Membership.Role.SHIFT_LEAD,
-                Membership.Role.ADMIN,
-            },
-        },
-    )
-
-
-@membership_required({Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN})
-@station_module_required("chat_enabled")
-@require_POST
-def chat_hide(request, pk):
-    message = get_object_or_404(ChatMessage, pk=pk, station=request.membership.station)
-    if not message.is_hidden:
-        message.is_hidden = True
-        message.save(update_fields=["is_hidden"])
-        audit(
-            request.user,
-            request.membership.station,
-            "chat.message_hidden",
-            message,
-            {
-                "fields": ["is_hidden"],
-                "changes": {"is_hidden": {"from": False, "to": True}},
-            },
-        )
-        messages.success(request, "Nachricht wurde ausgeblendet.")
-    return redirect("chat")
 
 
 @membership_required({Membership.Role.ADMIN})

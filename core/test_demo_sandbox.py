@@ -1151,7 +1151,9 @@ class SharedDemoResetTests(TestCase):
         )
         call_command("load_demo_data", "--reset", stdout=StringIO())
         connection.check_constraints()
-        self.assertFalse(HandoverResponse.objects.exists())
+        # Die eigene Rückfrage ist weg; übrig sind nur die neu angelegten Musterantworten.
+        self.assertFalse(HandoverResponse.objects.filter(note="Rückfrage zur Demo").exists())
+        self.assertEqual(HandoverResponse.objects.count(), 2)
         self.assertTrue(HandoverEntry.objects.filter(title__startswith="[Demo]").exists())
 
     def test_first_seed_sends_no_delete_to_append_only_stock_movements(self):

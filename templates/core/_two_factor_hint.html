@@ -1,0 +1,18 @@
+{% load i18n %}{# Empfehlung zweiter Faktor (core/account_service.py, two_factor_hint). „Später“ nur nach der Anmeldung. #}
+<section class="notice two-factor-hint" aria-labelledby="two-factor-hint-title">
+  <h2 id="two-factor-hint-title">{% if two_factor_hint == "admin" %}{% translate "Dringend empfohlen: zweiter Faktor" %}{% else %}{% translate "Empfohlen: zweiter Faktor" %}{% endif %}</h2>
+  {% if two_factor_hint == "admin" %}
+    <p>{% translate "Dein Konto hat Verwaltungsrechte. Ohne zweiten Faktor kann dir bei einem vergessenen Passwort nur helfen, wer den Server betreibt, und ein erratenes Passwort reicht für die ganze Wache." %}</p>
+  {% else %}
+    <p>{% translate "Er schützt dein Konto, auch wenn jemand dein Passwort kennt oder deine E-Mails liest. Du brauchst dafür eine Authenticator-App oder einen Passkey." %}</p>
+  {% endif %}
+  <div class="form-actions">
+    <a class="button primary" href="{% url 'mfa_setup' %}">{% translate "Jetzt einrichten" %}</a>
+    {% if can_postpone %}
+      <form method="post" action="{% url 'mfa_hint_later' %}">
+        {% csrf_token %}
+        <button class="button secondary" type="submit">{% translate "Später" %}</button>
+      </form>
+    {% endif %}
+  </div>
+</section>

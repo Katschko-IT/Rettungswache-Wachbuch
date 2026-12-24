@@ -11,7 +11,7 @@ from django.utils.formats import number_format
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
-from .disinfection_plan import active_disinfectants, active_levels, apply_level_defaults
+from .disinfection_plan import active_disinfectants, active_levels, apply_level_defaults, last_in_use_error
 from .fleet_models import DisinfectantMaster, DisinfectionLevel, DisinfectionProtocol, Vehicle, VehicleHandover
 from .paper_backfill import PaperBackfillFormMixin
 
@@ -463,3 +463,70 @@ class DisinfectionLevelRuleForm(forms.ModelForm):
                 ),
             )
         return cleaned_data
+
+
+# Dieselbe Grenze wie das Feld „Einwirkzeit“ im Protokollformular.
+MAX_DEFAULT_EXPOSURE_MINUTES = 120
+
+
+class DisinfectantForm(forms.ModelForm):
+    """Desinfektionsmittel der Wache (Verwaltung → Desinfektionsmittel)."""
+
+    class Meta:
+        model = DisinfectantMaster
+        fields = [
+            "name",
+            "manufacturer",
+            "spectrum",
+            "default_exposure_minutes",
+            "is_vah_listed",
+            "is_active",
+        ]
+        labels = {
+            "name": _("Handelsname"),
+            "manufacturer": _("Hersteller"),
+            "spectrum": _("Wirkspektrum"),
+            "default_exposure_minutes": _("Einwirkzeit in Minuten"),
+            "is_vah_listed": _("In der VAH-Liste geführt"),
+        }
+        help_texts = {
+            "spectrum": _("Wie auf dem Etikett oder im Datenblatt des Herstellers, zum Beispiel „begrenzt viruzid“."),
+            "default_exposure_minutes": _(
+                "Vorschlag für neue Desinfektionen. Bereits bestätigte Stufen im Desinfektionsplan behalten ihre Zeit; "
+                "sie werden dort geändert."
+            ),
+            "is_vah_listed": _("Nur ankreuzen, wenn die Wache das in der aktuellen Liste nachgesehen hat."),
+        }
+        widgets = {
+            "default_exposure_minutes": forms.NumberInput(attrs={"min": 1, "inputmode": "numeric"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.instance.pk:
+            # Angaben zum Mittel macht die Wache; Staffeta behauptet nichts voraus.
+            self.initial.update(spectrum="", is_vah_listed=False, default_exposure_minutes=None)
+
+    def clean_name(self):
+        name = (self.cleaned_data.get("name") or "").strip()
+        twins = DisinfectantMaster.objects.filter(station=self.instance.station, name__iexact=name)
+        if twins.exclude(pk=self.instance.pk).exists():
+            raise ValidationError(_("Ein Mittel mit diesem Namen gibt es schon."))
+        return name
+
+    def clean_default_exposure_minutes(self):
+        minutes = self.cleaned_data.get("default_exposure_minutes")
+        if not minutes and "default_exposure_minutes" in self.changed_data:
+            raise ValidationError(_("Bitte mindestens eine Minute angeben."))
+        if minutes and minutes > MAX_DEFAULT_EXPOSURE_MINUTES and "default_exposure_minutes" in self.changed_data:
+            raise ValidationError(
+                _("Höchstens %(max)s Minuten: Mehr nimmt das Desinfektionsprotokoll nicht an."),
+                params={"max": MAX_DEFAULT_EXPOSURE_MINUTES},
+            )
+        return minutes
+
+    def clean_is_active(self):
+        active = self.cleaned_data.get("is_active")
+        if not active and (problem := last_in_use_error(self.instance.station, self.instance)):
+            raise ValidationError(problem)
+        return active

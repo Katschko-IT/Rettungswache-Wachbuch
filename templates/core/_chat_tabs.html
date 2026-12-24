@@ -1,0 +1,8 @@
+{% load i18n %}
+<nav class="chat-tabs" aria-label="{% translate 'Nachrichtenbereiche' %}">
+  <a href="{% url 'chat' %}"{% if chat_tab == 'station' %} aria-current="page"{% endif %}>{% translate "Wachenchat" %}</a>
+  <a href="{% url 'chat_groups' %}"{% if chat_tab == 'groups' %} aria-current="page"{% endif %}>{% translate "Gruppen" %}</a>
+  <a href="{% url 'private_chat_home' %}"{% if chat_tab == 'private' %} aria-current="page"{% endif %}>{% translate "Einzelchats" %}</a>
+  <a href="{% url 'secure_mail_inbox' %}"{% if chat_tab == 'mail' %} aria-current="page"{% endif %}>{% translate "Post" %}</a>
+</nav>
+{% if demo_banner %}{% include "core/_demo_chat_notice.html" %}{% endif %}

@@ -68,7 +68,8 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(request)
       .then(async (response) => {
-        if (response.ok) {
+        // no-store (Chat, Post) darf auch hier nicht liegen bleiben.
+        if (response.ok && !/no-store/i.test(response.headers.get("Cache-Control") || "")) {
           const cache = await caches.open(PAGE_CACHE);
           cache.put(request, response.clone());
         }

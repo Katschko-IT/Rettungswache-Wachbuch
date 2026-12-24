@@ -4,7 +4,8 @@
 {% block content %}
 <section class="access-panel">
   <p class="context-line">{% translate "Konto" %}</p>
-  <h1>{% translate "Zwei-Faktor einrichten" %}</h1>
+  <h1>{% if replacing %}{% translate "Neues Handy für den zweiten Faktor" %}{% elif managing %}{% translate "Authenticator-App hinzufügen" %}{% else %}{% translate "Zwei-Faktor einrichten" %}{% endif %}</h1>
+  {% if replacing %}<p>{% translate "Dein bisheriges Gerät gilt, bis du den ersten Code des neuen Geräts bestätigt hast." %}</p>{% endif %}
   {% if mfa_required %}<div class="alert" role="status">{% translate "Für diese Wache ist die Zwei-Faktor-Anmeldung verpflichtend. Bitte jetzt einmal einrichten." %}</div>{% endif %}
   <p class="lead">{% translate "Bei jeder Anmeldung fragt Staffeta zusätzlich nach einem sechsstelligen Code aus einer Authenticator-App auf deinem Handy." %}</p>
 
@@ -35,9 +36,10 @@
     {% csrf_token %}
     {% include "core/form_errors.html" %}
     {{ form.as_p }}
-    <button class="button primary" type="submit">{% translate "Zwei-Faktor aktivieren" %}</button>
+    <button class="button primary" type="submit">{% if replacing %}{% translate "Neues Gerät übernehmen" %}{% elif managing %}{% translate "Hinzufügen" %}{% else %}{% translate "Zwei-Faktor aktivieren" %}{% endif %}</button>
   </form>
-  <p class="help-text">{% translate "Handy verloren oder gewechselt? Ein Admin kann die Zwei-Faktor-Anmeldung im Team zurücksetzen; danach richtest du sie neu ein." %}</p>
+  {% if managing %}<p><a class="button secondary" href="{% url 'mfa_setup' %}">{% translate "Abbrechen" %}</a></p>{% endif %}
+  <p class="help-text">{% translate "Neues Handy? Solange du dich noch anmelden kannst, überträgst du den zweiten Faktor selbst unter „Mein Konto“. Handy verloren? Dann setzt ein Admin die Zwei-Faktor-Anmeldung im Team zurück und du richtest sie neu ein." %}</p>
 
   {% if webauthn_enabled %}
   <div class="passkey-login">

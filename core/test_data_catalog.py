@@ -425,6 +425,7 @@ class DataCatalogCoverageTests(SimpleTestCase):
             self.assertTrue(evaluations[name].person_related, name)
 
     def test_device_section_lists_all_cookies(self):
+        from core.account_service import HINT_COOKIE
         from core.display_views import COOKIE_NAME as DISPLAY_COOKIE
         from core.terminal import COOKIE_NAME as TERMINAL_COOKIE
 
@@ -437,6 +438,8 @@ class DataCatalogCoverageTests(SimpleTestCase):
             TERMINAL_COOKIE,
             DISPLAY_COOKIE,
             "rwsth-install-dismissed",
+            HINT_COOKIE,
+            "wachbuch-push",
         ):
             self.assertIn(f"`{name}`", text)
         ui_js = (Path(settings.BASE_DIR) / "core" / "static" / "core" / "ui.js").read_text(encoding="utf-8")
@@ -722,6 +725,10 @@ WRITE_VIEWS = (
         "core.fleet_views.DisinfectionProtocolForm",
     ),
     ("core.VehicleHandover", "fleet_vehicle_handover_create", "vehicle", "core.fleet_views.VehicleHandoverForm"),
+    ("core.Checklist", "administration_checklist_create", None, "core.checklists_admin_views.ChecklistForm"),
+    ("core.ChecklistItem", "administration_checklist_create", None, "core.checklists_admin_views.ChecklistItemFormSet"),
+    ("core.StorageLocation", "administration_location_create", None, "core.masterdata_views.StorageLocationForm"),
+    ("core.DisinfectantMaster", "administration_disinfectant_create", None, "core.masterdata_views.DisinfectantForm"),
 )
 
 
@@ -732,7 +739,7 @@ class CatalogMatchesBehaviourTests(TestCase):
     def setUp(self):
         self.station = Station.objects.create(name="Wache Verhalten", slug="wache-verhalten", **ALL_MODULE_FLAGS)
         self.users = {}
-        for role in (Membership.Role.MEMBER, Membership.Role.SHIFT_LEAD):
+        for role in (Membership.Role.MEMBER, Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN):
             user = User.objects.create_user(username=f"verhalten-{role}", password="verhalten-passwort-123")
             self.users[role] = Membership.objects.create(user=user, station=self.station, role=role)
         self.device = MedicalDevice.objects.create(station=self.station, slug="defi", name="Defi")
@@ -841,6 +848,7 @@ API_NOT_CALLED = {
     "api_v1_chat_private_thread": "eigene Unterhaltung, Inhalt verschlüsselt",
     "api_v1_post_detail": "eigene Post, Inhalt verschlüsselt",
     "api_v1_chat_group_detail": "eigene Gruppe, Inhalt verschlüsselt",
+    "api_v1_chat_media_download": "liefert die verschlüsselte Datei selbst",
     "api_v1_chat_group_members": "Mitglieder einer eigenen Gruppe",
 }
 

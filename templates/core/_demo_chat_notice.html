@@ -1,0 +1,15 @@
+{% load i18n %}
+<section class="notice" aria-labelledby="demo-chat-title">
+  <p id="demo-chat-title"><strong>{% translate "Warum ist der Chat in der Demo leer?" %}</strong></p>
+  <p>{% translate "Nachrichten verschlüsselt der Browser. Der Server kann deshalb keine lesbaren Beispiele anlegen – und gespeicherte Nachrichten auch nicht lesen. Das Programm im Browser kommt vom Server." %}</p>
+  <details>
+    <summary>{% translate "So probierst du den Chat aus" %}</summary>
+    <ol>
+      <li>{% translate "Unter „Mein Konto“ → „Chat-Schlüssel“ eine Passphrase festlegen. Nimm keine, die du sonst benutzt." %}</li>
+      <li>{% translate "Im Demo-Banner zur Schichtleitung (Samira) wechseln und auch dort einen Schlüssel einrichten." %}</li>
+      <li>{% translate "Eine Nachricht schreiben, zurückwechseln, mit der eigenen Passphrase entsperren und lesen." %}</li>
+    </ol>
+    <p>{% translate "Erst beide Schlüssel, dann schreiben: Eine Nachricht können nur Personen lesen, die beim Senden schon einen Schlüssel hatten." %}</p>
+    <p><a class="button secondary" href="{% url 'crypto_setup' %}">{% translate "Chat-Schlüssel einrichten" %}</a></p>
+  </details>
+</section>

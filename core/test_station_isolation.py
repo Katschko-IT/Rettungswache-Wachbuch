@@ -43,6 +43,7 @@ from core.models import (
     CalendarFeedToken,
     ChatGroup,
     ChatGroupMember,
+    ChatMedia,
     ChatMessage,
     Checklist,
     ChecklistCompletion,
@@ -270,6 +271,18 @@ WEB_OBJECT_ROUTES: dict[str, dict] = {
         "methods": ["POST"],
         "kwargs": lambda fx: {"batch_id": fx["batch_b"].pk},
     },
+    "administration_checklist_edit": {
+        "methods": ["GET", "POST"],
+        "kwargs": lambda fx: {"pk": fx["checklist_b"].pk},
+    },
+    "administration_location_edit": {
+        "methods": ["GET", "POST"],
+        "kwargs": lambda fx: {"pk": fx["location_b"].pk},
+    },
+    "administration_disinfectant_edit": {
+        "methods": ["GET", "POST"],
+        "kwargs": lambda fx: {"pk": fx["disinfectant_b"].pk},
+    },
     "fleet_disinfection_level_confirm": {
         "methods": ["GET", "POST"],
         "kwargs": lambda fx: {"pk": fx["disinfection_level_b"].pk},
@@ -458,10 +471,31 @@ WEB_OBJECT_ROUTES: dict[str, dict] = {
         "methods": ["POST"],
         "kwargs": lambda fx: {"pk": fx["chat_msg_b"].pk},
     },
+    "chat_group_thread": {
+        "methods": ["GET", "POST"],
+        "kwargs": lambda fx: {"pk": fx["chat_group_b"].pk},
+        "json": FAKE_CRYPTO_PAYLOAD,
+    },
+    "chat_group_updates": {
+        "methods": ["GET"],
+        "kwargs": lambda fx: {"pk": fx["chat_group_b"].pk},
+    },
+    "chat_group_members": {
+        "methods": ["GET", "POST"],
+        "kwargs": lambda fx: {"pk": fx["chat_group_b"].pk},
+    },
+    "private_chat_updates": {
+        "methods": ["GET"],
+        "kwargs": lambda fx: {"pk": fx["private_conv_b"].pk},
+    },
     "private_chat_thread": {
         "methods": ["GET", "POST"],
         "kwargs": lambda fx: {"pk": fx["private_conv_b"].pk},
         "json": FAKE_CRYPTO_PAYLOAD,
+    },
+    "chat_media_download": {
+        "methods": ["GET"],
+        "kwargs": lambda fx: {"pk": fx["chat_media_b"].pk},
     },
     "secure_mail_detail": {
         "methods": ["GET"],
@@ -479,6 +513,10 @@ WEB_OBJECT_ROUTES: dict[str, dict] = {
         "methods": ["GET", "POST"],
         "kwargs": lambda fx: {"pk": fx["membership_member_b"].pk},
         "post": {"role": Membership.Role.MEMBER, "is_active": "on"},
+    },
+    "membership_password_reset": {
+        "methods": ["POST"],
+        "kwargs": lambda fx: {"pk": fx["membership_member_b"].pk},
     },
     "membership_mfa_reset": {
         "methods": ["POST"],
@@ -571,6 +609,10 @@ API_OBJECT_ROUTES: dict[str, dict] = {
         "kwargs": lambda fx: {"pk": fx["private_conv_b"].pk},
         "json": FAKE_CRYPTO_PAYLOAD,
     },
+    "api_v1_chat_media_download": {
+        "methods": ["GET"],
+        "kwargs": lambda fx: {"pk": fx["chat_media_b"].pk},
+    },
     "api_v1_post_detail": {
         "methods": ["GET"],
         "kwargs": lambda fx: {"pk": fx["secure_mail_b"].pk},
@@ -612,6 +654,9 @@ WEB_LIST_ROUTES: dict[str, dict] = {
     "warehouse_export_fefo": {"status": 200},
     "fleet_dashboard": {"status": 200},
     "fleet_disinfection_levels_manage": {"status": 200},
+    "administration_checklists": {"status": 200},
+    "administration_locations": {"status": 200},
+    "administration_disinfectants": {"status": 200},
     "fleet_export_csv": {"status": 200},
     "fleet_retired_list": {"status": 200},
     "safety_dashboard": {"status": 200},
@@ -635,6 +680,8 @@ WEB_LIST_ROUTES: dict[str, dict] = {
     "checklists": {"status": 200},
     "pinboard": {"status": 200},
     "chat": {"status": 200},
+    "chat_updates": {"status": 200},
+    "chat_groups": {"status": 200},
     "private_chat_home": {"status": 200},
     "secure_mail_inbox": {"status": 200},
     "station_member_keys": {"status": 200},
@@ -684,6 +731,7 @@ AUSNAHMEN: dict[str, str] = {
     # Öffentliche System-, Statik-, Rechtstext- und Marketing-Routen
     "healthz": "Öffentlicher Healthcheck ohne Wachendaten.",
     "<unnamed>:favicon.ico": "Statische Weiterleitung auf das App-Icon.",
+    "<unnamed>:django-admin/password_change/": "Weiterleitung zum eigenen Konto, ohne Wachendaten.",
     "web_manifest": "Öffentliches Web-App-Manifest ohne Wachendaten.",
     "service_worker": "Öffentlicher Service-Worker ohne Wachendaten.",
     "offline": "Öffentliche Offline-Seite ohne Wachendaten.",
@@ -697,12 +745,18 @@ AUSNAHMEN: dict[str, str] = {
     "access": "Hinweisseite für angemeldete Konten ohne aktive Wachenmitgliedschaft.",
     "set_language": "Globale Spracheinstellung im Session-/Cookie-Kontext.",
     "more": "Globales Menü ohne fachliche Wachendaten.",
+    "administration": "Verwaltung der eigenen Wache, ohne Objektparameter (Zahlen: core/test_administration.py).",
+    "administration_checklist_create": "Leeres Formular der eigenen Wache (core/test_administration_forms.py).",
+    "administration_location_create": "Leeres Formular; fremde Orte lehnt core/test_administration_forms.py ab.",
+    "administration_disinfectant_create": "Leeres Formular der eigenen Wache (core/test_administration_forms.py).",
+    "administration_roles": "Rechteübersicht aus dem Code, ohne Wachendaten und Objektparameter.",
     "help_index": "Statisches Hilfeverzeichnis aus Paketdaten.",
     "help_article": "Statischer Hilfeartikel aus Paketdaten (slug benennt Artikel, kein Wachenobjekt).",
     "system_status": "Technischer Systemzustand der Installation ohne Wachendaten.",
     "feeds": "Externe RSS-/Lage-Feeds ohne fachliche Fremdwachenobjekte.",
     # Anmeldung, Konto, MFA, Passkeys, persönliche Einstellungen
     "login": "Öffentliche Anmeldeseite.",
+    "password_reset_request": "Öffentliche Seite „Passwort vergessen?“; antwortet für jedes Konto gleich.",
     "register": "Öffentliche Registrierungsseite.",
     "logout": "Abmelde-Endpunkt der eigenen Session.",
     "account_home": "Persönliches Kontoprofil des angemeldeten Benutzers.",
@@ -710,7 +764,9 @@ AUSNAHMEN: dict[str, str] = {
     "crypto_bundle": "Persönliches Schlüsselpaket des angemeldeten Benutzers.",
     "mfa_verify": "Zweiter Faktor für die laufende eigene Anmeldung.",
     "mfa_setup": "Persönliche MFA-Einrichtung.",
+    "mfa_authenticator": "Eigene Authenticator-App hinzufügen oder übertragen.",
     "mfa_disable": "Deaktivieren der eigenen MFA.",
+    "mfa_hint_later": "Legt den eigenen Hinweis auf den zweiten Faktor in diesem Browser weg.",
     "passkey_login_options": "Öffentliche WebAuthn-Anmeldeoptionen.",
     "passkey_login_verify": "Öffentliche WebAuthn-Anmeldeprüfung.",
     "passkey_mfa_options": "WebAuthn-MFA-Optionen der eigenen Session.",
@@ -749,6 +805,8 @@ AUSNAHMEN: dict[str, str] = {
     "terminal_connect_qr": "Terminal-QR-Code für eigene Wache.",
     "terminal_wifi_qr": "Terminal-WLAN-QR-Code für eigene Wache.",
     "terminal_logout": "Abmelden des Wachenterminals.",
+    "terminal_active": "Lebenszeichen der eigenen Terminal-Sitzung; nimmt keine Objekt-ID an.",
+    "terminal_personal_login": "Beendet nur die eigene Terminal-Sitzung und führt zur Anmeldung.",
     "terminal_menu": "Terminal-Alltagsmenü für eigene Wache.",
     "terminal_pair": "Kopplung eines Geräts am eigenen Terminal.",
     "terminal_pair_qr": "Kopplungs-QR für eigenes Terminal.",
@@ -774,6 +832,8 @@ AUSNAHMEN: dict[str, str] = {
     "coffee_purchase": "Kasseneinkauf nur in request.membership.station.",
     "coffee_movement": "Kassenbewegung nur in request.membership.station.",
     "coffee_count": "Kassensturz nur in request.membership.station.",
+    "chat_media_upload": "Legt eine Datei nur in request.membership.station ab; fremde Unterhaltung: test_chat_media.",
+    "api_v1_chat_media_upload": "Wie chat_media_upload, mit App-Token.",
     "task_create": "Erstellt Aufgabe nur in request.membership.station.",
     "pinboard_create": "Erstellt Pinnwandeintrag nur in request.membership.station.",
     "display_token_create": "Erstellt Display-Link nur für request.membership.station.",
@@ -800,6 +860,9 @@ AUSNAHMEN: dict[str, str] = {
     "api_v1_kaffeekasse_bezahlt": "Meldet eigene Zahlung nur in request.membership.station.",
     "api_v1_chat_identity": "Eigene E2EE-Schlüsselidentität des authentifizierten Benutzers.",
     "api_v1_notifications_read_kinds": "Markiert eigene Hinweise nur in request.membership.station.",
+    "api_v1_me_profile": "Eigene Angaben des authentifizierten Kontos.",
+    "api_v1_me_avatar": "Eigenes Profilbild des authentifizierten Kontos.",
+    "api_v1_me_password": "Eigenes Passwort des authentifizierten Kontos.",
     "api_v1_push_devices": "Registriert/entfernt Push-Token nur für eigenes Konto in request.membership.station.",
 }
 
@@ -866,6 +929,7 @@ class StationIsolationTests(TestCase):
             "feeds_enabled": True,
             "tasks_enabled": True,
             "chat_enabled": True,
+            "chat_media_enabled": True,
             "pinboard_enabled": True,
             "holidays_enabled": True,
             "checklists_enabled": True,
@@ -1213,6 +1277,7 @@ class StationIsolationTests(TestCase):
         )
 
         ensure_default_levels(cls.station_b)
+        cls.disinfectant_b = cls.station_b.disinfectants.create(name=f"Mittel {B_CANARY}")
         cls.disinfection_level_b = DisinfectionLevel.objects.filter(station=cls.station_b).first()
         cls.vehicle_b = Vehicle.objects.create(
             station=cls.station_b,
@@ -1293,6 +1358,16 @@ class StationIsolationTests(TestCase):
             author=cls.member_b,
             body=f"Chat {B_CANARY}",
         )
+        # Auch die Wache A hat Medien an (siehe Modulschalter), damit nur die Wache trennt.
+        cls.chat_media_b = ChatMedia.objects.create(
+            station=cls.station_b,
+            uploader=cls.member_b,
+            scope=ChatMedia.Scope.STATION,
+            station_message=cls.chat_msg_b,
+            data=B_CANARY.encode(),
+            size=len(B_CANARY),
+            expires_at=timezone.now() + timedelta(days=1),
+        )
         low_b, high_b = (cls.admin_b, cls.member_b) if cls.admin_b.pk < cls.member_b.pk else (cls.member_b, cls.admin_b)
         cls.private_conv_b = PrivateConversation.objects.create(
             station=cls.station_b,
@@ -1354,6 +1429,8 @@ class StationIsolationTests(TestCase):
             "wiki_b": cls.wiki_b,
             "task_b": cls.task_b,
             "checklist_b": cls.checklist_b,
+            "location_b": cls.location_b,
+            "disinfectant_b": cls.disinfectant_b,
             "checklist_run_b": cls.checklist_run_b,
             "display_token_b": cls.display_token_b,
             "device_b": cls.device_b,
@@ -1370,6 +1447,7 @@ class StationIsolationTests(TestCase):
             "coffee_entry_b": cls.coffee_entry_b,
             "coffee_movement_b": cls.coffee_movement_b,
             "chat_msg_b": cls.chat_msg_b,
+            "chat_media_b": cls.chat_media_b,
             "private_conv_b": cls.private_conv_b,
             "secure_mail_b": cls.secure_mail_b,
             "chat_group_b": cls.chat_group_b,

@@ -45,10 +45,10 @@ def privacy_security_deployment_checks(app_configs, **kwargs):
             Warning(
                 "MFA_REQUIRED ist deaktiviert.",
                 hint=(
-                    "Für produktive Administrator-/Beschäftigtenzugänge MFA_REQUIRED=true "
-                    "setzen und den Wiederherstellungsprozess dokumentieren. Ist die Pflicht "
-                    "im Einrichtungsassistenten bzw. unter Einstellungen → Impressum & "
-                    "Datenschutz eingeschaltet, kann diese Warnung entfallen."
+                    "Der zweite Faktor ist freiwillig, aber empfohlen: Ohne ihn genügt der Zugriff "
+                    "auf das Postfach, um ein Mitgliedskonto zu übernehmen. MFA_REQUIRED=true oder das "
+                    "Häkchen unter Verwaltung → Impressum & Datenschutz macht ihn zur Pflicht; "
+                    "wer darauf verzichtet, dokumentiert die Entscheidung."
                 ),
                 id="wachbuch.W102",
             )

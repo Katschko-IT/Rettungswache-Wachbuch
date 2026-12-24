@@ -20,6 +20,7 @@ from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
 
 from core.models import UserCryptoIdentity
+from core.test_chat_api import P256_JWK
 from core.traffic import (
     TrafficUnavailable,
     _guarded_request,
@@ -168,12 +169,7 @@ class CryptoHardeningTests(TestCase):
         self.client = Client(raise_request_exception=False)
         self.client.force_login(self.user)
         self.valid_payload = {
-            "public_jwk": {
-                "kty": "EC",
-                "crv": "P-256",
-                "x": "dGVzdF94X2Nvb3JkaW5hdGVfYmFzZTY0",
-                "y": "dGVzdF95X2Nvb3JkaW5hdGVfYmFzZTY0",
-            },
+            "public_jwk": P256_JWK,
             "wrapped_private_jwk": "W" * 64,
             "kdf_salt": "S" * 32,
             "kdf_iterations": 210000,

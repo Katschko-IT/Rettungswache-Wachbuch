@@ -281,8 +281,8 @@ class AppVersionAdmin(admin.ModelAdmin):
 
 
 from django import forms  # noqa: E402
-from django.utils.translation import gettext_lazy as _  # noqa: E402
 
+from .disinfection_plan import last_in_use_error  # noqa: E402
 from .fleet_models import DisinfectantMaster  # noqa: E402
 
 
@@ -305,19 +305,9 @@ class DisinfectantMasterAdminForm(forms.ModelForm):
         if station is None and self.instance.station_id:
             station = self.instance.station
         if station is not None and cleaned_data.get("is_active") is False:
-            others = DisinfectantMaster.objects.filter(station=station, is_active=True)
-            if self.instance.pk:
-                others = others.exclude(pk=self.instance.pk)
-            if not others.exists():
-                # Ohne Mittel in Gebrauch ließe sich keine Desinfektion mehr erfassen.
-                raise ValidationError(
-                    {
-                        "is_active": _(
-                            "Mindestens ein Mittel muss in Gebrauch bleiben, sonst kann niemand eine Desinfektion "
-                            "erfassen. Bitte zuerst ein anderes Mittel auf „In Gebrauch“ setzen."
-                        )
-                    }
-                )
+            problem = last_in_use_error(station, self.instance)
+            if problem:
+                raise ValidationError({"is_active": problem})
         return cleaned_data
 
 

@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 from io import BytesIO
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
 from PIL import Image
 
 from core.avatars import process_avatar_upload
-from core.models import HandoverEntry, Membership, PushOutbox, PushSubscription, Station
+from core.management.commands.push_worker import process_once
+from core.models import HandoverEntry, Membership, MobilePushDevice, PushOutbox, PushSubscription, Station
 from core.push import _enqueue_outbox_rows
 
 
@@ -57,6 +60,49 @@ class PushRecipientsTests(TestCase):
 
         self.assertEqual(created, 1)
         self.assertEqual(list(PushOutbox.objects.values_list("user_id", flat=True)), [active.pk])
+
+    def _enqueued(self, name):
+        user = self.subscriber(name)
+        MobilePushDevice.objects.create(user=user, station=self.station, platform="ios", token=f"t-{name}")
+        _enqueue_outbox_rows(self.handover, self.author)
+        return user, PushOutbox.objects.get(user=user)
+
+    def _assert_nothing_is_delivered(self, user, row):
+        with patch("core.management.commands.push_worker.webpush") as webpush:
+            process_once()
+        self.assertNotIn(f"https://push.example/{user.username}", str(webpush.call_args_list))
+        row.refresh_from_db()
+        self.assertEqual(row.status, PushOutbox.Status.DISCARDED)
+        self.assertFalse(PushSubscription.objects.filter(user=user).exists())
+        self.assertFalse(MobilePushDevice.objects.filter(user=user).exists())
+
+    def test_deactivated_membership_discards_open_push(self):
+        user, row = self._enqueued("ausgeschieden")
+        colleague = self.subscriber("bleibt")
+        _enqueue_outbox_rows(self.handover, user)
+        admin = User.objects.create_user("chefin", password="x-test-pass-123")
+        Membership.objects.create(user=admin, station=self.station, role=Membership.Role.ADMIN)
+        self.client.force_login(admin)
+        response = self.client.post(
+            reverse("membership_update", args=[user.station_memberships.get().pk]),
+            {"role": Membership.Role.MEMBER},
+        )
+        self.assertRedirects(response, reverse("team"), fetch_redirect_response=False)
+        self._assert_nothing_is_delivered(user, row)
+        self.assertTrue(PushSubscription.objects.filter(user=colleague).exists())
+        self.assertEqual(PushOutbox.objects.get(user=colleague).status, PushOutbox.Status.SENT)
+
+    def test_deactivated_account_discards_open_push(self):
+        user, row = self._enqueued("gesperrt")
+        user.is_active = False
+        user.save(update_fields=["is_active"])
+        self._assert_nothing_is_delivered(user, row)
+
+    def test_subscription_of_a_locked_account_gets_no_new_rows(self):
+        # update() löst kein Signal aus: Der Filter beim Einreihen muss allein genügen.
+        user = self.subscriber("gesperrt")
+        User.objects.filter(pk=user.pk).update(is_active=False)
+        self.assertEqual(_enqueue_outbox_rows(self.handover, self.author), 0)
 
 
 class AvatarLimitTests(SimpleTestCase):

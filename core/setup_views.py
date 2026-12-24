@@ -11,6 +11,7 @@ import base64
 import hashlib
 import io
 import time
+from urllib.parse import urlparse
 
 from django import forms
 from django.contrib import messages
@@ -25,6 +26,7 @@ from .access import membership_required
 from .forms import ActivationPasswordForm, EmployeeInviteForm, SetupWizardForm
 from .middleware import rate_limit_ip
 from .models import EmployeeActivation, Membership, Station
+from .public_url import public_origin
 from .rate_limit import consume as rate_limit_consume
 from .services import audit
 from .setup_wizard import (
@@ -251,7 +253,6 @@ def setup_wizard(request):
         # Über eine echte Domain aufgerufen: vermutlich öffentlich erreichbar.
         public = _looks_public(request)
         initial.setdefault("public_site", public)
-        initial.setdefault("mfa_required", public)
         initial.setdefault("server_location", "germany" if public else "station")
         form = SetupWizardForm(initial=initial)
 
@@ -263,14 +264,21 @@ def setup_wizard(request):
 
 
 def _looks_public(request) -> bool:
-    """Aufruf über einen Domainnamen statt über IP, localhost oder einen LAN-Namen."""
+    """Aufruf über einen Domainnamen statt über IP, localhost oder einen LAN-Namen.
+
+    Am Bildschirm des Servers selbst (localhost) zählt die Adresse aus SITE_URL:
+    Hinter einem öffentlichen Proxy ist die Wache trotzdem im Internet.
+    """
     import ipaddress
 
     try:
-        host = request.get_host().rsplit(":", 1)[0].strip("[]").lower()
+        if is_local_request(request):
+            host = (urlparse(public_origin(request)).hostname or "").lower()
+        else:
+            host = request.get_host().rsplit(":", 1)[0].strip("[]").lower()
     except Exception:  # DisallowedHost: nichts vermuten
         return False
-    if is_local_request(request) or host.endswith((".lan", ".local", ".home", ".internal")) or "." not in host:
+    if host.endswith((".lan", ".local", ".home", ".internal")) or "." not in host:
         return False
     try:
         ipaddress.ip_address(host)
@@ -548,7 +556,7 @@ def team_invite_create(request):
                 "activation": activation,
                 "activation_link": url,
                 "qr_data_uri": data_uri,
-                "role": form.cleaned_data["role"],
+                "role": Membership.Role(form.cleaned_data["role"]).label,
             },
         )
         response["Cache-Control"] = "no-store, max-age=0"

@@ -8,17 +8,33 @@ wraps. See ``core/messaging.py`` and ``docs/CRYPTO-BSI.md``.
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.http import JsonResponse
 from django.utils import timezone
+from django.utils.translation import gettext_noop as _noop
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from .. import chat_service
 from ..access import CONTENT_ROLES
+from ..account_service import password_attempt_allowed
+from ..auth_session import STEP_UP_MAX_AGE_SECONDS
+from ..chat_identity import IdentityError, save_identity
+from ..chat_media import (
+    RATE_WINDOW_SECONDS,
+    ChatMediaError,
+    media_response,
+    readable_media,
+    store_upload,
+    upload_payload,
+)
+from ..chat_service import person_name
+from ..errors import ERROR_CODE_NOT_FOUND, ERROR_CODE_VALIDATION
 from ..messaging import (
-    b64url_ok,
     key_fingerprint,
     ordered_pair,
     parse_user_ids,
@@ -28,14 +44,9 @@ from ..messaging import (
     user_can_access_conversation,
     validate_encrypted_payload,
 )
+from ..mfa import user_has_confirmed_mfa
 from ..models import (
-    ChatGroup,
-    ChatGroupMember,
-    ChatMessage,
-    GroupMessage,
-    Membership,
     PrivateConversation,
-    PrivateMessage,
     SecureMail,
     SecureMailRecipient,
     UserCryptoIdentity,
@@ -50,20 +61,6 @@ from .views import (
 )
 
 
-def _person_name(user):
-    if user is None:
-        return ""
-    return user.first_name or user.username
-
-
-def _feed_item(message, viewer):
-    data = serialize_message_for_client(message, viewer.id)
-    author = getattr(message, "author", None) or getattr(message, "sender", None)
-    data["author_name"] = _person_name(author)
-    data["is_own"] = data.get("author_id") == viewer.id
-    return data
-
-
 def _require_chat_module(request):
     if not request.membership.station.chat_enabled:
         return _json_error(request, "Modul ist nicht aktiviert.", status=404)
@@ -76,7 +73,49 @@ def _require_content_role(request):
     return None
 
 
+def _send(request, body, **conversation):
+    if body is None:
+        return _json_error(request, "JSON-Körper erwartet.")
+    try:
+        message = chat_service.send_message(body, user=request.user, station=request.membership.station, **conversation)
+    except chat_service.ChatError as exc:
+        return _json_error(request, exc.message, status=exc.status)
+    except ChatMediaError as exc:
+        return _media_error(request, exc)
+    return JsonResponse({"ok": True, "id": message.pk}, status=201)
+
+
+def _media_error(request, error):
+    # Für 410 und 411 gibt es keinen eigenen Fehlercode; der HTTP-Status sagt es.
+    code = {410: ERROR_CODE_NOT_FOUND, 411: ERROR_CODE_VALIDATION}.get(error.status)
+    response = _json_error(request, error.message, status=error.status, code=code)
+    if error.status == 429:
+        response["Retry-After"] = str(RATE_WINDOW_SECONDS)
+    return response
+
+
 # --- Crypto identity --------------------------------------------------------
+
+
+def _allow_key_change(request, body, replaced: bool) -> None:
+    """App-Tokens gelten Monate: Allein damit darf niemand einen Schlüssel austauschen.
+
+    Neue Passphrase für denselben Schlüssel: frisches Token oder aktuelles Passwort.
+    Anderer Schlüssel: immer das aktuelle Passwort; mit zweitem Faktor nur im Web.
+    """
+    if replaced and user_has_confirmed_mfa(request.user):
+        raise IdentityError(
+            _noop("Mit zweitem Faktor geht das nur im Browser unter Mein Konto → Chat-Schlüssel."), "denied"
+        )
+    if not replaced and timezone.now() - request.api_token.created_at <= timedelta(seconds=STEP_UP_MAX_AGE_SECONDS):
+        return
+    password = body.get("current_password")
+    if not isinstance(password, str) or not password:
+        raise IdentityError(_noop("Bitte dein aktuelles Anmelde-Passwort eingeben."), "denied")
+    if not password_attempt_allowed(request.user):
+        raise IdentityError(_noop("Zu viele Versuche. Bitte später erneut versuchen."), "denied")
+    if not request.user.check_password(password):
+        raise IdentityError(_noop("Das aktuelle Passwort stimmt nicht."), "denied")
 
 
 @csrf_exempt
@@ -90,54 +129,17 @@ def identity(request):
         body = _parse_json(request)
         if not body:
             return _json_error(request, "JSON-Körper erwartet.")
-        public_jwk = body.get("public_jwk")
-        wrapped = body.get("wrapped_private_jwk")
-        salt = body.get("kdf_salt")
         try:
-            iterations = int(body.get("kdf_iterations") or 600_000)
-        except TypeError, ValueError, OverflowError:
-            return _json_error(request, "KDF-Iterationen ungültig.", status=422)
-        if (
-            not isinstance(public_jwk, dict)
-            or public_jwk.get("kty") != "EC"
-            or public_jwk.get("crv") != "P-256"
-            or not b64url_ok(public_jwk.get("x"), max_len=128)
-            or not b64url_ok(public_jwk.get("y"), max_len=128)
-        ):
-            return _json_error(request, "Öffentlicher Schlüssel ungültig.", status=422)
-        if not isinstance(wrapped, str) or not (32 <= len(wrapped) <= 8000):
-            return _json_error(request, "Privater Schlüsselumschlag ungültig.", status=422)
-        if not isinstance(salt, str) or not (16 <= len(salt) <= 128):
-            return _json_error(request, "Salt ungültig.", status=422)
-        if not (100_000 <= iterations <= 1_000_000):
-            return _json_error(request, "KDF-Iterationen ungültig.", status=422)
-        existing = UserCryptoIdentity.objects.filter(user=request.user).first()
-        if existing and not body.get("replace"):
-            return _json_error(request, "Schlüssel existieren bereits.", status=409)
-        with transaction.atomic():
-            obj, _ = UserCryptoIdentity.objects.update_or_create(
-                user=request.user,
-                defaults={
-                    "public_jwk": {
-                        "kty": "EC",
-                        "crv": "P-256",
-                        "x": public_jwk.get("x"),
-                        "y": public_jwk.get("y"),
-                    },
-                    "wrapped_private_jwk": wrapped,
-                    "kdf_salt": salt,
-                    "kdf_iterations": iterations,
-                },
-            )
-            audit(
+            save_identity(
                 request.user,
                 request.membership.station,
-                "crypto.keys_upserted",
-                obj,
-                {
-                    "fields": ["public_jwk"],
-                },
+                body,
+                default_iterations=600_000,
+                allow_change=lambda replaced: _allow_key_change(request, body, replaced),
             )
+        except IdentityError as exc:
+            status = {"exists": 409, "denied": 403}.get(exc.reason, 422)
+            return _json_error(request, exc.message, status=status)
         return JsonResponse({"ok": True})
 
     if not _scope_allowed(request.api_token, "read:chat"):
@@ -192,56 +194,18 @@ def station_chat(request):
         role_error = _require_content_role(request)
         if role_error:
             return role_error
-        body = _parse_json(request)
-        if body is None:
-            return _json_error(request, "JSON-Körper erwartet.")
-        members = list(station_content_users(station))
-        keyed_ids = set(UserCryptoIdentity.objects.filter(user__in=members).values_list("user_id", flat=True))
-        if request.user.id not in keyed_ids:
-            return _json_error(request, "Eigene Schlüssel fehlen. Bitte zuerst Schlüssel einrichten.", status=409)
-        required = set(keyed_ids) | {request.user.id}
-        try:
-            payload = validate_encrypted_payload(body, required_recipient_ids=required)
-        except DjangoValidationError as exc:
-            return _json_error(request, " ".join(exc.messages), status=422)
-        message = ChatMessage.objects.create(
-            station=station,
-            author=request.user,
-            body="",
-            ciphertext=payload["ciphertext"],
-            nonce=payload["nonce"],
-            key_wraps=payload["key_wraps"],
-            algo=payload["algo"],
-            is_encrypted=True,
-        )
-        audit(
-            request.user,
-            station,
-            "chat.message_created",
-            message,
-            {
-                "fields": ["ciphertext"],
-                "encrypted": True,
-            },
-        )
-        return JsonResponse({"ok": True, "id": message.pk}, status=201)
+        return _send(request, _parse_json(request))
 
     if not _scope_allowed(request.api_token, "read:chat"):
         return _json_error(request, "Scope read:chat fehlt.", status=403)
     role_error = _require_content_role(request)
     if role_error:
         return role_error
-    rows = list(
-        ChatMessage.objects.filter(station=station, is_hidden=False)
-        .select_related("author")
-        .order_by("-created_at")[:80]
-    )
-    rows.reverse()
     return JsonResponse(
         {
             "ok": True,
             "api_version": API_VERSION,
-            "results": [_feed_item(item, request.user) for item in rows],
+            "results": chat_service.latest_feed(chat_service.visible_messages(station), request.user),
         }
     )
 
@@ -303,7 +267,7 @@ def private_home(request):
             {
                 "id": item.pk,
                 "other_id": other.id,
-                "other_name": _person_name(other),
+                "other_name": person_name(other),
                 "updated_at": item.updated_at.isoformat(),
             }
         )
@@ -329,53 +293,66 @@ def private_thread(request, pk):
         role_error = _require_content_role(request)
         if role_error:
             return role_error
-        body = _parse_json(request)
-        if body is None:
-            return _json_error(request, "JSON-Körper erwartet.")
-        try:
-            payload = validate_encrypted_payload(body, required_recipient_ids={request.user.id, other.id})
-        except DjangoValidationError as exc:
-            return _json_error(request, " ".join(exc.messages), status=422)
-        message = PrivateMessage.objects.create(
-            conversation=conversation,
-            author=request.user,
-            ciphertext=payload["ciphertext"],
-            nonce=payload["nonce"],
-            key_wraps=payload["key_wraps"],
-            algo=payload["algo"],
-        )
-        conversation.updated_at = timezone.now()
-        conversation.save(update_fields=["updated_at"])
-        audit(
-            request.user,
-            station,
-            "private_chat.message_created",
-            message,
-            {
-                "fields": ["ciphertext"],
-            },
-        )
-        return JsonResponse({"ok": True, "id": message.pk}, status=201)
+        return _send(request, _parse_json(request), conversation=conversation)
 
     if not _scope_allowed(request.api_token, "read:chat"):
         return _json_error(request, "Scope read:chat fehlt.", status=403)
     role_error = _require_content_role(request)
     if role_error:
         return role_error
-    rows = list(
-        PrivateMessage.objects.filter(conversation=conversation, is_hidden=False)
-        .select_related("author")
-        .order_by("-created_at")[:80]
-    )
-    rows.reverse()
     return JsonResponse(
         {
             "ok": True,
-            "other": {"id": other.id, "name": _person_name(other)},
+            "other": {"id": other.id, "name": person_name(other)},
             "peer_keys": public_keys_for_users([request.user, other]),
-            "results": [_feed_item(item, request.user) for item in rows],
+            "results": chat_service.latest_feed(
+                chat_service.visible_messages(station, conversation=conversation), request.user
+            ),
         }
     )
+
+
+# --- Bilder und Videos (docs/adr/0003-chat-medien-und-push.md) ---------------
+
+
+def _own_rate_limit(view):
+    """Der Mediendienst zählt App und Web gemeinsam; die allgemeine Grenze entfällt hier."""
+    view._api_rate_limited = True
+    return view
+
+
+@csrf_exempt
+@require_POST
+@api_token_required
+@_own_rate_limit
+def media_upload(request):
+    if not _scope_allowed(request.api_token, "write:chat"):
+        return _json_error(request, "Scope write:chat fehlt.", status=403)
+    role_error = _require_content_role(request)
+    if role_error:
+        return role_error
+    try:
+        media = store_upload(request, user=request.user, station=request.membership.station)
+    except ChatMediaError as exc:
+        return _media_error(request, exc)
+    return JsonResponse(upload_payload(media), status=201)
+
+
+@csrf_exempt
+@require_GET
+@api_token_required
+@_own_rate_limit
+def media_download(request, pk):
+    if not _scope_allowed(request.api_token, "read:chat"):
+        return _json_error(request, "Scope read:chat fehlt.", status=403)
+    role_error = _require_content_role(request)
+    if role_error:
+        return role_error
+    try:
+        media = readable_media(pk, user=request.user, station=request.membership.station)
+    except ChatMediaError as exc:
+        return _media_error(request, exc)
+    return media_response(media)
 
 
 # --- Secure Mail ------------------------------------------------------------
@@ -459,7 +436,7 @@ def mail_inbox(request):
     def _meta(mail):
         return {
             "id": mail.pk,
-            "sender": {"id": mail.sender_id, "name": _person_name(mail.sender)},
+            "sender": {"id": mail.sender_id, "name": person_name(mail.sender)},
             "created_at": mail.created_at.isoformat(),
         }
 
@@ -498,11 +475,11 @@ def mail_detail(request, pk):
             read_at=timezone.now()
         )
     envelope = serialize_message_for_client(mail, request.user.id)
-    envelope["author_name"] = _person_name(mail.sender)
+    envelope["author_name"] = person_name(mail.sender)
     recipients = [
         {
             "id": recipient.user_id,
-            "name": _person_name(recipient.user),
+            "name": person_name(recipient.user),
             "read": bool(recipient.read_at),
         }
         for recipient in mail.recipients.select_related("user")
@@ -511,14 +488,6 @@ def mail_detail(request, pk):
 
 
 # --- Group chat -------------------------------------------------------------
-
-
-def _is_group_member(user, group):
-    return ChatGroupMember.objects.filter(group=group, user=user).exists()
-
-
-def _group_member_users(group):
-    return list(station_content_users(group.station).filter(chat_group_memberships__group=group))
 
 
 @csrf_exempt
@@ -536,35 +505,12 @@ def groups(request):
         if role_error:
             return role_error
         body = _parse_json(request) or {}
-        name = str(body.get("name") or "").strip()
-        if not (1 <= len(name) <= 120):
-            return _json_error(request, "Bitte einen Gruppennamen angeben.", status=422)
-        raw_ids = body.get("member_ids") or []
-        if not isinstance(raw_ids, list):
-            return _json_error(request, "Mitglieder ungültig.", status=422)
         try:
-            member_ids = parse_user_ids(raw_ids)
-        except TypeError, ValueError, OverflowError:
-            return _json_error(request, "Mitglieder ungültig.", status=422)
-        member_ids.add(request.user.id)
-        allowed = set(station_content_users(station).filter(pk__in=member_ids).values_list("id", flat=True))
-        if member_ids != allowed:
-            return _json_error(request, "Mitglieder gehören nicht zur Wache.", status=422)
-        with transaction.atomic():
-            group = ChatGroup.objects.create(station=station, name=name, created_by=request.user)
-            ChatGroupMember.objects.bulk_create(
-                [ChatGroupMember(group=group, user_id=uid) for uid in sorted(member_ids)]
+            group = chat_service.create_group(
+                request.membership, name=body.get("name"), member_ids=body.get("member_ids")
             )
-            audit(
-                request.user,
-                station,
-                "chat_group.created",
-                group,
-                {
-                    "fields": ["name"],
-                    "member_count": len(member_ids),
-                },
-            )
+        except chat_service.ChatError as exc:
+            return _json_error(request, exc.message, status=exc.status)
         return JsonResponse({"ok": True, "id": group.pk}, status=201)
 
     if not _scope_allowed(request.api_token, "read:chat"):
@@ -572,15 +518,14 @@ def groups(request):
     role_error = _require_content_role(request)
     if role_error:
         return role_error
-    rows = ChatGroup.objects.filter(station=station, members__user=request.user).distinct().order_by("-updated_at")[:50]
     results = [
         {
             "id": group.pk,
             "name": group.name,
-            "member_count": group.members.count(),
+            "member_count": group.member_count,
             "updated_at": group.updated_at.isoformat(),
         }
-        for group in rows
+        for group in chat_service.own_groups(request.user, station)
     ]
     return JsonResponse({"ok": True, "results": results})
 
@@ -593,8 +538,8 @@ def group_detail(request, pk):
     module_error = _require_chat_module(request)
     if module_error:
         return module_error
-    group = ChatGroup.objects.filter(pk=pk, station=station).first()
-    if group is None or not _is_group_member(request.user, group):
+    group = chat_service.own_group(pk, user=request.user, station=station)
+    if group is None:
         return _json_error(request, "Nicht gefunden.", status=404)
     if request.method == "POST":
         if not _scope_allowed(request.api_token, "write:chat"):
@@ -602,56 +547,21 @@ def group_detail(request, pk):
         role_error = _require_content_role(request)
         if role_error:
             return role_error
-        body = _parse_json(request)
-        if body is None:
-            return _json_error(request, "JSON-Körper erwartet.")
-        member_users = _group_member_users(group)
-        keyed_ids = set(UserCryptoIdentity.objects.filter(user__in=member_users).values_list("user_id", flat=True))
-        if request.user.id not in keyed_ids:
-            return _json_error(request, "Eigene Schlüssel fehlen. Bitte zuerst Schlüssel einrichten.", status=409)
-        required = set(keyed_ids) | {request.user.id}
-        try:
-            payload = validate_encrypted_payload(body, required_recipient_ids=required)
-        except DjangoValidationError as exc:
-            return _json_error(request, " ".join(exc.messages), status=422)
-        message = GroupMessage.objects.create(
-            group=group,
-            author=request.user,
-            ciphertext=payload["ciphertext"],
-            nonce=payload["nonce"],
-            key_wraps=payload["key_wraps"],
-            algo=payload["algo"],
-        )
-        group.updated_at = timezone.now()
-        group.save(update_fields=["updated_at"])
-        audit(
-            request.user,
-            station,
-            "chat_group.message_created",
-            message,
-            {
-                "fields": ["ciphertext"],
-            },
-        )
-        return JsonResponse({"ok": True, "id": message.pk}, status=201)
+        return _send(request, _parse_json(request), group=group)
 
     if not _scope_allowed(request.api_token, "read:chat"):
         return _json_error(request, "Scope read:chat fehlt.", status=403)
     role_error = _require_content_role(request)
     if role_error:
         return role_error
-    rows = list(
-        GroupMessage.objects.filter(group=group, is_hidden=False).select_related("author").order_by("-created_at")[:80]
-    )
-    rows.reverse()
     return JsonResponse(
         {
             "ok": True,
             "id": group.pk,
             "name": group.name,
-            "is_manager": group.created_by_id == request.user.id or request.membership.role == Membership.Role.ADMIN,
-            "members": public_keys_for_users(_group_member_users(group)),
-            "results": [_feed_item(item, request.user) for item in rows],
+            "is_manager": chat_service.is_group_manager(group, request.membership),
+            "members": chat_service.group_member_keys(group),
+            "results": chat_service.latest_feed(chat_service.visible_messages(station, group=group), request.user),
         }
     )
 
@@ -669,51 +579,12 @@ def group_members(request, pk):
     role_error = _require_content_role(request)
     if role_error:
         return role_error
-    group = ChatGroup.objects.filter(pk=pk, station=station).first()
-    if group is None or not _is_group_member(request.user, group):
+    group = chat_service.own_group(pk, user=request.user, station=station)
+    if group is None:
         return _json_error(request, "Nicht gefunden.", status=404)
-    is_manager = group.created_by_id == request.user.id or request.membership.role == Membership.Role.ADMIN
-    if not is_manager:
-        return _json_error(request, "Nur Ersteller oder Admin dürfen Mitglieder verwalten.", status=403)
     body = _parse_json(request) or {}
-
-    def _ids(key):
-        try:
-            return parse_user_ids(body.get(key) or [])
-        except TypeError, ValueError, OverflowError:
-            return None
-
-    add_ids = _ids("add")
-    remove_ids = _ids("remove")
-    if add_ids is None or remove_ids is None:
-        return _json_error(request, "Mitglieder ungültig.", status=422)
-    if add_ids:
-        allowed = set(station_content_users(station).filter(pk__in=add_ids).values_list("id", flat=True))
-        if add_ids != allowed:
-            return _json_error(request, "Mitglieder gehören nicht zur Wache.", status=422)
-    with transaction.atomic():
-        for uid in sorted(add_ids):
-            ChatGroupMember.objects.get_or_create(group=group, user_id=uid)
-        if remove_ids:
-            # Keep at least the creator in the group.
-            remove_ids.discard(group.created_by_id)
-            ChatGroupMember.objects.filter(group=group, user_id__in=remove_ids).delete()
-        group.updated_at = timezone.now()
-        group.save(update_fields=["updated_at"])
-        audit(
-            request.user,
-            station,
-            "chat_group.members_changed",
-            group,
-            {
-                "fields": ["members"],
-                "added": len(add_ids),
-                "removed": len(remove_ids),
-            },
-        )
-    return JsonResponse(
-        {
-            "ok": True,
-            "members": public_keys_for_users(_group_member_users(group)),
-        }
-    )
+    try:
+        chat_service.change_group_members(group, request.membership, add=body.get("add"), remove=body.get("remove"))
+    except chat_service.ChatError as exc:
+        return _json_error(request, exc.message, status=exc.status)
+    return JsonResponse({"ok": True, "members": chat_service.group_member_keys(group)})

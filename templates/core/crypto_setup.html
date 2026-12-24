@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% translate "Verschlüsselung" %} | {{ app_name }}{% endblock %}
 {% block content %}
 <a class="back-link" href="{% url 'account_home' %}">{% translate "Zurück zu Mein Konto" %}</a>
@@ -8,36 +8,64 @@
   <h1>{% translate "Chat-Schlüssel" %}</h1>
   <p class="lead">{% translate "Der private Schlüssel wird mit deiner Passphrase umschlossen gespeichert und erst im Browser entsperrt. Das schützt gespeicherte Daten und Backups; ausgelieferter Webclient und Server bleiben Teil des Vertrauensmodells." %}</p>
 </header>
-<section class="content-flow narrow" data-crypto-page>
-  <p class="hint" data-crypto-status hidden></p>
+<section class="content-flow narrow" data-crypto-page data-viewer-id="{{ request.user.pk|stringformat:'d' }}" data-server-number="{{ fingerprint|default:'' }}">
+  {{ own_names|json_script:"crypto-own-names" }}
+  <p class="notice" data-crypto-own-changed role="alert" hidden>{% translate "Achtung: Auf dem Server liegt nicht mehr der Schlüssel, den du zuletzt in diesem Browser benutzt hast. Hast du ihn nicht selbst ersetzt, ändere dein Passwort, sage deinen Kollegen Bescheid und schreib nichts Vertrauliches." %}</p>
+  <p class="hint" data-crypto-status role="status" hidden></p>
   {% if has_keys %}
     <p class="notice">{% translate "Schlüssel sind eingerichtet. Zum Lesen und Schreiben wird die Passphrase einmal pro Browsersitzung benötigt." %}</p>
     {% if fingerprint %}
     <div class="form-card" data-key-fingerprint>
       <p><strong>{% translate "Sicherheitsnummer deines Schlüssels" %}</strong></p>
-      <p class="app-version key-fingerprint">{{ fingerprint }}</p>
-      <p class="hint">{% translate "Vergleiche diese Sicherheitsnummer persönlich mit Kolleginnen und Kollegen. Stimmen die Nummern überein, ist der Schlüssel echt. (QR-Abgleich und Key-Change-Warnungen sind in Vorbereitung, R-020.)" %}</p>
+      <p class="app-version key-fingerprint" data-own-number>{{ fingerprint }}</p>
+      <p class="hint" data-own-locked>{% translate "Diese Nummer nennt der Server. Entsperre zuerst: Dann rechnet dein Browser sie selbst aus und zeigt den QR-Code." %}</p>
+      <div class="chat-key-qr" data-own-qr data-label="{% translate 'QR-Code deiner Sicherheitsnummer' %}" hidden></div>
+      <p class="hint">{% translate "Vergleiche diese Nummer persönlich oder am Telefon mit Kollegen. Die App liest auch den QR-Code. Bestätigen kannst du Kollegen im Chat unter „Empfänger und Sicherheitsnummern“." %}</p>
     </div>
     {% endif %}
     <form data-crypto-unlock class="form-card">
-      <p><label>{% translate "Passphrase" %} <input type="password" name="passphrase" required autocomplete="current-password"></label></p>
+      <p><label>{% translate "Passphrase" %} <input type="password" data-secret="current" required autocomplete="off"></label></p>
       <button class="button primary" type="submit">{% translate "Für diese Sitzung entsperren" %}</button>
     </form>
-    <details class="form-card">
-      <summary>{% translate "Schlüssel neu erzeugen (alte Nachrichten ggf. unlesbar)" %}</summary>
-      <form data-crypto-setup data-replace="1" class="form-card">
-        <p><label>{% translate "Neue Passphrase" %} <input type="password" name="passphrase" required minlength="10" autocomplete="new-password"></label></p>
-        <p><label>{% translate "Wiederholen" %} <input type="password" name="passphrase2" required minlength="10" autocomplete="new-password"></label></p>
-        <button class="button secondary" type="submit">{% translate "Neu erzeugen" %}</button>
+    <details class="form-card"{% if can_change and request.GET.aendern %} open{% endif %}>
+      <summary>{% translate "Passphrase ändern" %}</summary>
+      <p>{% translate "Dein Schlüssel bleibt derselbe, alte Nachrichten bleiben lesbar. Kollegen merken davon nichts." %}</p>
+      {% if can_change %}
+      <form data-crypto-rewrap>
+        <p><label>{% translate "Bisherige Passphrase" %} <input type="password" data-secret="current" required autocomplete="off"></label></p>
+        {% include "core/_passphrase_fields.html" %}
+        <button class="button primary" type="submit">{% translate "Passphrase ändern" %}</button>
       </form>
+      {% else %}
+      <p><a class="button secondary" href="{% url 'crypto_setup' %}?aendern=1">{% translate "Neu anmelden und ändern" %}</a></p>
+      {% endif %}
+    </details>
+    <details class="form-card">
+      <summary>{% translate "Passphrase vergessen: neuen Schlüssel erzeugen" %}</summary>
+      <p><strong>{% translate "Alle bisherigen Nachrichten sind danach für dich verloren. Niemand kann sie wiederherstellen." %}</strong> {% translate "Du und deine Kollegen bekommt einen Hinweis und müsst die Sicherheitsnummern neu vergleichen." %}</p>
+      {% if can_change %}
+      <form data-crypto-setup data-replace="1">
+        {% include "core/_passphrase_fields.html" %}
+        <p><label><input type="checkbox" required> {% translate "Alte Nachrichten aufgeben" %}</label></p>
+        <button class="button secondary" type="submit">{% translate "Neuen Schlüssel erzeugen" %}</button>
+      </form>
+      {% else %}
+      <p><a class="button secondary" href="{% url 'crypto_setup' %}?aendern=1">{% translate "Neu anmelden und ändern" %}</a></p>
+      {% endif %}
     </details>
   {% else %}
     <form data-crypto-setup class="form-card">
-      <p><label>{% translate "Passphrase (min. 10 Zeichen)" %} <input type="password" name="passphrase" required minlength="10" autocomplete="new-password"></label></p>
-      <p><label>{% translate "Wiederholen" %} <input type="password" name="passphrase2" required minlength="10" autocomplete="new-password"></label></p>
-      <p class="lead">{% translate "Die Passphrase ist nicht dein Login-Passwort. Ohne sie sind verschlüsselte Chats und Post nicht lesbar." %}</p>
+      {% include "core/_passphrase_fields.html" %}
+      <p class="lead">{% translate "Ohne die Passphrase sind verschlüsselte Chats und Post nicht lesbar. Niemand kann sie zurücksetzen." %}</p>
       <button class="button primary" type="submit">{% translate "Schlüssel einrichten" %}</button>
     </form>
   {% endif %}
+  <noscript><p class="notice">{% translate "Der Chat braucht JavaScript, weil die Nachrichten erst im Browser entschlüsselt werden." %}</p></noscript>
 </section>
+{% if has_keys %}{% include "core/_chat_privacy.html" %}{% else %}{% include "core/_chat_privacy.html" with setup_only=True %}{% endif %}
+<script src="{% static 'core/passphrase_words.js' %}" defer></script>
+<script src="{% static 'core/passphrase.js' %}" defer></script>
+<script src="{% static 'core/chat_trust.js' %}" defer></script>
+<script src="{% static 'core/key_qr.js' %}" defer></script>
+<script src="{% static 'core/crypto_setup.js' %}" defer></script>
 {% endblock %}

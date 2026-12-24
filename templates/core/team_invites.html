@@ -1,15 +1,16 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{% translate "Offene Aktivierungen" %} | {{ app_name }}{% endblock %}
+{% block title %}{% translate "Einladungen" %} | {{ app_name }}{% endblock %}
 {% block content %}
+<a class="back-link" href="{% url 'administration' %}">{% translate "Zurück zur Verwaltung" %}</a>
 <header class="page-heading heading-with-action">
   <div>
     <p class="context-line">{% translate "Master-Admin" %}</p>
-    <h1>{% translate "Offene Aktivierungen" %}</h1>
-    <p class="lead">{% translate "Einmal-Links dieser Wache. Roh-Token werden nicht gespeichert und können nicht erneut angezeigt werden." %}</p>
+    <h1>{% translate "Einladungen" %}</h1>
+    <p class="lead">{% translate "Offene Einmal-Links dieser Wache. Den Link selbst siehst du nur beim Erzeugen; ist er verloren, widerrufe die Einladung und lade neu ein." %}</p>
   </div>
   <div class="form-actions">
-    {% if not demo_banner %}<a class="button primary" href="{% url 'team_invite_create' %}">{% translate "Mitarbeiterzugang anlegen" %}</a>{% endif %}
+    {% if not demo_banner %}<a class="button primary" href="{% url 'team_invite_create' %}">{% translate "Person einladen" %}</a>{% endif %}
   </div>
 </header>
 
@@ -23,13 +24,13 @@
           <span>{% translate "Gültig bis" %} {{ activation.expires_at }}</span>
           {% if activation.created_by %}<span>{% translate "Angelegt von" %} {{ activation.created_by.get_username }}</span>{% endif %}
         </div>
-        <form method="post" action="{% url 'team_invite_revoke' activation.pk %}">
+        <form method="post" action="{% url 'team_invite_revoke' activation.pk %}" data-confirm="{% translate 'Diesen Einmal-Link widerrufen? Er funktioniert dann nicht mehr.' %}">
           {% csrf_token %}
           <button class="button secondary" type="submit">{% translate "Widerrufen" %}</button>
         </form>
       </article>
     {% empty %}
-      <p class="empty-state">{% translate "Keine offenen Aktivierungen." %}</p>
+      <p class="empty-state">{% translate "Keine offenen Einladungen." %}</p>
     {% endfor %}
   </div>
 </section>

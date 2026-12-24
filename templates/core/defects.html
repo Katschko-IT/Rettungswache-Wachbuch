@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% translate "Mängel" %} | {{ app_name }}{% endblock %}
 {% block content %}
-<a class="back-link" href="{% url 'more' %}">{% translate "Zurück zu Mehr" %}</a>
+{% if terminal_open_mode %}<a class="back-link" href="{% url 'terminal_menu' %}">{% translate "Zurück zum Start" %}</a>{% else %}<a class="back-link" href="{% url 'more' %}">{% translate "Zurück zu Mehr" %}</a>{% endif %}
 <header class="page-heading heading-with-action">
   <div>
     <p class="context-line">{% translate "Wachalltag" %}</p>

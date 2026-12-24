@@ -327,7 +327,7 @@
         </a>
       {% endif %}
 
-      {# Wachenchat #}
+      {# Chat #}
       {% if current_membership.station.chat_enabled %}
         <a class="more-card-item" data-filter-item data-more="chat" data-order="{{ more_order.chat|default:33 }}" href="{% url 'chat' %}">
           <div class="more-card-top">
@@ -335,8 +335,8 @@
             {% if 'chat' in nav_keys %}<span class="more-card-tag">{% translate "In Leiste" %}</span>{% endif %}
           </div>
           <div>
-            <strong class="more-card-title">{% translate "Wachenchat" %}</strong>
-            <span class="more-card-desc">{% translate "Hinweise zu Teamabsprachen und App-Schnittstelle." %}</span>
+            <strong class="more-card-title">{% translate "Chat" %}</strong>
+            <span class="more-card-desc">{% translate "Wachenchat, Gruppen und Einzelchats, Ende-zu-Ende-verschlüsselt." %}</span>
           </div>
         </a>
       {% endif %}
@@ -346,10 +346,10 @@
 
   {% endif %}
 
-  {# KATEGORIE 4: Wachenverwaltung & Sicherheit #}
+  {# KATEGORIE 4: Konto und Verwaltung #}
   <section class="more-category-block" data-filter-group data-category="verwaltung">
     <div class="more-category-header">
-      <h2 class="more-category-title"> {% translate "Wachenverwaltung & Sicherheit" %}
+      <h2 class="more-category-title"> {% translate "Konto und Verwaltung" %}
       </h2>
       <span class="more-category-count">{% translate "Administration & Profil" %}</span>
     </div>
@@ -380,82 +380,38 @@
       </a>
       {% endif %}
 
-      {# Display-Tokens (Admin) #}
-      {% if current_membership.role == 'admin' %}
-        <a class="more-card-item" data-filter-item data-more="display_tokens" data-order="{{ more_order.appearance|default:42|add:1 }}" href="{% url 'display_tokens' %}">
-          <div class="more-card-top">
-            <span class="more-card-icon">{% include "core/_icon.html" with name="display" %}</span>
-          </div>
-          <div>
-            <strong class="more-card-title">{% translate "Display-Tokens" %}</strong>
-            <span class="more-card-desc">{% translate "Sichere Zugangs-Links für Wachenmonitore und Wand-TVs erzeugen und widerrufen." %}</span>
-          </div>
-        </a>
-
-        {# Team & Rollen #}
-        <a class="more-card-item" data-filter-item data-more="team" data-order="{{ more_order.team|default:43 }}" href="{% url 'team' %}">
-          <div class="more-card-top">
-            <span class="more-card-icon">{% include "core/_icon.html" with name="team" %}</span>
-          </div>
-          <div>
-            <strong class="more-card-title">{% translate "Team & Rollen" %}</strong>
-            <span class="more-card-desc">{% translate "Konten anlegen, freigeben und Rollen zuweisen." %}</span>
-          </div>
-        </a>
-
-        {# Mitarbeiter-Aktivierungen #}
-        <a class="more-card-item" data-filter-item data-more="invites" data-order="{{ more_order.invites|default:44 }}" href="{% url 'team_invites' %}">
-          <div class="more-card-top">
-            <span class="more-card-icon">{% include "core/_icon.html" with name="mail" %}</span>
-          </div>
-          <div>
-            <strong class="more-card-title">{% translate "Mitarbeiter-Aktivierungen" %}</strong>
-            <span class="more-card-desc">{% translate "Persönliche Aktivierungslinks und QR-Codes für neue Kolleginnen und Kollegen." %}</span>
-          </div>
-        </a>
-
-        {# Stammdaten importieren (CSV) #}
-        <a class="more-card-item" data-filter-item data-more="import" data-order="{{ more_order.invites|default:44|add:1 }}" href="{% url 'masterdata_import' %}">
-          <div class="more-card-top">
-            <span class="more-card-icon">{% include "core/_icon.html" with name="upload" %}</span>
-          </div>
-          <div>
-            <strong class="more-card-title">{% translate "Stammdaten importieren" %}</strong>
-            <span class="more-card-desc">{% translate "Lagerorte, Artikel, Bestand und Medizingeräte aus einer CSV-Datei übernehmen." %}</span>
-          </div>
-        </a>
-
-        {# Darstellung #}
-        <a class="more-card-item" data-filter-item data-more="appearance" data-order="{{ more_order.appearance|default:45 }}" href="{% url 'presentation_settings' %}">
-          <div class="more-card-top">
-            <span class="more-card-icon">{% include "core/_icon.html" with name="palette" %}</span>
-          </div>
-          <div>
-            <strong class="more-card-title">{% translate "Darstellung & Leiste" %}</strong>
-            <span class="more-card-desc">{% translate "Festlegen, welche Bereiche in der Leiste stehen und in welcher Reihenfolge." %}</span>
-          </div>
-        </a>
-
-        {# Einstellungen #}
-        <a class="more-card-item" data-filter-item data-more="settings" data-order="{{ more_order.settings|default:46 }}" href="{% url 'station_settings' %}">
+      {# Verwaltung: alle Einstellungen auf einer Seite (core/administration.py) #}
+      {% if administration_nav %}
+        <a class="more-card-item" data-filter-item data-more="administration" data-order="{{ more_order.settings|default:42 }}" href="{% url 'administration' %}">
           <div class="more-card-top">
             <span class="more-card-icon">{% include "core/_icon.html" with name="settings" %}</span>
           </div>
           <div>
-            <strong class="more-card-title">{% translate "Wacheneinstellungen" %}</strong>
-            <span class="more-card-desc">{% translate "Name, Anschrift, Wetter und welche Module die Wache nutzt." %}</span>
+            <strong class="more-card-title">{% translate "Verwaltung" %}</strong>
+            <span class="more-card-desc">{% translate "Offene Punkte, Einrichtung und Einstellungen, die zu deiner Rolle gehören." %}</span>
           </div>
         </a>
       {% endif %}
 
+      {# Hilfe: steht auf dem Handy nicht in der Leiste, wenn dort „Verwaltung“ ist #}
+        <a class="more-card-item" data-filter-item data-more="help" data-order="51" href="{% url 'help_index' %}">
+          <div class="more-card-top">
+            <span class="more-card-icon">{% include "core/_icon.html" with name="help" %}</span>
+          </div>
+          <div>
+            <strong class="more-card-title">{% translate "Hilfe" %}</strong>
+            <span class="more-card-desc">{% translate "Anleitungen zu Übergaben, Modulen und Konto." %}</span>
+          </div>
+        </a>
+
       {# Audit #}
-      {% if current_membership.role == 'admin' or current_membership.role == 'auditor' %}
+      {% if current_membership.role == 'auditor' %}
         <a class="more-card-item" data-filter-item data-more="audit" data-order="{{ more_order.audit|default:47 }}" href="{% url 'audit_log' %}">
           <div class="more-card-top">
             <span class="more-card-icon">{% include "core/_icon.html" with name="audit" %}</span>
           </div>
           <div>
-            <strong class="more-card-title">{% translate "Audit-Logbuch" %}</strong>
+            <strong class="more-card-title">{% translate "Audit" %}</strong>
             <span class="more-card-desc">{% translate "Nachvollziehbare Protokollierung der Änderungen für Prüfer und QM." %}</span>
           </div>
         </a>
@@ -475,20 +431,20 @@
       {% endif %}
 
       {# WebPush #}
-      {% if web_push_enabled %}
+      {% if web_push_enabled and current_membership.role != 'auditor' %}
         <a class="more-card-item" data-filter-item data-more="push" data-order="{{ more_order.push|default:49 }}" href="{% url 'push_settings' %}">
           <div class="more-card-top">
             <span class="more-card-icon">{% include "core/_icon.html" with name="bell" %}</span>
           </div>
           <div>
-            <strong class="more-card-title">{% translate "Push-Mitteilungen" %}</strong>
-            <span class="more-card-desc">{% translate "Benachrichtigung auf Handy oder PC bei dringenden Übergaben." %}</span>
+            <strong class="more-card-title">{% translate "Push-Benachrichtigungen" %}</strong>
+            <span class="more-card-desc">{% translate "Benachrichtigung auf Handy oder PC bei dringenden Übergaben und neuen Chatnachrichten." %}</span>
           </div>
         </a>
       {% endif %}
 
       {# Technische Systemverwaltung (Django-Admin) #}
-      {% if request.user.is_staff %}
+      {% if request.user.is_staff and not current_membership.role == 'admin' %}
         <a class="more-card-item" data-filter-item data-more="admin" data-order="{{ more_order.admin|default:50 }}" href="{% url 'admin:index' %}">
           <div class="more-card-top">
             <span class="more-card-icon">{% include "core/_icon.html" with name="shield" %}</span>
