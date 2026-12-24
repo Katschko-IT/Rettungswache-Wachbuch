@@ -1,0 +1,34 @@
+title: Datenschutz – Staffeta
+description: Welche Daten beim Besuch der Webseite von Staffeta anfallen, wer sie erhält und welche Rechte du hast.
+og_title: Datenschutz – Staffeta
+og_description: Welche Daten beim Besuch der Webseite von Staffeta anfallen, wer sie erhält und welche Rechte du hast.
+---
+<div class="pub-wrap seite">
+  <h1>Datenschutz</h1>
+  <p class="pub-lead">Diese Seite besteht aus fertigen Dateien. Sie setzt keine Cookies, enthält kein JavaScript und misst keine Besuche.</p>
+
+  <h2>Verantwortlich</h2>
+  <p>{{operator_name}}{{#legal_form}}, {{legal_form}}{{/legal_form}}<br>{{address}}<br>E-Mail für Fragen zum Datenschutz: <a href="{{privacy_mail_href}}">{{privacy_mail}}</a></p>
+
+  <h2>Beim Aufruf der Seite</h2>
+  <p>Damit die Seite ankommt, überträgt dein Browser die IP-Adresse, die Zeit, die aufgerufene Adresse und Angaben zu Browser und System.</p>
+  {{^hosted_on_github}}<p>{{location}}{{#hosting_provider}} Anbieter: {{hosting_provider}}.{{/hosting_provider}}</p>
+  {{#log_period}}<p>Der Server hält diese Angaben in einem Protokoll fest, um Fehler und Angriffe zu erkennen. Er löscht sie nach {{log_period}}.</p>{{/log_period}}
+  {{^log_period}}<p>Der Server führt kein Zugriffsprotokoll. Nur bei einer Störung kann eine Fehlermeldung mit der IP-Adresse entstehen.</p>{{/log_period}}
+  <p>Für die frühere Adresse dieser Seite bei GitHub Pages gilt: GitHub speichert dort die IP-Adresse der Besuchenden zu Sicherheitszwecken, siehe <a href="https://docs.github.com/site-policy/privacy-policies/github-privacy-statement">Datenschutzerklärung von GitHub</a>.</p>{{/hosted_on_github}}
+  {{#hosted_on_github}}<p>Die Seite liegt bei GitHub Pages, einem Dienst von GitHub in den USA. GitHub speichert die IP-Adresse der Besuchenden zu Sicherheitszwecken. Wie lange, legt GitHub fest; der Betreiber dieser Seite hat keinen Zugriff auf diese Protokolle. Mehr dazu in der <a href="https://docs.github.com/site-policy/privacy-policies/github-privacy-statement">Datenschutzerklärung von GitHub</a>.</p>{{/hosted_on_github}}
+  <p>Rechtsgrundlage ist das berechtigte Interesse an einer erreichbaren und sicheren Webseite (Art. 6 Abs. 1 Buchst. f DSGVO).</p>
+
+  <h2>Keine Cookies, keine fremden Inhalte</h2>
+  <p>Schriften, Bilder und Gestaltung kommen von derselben Adresse wie die Seite. Es gibt kein Formular, keine Werbung, keine Besuchszählung und keine eingebetteten Dienste. Die Seite legt nichts auf deinem Gerät ab, außer dem normalen Zwischenspeicher deines Browsers.</p>
+
+  <h2>Wenn du schreibst oder anrufst</h2>
+  <p>Der Betreiber verwendet deine Angaben, um zu antworten. Er löscht sie, wenn sie dafür nicht mehr nötig sind und keine gesetzliche Pflicht zur Aufbewahrung besteht. Rechtsgrundlage ist das berechtigte Interesse, Anfragen zu beantworten (Art. 6 Abs. 1 Buchst. f DSGVO).</p>
+
+  <h2>Links</h2>
+  <p>Erst wenn du einen Link anklickst, erfährt die andere Seite davon.{{#demo_url}} Die Vorführung unter {{demo_host}} ist eine eigene Installation mit eigener Datenschutz-Seite; sie braucht für die Anmeldung ein Cookie.{{/demo_url}}{{#app_url}} Die App gibt es unter {{app_host}}.{{/app_url}}{{#repository_url}} Der Quellcode liegt bei GitHub.{{/repository_url}}</p>
+
+  <h2>Deine Rechte</h2>
+  <p>Du kannst Auskunft über deine Daten verlangen, sie berichtigen oder löschen lassen, die Verarbeitung einschränken lassen und ihr widersprechen. Eine E-Mail genügt.</p>
+  <p>Du kannst dich auch bei einer Datenschutz-Aufsichtsbehörde beschweren.{{#supervisory_authority}} Zuständig: {{supervisory_authority}}.{{/supervisory_authority}}</p>
+</div>

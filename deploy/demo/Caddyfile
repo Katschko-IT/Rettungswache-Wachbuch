@@ -1,0 +1,45 @@
+# Öffentliche Demo hinter einem Caddy, der auf demselben Server schon läuft
+# (docs/DEMO.md, „Neben einer vorhandenen Webseite“).
+#
+# Nur für die eigene, getrennte Demo-Installation (install.sh --mode proxy
+# --demo) – nie auf den Testserver oder die Wache zeigen lassen.
+#
+# Den Block „demo.staffeta.de { … }“ in das vorhandene Caddyfile übernehmen:
+#   caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+#
+# Caddy setzt X-Forwarded-For, -Proto und -Host selbst und verwirft Werte, die
+# Besuchende mitschicken: Darauf stützen sich die Grenzen je Anschluss. Deshalb
+# hier kein trusted_proxies eintragen. Sicherheits-Header setzt die Anwendung.
+{
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 2m
+			idle 2m
+		}
+	}
+}
+
+demo.staffeta.de {
+	encode zstd gzip
+	# Größer als jede erlaubte Anfrage (Anhänge max. 5 MiB, Formulare 10 MiB).
+	request_body {
+		max_size 20MB
+	}
+	header -Server
+
+	# HTTP_PORT der Demo-Installation (in deren .env), nur auf 127.0.0.1.
+	reverse_proxy 127.0.0.1:8095 {
+		transport http {
+			dial_timeout 5s
+		}
+	}
+
+	handle_errors 502 503 504 {
+		header Content-Type "text/html; charset=utf-8"
+		header Cache-Control no-store
+		header Retry-After 30
+		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		respond `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="30"><title>Staffeta-Demo</title><h1>Die Demo startet gerade neu</h1><p>Diese Seite versucht es alle 30 Sekunden von selbst.</p></html>` 503
+	}
+}

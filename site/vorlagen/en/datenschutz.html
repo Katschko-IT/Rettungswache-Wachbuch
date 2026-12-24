@@ -1,0 +1,34 @@
+title: Privacy – Staffeta
+description: Which data arises when you visit the Staffeta website, who receives it and which rights you have.
+og_title: Privacy – Staffeta
+og_description: Which data arises when you visit the Staffeta website, who receives it and which rights you have.
+---
+<div class="pub-wrap seite">
+  <h1>Privacy</h1>
+  <p class="pub-lead">This website consists of ready-made files. It sets no cookies, contains no JavaScript and does not measure visits.</p>
+
+  <h2>Controller</h2>
+  <p><span lang="de">{{operator_name}}{{#legal_form}}, {{legal_form}}{{/legal_form}}<br>{{address}}</span><br>E-mail for privacy questions: <a href="{{privacy_mail_href}}">{{privacy_mail}}</a></p>
+
+  <h2>When you open the site</h2>
+  <p>To deliver the page, your browser transmits the IP address, the time, the address requested and details of browser and system.</p>
+  {{^hosted_on_github}}<p>{{location}}{{#hosting_provider}} Provider: <span lang="de">{{hosting_provider}}</span>.{{/hosting_provider}}</p>
+  {{#log_period}}<p>The server records these details in a log to detect errors and attacks. It deletes them after {{log_period}}.</p>{{/log_period}}
+  {{^log_period}}<p>The server keeps no access log. Only a malfunction can produce an error message containing the IP address.</p>{{/log_period}}
+  <p>For the former address of this site at GitHub Pages: GitHub stores the IP address of visitors there for security purposes, see the <a href="https://docs.github.com/site-policy/privacy-policies/github-privacy-statement">GitHub privacy statement</a>.</p>{{/hosted_on_github}}
+  {{#hosted_on_github}}<p>The site is hosted by GitHub Pages, a service of GitHub in the USA. GitHub stores the IP address of visitors for security purposes. GitHub decides for how long; the operator of this site has no access to these logs. More in the <a href="https://docs.github.com/site-policy/privacy-policies/github-privacy-statement">GitHub privacy statement</a>.</p>{{/hosted_on_github}}
+  <p>The legal basis is the legitimate interest in a reachable and secure website (Art. 6(1)(f) GDPR).</p>
+
+  <h2>No cookies, no third-party content</h2>
+  <p>Fonts, pictures and styles come from the same address as the page. There is no form, no advertising, no visitor counting and no embedded service. The site stores nothing on your device apart from your browser's normal cache.</p>
+
+  <h2>When you write or call</h2>
+  <p>The operator uses your details to reply. They are deleted when no longer needed for that and no statutory retention duty applies. The legal basis is the legitimate interest in answering enquiries (Art. 6(1)(f) GDPR).</p>
+
+  <h2>Links</h2>
+  <p>Another site only learns of you when you follow a link.{{#demo_url}} The trial at {{demo_host}} is a separate installation with its own privacy page; it needs a cookie for signing in.{{/demo_url}}{{#app_url}} The app is available at {{app_host}}.{{/app_url}}{{#repository_url}} The source code is hosted by GitHub.{{/repository_url}}</p>
+
+  <h2>Your rights</h2>
+  <p>You can request access to your data, have it corrected or erased, have its processing restricted and object to it. An e-mail is enough.</p>
+  <p>You can also complain to a data protection supervisory authority.{{#supervisory_authority}} Responsible: <span lang="de">{{supervisory_authority}}</span>.{{/supervisory_authority}}</p>
+</div>

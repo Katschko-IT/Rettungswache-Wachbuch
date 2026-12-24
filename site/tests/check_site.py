@@ -13,20 +13,37 @@ nicht implementierter Client-Offlinebetrieb). Die Sicherheits- und Produktgrenze
 bleiben vollständig prüfpflichtig.
 
 Ergänzung 2026-10-29: Erlaubt ist genau ein Knopf zur öffentlichen Live-Version
-(demo.rwsth.de) mit kurzem Hinweis im Kopfbereich; sonst bleibt Demo-Sprache
+(demo.staffeta.de) mit kurzem Hinweis im Kopfbereich; sonst bleibt Demo-Sprache
 verboten. Das Logo im Kopf zählt nicht als Screenshot.
+
+Ergänzung 2026-12-24: Die Seiten entstehen aus site/vorlagen/ und der
+Betreiberdatei (site/build.py). Geprüft wird das gebaute Ergebnis mit erfundenen
+Angaben; zusätzlich, dass fehlende Angaben den Bau stoppen und Werte maskiert sind.
 """
 
+import contextlib
 import html.parser
+import importlib.util
+import io
+import json
 import pathlib
 import re
 import sys
+import tempfile
 import unittest
 
-SITE_DIR = pathlib.Path(__file__).resolve().parent.parent
+SOURCE_DIR = pathlib.Path(__file__).resolve().parent.parent
+_SPEC = importlib.util.spec_from_file_location("staffeta_site_build", SOURCE_DIR / "build.py")
+build = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(build)
+
+# Einmal bauen, mit offensichtlich erfundenen Angaben; der Ordner verschwindet mit dem Prozess.
+_OUTPUT = tempfile.TemporaryDirectory(prefix="staffeta-site-")
+SITE_DIR = pathlib.Path(_OUTPUT.name) / "site"
+build.publish(SITE_DIR, lambda target: build.write_site(target, build.SAMPLE))
 INDEX_HTML = SITE_DIR / "index.html"
 STYLES_CSS = SITE_DIR / "styles.css"
-README_MD = SITE_DIR / "README.md"
+README_MD = SOURCE_DIR / "README.md"
 NOJEKYLL = SITE_DIR / ".nojekyll"
 SHOTS_DIR = SITE_DIR / "assets" / "design" / "screens"
 FONTS_DIR = SITE_DIR / "assets" / "design" / "fonts"
@@ -34,7 +51,7 @@ EN_DIR = SITE_DIR / "en"
 EN_HTML = EN_DIR / "index.html"
 BRAND_LOGO_CLASS = "pub-brand-logo"
 # Einzige erlaubte Erwähnung der öffentlichen Demo: Knopf und Hinweis im Kopf.
-DEMO_URL = "https://demo.rwsth.de/"
+DEMO_URL = "https://demo.staffeta.de/"
 LIVE_CTA_RE = re.compile(r'<a class="pub-button primary pub-live" href="([^"]*)">.*?</a>', re.DOTALL)
 LIVE_NOTE_RE = re.compile(r'<p class="pub-live-note">.*?</p>', re.DOTALL)
 
@@ -508,8 +525,8 @@ class TestEnglishSite(unittest.TestCase):
         de_block, en_block = de_switch.group(0), en_switch.group(0)
         self.assertRegex(de_block, r'href="en/"[^>]*hreflang="en"', "DE → EN Link fehlt oder ohne hreflang")
         self.assertRegex(en_block, r'href="\.\./"[^>]*hreflang="de"', "EN → DE Link fehlt oder ohne hreflang")
-        self.assertIn('aria-label="Switch to English"', de_block, "DE-Sprachlink ohne klaren englischen Namen")
-        self.assertIn("Zur deutschen Fassung wechseln", en_block, "EN-Sprachlink ohne klaren deutschen Namen")
+        self.assertIn('aria-label="EN – Switch to English"', de_block, "DE-Sprachlink ohne klaren englischen Namen")
+        self.assertIn('aria-label="DE – Zur deutschen Fassung wechseln"', en_block, "EN-Sprachlink ohne klaren deutschen Namen")
         self.assertIn('<span aria-current="true">DE</span>', de_block, "DE-Seite markiert DE nicht als aktuell")
         self.assertIn('<span aria-current="true">EN</span>', en_block, "EN-Seite markiert EN nicht als aktuell")
 
@@ -519,8 +536,8 @@ class TestEnglishSite(unittest.TestCase):
         for content, name in ((self.de_content, "DE"), (self.en_content, "EN")):
             self.assertIn(f'hreflang="de"', content, f"{name}-Seite ohne hreflang=de")
             self.assertIn(f'hreflang="en"', content, f"{name}-Seite ohne hreflang=en")
-            self.assertIn("https://katschko-it.github.io/Rettungswache-Wachbuch/en/", content)
-            self.assertIn("https://katschko-it.github.io/Rettungswache-Wachbuch/", content)
+            self.assertIn("https://staffeta.de/en/", content)
+            self.assertIn("https://staffeta.de/", content)
 
     def test_en_claim_gates(self):
         """EN-Fassung trägt dieselben Fakten- und Abgrenzungsaussagen wie die DE-Fassung."""
@@ -592,9 +609,228 @@ class TestEnglishSite(unittest.TestCase):
         )
 
 
+def run_build(values, *options, target=None):
+    """build.py wie auf der Kommandozeile: (Rückgabewert, Ausgabe)."""
+    with tempfile.TemporaryDirectory() as folder:
+        file = pathlib.Path(folder) / "betreiber.json"
+        file.write_text(json.dumps({"format": 1, **values}), encoding="utf-8")
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            code = build.main(["--file", str(file), "--out", str(target or pathlib.Path(folder) / "aus"), *options])
+        return code, output.getvalue()
+
+
+class TestAllPages(unittest.TestCase):
+    """Alle Seiten in beiden Sprachen: Aufbau, Links, keine Platzhalter."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.pages = {}
+        for lang, folder in (("de", SITE_DIR), ("en", EN_DIR)):
+            for key, names in build.PAGES.items():
+                path = folder / names[build.LANGUAGES.index(lang)]
+                parser = HTMLStructureParser()
+                content = path.read_text(encoding="utf-8")
+                parser.feed(content)
+                cls.pages[lang, key] = (path, content, parser)
+
+    def test_both_languages_are_complete(self):
+        html_files = {path.relative_to(SITE_DIR).as_posix() for path in SITE_DIR.rglob("*.html")}
+        expected = {path.relative_to(SITE_DIR).as_posix() for path, _, _ in self.pages.values()}
+        self.assertEqual(html_files, expected | {"404.html"})
+        for key in build.PAGES:
+            de, en = self.pages["de", key][2], self.pages["en", key][2]
+            for tag in ("h2", "h3", "figure", "img", "details", "tr", "dt", "li", "p"):
+                self.assertEqual(de.tags.count(tag), en.tags.count(tag), f"{key}: <{tag}> weicht zwischen DE und EN ab")
+
+    def test_structure_and_boundaries_on_every_page(self):
+        for (lang, key), (_, content, parser) in self.pages.items():
+            with self.subTest(lang=lang, page=key):
+                self.assertEqual(parser.lang, lang)
+                self.assertEqual(parser.h1_count, 1)
+                self.assertIn("inhalt", parser.ids)
+                for forbidden in ("<script", "<form", "<iframe", "http://", " style=", "@import", "{{", "}}"):
+                    self.assertNotIn(forbidden, content.lower())
+                self.assertIsNone(re.search(r"\b(todo|lorem|example\.com|platzhalter|placeholder)\b", content.lower()))
+                self.assertNotIn("rwsth", content)
+                self.assertNotIn("Vorschau mit erfundenen", content)
+                for word in ("Garantie", "zertifiziert", "DSGVO-konform", "produktionsreif", "guarantee", "certified"):
+                    self.assertNotIn(word.lower(), content.lower())
+                for img in screenshots(parser.images):
+                    self.assertGreaterEqual(len(img["alt"]), 40)
+                for stylesheet in parser.stylesheets:
+                    self.assertNotIn("//", stylesheet)
+
+    def test_every_local_link_resolves_and_legal_pages_are_linked(self):
+        for (lang, key), (path, content, parser) in self.pages.items():
+            with self.subTest(lang=lang, page=key):
+                for href in [href for href, _ in parser.links] + parser.sources + parser.stylesheets:
+                    if href.startswith(("https://", "mailto:", "tel:")):
+                        continue
+                    self.assertFalse(href.startswith("/"), f"{href}: Pfade müssen auch in einem Unterordner stimmen")
+                    file, _, anchor = href.partition("#")
+                    target = (path.parent / file).resolve() if file else path
+                    target = target / "index.html" if target.is_dir() else target
+                    self.assertTrue(target.is_file(), f"Link ins Leere: {href}")
+                    if anchor:
+                        self.assertIn(f'id="{anchor}"', target.read_text(encoding="utf-8"))
+                header, footer = content.split("</header>")[0], content.split("<footer")[1]
+                position = build.LANGUAGES.index(lang)
+                self.assertIn(f'href="{build.PAGES["kontakt"][position]}"', header)
+                for legal in ("kontakt", "impressum", "datenschutz"):
+                    self.assertIn(f'href="{build.PAGES[legal][position]}"', footer)
+
+    def test_canonical_and_language_links_name_the_website(self):
+        for (lang, key), (_, content, _) in self.pages.items():
+            urls = {
+                code: "https://staffeta.de/"
+                + ("en/" if code == "en" else "")
+                + ("" if key == "index" else build.PAGES[key][position])
+                for position, code in enumerate(build.LANGUAGES)
+            }
+            with self.subTest(lang=lang, page=key):
+                self.assertIn(f'<link rel="canonical" href="{urls[lang]}">', content)
+                for code, url in urls.items():
+                    self.assertIn(f'<link rel="alternate" hreflang="{code}" href="{url}">', content)
+
+
+class TestOperatorDetails(unittest.TestCase):
+    """Alle Angaben kommen aus der Betreiberdatei; ohne Pflichtangaben entsteht nichts."""
+
+    def pages(self, **changes):
+        return build.render_site({**build.SAMPLE, **changes})
+
+    def test_empty_example_file_stops_and_names_the_fields(self):
+        example = json.loads((SOURCE_DIR.parent / "deploy" / "betreiber.example.json").read_text(encoding="utf-8"))
+        code, output = run_build(example)
+        self.assertEqual(code, 1)
+        for name in ("operator_name", "street", "postal_code", "city", "email", "server_location", "website_log_days"):
+            self.assertIn(f"{name}: fehlt", output)
+
+    def test_each_required_field_stops_the_build_and_keeps_the_old_state(self):
+        required = ("operator_name", "street", "postal_code", "city", "email", "website_url", "website_hosting",
+                    "server_location", "hosting_provider", "website_log_days")
+        with tempfile.TemporaryDirectory() as folder:
+            target = pathlib.Path(folder) / "aus"
+            self.assertEqual(run_build(build.SAMPLE, target=target)[0], 0)
+            before = (target / "impressum.html").read_bytes()
+            for name in required:
+                for empty in ("", "   "):
+                    with self.subTest(name=name):
+                        code, output = run_build({**build.SAMPLE, name: empty}, target=target)
+                        self.assertEqual(code, 1)
+                        self.assertIn(f"{name}: fehlt", output)
+                        self.assertEqual((target / "impressum.html").read_bytes(), before)
+            self.assertEqual(sorted(path.name for path in pathlib.Path(folder).iterdir()), ["aus"])
+
+    def test_wrong_values_stop_without_printing_them(self):
+        for name, value in (
+            ("public_site", False),
+            ("email", "geheim-ohne-at"),
+            ("website_url", "ftp://geheim.example"),
+            ("demo_url", "https://geheim:wort@beispiel.example"),
+            ("app_url", "javascript:geheim"),
+            ("website_log_days", "geheim"),
+            ("website_log_days", "999"),
+            ("website_hosting", "geheim"),
+            ("server_location", "geheim"),
+            ("operator_name", "geheim\nzweite Zeile"),
+            ("city", "geheim" * 40),
+            ("unbekannt", "geheim"),
+        ):
+            with self.subTest(name=name):
+                code, output = run_build({**build.SAMPLE, name: value})
+                self.assertEqual(code, 1)
+                self.assertIn(f"{name}:", output)
+                self.assertNotIn("geheim", output)
+
+    def test_foreign_folder_is_never_replaced(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (pathlib.Path(folder) / "wichtig.txt").write_text("bleibt", encoding="utf-8")
+            code, _ = run_build(build.SAMPLE, target=folder)
+            self.assertEqual(code, 1)
+            self.assertEqual((pathlib.Path(folder) / "wichtig.txt").read_text(encoding="utf-8"), "bleibt")
+
+    def test_values_are_escaped_and_not_expanded(self):
+        attack = "<script>alert(1)</script>\"'&{{email}}"
+        for name in ("operator_name", "legal_form", "represented_by", "phone", "contact_hint", "impressum_extra",
+                     "supervisory_authority", "hosting_provider", "country"):
+            with self.subTest(name=name):
+                pages = self.pages(**{name: attack})
+                pages["folie"] = build.render_slides({**build.SAMPLE, name: attack}).split("KONTAKT:ANFANG")[1]
+                for content in pages.values():
+                    self.assertNotIn("<script", content)
+                    self.assertNotIn(attack, content)
+                self.assertTrue(
+                    any("&lt;script&gt;alert(1)&lt;/script&gt;&quot;&#x27;&amp;{{email}}" in page for page in pages.values())
+                )
+
+    def test_mail_and_phone_links(self):
+        contact = self.pages(email="a+b&c@beispiel.example", phone="+49 (0) 000 / 11-22")["kontakt.html"]
+        self.assertIn('href="mailto:a%2Bb%26c@beispiel.example"', contact)
+        self.assertIn("a+b&amp;c@beispiel.example</a>", contact)
+        self.assertIn('href="tel:+490001122"', contact)
+        self.assertNotIn("tel:", self.pages(phone="")["kontakt.html"])
+        self.assertNotIn("Telefon", self.pages(phone="")["impressum.html"])
+
+    def test_empty_optional_fields_leave_no_heading(self):
+        empty = dict.fromkeys(("legal_form", "represented_by", "phone", "supervisory_authority"), "")
+        pages = self.pages(**empty)
+        for heading in ("Vertreten durch", "Registereintrag", "Umsatzsteuer", "Inhaltlich verantwortlich", "Telefon"):
+            self.assertNotIn(heading, pages["impressum.html"])
+        self.assertNotIn("Zuständig:", pages["datenschutz.html"])
+        full = self.pages(register_entry="Beispielregister 1", vat_id="DE000000000", content_responsible="Beispielperson")
+        for heading in ("Vertreten durch", "Registereintrag", "Umsatzsteuer", "Inhaltlich verantwortlich"):
+            self.assertIn(heading, full["impressum.html"])
+
+    def test_privacy_page_matches_the_hosting(self):
+        own = self.pages()
+        self.assertIn("führt kein Zugriffsprotokoll", own["datenschutz.html"])
+        self.assertIn("keeps no access log", own["en/privacy.html"])
+        self.assertIn("Beispiel-Rechenzentrum", own["datenschutz.html"])
+        logged = self.pages(website_log_days="7")
+        self.assertIn("löscht sie nach 7 Tagen", logged["datenschutz.html"])
+        self.assertIn("deletes them after 7 days", logged["en/privacy.html"])
+        self.assertNotIn("kein Zugriffsprotokoll", logged["datenschutz.html"])
+        github = {**build.SAMPLE, "website_hosting": "github_pages", "website_log_days": "", "hosting_provider": ""}
+        build.check(github)
+        github_pages = build.render_site(github)
+        self.assertIn("Die Seite liegt bei GitHub Pages", github_pages["datenschutz.html"])
+        self.assertIn("hosted by GitHub Pages", github_pages["en/privacy.html"])
+        self.assertNotIn("Zugriffsprotokoll", github_pages["datenschutz.html"])
+
+    def test_github_pages_never_gets_a_site_for_the_own_server(self):
+        self.assertEqual(run_build(build.SAMPLE, "--hosting", "github_pages")[0], 1)
+
+    def test_optional_addresses_can_be_empty(self):
+        pages = self.pages(demo_url="", app_url="", repository_url="")
+        for name in ("index.html", "en/index.html"):
+            self.assertNotIn("pub-live", pages[name])
+            self.assertEqual(pages[name].split("</section>")[0].count("pub-button primary"), 1)
+            self.assertNotIn('href=""', pages[name])
+        self.assertNotIn("Vorführung", pages["datenschutz.html"])
+
+    def test_signpost_has_no_operator_details(self):
+        pages = build.render_signpost("https://staffeta.de")
+        self.assertEqual(set(pages), {"index.html", "404.html", "en/index.html"})
+        self.assertIn('content="0; url=https://staffeta.de/"', pages["index.html"])
+        self.assertIn('<link rel="canonical" href="https://staffeta.de/en/">', pages["en/index.html"])
+        for content in pages.values():
+            self.assertNotIn("mailto:", content)
+            self.assertNotIn("{{", content)
+
+    def test_contact_slide_uses_the_same_file(self):
+        source = (build.SLIDES / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("@", source.split("KONTAKT:ANFANG")[1])
+        slides = build.render_slides(build.SAMPLE)
+        self.assertEqual(slides.count('<section class="slide'), source.count('<section class="slide'))
+        self.assertIn(f"1 / {source.count('<section class=\"slide')}", source)
+        for value in (build.SAMPLE["operator_name"], build.SAMPLE["email"], "demo.staffeta.de"):
+            self.assertIn(value, slides)
+
+
 if __name__ == "__main__":
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(TestSiteIntegrity)
-    suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(TestEnglishSite))
+    suite = unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])
     runner = unittest.TextTestRunner(verbosity=2)
     result = runner.run(suite)
     sys.exit(0 if result.wasSuccessful() else 1)
