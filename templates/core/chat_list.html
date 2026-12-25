@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Alle Chats" %} | {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-heading narrow">
+  <h1>{% translate "Alle Chats" %}</h1>
+</header>
+{% include "core/_chat_tabs.html" with chat_tab="all" %}
+<section class="narrow" data-chat-list data-url="{% url 'chat_overview' %}" data-context="{{ page_context }}">
+  {{ overview|json_script:"chat-overview-json" }}
+  <p class="chat-status" data-chat-list-status role="status"></p>
+  <div class="section-block chat-list" data-chat-list-rows></div>
+  <p class="hint">{% translate "Wie viel du gelesen hast, siehst nur du." %}</p>
+</section>
+<noscript><p class="notice">{% translate "Der Chat braucht JavaScript, weil die Nachrichten erst im Browser entschlüsselt werden." %}</p></noscript>
+<script src="{% static 'core/chat_media.js' %}" defer></script>
+<script src="{% static 'core/chat_list.js' %}" defer></script>
+{% endblock %}

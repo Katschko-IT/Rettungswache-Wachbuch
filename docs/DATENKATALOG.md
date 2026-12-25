@@ -3264,6 +3264,7 @@ Rückmeldung mit Text, Bewertung, freiwillig Name und E-Mail
 | `wachbuch-push` | localStorage | nur bei eingeschaltetem Web-Push: Prüfwerte, für welches Konto dieser Browser Push erneuert und wann er zuletzt gefragt hat |
 | `staffeta-chat-trust-…` | localStorage | nur bei eingeschaltetem Chat: je Konto die Konto-IDs der Kollegen mit bekannter oder bestätigter Sicherheitsnummer und wer in einer Unterhaltung mitliest; keine Namen, Texte oder Schlüssel; bleibt beim Abmelden, damit ein ausgetauschter Schlüssel auffällt |
 | `staffeta-chat-media-notice-…` | localStorage | Hinweis zu Bildern und Videos im Chat gelesen; Wert immer 1 |
+| `staffeta-chat-background-…` | localStorage | je Konto der Name des gewählten Hintergrundbilds im Chat; nur nach eigener Auswahl |
 | privater Chat-Schlüssel | sessionStorage | nur bei eingeschaltetem Chat; im Speicher liegt nur eine Hälfte, die andere im offenen Fenster (window.name); „Sperren“ und Abmelden löschen beide |
 | Service Worker | Browser-Cache | Programmdateien, Offline-Seite und zuletzt aufgerufene Seiten für die Anzeige ohne Netz, nie Chat und Post; Abmelden leert den Cache; auf Wachenterminals gesperrt |
 | App | Gerät | App-Token im sicheren Speicher; Lesecache ab App 1.1 laut docs/CLIENT-OFFLINE-CONTRACT.md |

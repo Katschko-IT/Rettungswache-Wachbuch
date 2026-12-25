@@ -31,6 +31,7 @@ from .chat_media import (
     upload_payload,
 )
 from .messaging import (
+    conversation_blockers,
     key_fingerprint,
     ordered_pair,
     parse_user_ids,
@@ -238,10 +239,9 @@ def private_chat_thread(request, pk):
         "core/private_chat_thread.html",
         {
             **chat_service.thread_context(
-                chat_service.visible_messages(station, conversation=conversation),
-                public_keys_for_users([request.user, other]),
-                request.membership,
+                public_keys_for_users([request.user, other]), request.membership, conversation=conversation
             ),
+            "is_blocked": request.user.pk in conversation_blockers(conversation),
             "conversation": conversation,
             "other": other,
         },
@@ -258,9 +258,9 @@ def private_chat_updates(request, pk):
         raise Http404
     return chat_service.updates_response(
         request,
-        chat_service.visible_messages(station, conversation=conversation),
         public_keys_for_users([request.user, conversation.other_user(request.user)]),
         request.membership,
+        conversation=conversation,
     )
 
 

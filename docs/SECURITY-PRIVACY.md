@@ -198,9 +198,12 @@ Unterlagen dafür:
   sie jede andere Person selbst. Gruppenname und Mitgliederliste sind nicht
   verschlüsselt. Entschlüsselter Text steht nur in der offenen Seite: Sperren,
   Abmelden, entzogener Zugriff und Verlassen der Seite leeren ihn; Chat und Post
-  tragen `no-store` und liegen nicht im Cache des Service Workers. Nachgeladen
-  wird alle 15 Sekunden, solange die Seite sichtbar und entsperrt ist; am
-  Wachenterminal verlängert das die Sitzung nicht
+  tragen `no-store` und liegen nicht im Cache des Service Workers. Solange die Seite
+  sichtbar und entsperrt ist, fragt sie alle 3 Sekunden nur den Stand ab und lädt den
+  Verlauf bei einer Änderung nach; am Wachenterminal verlängert das die Sitzung nicht.
+  Nicht zugestellte Nachrichten stehen nur in der offenen Seite und gehen beim
+  Neuladen verloren. Die Chatliste zeigt den Anfang der letzten Nachricht nur, wenn
+  der Schlüssel in diesem Fenster entsperrt ist
 - Stand, Übersicht, Löschen, Melden und Sperren (`core/chat_threads.py`,
   [`adr/0005-chat-schneller-und-bequemer.md`](adr/0005-chat-schneller-und-bequemer.md)):
   Lesestände und Sperren sieht nur die Person selbst; es gibt keine Lesebestätigung und

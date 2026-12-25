@@ -13,7 +13,7 @@
   <p class="notice">{% translate "Zum Lesen und Schreiben brauchst du zuerst einen eigenen Schlüssel." %} <a href="{% url 'crypto_setup' %}">{% translate "Chat-Schlüssel einrichten" %}</a></p>
 {% else %}
 {% if current_membership.station.chat_media_enabled %}{% url 'chat_media_upload' as media_url %}{% endif %}
-<section class="chat-thread" data-chat data-viewer-id="{{ viewer_id }}" data-peer-id="{{ other.pk|stringformat:'d' }}" data-context="{{ page_context }}" data-updates-url="{% url 'private_chat_updates' conversation.pk %}" data-avatar-url="{% url 'avatar_image' 0 %}" data-needs-all="1"{% if media_url %} data-media-url="{{ media_url }}" data-media-scope="private:{{ conversation.pk|stringformat:'d' }}"{% endif %}>
+<section class="chat-thread" data-chat data-scope="private:{{ conversation.pk|stringformat:'d' }}" data-viewer-id="{{ viewer_id }}" data-peer-id="{{ other.pk|stringformat:'d' }}" data-context="{{ page_context }}" data-updates-url="{% url 'private_chat_updates' conversation.pk %}" data-avatar-url="{% url 'avatar_image' 0 %}" data-needs-all="1"{% if media_url %} data-media-url="{{ media_url }}" data-media-scope="private:{{ conversation.pk|stringformat:'d' }}"{% endif %}>
   {{ feed_json|json_script:"private-feed-json" }}
   {{ members_json|json_script:"private-members-json" }}
   {% include "core/_chat_thread.html" %}
@@ -22,6 +22,7 @@
 <script src="{% static 'core/chat_media.js' %}" defer></script>
 <script src="{% static 'core/chat_trust.js' %}" defer></script>
 <script src="{% static 'core/key_qr.js' %}" defer></script>
+<script src="{% static 'core/chat_background.js' %}" defer></script>
 <script src="{% static 'core/chat.js' %}" defer></script>
 {% endif %}
 {% endblock %}

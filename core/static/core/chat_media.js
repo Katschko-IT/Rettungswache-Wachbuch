@@ -606,6 +606,16 @@
     }
   }
 
+  /** Für Zitate, Kopieren und Chatliste: der Text und eine Kurzform, die auch Dateien nennt. */
+  function describe(plain) {
+    const message = parsePlaintext(plain);
+    const kind = message.media && message.media.kind === "video" ? wbT("media_video", "Video") : wbT("media_image", "Bild");
+    return {
+      text: message.text,
+      summary: message.hasMedia ? `${kind}${message.text ? `: ${message.text}` : ""}` : message.text,
+    };
+  }
+
   // --- Auswahl im Schreibfeld -------------------------------------------------------
 
   function noticeSeen(key) {
@@ -618,7 +628,8 @@
 
   /**
    * Bindet Auswahl, Hinweis und Vorschau. ``pending()`` sagt, ob eine Datei
-   * gewählt ist; ``send(text)`` lädt sie hoch und liefert Klartext und media_ids.
+   * gewählt ist. ``take()`` nimmt sie aus dem Schreibfeld; ihr ``send(text, say)``
+   * lädt sie hoch und liefert Klartext und media_ids.
    */
   function bindCompose(compose, options) {
     const root = compose.querySelector("[data-media-compose]");
@@ -723,29 +734,32 @@
     return {
       pending: () => prepared !== null,
       reset: clear,
-      async send(text) {
-        const file = await prepared;
-        const secret = await encryptBytes(file.bytes);
-        let id;
-        status.textContent = wbT("media_uploading", "Datei wird hochgeladen …");
-        try {
-          id = await upload(options.baseUrl, options.scope, secret.cipher);
-        } finally {
-          status.textContent = "";
-        }
-        const media = {
-          id,
-          kind: file.kind,
-          mime: KINDS[file.kind].mime,
-          size: file.bytes.length,
-          width: file.width,
-          height: file.height,
-          duration_ms: file.durationMs,
-          key: secret.key,
-          nonce: secret.nonce,
-          sha256: secret.sha256,
+      take() {
+        const waiting = prepared;
+        const name = label.textContent;
+        clear();
+        return {
+          label: name,
+          async send(text, say) {
+            const file = await waiting;
+            const secret = await encryptBytes(file.bytes);
+            say(wbT("media_uploading", "Datei wird hochgeladen …"));
+            const id = await upload(options.baseUrl, options.scope, secret.cipher);
+            const media = {
+              id,
+              kind: file.kind,
+              mime: KINDS[file.kind].mime,
+              size: file.bytes.length,
+              width: file.width,
+              height: file.height,
+              duration_ms: file.durationMs,
+              key: secret.key,
+              nonce: secret.nonce,
+              sha256: secret.sha256,
+            };
+            return { plaintext: JSON.stringify({ staffeta: 1, text, media: [media] }), mediaIds: [id] };
+          },
         };
-        return { plaintext: JSON.stringify({ staffeta: 1, text, media: [media] }), mediaIds: [id] };
       },
     };
   }
@@ -755,5 +769,5 @@
     [...liveUrls].forEach(release);
   }
 
-  window.StaffetaChatMedia = { bindCompose, renderMessage, releaseAll };
+  window.StaffetaChatMedia = { bindCompose, describe, renderMessage, releaseAll };
 })();

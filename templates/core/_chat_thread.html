@@ -8,21 +8,28 @@
   <p>{% translate "Die Nachrichten sind gesperrt. Mit deiner Passphrase werden sie nur in diesem Browser lesbar." %}</p>
   <button type="button" class="button primary" data-chat-unlock>{% translate "Entsperren" %}</button>
 </div>
-<div class="chat-open" data-chat-open hidden>
+<div class="chat-open" data-chat-open data-state-url="{% url 'chat_state' %}" data-read-url="{% url 'chat_read' %}" data-delete-url="{% url 'chat_delete' %}" data-report-url="{% url 'chat_report' %}" data-block-url="{% url 'chat_block' %}" data-has-more="{{ has_more|yesno:'1,0' }}" data-blocked="{{ is_blocked|yesno:'1,0,0' }}" hidden>
   <div class="chat-log" data-chat-log role="log" tabindex="0" aria-label="{% translate 'Nachrichten' %}">
+    <button type="button" class="button secondary chat-older" data-chat-older hidden>{% translate "Ältere Nachrichten laden" %}</button>
     <p class="empty-state" data-chat-empty>{% translate "Noch keine Nachrichten." %}</p>
   </div>
   <button type="button" class="button secondary chat-newer" data-chat-newer hidden>{% translate "Neue Nachrichten" %}</button>
   <p class="hint" data-chat-missing hidden></p>
   {% include "core/_chat_key_warnings.html" %}
   <p class="hint chat-recipients" data-chat-recipients></p>
+  {% if other %}<div class="notice chat-blocked" data-chat-blocked hidden>
+    <p>{% translate "Du hast diese Person blockiert. Hier könnt ihr euch beide nicht schreiben." %}</p>
+    <button type="button" class="button secondary" data-chat-unblock>{% translate "Freigeben" %}</button>
+  </div>{% endif %}
   <form class="form-card chat-compose" data-chat-compose autocomplete="off">
-    <p><label>{% translate "Nachricht" %} <textarea data-secret="body" rows="2" maxlength="500" autocomplete="off" required></textarea></label></p>
-    {% if media_url %}{% include "core/_chat_media_compose.html" %}{% endif %}
-    <div class="chat-actions">
-      <button class="button primary" type="submit">{% translate "Verschlüsselt senden" %}</button>
-      <button class="button secondary" type="button" data-chat-lock>{% translate "Sperren" %}</button>
+    <div class="chat-reply" data-chat-reply hidden>
+      <p><strong>{% translate "Antwort auf" %}</strong> <span class="chat-quote" data-chat-reply-text></span></p>
+      <button type="button" class="icon-button" data-chat-reply-cancel aria-label="{% translate 'Nicht antworten' %}">{% include "core/_icon.html" with name="x" %}</button>
     </div>
+    <p><label>{% translate "Nachricht" %} <textarea data-secret="body" rows="2" maxlength="{{ text_max|stringformat:'d' }}" autocomplete="off" required></textarea></label></p>
+    <p class="hint" data-chat-count></p>
+    {% if media_url %}{% include "core/_chat_media_compose.html" %}{% endif %}
+    <button class="button primary" type="submit">{% translate "Verschlüsselt senden" %}</button>
   </form>
   <details class="chat-members">
     <summary>{% translate "Empfänger und Sicherheitsnummern" %} (<span data-chat-member-count>0</span>)</summary>
@@ -31,5 +38,42 @@
     <div class="chat-key-qr" data-chat-own-qr></div>
     <ul data-chat-members></ul>
   </details>
+  <p class="field chat-background-choice"><label>{% translate "Hintergrundbild" %}
+    <select data-chat-background="{{ viewer_id|stringformat:'d' }}">
+      <option value="">{% translate "Ohne" %}</option>
+      {% for choice in backgrounds %}<option value="{{ choice.name }}" data-light="{{ choice.light }}" data-dark="{{ choice.dark }}">{{ choice.label }}</option>{% endfor %}
+    </select></label></p>
+  <div class="chat-actions">
+    <button class="button secondary" type="button" data-chat-lock>{% translate "Chat sperren" %}</button>
+    {% if other %}<button type="button" class="button secondary" data-chat-block>{% translate "Person blockieren" %}</button>{% endif %}
+  </div>
 </div>
+{# Aktionen zu einer Nachricht und Meldung an die Verwaltung (ADR-0005) #}
+<dialog class="chat-dialog" data-chat-actions aria-labelledby="chat-actions-title">
+  <h2 id="chat-actions-title" data-chat-actions-title></h2>
+  <button type="button" class="button secondary" data-chat-do-reply>{% translate "Antworten" %}</button>
+  <button type="button" class="button secondary" data-chat-do-copy>{% translate "Text kopieren" %}</button>
+  <button type="button" class="button secondary" data-chat-do-report>{% translate "Melden" %}</button>
+  <button type="button" class="button secondary" data-chat-do-hide>{% translate "Für alle ausblenden" %}</button>
+  <button type="button" class="button danger" data-chat-do-delete>{% translate "Für alle löschen" %}</button>
+  <button type="button" class="button secondary" data-chat-actions-close>{% translate "Schließen" %}</button>
+</dialog>
+<dialog class="chat-dialog" data-chat-report aria-labelledby="chat-report-title">
+  <form data-chat-report-form>
+    <h2 id="chat-report-title">{% translate "Nachricht melden" %}</h2>
+    <p>{% translate "Dieser Text geht unverschlüsselt an die Verwaltung:" %}</p>
+    <blockquote class="chat-report-text" data-chat-report-text tabindex="0"></blockquote>
+    <p>{% translate "Dazu: wer die Nachricht wann geschrieben hat, dein Name und der Grund. Bilder und Videos gehen nicht mit." %}</p>
+    <p>{% translate "Das lesen die Master-Admins deiner Wache. Auch wer den Server betreibt, kann es lesen. Nach spätestens 180 Tagen wird die Meldung gelöscht." %}</p>
+    <fieldset class="chat-people">
+      <legend>{% translate "Grund" %}</legend>
+      {% for value, label in report_reasons %}<label><input type="radio" name="reason" value="{{ value }}" required><span>{{ label }}</span></label>{% endfor %}
+    </fieldset>
+    <p class="chat-status" data-chat-report-error role="alert"></p>
+    <div class="chat-media-notice-actions">
+      <button type="button" class="button secondary" data-chat-report-cancel>{% translate "Abbrechen" %}</button>
+      <button type="submit" class="button primary">{% translate "Meldung senden" %}</button>
+    </div>
+  </form>
+</dialog>
 <noscript><p class="notice">{% translate "Der Chat braucht JavaScript, weil die Nachrichten erst im Browser entschlüsselt werden." %}</p></noscript>

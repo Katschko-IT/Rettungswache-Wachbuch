@@ -7,6 +7,9 @@ Seitencache bleiben, deshalb überall ``no-store``.
 
 from __future__ import annotations
 
+import json
+from functools import wraps
+
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
@@ -15,6 +18,7 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop as _noop
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -29,6 +33,113 @@ MODERATORS = {Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN}
 
 def _is_json(request) -> bool:
     return request.headers.get("Content-Type", "").startswith("application/json")
+
+
+# --- Übersicht, Stand und Aktionen (docs/adr/0005-chat-schneller-und-bequemer.md) ---
+
+
+def _json_view(view):
+    """Adresse für chat.js und chat_list.js: gleiche Rechte und Fehler wie in der Token-API."""
+
+    @wraps(view)
+    def wrapped(request):
+        try:
+            data = view(request)
+        except chat_service.ChatError as exc:
+            return JsonResponse({"ok": False, "error": _(exc.message)}, status=exc.status)
+        return JsonResponse({"ok": True, **(data or {})})
+
+    return membership_required(CONTENT_ROLES)(station_module_required("chat_enabled")(never_cache(wrapped)))
+
+
+def _find_thread(request, scope):
+    return chat_threads.find_thread(scope, user=request.user, station=request.membership.station)
+
+
+def _action(request):
+    """JSON-Körper und die Angaben für ``chat_threads``."""
+    try:
+        body = json.loads(request.body.decode("utf-8"))
+    except UnicodeDecodeError, json.JSONDecodeError:
+        body = None
+    if not isinstance(body, dict):
+        raise chat_service.ChatError(_noop("Ungültige Anfrage."), status=400)
+    return body, {"user": request.user, "station": request.membership.station}
+
+
+def _overview_rows(membership):
+    """Übersicht der Token-API, dazu die Adresse der Seite."""
+    names = {"private": "private_chat_thread", "group": "chat_group_thread"}
+    rows = chat_threads.overview(membership)
+    for row in rows:
+        kind, _sep, pk = row["scope"].partition(":")
+        if pk:
+            row["url"] = reverse(names[kind], args=[pk])
+        else:
+            row["url"], row["title"] = reverse("chat"), _("Wachenchat")
+    return rows
+
+
+@membership_required(CONTENT_ROLES)
+@station_module_required("chat_enabled")
+@never_cache
+@require_GET
+def chat_list(request):
+    return render(
+        request,
+        "core/chat_list.html",
+        {
+            "overview": _overview_rows(request.membership),
+            "page_context": chat_service.page_context(request.membership),
+        },
+    )
+
+
+@require_GET
+@_json_view
+def chat_overview(request):
+    return {
+        "context": chat_service.page_context(request.membership),
+        "results": _overview_rows(request.membership),
+    }
+
+
+@require_GET
+@_json_view
+def chat_state(request):
+    thread = _find_thread(request, request.GET.get("scope"))
+    return {
+        "context": chat_service.page_context(request.membership),
+        "cursor": chat_threads.thread_cursor(request.membership.station, thread),
+    }
+
+
+@require_POST
+@_json_view
+def chat_read(request):
+    body, who = _action(request)
+    chat_threads.mark_read(body.get("message_id"), thread=_find_thread(request, body.get("scope")), **who)
+
+
+@require_POST
+@_json_view
+def chat_delete(request):
+    body, who = _action(request)
+    chat_threads.delete_message(body.get("message_id"), thread=_find_thread(request, body.get("scope")), **who)
+
+
+@require_POST
+@_json_view
+def chat_report(request):
+    body, who = _action(request)
+    chat_threads.report_message(body, thread=_find_thread(request, body.get("scope")), **who)
+
+
+@require_POST
+@_json_view
+def chat_block(request):
+    body, who = _action(request)
+    chat_threads.set_block(body.get("user_id"), body.get("blocked"), **who)
 
 
 # --- Wachenchat ---------------------------------------------------------------
@@ -54,11 +165,7 @@ def chat(request):
         request,
         "core/chat.html",
         {
-            **chat_service.thread_context(
-                chat_service.visible_messages(station),
-                public_keys_for_users(station_content_users(station)),
-                request.membership,
-            ),
+            **chat_service.thread_context(public_keys_for_users(station_content_users(station)), request.membership),
             "can_moderate": request.membership.role in MODERATORS,
         },
     )
@@ -68,13 +175,8 @@ def chat(request):
 @station_module_required("chat_enabled")
 @require_GET
 def chat_updates(request):
-    station = request.membership.station
-    return chat_service.updates_response(
-        request,
-        chat_service.visible_messages(station),
-        public_keys_for_users(station_content_users(station)),
-        request.membership,
-    )
+    members = public_keys_for_users(station_content_users(request.membership.station))
+    return chat_service.updates_response(request, members, request.membership)
 
 
 @membership_required(MODERATORS)
@@ -190,11 +292,7 @@ def chat_group_thread(request, pk):
         request,
         "core/chat_group_thread.html",
         {
-            **chat_service.thread_context(
-                chat_service.visible_messages(request.membership.station, group=group),
-                chat_service.group_member_keys(group),
-                request.membership,
-            ),
+            **chat_service.thread_context(chat_service.group_member_keys(group), request.membership, group=group),
             "group": group,
         },
     )
@@ -206,10 +304,7 @@ def chat_group_thread(request, pk):
 def chat_group_updates(request, pk):
     group = _own_group_or_404(request, pk)
     return chat_service.updates_response(
-        request,
-        chat_service.visible_messages(request.membership.station, group=group),
-        chat_service.group_member_keys(group),
-        request.membership,
+        request, chat_service.group_member_keys(group), request.membership, group=group
     )
 
 

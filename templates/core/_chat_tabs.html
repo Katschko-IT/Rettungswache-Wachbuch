@@ -1,5 +1,6 @@
 {% load i18n %}
 <nav class="chat-tabs" aria-label="{% translate 'Nachrichtenbereiche' %}">
+  <a href="{% url 'chat_list' %}"{% if chat_tab == 'all' %} aria-current="page"{% endif %}>{% translate "Alle" %}</a>
   <a href="{% url 'chat' %}"{% if chat_tab == 'station' %} aria-current="page"{% endif %}>{% translate "Wachenchat" %}</a>
   <a href="{% url 'chat_groups' %}"{% if chat_tab == 'groups' %} aria-current="page"{% endif %}>{% translate "Gruppen" %}</a>
   <a href="{% url 'private_chat_home' %}"{% if chat_tab == 'private' %} aria-current="page"{% endif %}>{% translate "Einzelchats" %}</a>

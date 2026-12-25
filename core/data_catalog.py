@@ -2179,6 +2179,7 @@ EVALUATION_URL_RE = re.compile(r"export|csv|report|auswertung|geraetepass|audit_
 
 # Treffer von EVALUATION_URL_RE, die keine Auswertung sind.
 NOT_EVALUATIONS = {
+    "chat_report": "nimmt eine Meldung aus dem Chat entgegen, keine Auswertung",
     "api_v1_chat_report": "nimmt eine Meldung aus dem Chat entgegen, keine Auswertung",
     "administration_chat_report_close": "Knopf „Als erledigt markieren“, keine Auswertung",
     "fleet_vehicle_defect_report": "Formular zum Melden eines Mangels am Fahrzeug, keine Auswertung",
@@ -2535,6 +2536,11 @@ def _device_section() -> list[str]:
             "`staffeta-chat-media-notice-…`",
             "localStorage",
             "Hinweis zu Bildern und Videos im Chat gelesen; Wert immer 1",
+        ),
+        (
+            "`staffeta-chat-background-…`",
+            "localStorage",
+            "je Konto der Name des gewählten Hintergrundbilds im Chat; nur nach eigener Auswahl",
         ),
         (
             "privater Chat-Schlüssel",

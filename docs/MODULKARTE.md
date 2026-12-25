@@ -47,6 +47,7 @@ Abhängigkeiten sind nur nach unten zulässig (höhere Ebene darf niedrigere Ebe
 | `core.holidays` | `calendar` | 2 Fachmodule |
 | `core.management.commands.sync_waste_calendar` | `calendar` | 2 Fachmodule |
 | `core.waste_sync` | `calendar` | 2 Fachmodule |
+| `core.chat_backgrounds` | `chat` | 2 Fachmodule |
 | `core.chat_delivery` | `chat` | 2 Fachmodule |
 | `core.chat_identity` | `chat` | 2 Fachmodule |
 | `core.chat_media` | `chat` | 2 Fachmodule |

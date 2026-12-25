@@ -21,6 +21,7 @@ from django.utils.translation import gettext
 from django.utils.translation import gettext_noop as _
 
 from .avatars import initials_for
+from .chat_backgrounds import background_choices
 from .chat_delivery import deliver_message
 from .chat_identity import notify_group_members
 from .chat_media import RATE_WINDOW_SECONDS, ChatMediaError
@@ -36,6 +37,7 @@ from .models import (
     ChatGroup,
     ChatGroupMember,
     ChatMessage,
+    ChatReport,
     GroupMessage,
     Membership,
     PrivateConversation,
@@ -50,6 +52,7 @@ if TYPE_CHECKING:
     from django.contrib.auth.models import User
 
 HISTORY_LIMIT = 80
+TEXT_MAX = 2000
 GROUP_NAME_MAX = 120
 MAX_CURSOR = 2**63 - 1
 
@@ -135,9 +138,8 @@ def history(viewer: User, station: Station, **thread: Any) -> dict[str, Any]:
     return {"results": [feed_item(item, viewer) for item in rows], "has_more": has_more}
 
 
-def web_feed(messages: QuerySet[Any], viewer: User) -> list[dict[str, Any]]:
-    """Die neuesten Nachrichten wie ``history``, dazu Initialen und Profilbild für die Webseite."""
-    rows = list(reversed(messages[:HISTORY_LIMIT]))
+def _web_items(rows: list[Any], viewer: User) -> list[dict[str, Any]]:
+    """Nachrichten wie in ``history``, dazu Initialen und Profilbild für die Webseite."""
     # Nur die IDs: Die Bilder selbst blieben sonst bei jedem Nachladen im Speicher.
     with_avatar = set(
         UserProfile.objects.filter(user_id__in={item.author_id for item in rows}, avatar__isnull=False)
@@ -158,39 +160,60 @@ def page_context(membership: Membership) -> str:
     return f"{membership.station_id}:{membership.user_id}"
 
 
-def thread_context(messages: QuerySet[Any], members: list[dict[str, Any]], membership: Membership) -> dict[str, Any]:
+def thread_context(members: list[dict[str, Any]], membership: Membership, **thread: Any) -> dict[str, Any]:
     """Gemeinsamer Inhalt der drei Verlaufsseiten (``templates/core/_chat_thread.html``)."""
     viewer = membership.user
-    feed = web_feed(messages, viewer)
+    rows, has_more = history_page(membership.station, **thread)
+    feed = _web_items(rows, viewer)
     return {
         "feed": feed,
         "feed_json": json.dumps(feed),
+        "has_more": has_more,
         "members_json": json.dumps(members),
         "has_keys": UserCryptoIdentity.objects.filter(user=viewer).exists(),
         "viewer_id": viewer.pk,
         "page_context": page_context(membership),
+        "text_max": TEXT_MAX,
+        "backgrounds": background_choices(),
+        "report_reasons": ChatReport.Reason.choices,
     }
 
 
-def updates_response(
-    request: HttpRequest, messages: QuerySet[Any], members: list[dict[str, Any]], membership: Membership
-) -> JsonResponse:
-    """Neues seit ``?nach=<id>``; ``ids`` nennt alles Sichtbare, damit Ausgeblendetes verschwindet.
+def _number(raw: str | None) -> int:
+    return min(int(raw), MAX_CURSOR) if raw and raw.isascii() and raw.isdigit() and len(raw) < 20 else 0
 
-    ``context`` ändert sich, wenn in einem anderen Fenster Wache oder Konto
-    gewechselt wurde; die offene Seite sperrt sich dann.
+
+def updates_response(
+    request: HttpRequest, members: list[dict[str, Any]], membership: Membership, **thread: Any
+) -> JsonResponse:
+    """Neues seit ``?nach=<id>`` oder mit ``?before=<id>`` die Seite davor.
+
+    ``ids`` nennt alles Sichtbare ab ``?ab=<id>`` (älteste geladene Nachricht),
+    damit Gelöschtes verschwindet; ohne ``ab`` nur die neuesten. ``context``
+    ändert sich, wenn in einem anderen Fenster Wache oder Konto gewechselt
+    wurde; die offene Seite sperrt sich dann.
     """
-    raw = request.GET.get("nach", "0")
-    after = int(raw) if raw.isascii() and raw.isdigit() and len(raw) < 20 else 0
-    response = JsonResponse(
-        {
-            "ok": True,
-            "context": page_context(membership),
-            "ids": list(messages.values_list("pk", flat=True)[:HISTORY_LIMIT]),
-            "results": web_feed(messages.filter(pk__gt=min(after, MAX_CURSOR)), membership.user),
-            "members": members,
-        }
-    )
+    station = membership.station
+    before, oldest = _number(request.GET.get("before")), _number(request.GET.get("ab"))
+    data: dict[str, Any] = {"ok": True, "context": page_context(membership)}
+    if before:
+        try:
+            rows, data["has_more"] = history_page(station, before=before, **thread)
+        except ChatError as exc:
+            return _error(gettext(exc.message))
+    else:
+        visible = visible_messages(station, **thread)
+        after = _number(request.GET.get("nach"))
+        if after:
+            rows = list(visible.filter(pk__gt=after)[:HISTORY_LIMIT])[::-1]
+        else:
+            rows, data["has_more"] = history_page(station, **thread)
+        start = thread_messages(station, **thread).filter(pk=oldest).first() if oldest else None
+        ids = visible.values_list("pk", flat=True)
+        data["ids"] = list(ids.filter(created_at__gte=start.created_at) if start else ids[:HISTORY_LIMIT])
+        data["members"] = members
+    data["results"] = _web_items(rows, membership.user)
+    response = JsonResponse(data)
     response["Cache-Control"] = "private, no-store"
     return response
 

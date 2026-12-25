@@ -121,6 +121,10 @@ msgstr "%(count)s open"
 msgid "%(count)s offen in der Wache"
 msgstr "%(count)s open in the station"
 
+#: core/templatetags/js_i18n.py
+msgid "%(count)s von %(max)s Zeichen"
+msgstr "%(count)s of %(max)s characters"
+
 #: core/administration_state.py
 msgid "%(count)s von %(total)s an"
 msgstr "%(count)s of %(total)s on"
@@ -542,6 +546,7 @@ msgstr "Stop charging a fee from next month?"
 
 #: templates/base.html
 #: templates/core/_chat_media_notice.html
+#: templates/core/_chat_thread.html
 #: templates/core/administration_checklist_form.html
 #: templates/core/administration_item_form.html
 #: templates/core/birthday_settings.html
@@ -712,6 +717,10 @@ msgstr "Action"
 msgid "Aktionen und strukturierte Vorher/Nachher-Werte, ohne fachliche Freitexte."
 msgstr "Actions and structured before/after values, without operational free text."
 
+#: core/templatetags/js_i18n.py
+msgid "Aktionen zur Nachricht"
+msgstr "Message actions"
+
 #: core/audit_labels.py
 #: templates/core/defects.html
 #: templates/core/display_token_config.html
@@ -826,6 +835,7 @@ msgstr "Acutely due / Expired"
 msgid "Akut fällig / Überfällig"
 msgstr "Acutely due / Overdue"
 
+#: templates/core/_chat_tabs.html
 #: templates/core/administration_roles.html
 #: templates/core/coffee_ledger.html
 #: templates/core/feedback_inbox.html
@@ -857,6 +867,10 @@ msgstr "All movements"
 #: templates/core/coffee_ledger.html
 msgid "Alle Buchungen"
 msgstr "All entries"
+
+#: templates/core/chat_list.html
+msgid "Alle Chats"
+msgstr "All chats"
 
 #: templates/core/orga_dashboard.html
 msgid "Alle Dienstanweisungen"
@@ -1443,6 +1457,11 @@ msgstr "Upcoming municipal waste collections (residual, paper, organic, recyclin
 msgid "Antrocknen"
 msgstr "Drying"
 
+#: templates/core/_chat_thread.html
+msgid "Antwort auf"
+msgstr "Reply to"
+
+#: templates/core/_chat_thread.html
 #: templates/core/safety_training_detail.html
 msgid "Antworten"
 msgstr "Answers"
@@ -1807,10 +1826,6 @@ msgstr "From the public feedback form. Entries are deleted automatically after %
 #: core/forms.py
 msgid "Aus: Der zweite Faktor ist freiwillig und wird allen empfohlen. An: Er ist Pflicht, und jede Person ohne zweiten Faktor richtet ihn sofort ein, bevor sie weiterarbeiten kann."
 msgstr "Off: The second factor is voluntary and recommended to everyone. On: It is mandatory, and everyone without a second factor sets it up right away before they can continue working."
-
-#: core/templatetags/js_i18n.py
-msgid "Ausblenden"
-msgstr "Hide"
 
 #: templates/core/paper_hub.html
 msgid "Ausdrucke sind intern. Sie bleiben im Ordner der Wache; je ein Blatt Fahrzeugübernahme und Desinfektion liegt im Fahrzeug. Beim Neudruck nur alte, leere Blätter vernichten, auch in den Fahrzeugen. Ausgefüllte Blätter gehen an die Wachleitung (Deckblatt, Schritt 5)."
@@ -3115,6 +3130,10 @@ msgid "Bitte wählen"
 msgstr "Please select"
 
 #: core/templatetags/js_i18n.py
+msgid "Bitte zuerst den Hinweis prüfen, dann erneut senden."
+msgstr "Please check the notice first, then send again."
+
+#: core/templatetags/js_i18n.py
 msgid "Bitte zuerst die Warnung über dem Schreibfeld prüfen."
 msgstr "Please check the warning above the message field first."
 
@@ -3335,6 +3354,10 @@ msgstr "Chat"
 #: templates/core/private_chat_thread.html
 msgid "Chat mit"
 msgstr "Chat with"
+
+#: templates/core/_chat_thread.html
+msgid "Chat sperren"
+msgstr "Lock chat"
 
 #: templates/core/privacy.html
 msgid "Chat und Post:"
@@ -3624,6 +3647,10 @@ msgstr "Thank you! Your feedback has arrived."
 msgid "Danke! Deine Zahlung ist eingetragen."
 msgstr "Thank you! Your payment has been recorded."
 
+#: core/templatetags/js_i18n.py
+msgid "Danke. Die Meldung ist bei der Verwaltung deiner Wache."
+msgstr "Thank you. Your station’s administration has received the report."
+
 #: core/site_profile.py
 msgid "Dann sind Impressum und vollständige Kontaktangaben Pflicht."
 msgstr "Then a legal notice and complete contact details are mandatory."
@@ -3850,6 +3877,10 @@ msgstr "This has already been confirmed."
 msgid "Das ist eine Excel-Datei. Bitte in Excel „Speichern unter“ → „CSV UTF-8 (durch Trennzeichen getrennt)“ wählen."
 msgstr "This is an Excel file. In Excel, please choose “Save as” → “CSV UTF-8 (comma delimited)”."
 
+#: templates/core/_chat_thread.html
+msgid "Das lesen die Master-Admins deiner Wache. Auch wer den Server betreibt, kann es lesen. Nach spätestens 180 Tagen wird die Meldung gelöscht."
+msgstr "The master admins of your station will read this. Whoever runs the server can read it too. The report is deleted after 180 days at the latest."
+
 #: core/host_health.py
 msgid "Das letzte automatische Update ist fehlgeschlagen."
 msgstr "The last automatic update failed."
@@ -4066,6 +4097,10 @@ msgstr "Permanent"
 #: templates/core/more.html
 msgid "Dauerhafte Hinweise und Abläufe der Wache zum Nachschlagen."
 msgstr "Permanent notes and procedures of the station for reference."
+
+#: templates/core/_chat_thread.html
+msgid "Dazu: wer die Nachricht wann geschrieben hat, dein Name und der Grund. Bilder und Videos gehen nicht mit."
+msgstr "Also sent: who wrote the message and when, your name and the reason. Pictures and videos are not included."
 
 #: templates/core/push_settings.html
 msgid "Deaktivieren"
@@ -4321,6 +4356,7 @@ msgid "Der CSRF-Schutz erfolgt sitzungsbasiert über die Session (CSRF_USE_SESSI
 msgstr "CSRF protection is session-based via the session (CSRF_USE_SESSIONS=True); no separate CSRF cookie is stored in the browser."
 
 #: templates/core/_chat_thread.html
+#: templates/core/chat_list.html
 #: templates/core/crypto_setup.html
 msgid "Der Chat braucht JavaScript, weil die Nachrichten erst im Browser entschlüsselt werden."
 msgstr "The chat needs JavaScript because messages are only decrypted in the browser."
@@ -5432,6 +5468,10 @@ msgstr "This message confirms that email sending is set up."
 msgid "Diese Nachricht für alle ausblenden? Eine Datei daran wird gelöscht."
 msgstr "Hide this message for everyone? An attached file will be deleted."
 
+#: core/templatetags/js_i18n.py
+msgid "Diese Nachricht für alle löschen? Text und Datei werden entfernt."
+msgstr "Delete this message for everyone? Its text and file will be removed."
+
 #: core/host_health.py
 msgid "Diese Nachricht geht an die Master-Admins dieser Staffeta-Installation. Sie enthält keine Inhalte aus Staffeta, nur den technischen Zustand des Servers."
 msgstr "This message goes to the master admins of this Staffeta installation. It contains no content from Staffeta, only the technical state of the server."
@@ -5447,6 +5487,10 @@ msgstr "This number comes from the server. Unlock first: your browser then calcu
 #: core/templatetags/js_i18n.py
 msgid "Diese Passphrase ist zu leicht zu erraten. Nimm mehrere Wörter ohne Zusammenhang oder einen Vorschlag."
 msgstr "This passphrase is too easy to guess. Use several unrelated words or a suggestion."
+
+#: core/templatetags/js_i18n.py
+msgid "Diese Person blockieren? Ihr könnt euch dann hier nicht mehr schreiben. Wachenchat und Gruppen bleiben, wie sie sind."
+msgstr "Block this person? You will no longer be able to write to each other here. The station chat and groups stay as they are."
 
 #: core/qr_login_views.py
 msgid "Diese QR-Anmeldung ist abgelaufen."
@@ -5598,6 +5642,10 @@ msgstr "This session applies to version %(v)s."
 #: safety/services.py
 msgid "Dieser Termin ist nicht mehr offen."
 msgstr "This session is no longer open."
+
+#: templates/core/_chat_thread.html
+msgid "Dieser Text geht unverschlüsselt an die Verwaltung:"
+msgstr "This text is sent to the administration unencrypted:"
 
 #: core/fleet_views.py
 msgid "Dieser Zustand kann nicht gewählt werden."
@@ -5823,6 +5871,10 @@ msgstr "Urgency:"
 msgid "Drucken"
 msgstr "Print"
 
+#: core/templatetags/js_i18n.py
+msgid "Du"
+msgstr "You"
+
 #: templates/core/administration.html
 msgid "Du bekommst Erinnerungen aus diesem Bereich. Anlegen und ändern können Schichtleitung und Master-Admin."
 msgstr "You receive reminders from this area. Shift leads and master admins can create and change entries."
@@ -5874,6 +5926,10 @@ msgstr "You created the group and therefore remain a member."
 #: core/chat_service.py
 msgid "Du hast diese Person blockiert. Gib sie frei, um ihr zu schreiben."
 msgstr "You have blocked this person. Unblock them to write to them."
+
+#: templates/core/_chat_thread.html
+msgid "Du hast diese Person blockiert. Hier könnt ihr euch beide nicht schreiben."
+msgstr "You have blocked this person. Neither of you can write here."
 
 #: templates/core/sop_detail.html
 msgid "Du hast diese Version (v%(version)s) der Dienstanweisung gelesen und bestätigt. Der Eintrag ist im Audit-Log nachvollziehbar archiviert."
@@ -6925,6 +6981,10 @@ msgid "Erneut festgestellt im Checklisten-Lauf"
 msgstr "Found again in a checklist run"
 
 #: core/templatetags/js_i18n.py
+msgid "Erneut senden"
+msgstr "Send again"
+
+#: core/templatetags/js_i18n.py
 #: templates/registration/qr_wait.html
 msgid "Erneut versuchen"
 msgstr "Try again"
@@ -7597,6 +7657,7 @@ msgstr "Release is only possible once all defects are resolved:"
 msgid "Freigaberegel"
 msgstr "Release rule"
 
+#: templates/core/_chat_thread.html
 #: templates/core/mpg_device_detail.html
 #: templates/core/team.html
 msgid "Freigeben"
@@ -7922,6 +7983,14 @@ msgstr "For checks that serve as evidence. The list is then locked on the shared
 #: templates/core/landing.html
 msgid "Für Rettungswache, Feuerwehr und Behörden"
 msgstr "For ambulance stations, fire services and public agencies"
+
+#: templates/core/_chat_thread.html
+msgid "Für alle ausblenden"
+msgstr "Hide for everyone"
+
+#: templates/core/_chat_thread.html
+msgid "Für alle löschen"
+msgstr "Delete for everyone"
 
 #: templates/core/coffee.html
 #: templates/core/coffee_cash.html
@@ -8433,6 +8502,7 @@ msgstr "Done!"
 msgid "Geschützter Bereich"
 msgstr "Protected area"
 
+#: core/templatetags/js_i18n.py
 #: templates/core/secure_mail_inbox.html
 msgid "Gesendet"
 msgstr "Sent"
@@ -8498,6 +8568,10 @@ msgstr "Locked recalls"
 #: core/administration.py
 msgid "Gesperrtes Medizingerät freigeben"
 msgstr "Release a locked medical device"
+
+#: core/templatetags/js_i18n.py
+msgid "Gestern"
+msgstr "Yesterday"
 
 #: templates/core/it_privacy.html
 msgid "Gestrichelt: der Server der Wache und Dienste, die nur auf Wunsch angefragt werden."
@@ -8602,6 +8676,7 @@ msgstr "Large digital clock, weekday, formatted date and station name."
 
 #: coffee/forms.py
 #: coffee/views.py
+#: templates/core/_chat_thread.html
 #: templates/core/coffee.html
 #: templates/core/coffee_book.html
 #: templates/core/coffee_cash.html
@@ -8872,6 +8947,7 @@ msgstr "Manufacturer service"
 msgid "Hetzner Storage Box"
 msgstr "Hetzner Storage Box"
 
+#: core/templatetags/js_i18n.py
 #: templates/base.html
 #: templates/core/_display_surface.html
 #: templates/core/_shift_band.html
@@ -8926,6 +9002,10 @@ msgstr "Help article revision"
 #: core/warehouse_forms.py
 msgid "Hilft beim Finden, zum Beispiel „Fach 3 rechts“."
 msgstr "Helps to find it, for example “shelf 3 on the right”."
+
+#: templates/core/_chat_thread.html
+msgid "Hintergrundbild"
+msgstr "Background picture"
 
 #: templates/core/dashboard.html
 msgid "Hinweis"
@@ -9937,6 +10017,10 @@ msgstr "No profile picture stored."
 msgid "Kein Schlüsselumschlag für dich – Nachricht nicht lesbar."
 msgstr "No key envelope for you – message cannot be read."
 
+#: core/templatetags/js_i18n.py
+msgid "Kein Text. Es wird nur die Meldung selbst geschickt."
+msgstr "No text. Only the report itself is sent."
+
 #: templates/core/safety_dashboard.html
 msgid "Kein Unterpunkt eingeschaltet. Die Schalter stehen unter Einstellungen."
 msgstr "No subsection is switched on. The switches are under Settings."
@@ -10454,6 +10538,10 @@ msgstr "Off-site copy, age in days: %(days)s"
 #: templates/core/coffee.html
 msgid "Kopieren"
 msgstr "Copy"
+
+#: core/templatetags/js_i18n.py
+msgid "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand."
+msgstr "Copying did not work. Select the text and copy it by hand."
 
 #: core/templatetags/js_i18n.py
 msgid "Kopiert"
@@ -11408,6 +11496,10 @@ msgstr "Then sign in with your username and the one-time password here in the br
 msgid "Melde dich jetzt mit dem Admin-Konto „%(admin)s“ an. Diese Schritte machen die Wache startklar:"
 msgstr "Now sign in with the admin account “%(admin)s”. These steps get the station ready:"
 
+#: templates/core/_chat_thread.html
+msgid "Melden"
+msgstr "Report"
+
 #: templates/core/warehouse_item_form.html
 msgid "Meldet Warnung, wenn unterschritten"
 msgstr "Issues a warning when undercut"
@@ -11415,6 +11507,10 @@ msgstr "Issues a warning when undercut"
 #: core/chat_views.py
 msgid "Meldung ist erledigt."
 msgstr "Report marked as done."
+
+#: templates/core/_chat_thread.html
+msgid "Meldung senden"
+msgstr "Send report"
 
 #: core/data_flows.py
 #: core/navigation.py
@@ -12043,6 +12139,10 @@ msgstr "The message (ID) is invalid."
 msgid "Nachricht in einer Chatgruppe gesendet"
 msgstr "Message sent in a chat group"
 
+#: templates/core/_chat_thread.html
+msgid "Nachricht melden"
+msgstr "Report message"
+
 #: templates/core/administration_chat_reports.html
 msgid "Nachricht von %(name)s, %(date)s"
 msgstr "Message from %(name)s, %(date)s"
@@ -12465,6 +12565,10 @@ msgstr "News"
 msgid "Neuigkeiten schreiben"
 msgstr "Write news posts"
 
+#: templates/core/_chat_thread.html
+msgid "Nicht antworten"
+msgstr "Cancel reply"
+
 #: core/audit_report.py
 #: core/mpg_forms.py
 msgid "Nicht bestanden"
@@ -12497,6 +12601,10 @@ msgstr "Not found."
 msgid "Nicht genutzt"
 msgstr "Not used"
 
+#: core/templatetags/js_i18n.py
+msgid "Nicht gesendet."
+msgstr "Not sent."
+
 #: templates/core/presentation.html
 msgid "Nicht gespeichert"
 msgstr "Not saved"
@@ -12509,6 +12617,10 @@ msgstr "Not in use"
 #: templates/core/_paper_backfill_fields.html
 msgid "Nicht in der Zukunft und höchstens 365 Tage zurück."
 msgstr "Not in the future and at most 365 days ago."
+
+#: core/templatetags/js_i18n.py
+msgid "Nicht lesbare Nachricht"
+msgstr "Unreadable message"
 
 #: templates/core/setup_done.html
 msgid "Nicht nötig: Der Assistent ist ab jetzt gesperrt. Wer mag, leert SETUP_BOOTSTRAP_TOKEN in der Datei .env."
@@ -12671,6 +12783,10 @@ msgstr "No cash movements yet."
 #: templates/core/team.html
 msgid "Noch keine Mitgliedschaften."
 msgstr "No memberships yet."
+
+#: core/templatetags/js_i18n.py
+msgid "Noch keine Nachrichten"
+msgstr "No messages yet"
 
 #: templates/core/_chat_thread.html
 msgid "Noch keine Nachrichten."
@@ -13177,6 +13293,10 @@ msgstr "Offline – displayed data may be outdated"
 msgid "Offsite-Sicherung"
 msgstr "Offsite backup"
 
+#: templates/core/_chat_thread.html
+msgid "Ohne"
+msgstr "None"
+
 #: templates/core/dashboard.html
 msgid "Ohne Auffälligkeiten:"
 msgstr "Nothing to report:"
@@ -13580,6 +13700,10 @@ msgstr "PayPal.me links must start with https://."
 #: templates/core/coffee_participants.html
 msgid "Person"
 msgstr "Person"
+
+#: templates/core/_chat_thread.html
+msgid "Person blockieren"
+msgstr "Block person"
 
 #: templates/core/team_invite_form.html
 #: templates/core/team_invites.html
@@ -14657,6 +14781,7 @@ msgid "Schichtübernahme nicht gespeichert. Bitte die markierten Angaben prüfen
 msgstr "Shift handover not saved. Please check the highlighted entries."
 
 #: templates/base.html
+#: templates/core/_chat_thread.html
 #: templates/core/fleet_dashboard.html
 #: templates/core/mpg_dashboard.html
 #: templates/core/mpg_device_detail.html
@@ -15174,7 +15299,6 @@ msgid "Sperre eines Wachenterminals aufgehoben"
 msgstr "Station terminal lock lifted"
 
 #: templates/base.html
-#: templates/core/_chat_thread.html
 msgid "Sperren"
 msgstr "Lock"
 
@@ -15846,6 +15970,10 @@ msgstr "Text"
 msgid "Text / Handlungsanweisung (Markdown)"
 msgstr "Text / instructions (Markdown)"
 
+#: templates/core/_chat_thread.html
+msgid "Text kopieren"
+msgstr "Copy text"
+
 #: templates/core/mpg_device_detail.html
 msgid "Text vom Geräteausdruck oder gescannter QR-Inhalt"
 msgstr "Text from the device printout or scanned QR content"
@@ -16372,6 +16500,7 @@ msgid "Verschlüsselte Direktnachricht gesendet"
 msgstr "Encrypted direct message sent"
 
 #: core/audit_labels.py
+#: core/templatetags/js_i18n.py
 msgid "Verschlüsselte Nachricht"
 msgstr "Encrypted message"
 
@@ -16478,6 +16607,10 @@ msgstr "Open Administration → Station terminal."
 #: templates/emails/coffee_reminder.txt
 msgid "Verwendungszweck"
 msgstr "Reference"
+
+#: core/templatetags/js_i18n.py
+msgid "Verwerfen"
+msgstr "Discard"
 
 #: templates/core/it_privacy.html
 msgid "Verzeichnis der Verarbeitungstätigkeiten"
@@ -16916,6 +17049,7 @@ msgstr "Station wiki"
 msgid "Wachen-Wiki & Dokumente"
 msgstr "Station wiki & documents"
 
+#: core/chat_views.py
 #: core/models.py
 #: templates/core/_chat_tabs.html
 #: templates/core/chat.html
@@ -17466,6 +17600,10 @@ msgstr "How did you pay?"
 #: core/administration.py
 msgid "Wie oft eine Checkliste fällig ist."
 msgstr "How often a checklist is due."
+
+#: templates/core/chat_list.html
+msgid "Wie viel du gelesen hast, siehst nur du."
+msgstr "Only you can see how much you have read."
 
 #: templates/core/coffee_participants.html
 msgid "Wieder aufnehmen"
@@ -18579,6 +18717,10 @@ msgstr "to"
 msgid "bis %(until)s"
 msgstr "until %(until)s"
 
+#: core/templatetags/js_i18n.py
+msgid "blockiert"
+msgstr "blocked"
+
 #: templates/core/install_guide.html
 msgid "ca. 11–27 W je nach Prozessor"
 msgstr "approx. 11–27 W depending on the processor"
@@ -18976,6 +19118,10 @@ msgstr "and %(count)s more (list below)"
 msgid "und ohne"
 msgstr "and without"
 
+#: core/templatetags/js_i18n.py
+msgid "ungelesen"
+msgstr "unread"
+
 #: templates/core/install_guide.html
 msgid "unter 15 Watt im Leerlauf, am besten lüfterlos"
 msgstr "under 15 watts at idle, ideally fanless"
@@ -19158,6 +19304,23 @@ msgstr "last written %(time)s"
 #: templates/core/privacy.html
 msgid "§ 25 Abs. 2 Nr. 2 TDDDG"
 msgstr "Section 25 (2) no. 2 TDDDG"
+
+#: core/templatetags/js_i18n.py
+msgid "Ältere Nachrichten konnten nicht geladen werden."
+msgstr "Older messages could not be loaded."
+
+#: core/templatetags/js_i18n.py
+#: templates/core/_chat_thread.html
+msgid "Ältere Nachrichten laden"
+msgstr "Load older messages"
+
+#: core/templatetags/js_i18n.py
+msgid "Ältere Nachrichten werden geladen …"
+msgstr "Loading older messages …"
+
+#: core/templatetags/js_i18n.py
+msgid "Ältere oder gelöschte Nachricht"
+msgstr "Older or deleted message"
 
 #: templates/core/administration_checklist_form.html
 msgid "Ändere hier nur die Formulierung oder die Grenzen. Für einen anderen Prüfpunkt bitte einen neuen anlegen, weil offene Mängel auf den alten verweisen."

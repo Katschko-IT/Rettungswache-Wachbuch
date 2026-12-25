@@ -19,6 +19,12 @@
   Wortlaut kommt vom Gerät der meldenden Person und ist unbewiesen; im Audit steht er nicht.
   `housekeeping` löscht erledigte Meldungen nach 30 und alle nach 180 Tagen.
 - **Längere Nachrichten:** Der Server nimmt Chattexte bis 2.000 Zeichen an.
+- **Chat im Web:** Nachrichten stehen sofort im Verlauf („Wird gesendet“, gesendet, „Nicht
+  gesendet“ mit „Erneut senden“) und kommen beim anderen nach etwa drei Sekunden an. Neu sind
+  eine Liste aller Chats mit ungelesenen Nachrichten, Tageslinien, Nachladen älterer
+  Nachrichten beim Hochblättern sowie Antworten, Kopieren, Löschen, Melden und Blockieren.
+- **Hintergrundbild im Chat (Web):** Die Auswahl ist vorbereitet und bleibt im Browser. Bis die
+  Bilder mitgeliefert werden, gibt es nur „Ohne“ (Liste: `core/chat_backgrounds.py`).
 - Migrationen: `0092_chat_schneller_und_bequemer` (additiv) und
   `0093_chat_lesestand_beginnt_jetzt` (Lesestände, wiederholbar).
 
