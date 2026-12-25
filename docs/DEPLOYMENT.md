@@ -231,6 +231,12 @@ Caddy verwirft von Clients gesendete `X-Forwarded-*`-Header und setzt sie selbst
 deshalb ist `TRUSTED_PROXY=true` hier sicher. Zertifikate und die interne CA liegen
 im Volume `caddy-data`.
 
+Browser senden beim Aufruf per IP-Adresse keinen Namen (SNI) mit. Dann liefert Caddy das
+Zertifikat für `WACHBUCH_HOSTNAME` aus (`default_sni`). Ist dort die IP-Adresse eingetragen,
+klappt der Aufruf damit auch im WLAN ohne eigenen Namensdienst. Trage genau eine Adresse ein,
+ohne `https://` und ohne Port. Mit mehreren Adressen startet Caddy zwar, die Vorgabe für Aufrufe
+ohne Namen wirkt dann aber nicht.
+
 ### Eigener Proxy
 
 Der Web-Port bindet nur an `127.0.0.1:${HTTP_PORT:-8090}`. Ein eigener Proxy auf
@@ -268,6 +274,8 @@ server {
     ssl_certificate     /etc/letsencrypt/live/wache.example.org/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/wache.example.org/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;  # nur TLS 1.2
+    ssl_ecdh_curve prime256v1:secp384r1;  # ab OpenSSL 3.5 besser: X25519MLKEM768:prime256v1:secp384r1
 
     client_max_body_size 12m;
 

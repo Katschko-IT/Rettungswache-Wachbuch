@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n tz %}
 {% block title %}{% translate "Tagesaufgaben" %} | {{ app_name }}{% endblock %}
 {% block content %}
 <header class="page-heading heading-with-action">
@@ -9,22 +9,24 @@
     <p class="lead">{% translate "Wandtafel digital: grün täglich, gelb Wochentag, blau zusätzlich. Farbe ist nur Hilfsmittel – Status steht immer ausgeschrieben." %}</p>
     <p class="status-summary">
       <span class="status-pill"><strong>{{ board.done_count }}</strong> {% translate "erledigt" %}</span>
-      <span class="status-pill{% if board.open_count %} danger{% endif %}"><strong>{{ board.open_count }}</strong> {% translate "offen" %}</span>
+      {% if board.is_past %}<span class="status-pill{% if board.missed_count %} danger{% endif %}"><strong>{{ board.missed_count }}</strong> {% translate "nicht erledigt" %}</span>{% endif %}
+      {% if not board.is_past or board.still_open_count %}<span class="status-pill{% if board.still_open_count %} danger{% endif %}"><strong>{{ board.still_open_count }}</strong> {% translate "offen" %}</span>{% endif %}
     </p>
   </div>
   {% if can_manage %}<a class="button secondary" href="{% url 'tasks_manage' %}">{% translate "Vorlage verwalten" %}</a>{% endif %}
 </header>
 
-<nav class="filter-nav" aria-label="{% translate 'Aufgabenansicht' %}">
-  <a href="{% url 'tasks_today' %}?tag={{ board.work_date|date:'Y-m-d' }}" aria-current="page">{% translate "Heute / Tag" %}</a>
-  <a href="{% url 'tasks_week' %}?woche={{ board.work_date|date:'Y-m-d' }}">{% translate "Wochenbogen" %}</a>
-</nav>
+<div class="tasks-bar">
+  {% include "core/_tasks_switch.html" with view="day" %}
+  <nav class="day-switcher" aria-label="{% translate 'Tag wählen' %}">
+    <a class="button secondary" href="?tag={{ prev_date|date:'Y-m-d' }}">{% translate "Vorheriger Tag" %}</a>
+    <strong>{% if board.is_today %}{% translate "Heute" %} · {% endif %}{{ board.work_date|date:"l, d.m.Y" }}{% if board.ends_on %} <small>{% include "core/_task_day_note.html" %}</small>{% endif %}</strong>
+    <a class="button secondary" href="?tag={{ next_date|date:'Y-m-d' }}">{% translate "Nächster Tag" %}</a>
+  </nav>
+</div>
 
-<nav class="day-switcher" aria-label="{% translate 'Tag wählen' %}">
-  <a class="button secondary" href="?tag={{ prev_date|date:'Y-m-d' }}">{% translate "Vorheriger Tag" %}</a>
-  <strong>{% if is_today %}{% translate "Heute" %} · {% endif %}{{ board.work_date|date:"l, d.m.Y" }}</strong>
-  <a class="button secondary" href="?tag={{ next_date|date:'Y-m-d' }}">{% translate "Nächster Tag" %}</a>
-</nav>
+{% timezone board.zone %}
+{% include "core/_tasks_previous_open.html" %}
 
 <div class="task-legend" aria-label="{% translate 'Farblegende' %}">
   <span class="legend-chip band-daily">{% translate "Täglich" %}</span>
@@ -61,4 +63,5 @@
     {% empty %}<p class="empty-state">{% translate "Keine zusätzlichen Aufgaben." %}</p>{% endfor %}
   </div>
 </section>
+{% endtimezone %}
 {% endblock %}

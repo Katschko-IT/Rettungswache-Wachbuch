@@ -4,23 +4,30 @@ Drei Fälle: erster Schlüssel, neue Passphrase für denselben Schlüssel (nur d
 Umschlag ändert sich) und Ersetzen durch einen anderen Schlüssel. Beim Ersetzen
 erfahren das Konto selbst und alle, die ihm schreiben können, davon. Der Server
 sieht nie eine Passphrase und kann sie deshalb nicht prüfen.
+
+Die Passphrase wird mit einem von zwei benannten Verfahren gestreckt (ADR-0006).
+Beim Entsperren wechselt das Gerät still von PBKDF2 zu Argon2id, nie zurück.
 """
 
 from __future__ import annotations
 
+import base64
+import binascii
 import math
 from collections.abc import Callable
 from typing import Any
 
 from django.contrib.auth.models import User
 from django.db import transaction
+from django.db.models import Q
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.crypto import get_random_string
 from django.utils.translation import gettext_noop as _
 
 from .crew_notifications import _enqueue_channels
 from .messaging import is_p256_public_jwk, station_content_users
-from .models import ChatGroup, Station, UserCryptoIdentity, UserProfile
+from .models import ApiToken, ChatGroup, Station, UserCryptoIdentity, UserProfile
 from .notification_models import UserNotification
 from .password_reset import queue_notice
 from .password_reset_models import AccountMail
@@ -28,6 +35,9 @@ from .services import audit
 
 MIN_ITERATIONS = 100_000
 MAX_ITERATIONS = 1_000_000
+Kdf = UserCryptoIdentity.Kdf
+ARGON2ID_PASSES = 3
+ARGON2ID_SALT_BYTES = 16
 
 # Auf dem Sperrbildschirm: kein Name und keine Gruppe.
 PUSH_TITLE = "Sicherheit im Chat"
@@ -35,7 +45,7 @@ PUSH_BODY = "Es gibt einen neuen Hinweis zur Verschlüsselung."
 
 
 class IdentityError(Exception):
-    """Abgelehnt; ``reason`` ist ``invalid``, ``exists`` oder ``denied``."""
+    """Abgelehnt; ``reason`` ist ``invalid``, ``exists``, ``conflict`` oder ``denied``."""
 
     def __init__(self, message: str, reason: str = "invalid") -> None:
         super().__init__(message)
@@ -57,21 +67,68 @@ def _iterations(value: object, default: int) -> int:
     return number
 
 
+def _is_argon2id_salt(salt: str) -> bool:
+    try:
+        raw = base64.b64decode(salt + "=" * (-len(salt) % 4), altchars=b"-_", validate=True)
+    except ValueError, binascii.Error:
+        return False
+    return len(raw) == ARGON2ID_SALT_BYTES
+
+
+def kdf_for_web(user: User, identity: UserCryptoIdentity | None) -> str:
+    """Verfahren für neue Umschläge im Browser (``kdf_new``).
+
+    App 1.3 kennt Argon2id nicht. Hat das Konto ein gültiges App-Token, stellt
+    deshalb erst App 1.4 um.
+    """
+    if identity is not None and identity.kdf == Kdf.PBKDF2:
+        tokens = ApiToken.objects.filter(user=user, is_active=True)
+        if tokens.filter(Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now())).exists():
+            return Kdf.PBKDF2.value
+    return Kdf.ARGON2ID.value
+
+
 def _fields(body: dict[str, Any], default_iterations: int) -> dict[str, Any]:
     public_jwk, wrapped, salt = (body.get(name) for name in ("public_jwk", "wrapped_private_jwk", "kdf_salt"))
-    iterations = _iterations(body.get("kdf_iterations"), default_iterations)
+    kdf, iterations = body.get("kdf", Kdf.PBKDF2.value), body.get("kdf_iterations")
+    if kdf not in Kdf.values:
+        raise IdentityError(_("Unbekanntes Verfahren für die Passphrase."))
+    if kdf == Kdf.PBKDF2:
+        iterations = _iterations(iterations, default_iterations)
+    elif iterations != ARGON2ID_PASSES:
+        raise IdentityError(_("KDF-Iterationen ungültig."))
     if not is_p256_public_jwk(public_jwk):
         raise IdentityError(_("Öffentlicher Schlüssel ungültig."))
     if not isinstance(wrapped, str) or not 32 <= len(wrapped) <= 8000:
         raise IdentityError(_("Privater Schlüsselumschlag ungültig."))
     if not isinstance(salt, str) or not 16 <= len(salt) <= 128:
         raise IdentityError(_("Salt ungültig."))
+    if kdf == Kdf.ARGON2ID and not _is_argon2id_salt(salt):
+        raise IdentityError(_("Salt ungültig."))
     return {
         "public_jwk": {"kty": "EC", "crv": "P-256", "x": public_jwk["x"], "y": public_jwk["y"]},  # type: ignore[index]
         "wrapped_private_jwk": wrapped,
+        "kdf": kdf,
         "kdf_salt": salt,
         "kdf_iterations": iterations,
     }
+
+
+def _is_quiet_upgrade(current: UserCryptoIdentity, fields: dict[str, Any], body: dict[str, Any]) -> bool:
+    """Umstellung beim Entsperren: einmalig von PBKDF2 zu Argon2id, Schlüssel und Salt wie zuletzt gelesen.
+
+    Dafür reicht die laufende Anmeldung. Sonst käme die Umstellung fast nie zustande,
+    denn entsperrt wird meist lange nach der Anmeldung. Der Aufrufer hat schon geprüft,
+    dass der öffentliche Schlüssel gleich bleibt.
+
+    „Passphrase ändern“ sieht sonst gleich aus und schickt deshalb das Anmelde-Passwort
+    (App) oder ``passphrase_changed`` (Web) mit.
+    """
+    if "current_password" in body or "passphrase_changed" in body:
+        return False
+    return bool(
+        body.get("rewrap") and "expected_salt" in body and current.kdf == Kdf.PBKDF2 and fields["kdf"] == Kdf.ARGON2ID
+    )
 
 
 def save_identity(
@@ -85,7 +142,8 @@ def save_identity(
     """Schlüssel anlegen, neu umschließen oder ersetzen.
 
     ``allow_change(replaced)`` läuft nur bei vorhandenem Schlüssel und wirft
-    ``IdentityError``, wenn die Anmeldung dafür nicht reicht.
+    ``IdentityError``, wenn die Anmeldung dafür nicht reicht. ``expected_salt`` im
+    ``body`` nennt den Umschlag, den das Gerät geöffnet hat.
     """
     fields = _fields(body, default_iterations)
     current = UserCryptoIdentity.objects.filter(user=user).first()
@@ -98,7 +156,8 @@ def save_identity(
         # zwei gleichzeitig offenen Fenstern.
         if replaced and body.get("rewrap"):
             raise IdentityError(_("Dein Schlüssel wurde inzwischen ersetzt. Bitte neu laden."), "exists")
-        allow_change(replaced)
+        if replaced or not _is_quiet_upgrade(current, fields, body):
+            allow_change(replaced)
     elif body.get("rewrap"):
         raise IdentityError(_("Du hast noch keinen Chat-Schlüssel."), "exists")
     with transaction.atomic():
@@ -108,6 +167,10 @@ def save_identity(
         latest = UserCryptoIdentity.objects.filter(user=user).first()
         if (latest and latest.public_jwk) != (current and current.public_jwk):
             raise IdentityError(_("Dein Schlüssel wurde inzwischen ersetzt. Bitte neu laden."), "exists")
+        if "expected_salt" in body and (latest is None or latest.kdf_salt != body["expected_salt"]):
+            raise IdentityError(_("Die Passphrase wurde inzwischen geändert. Bitte neu laden."), "conflict")
+        if latest is not None and latest.kdf == Kdf.ARGON2ID and fields["kdf"] != Kdf.ARGON2ID:
+            raise IdentityError(_("Bitte die App aktualisieren oder die Seite neu laden."), "conflict")
         identity, _created = UserCryptoIdentity.objects.update_or_create(user=user, defaults=fields)
         UserProfile.for_user(user)
         changed = ["wrapped_private_jwk"] if current is not None and not replaced else ["public_jwk"]

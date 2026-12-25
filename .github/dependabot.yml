@@ -63,6 +63,15 @@ updates:
         patterns:
           - "playwright*"
 
+  # Argon2id im Browser. Nach einer Änderung scripts/argon2_worker/build.sh ausführen.
+  - package-ecosystem: "npm"
+    directory: "/scripts/argon2_worker"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+      - "security"
+
   # SHA-gepinnte GitHub Actions aktuell halten
   - package-ecosystem: "github-actions"
     directory: "/"

@@ -23,7 +23,7 @@ from .display import display_payload
 from .lockscreen import background_for
 from .middleware import rate_limit_ip
 from .models import HandoverEntry, Membership
-from .public_url import public_origin, public_url
+from .public_url import configured_origin, public_origin, public_url
 from .services import audit
 from .setup_wizard import setup_pending
 from .task_board import day_board, month_tasks, week_board
@@ -286,6 +286,7 @@ def terminal_home(request):
             "background": background_for(timezone.localdate()),
             "error_text": error_text,
             "wifi_ssid": settings.TERMINAL_WIFI_SSID if wifi_qr_payload() else "",
+            "web_login": bool(configured_origin()),
         },
         status=status,
     )
@@ -320,6 +321,19 @@ def terminal_connect_qr(request):
     if error:
         return error
     return _qr_png(connect_link(request))
+
+
+@require_GET
+@never_cache
+def terminal_web_qr(request):
+    """Anmeldeseite unter der öffentlichen Adresse, für Handys ohne App (kein Zugang im Code)."""
+    terminal, error = _terminal_or_403(request)
+    if error:
+        return error
+    origin = configured_origin()
+    if not origin:
+        raise Http404
+    return _qr_png(origin + reverse("login"))
 
 
 @require_GET
@@ -392,14 +406,16 @@ def terminal_menu(request):
         "urgent_handovers": payload["urgent_handovers"],
     }
     if station.tasks_enabled:
-        board = day_board(station, today)
-        week = week_board(station, today)
+        # Aufgabentag der Wache; ``today`` oben ist der Kalendertag für
+        # Termine und Müllabfuhr.
+        board = day_board(station)
+        week = week_board(station, board["work_date"])
         context.update(
             {
                 "day_board": board,
                 "week_columns": week["columns"],
                 "week_label": week["week_label"],
-                "month_items": month_tasks(station, today),
+                "month_items": month_tasks(station, board["work_date"]),
             }
         )
     return render(request, "core/terminal_menu.html", context)

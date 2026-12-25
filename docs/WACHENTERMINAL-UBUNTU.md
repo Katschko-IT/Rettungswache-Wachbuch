@@ -70,6 +70,22 @@ Das Skript ist wiederholbar. Es
   verschwindet alles, was ohne Tastatur offen bleiben kann, etwa ein Anhang im
   zweiten Tab, und das Chromium-Snap kann sich aktualisieren.
 
+### Darstellungsgröße am Bildschirm
+
+„A−“ und „A+“ stellen die Größe zwischen 80 und 180 % ein: auf dem Sperrbildschirm unten
+rechts, sonst oben in der Kopfleiste. Jeder am Terminal darf sie ändern; sie gilt für dieses
+Gerät und bleibt nach Sperren, Abmelden und Neustart erhalten (Cookie `wb_terminal_size`).
+Für die Grundeinstellung ist `--scale` da.
+
+### Eigene Vorlagen vor dem Update entfernen
+
+Wer eigene Vorlagen oder CSS-Dateien über `compose.override.yml` eingehängt hat (etwa eigene
+Fassungen von `base.html`, `terminal_home.html` oder `tasks_week.html`), entfernt diese Zeilen
+**vor** dem Update auf 0.30. Sonst verdecken die alten Dateien die neuen Seiten: Neue Knöpfe
+fehlen dann, oder die Seite bricht. QR-Code für den Browser, Darstellungsgröße, bündige
+Kopfleisten, breiter Schiebebalken und Fotos in 1920 × 1080 bringt Staffeta ab 0.30 selbst mit.
+Danach `sudo ./staffeta update` wie gewohnt.
+
 ## Welche Adresse: `http://localhost:8090`
 
 | | `http://localhost:8090` (eingestellt) | `https://cloud.staffeta.de` |
@@ -88,6 +104,10 @@ keinen Eintrag in `CSRF_TRUSTED_ORIGINS`. Der Verkehr verlässt den Rechner nich
 QR-Codes und Links für andere Geräte zeigen auch am Bildschirm die Adresse aus
 `SITE_URL`, also `https://cloud.staffeta.de`. Wetter und andere Internetdienste
 stehen ohne Internet auf dem letzten Stand.
+
+Neben „App verbinden“ zeigt der Sperrbildschirm „Im Browser anmelden“: Der Code öffnet
+die Anmeldeseite unter `SITE_URL`, ohne Zugangsdaten. Fehlt `SITE_URL` oder zeigt sie nur
+auf `localhost`, erscheint er nicht. Das Handy muss die Adresse erreichen können.
 
 Wer die Ersteinrichtung am Bildschirm macht: „öffentlich erreichbar“ ist wegen der
 öffentlichen Adresse vorbelegt. So lassen. Die Zwei-Faktor-Pflicht ist nicht vorbelegt: Der
@@ -155,7 +175,7 @@ Festplatte kommt vorher.
 Einmal vollständig am echten Gerät, **ohne angesteckte Tastatur**:
 
 - [ ] Neustart: Ohne Handgriff (außer dem Festplattenkennwort) erscheint der Sperrbildschirm
-- [ ] Schrift und Tasten sind aus Armlänge lesbar, nichts ist abgeschnitten (sonst `--scale`)
+- [ ] Schrift und Tasten sind aus Armlänge lesbar, nichts ist abgeschnitten (sonst „A−“ / „A+“ oder `--scale`)
 - [ ] Wachen-Code per Touch entsperrt, eine Test-Übergabe lässt sich speichern
 - [ ] Beim Antippen eines Textfelds erscheint **genau eine** Bildschirmtastatur
 - [ ] „Sperren“ wirkt; nach zwei Minuten ohne Berührung sperrt es sich selbst
@@ -164,6 +184,8 @@ Einmal vollständig am echten Gerät, **ohne angesteckte Tastatur**:
 - [ ] Betrag mit Komma und ein Datum lassen sich ohne Tastatur eintragen
 - [ ] Fünf falsche Codes sperren das Terminal; ein Admin hebt die Sperre auf
 - [ ] Der QR-Code für die App zeigt `https://cloud.staffeta.de`, die App verbindet sich
+- [ ] Der QR-Code „Im Browser anmelden“ öffnet am Handy die Anmeldeseite
+- [ ] Darstellungsgröße ändern, sperren, entsperren: Die Größe ist geblieben
 - [ ] Netzwerkkabel ziehen: Das Terminal arbeitet weiter
 - [ ] Einen Anhang öffnen und nichts tun: Nach fünf Minuten ist der Sperrbildschirm zurück
 - [ ] In einer Übergabe „Dateien auswählen“ antippen: Das Fenster von Ubuntu lässt sich per Touch mit „Abbrechen“ schließen

@@ -1,6 +1,6 @@
 # DSGVO-/BSI-Compliance-Profil
 
-Stand: 10. August 2026
+Stand: 25. Dezember 2026
 
 Dieses Dokument beschreibt den technischen und organisatorischen Sollzustand für einen produktiven Wachbuch-Betrieb in Deutschland. Es ist **keine Rechtsberatung, keine BSI-Zertifizierung und keine pauschale Erklärung der DSGVO-Konformität**. DSGVO-Konformität entsteht erst aus Produkt, konkreter Konfiguration, Rechtsgrundlagen, Verantwortlichkeiten und tatsächlichem Betrieb.
 
@@ -9,8 +9,8 @@ Dieses Dokument beschreibt den technischen und organisatorischen Sollzustand fü
 - DSGVO, insbesondere Art. 5, 13/14, 25, 30, 32, 33/34, 35 und 37–39
 - BDSG, insbesondere § 38 für nichtöffentliche Stellen, soweit einschlägig
 - TDDDG § 25 für Speicherungen/Zugriffe auf Endeinrichtungen
-- BSI TR-02102-1, Version 2025-01: kryptographische Verfahren und Schlüssellängen
-- BSI TR-02102-2 und BSI-Mindeststandard TLS, Version 2.4: TLS-Konfiguration
+- BSI TR-02102-1, Version 2026-01: kryptographische Verfahren und Schlüssellängen (Zuordnung und Abweichungen: [`CRYPTO-BSI.md`](CRYPTO-BSI.md))
+- BSI TR-02102-2, Version 2026-01, und BSI-Mindeststandard TLS, Version 2.4: TLS-Konfiguration
 - BSI-Mindeststandard Mobile Device Management, Version 2.0
 - BSI TR-03161-1 als zusätzlicher Sicherheitsmaßstab für mobile Anwendungen mit sensiblen Daten; Wachbuch ist dadurch **nicht** automatisch eine Gesundheitsanwendung oder ein Medizinprodukt
 - IT-Grundschutz-Prinzipien, insbesondere Schutzbedarfsfeststellung, Patch-/Änderungsmanagement, Datensicherung, Protokollierung und Rollen-/Berechtigungskonzepte

@@ -17,7 +17,8 @@ Dieses Dokument ist keine Rechtsberatung.
   (Gerätepass) zeigt allen Inhaltsrollen je Person eine Quote der Einweisungen.
   Alle Ausgaben mit Personenbezug stehen im Datenkatalog.
 - Nur technisch notwendige oder ausdrücklich gewählte Cookies (Sitzung, CSRF,
-  Sprache, Darstellung, weggelegter Hinweis zum zweiten Faktor; auf Terminal und Display je ein Gerätecookie);
+  Sprache, Darstellung, weggelegter Hinweis zum zweiten Faktor; auf Terminal und Display je ein Gerätecookie,
+  am Terminal dazu die Darstellungsgröße);
   vollständige Liste im Datenkatalog, Abschnitt „Daten auf Endgeräten“;
   Transparenz unter `/datenschutz/`.
 - Bild-Anhänge ohne Metadaten (0.28): Jedes Bild an Übergaben (auch Fotos
@@ -216,6 +217,13 @@ Unterlagen dafür:
   Passphrase: Sie muss stark sein und darf nicht das Anmelde-Passwort sein, denn das
   sieht der Server bei der Anmeldung. Sichtbar bleiben Absender, Empfänger, Zeit,
   Gruppennamen und Größe
+- Die Passphrase des Chats streckt Argon2id
+  ([`adr/0006-argon2id-fuer-die-chat-passphrase.md`](adr/0006-argon2id-fuer-die-chat-passphrase.md)).
+  Alte PBKDF2-Umschläge stellt das Gerät beim Entsperren still um, einmalig und nur um
+  denselben Schlüssel. Weil dafür die laufende Anmeldung reicht, könnte jemand mit einer
+  gestohlenen Sitzung oder einem App-Token einen noch nicht umgestellten Umschlag einmal
+  unbrauchbar machen. Lesen kann er damit nichts; das Audit nennt den Vorgang, und den
+  alten Umschlag enthält die letzte Sicherung
 - Das Web bekommt seinen Programmcode vom Server; wer ihn verändert, kann dort
   mitlesen. Für Vertrauliches ist die installierte App der stärkere Weg. Geänderte
   Schlüssel halten Web und App bis zur Entscheidung des Nutzers an; Grenzen und
@@ -231,7 +239,7 @@ Unterlagen dafür:
 - der ausgelieferte Webclient und der Anwendungsserver bleiben bei der Web-PWA
   Teil des Vertrauensmodells; ein aktiv kompromittierter Server ist ohne
   unabhängige Schlüsselverifikation nicht durch das heutige Modell abgedeckt
-- Login-Passwörter mit **Argon2id**; TOTP-Geheimnisse AES-256-GCM at rest
+- Anmelde-Passwörter mit **Argon2id**; TOTP-Geheimnisse AES-256-GCM at rest
 - Änderungen am zweiten Faktor (abschalten, Passkey hinzufügen oder entfernen)
   nur mit einer höchstens 15 Minuten alten Anmeldung; ein bestätigter
   TOTP-Faktor wird nie überschrieben; TOTP-Codes beim Login gelten einmal und

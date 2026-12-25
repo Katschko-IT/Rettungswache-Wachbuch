@@ -156,7 +156,7 @@ class CryptoSetupVerhaltenTests(SecureBase):
     def test_bundle_enthaelt_nur_eigene_daten(self):
         self._identity(self.mara)
         empty = self.client.get(reverse("crypto_bundle")).json()
-        self.assertEqual(empty, {"ok": False, "configured": False})
+        self.assertEqual(empty, {"ok": False, "configured": False, "kdf": None, "kdf_new": "argon2id-m65536-t3-p4"})
         self._identity(self.alex)
         bundle = self.client.get(reverse("crypto_bundle")).json()
         self.assertEqual(bundle["user_id"], self.alex.id)

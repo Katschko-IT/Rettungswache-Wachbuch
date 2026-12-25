@@ -93,6 +93,8 @@ Kanonische Codes: `validation_error`, `auth_required`, `forbidden`, `no_active_m
 | POST | `/api/v1/checklisten/<id>/abschluss/` | Client-Alias des Abschlusses |
 | GET/POST/PUT | `/api/v1/checklisten/<id>/zwischenstand/` | gemeinsamen Zwischenstand der Wache lesen (GET) oder ersetzen (POST und PUT gleichbedeutend) |
 | GET/PUT/DELETE | `/api/v1/checklisten/<id>/schedule/` | tägliche/wöchentliche/monatliche Wiederholung |
+| GET | `/api/v1/aufgaben/` | Tages-, Wochen- oder Monatsaufgaben (`view`, `date`) |
+| POST | `/api/v1/aufgaben/<id>/status/` | Aufgabe abhaken oder wieder öffnen, idempotent |
 | GET | `/api/v1/reports/` | leichte Stationsauswertung |
 
 Die vollständige, maschinenlesbare Beschreibung ist `core/api/openapi_v1.yaml` und wird unter `/api/v1/openapi.yaml` ausgeliefert.
@@ -260,7 +262,9 @@ Ersatzfeld.
 
 Bestehende Scopes bleiben bewusst kompatibel:
 
-`read:me`, `write:me` (eigenes Konto ändern, ab 0.30), `read:handovers`, `write:handovers`, `read:calendar`, `write:calendar`, `read:coffee`, `write:coffee`, `read:checklists`, `write:checklists`.
+`read:me`, `write:me` (eigenes Konto ändern, ab 0.30), `read:handovers`, `write:handovers`, `read:calendar`, `write:calendar`, `read:coffee`, `write:coffee`, `read:checklists`, `write:checklists`, `read:tasks`, `write:tasks` (Aufgaben, ab 0.30).
+
+Neue Scopes bekommen nur Apps, die sich danach neu anmelden.
 
 Wachalltag-Ressourcen nutzen aktuell die passenden Handovers-/Checklists-Scopes plus Rollen- und Stationsprüfung. Ein Scope ersetzt niemals die fachliche Rollenprüfung.
 
@@ -284,15 +288,37 @@ Clients dürfen GETs sowie nachweislich idempotente Operationen erneut senden. N
 
 ## Chat-Schlüssel
 
-`POST /api/v1/chat/identity/` nimmt `public_jwk`, `wrapped_private_jwk`, `kdf_salt` und
-`kdf_iterations`. Gibt es schon einen Schlüssel, braucht es `replace: true`, sonst `409`:
+Vertrag: [`adr/0006-argon2id-fuer-die-chat-passphrase.md`](adr/0006-argon2id-fuer-die-chat-passphrase.md).
+
+`kdf` nennt, wie die Passphrase gestreckt wird. Andere Werte lehnt der Server mit `422` ab,
+und ein Client darf mit unbekannten Namen nicht rechnen:
+
+| `kdf` | Verfahren | `kdf_iterations` | `kdf_salt` |
+| --- | --- | --- | --- |
+| `pbkdf2-sha256` | PBKDF2-SHA-256; gilt auch, wenn `kdf` beim Schreiben fehlt | 100.000 bis 1.000.000 | 16 bis 128 Zeichen |
+| `argon2id-m65536-t3-p4` | Argon2id 0x13, 64 MiB, 3 Durchläufe, 4 Bahnen, 32 Byte | genau `3` | genau 16 Byte, base64url |
+
+`GET /api/v1/chat/identity/?kdf=argon2id` liefert den eigenen Umschlag mit `kdf` und
+`kdf_new` (Verfahren für neue Umschläge). Beide Felder kommen auch ohne eingerichteten
+Schlüssel; `kdf` ist dann `null`. Ohne `?kdf=argon2id` antwortet der Server bei einem
+Argon2id-Umschlag mit `409` und „Bitte die App aktualisieren.“.
+
+`POST /api/v1/chat/identity/` nimmt `public_jwk`, `wrapped_private_jwk`, `kdf`, `kdf_salt`
+und `kdf_iterations`. Gibt es schon einen Schlüssel, braucht es `replace: true`, sonst `409`:
 
 - **Passphrase ändern** (gleicher öffentlicher Schlüssel): zusätzlich `rewrap: true`.
   Ist der Token älter als 15 Minuten, auch `current_password` (Anmelde-Passwort),
   sonst `403`.
+- **Umstellen beim Entsperren** (PBKDF2 zu Argon2id, gleicher öffentlicher Schlüssel):
+  `rewrap: true` und `expected_salt` mit dem Salt des geöffneten Umschlags. Das geht je
+  Schlüssel einmal und braucht weder ein frisches Token noch das Passwort. Enthält der
+  Aufruf `current_password` oder `passphrase_changed`, gilt er als „Passphrase ändern“.
 - **Schlüssel ersetzen:** immer `current_password`. Mit eingerichtetem zweiten Faktor
   antwortet die API mit `403`; dann geht es nur im Browser. Das Konto und seine
   Kollegen werden benachrichtigt.
+
+Mit `expected_salt` speichert der Server nur, wenn der Salt noch stimmt; sonst `409`. Ein
+Argon2id-Umschlag wird nie durch PBKDF2 ersetzt, auch nicht mit einem neuen Schlüssel: `409`.
 
 Alle Sendewege weisen lesbare Inhalte (`body`, `subject`, `is_encrypted: false`) mit
 `422` ab ([`adr/0004-schluesselvertrauen-im-chat.md`](adr/0004-schluesselvertrauen-im-chat.md)).
@@ -347,6 +373,36 @@ Nachricht. Jede Nachricht nennt `reply_to` (Nummer oder `null`); das Original ka
 
 In einem gesperrten Einzelchat antwortet Senden beiden mit `403`. Der Text sagt nur der Person,
 die gesperrt hat, dass es an der Sperre liegt.
+
+## Aufgaben ab 0.30 (`task_board`)
+
+Vertrag: [`adr/0007-aufgaben-in-web-und-app.md`](adr/0007-aufgaben-in-web-und-app.md).
+Steht `task_board` in den Modulen von `/api/v1/me/` und `/api/v1/uebersicht/` auf `true`,
+gibt es diese Adressen. Rollen wie auf der Webseite, bei ausgeschaltetem Modul `404`.
+
+`GET /api/v1/aufgaben/?view=day|week|month&date=JJJJ-MM-TT` (Scope `read:tasks`): ohne
+`view` der Tag, ohne `date` der laufende Aufgabentag, Ungültiges `400`. Die Antwort nennt
+`task_day`, `day_start`, `next_day_start`, `from`, `to`, `days` (mit `date`, `total`,
+`done`, `items`) und `previous_open` (nur beim laufenden Tag gefüllt). Die Woche hat immer
+sieben Tage, der Monat nur Tage mit monatlichen und einmaligen Aufgaben.
+
+Jeder Eintrag nennt `task_id`, `date`, `title`, `notes`, `area`, `color`, `repeat`,
+`repeat_label` (übersetzt nach `Accept-Language`), `due_date`, `status`, `is_late_entry`,
+`completed_at`, `completed_by` (Vorname) und `can_toggle`. `status` ist `open`, `done` oder
+`missed` (nicht erledigt, Aufgabentag vorbei). Ohne Versäumnis bleibt es bei `open`: vor dem
+Anlegen der Aufgabe und solange die Frist einer einmaligen Aufgabe läuft.
+
+`POST /api/v1/aufgaben/<id>/status/` (Scope `write:tasks`):
+
+```json
+{"date": "2026-12-25", "done": true}
+```
+
+Antwort `200` mit `{"item": …}`; darf nach verlorener Antwort wiederholt werden. `404`:
+Aufgabe gibt es nicht (mehr), `409`: Aufgabe gilt nicht für diesen Tag, `400`: ungültige
+Angaben. Einmalige Aufgaben mit Frist haben ein gemeinsames Häkchen: `done: false`
+entfernt es an allen ihren Tagen, auch von einem Tag nach dem Erledigen aus. Einträge vor
+dem ersten Termin (`start_date`) bleiben stehen.
 
 ## Bilder und Videos im Chat
 

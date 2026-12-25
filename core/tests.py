@@ -34,6 +34,7 @@ from .models import (
     StationTaskCompletion,
     TotpDevice,
 )
+from .task_board import ensure_default_station_tasks, task_day
 from .wachalltag_models import ChecklistSchedule, Defect, InventoryItem, StationAsset
 
 
@@ -544,6 +545,9 @@ class MinimalInterfaceTests(PilotTestCase):
             interval=ChecklistSchedule.Interval.DAILY,
             due_next=timezone.now() - timedelta(minutes=5),
         )
+        # Die monatliche Vorgabe gilt nur am 1. Freitag; ohne sie ist die Zahl jeden Tag gleich.
+        ensure_default_station_tasks(self.station)
+        StationTask.objects.filter(repeat=StationTask.Repeat.MONTHLY).update(is_active=False)
 
         response = self.client.get(reverse("dashboard"))
 
@@ -556,7 +560,7 @@ class MinimalInterfaceTests(PilotTestCase):
                 "asset_attention_count": 1,
                 "inventory_loans_count": 1,
                 "due_checklists_count": 1,
-                "task_total": 8,
+                "task_total": 7,
                 "task_done": 0,
             },
         )
@@ -679,20 +683,20 @@ class StationTaskBoardTests(PilotTestCase):
         done = self.client.post(
             reverse("task_toggle", args=[task.pk]),
             {
-                "tag": timezone.localdate().isoformat(),
+                "tag": task_day(self.station).isoformat(),
                 "erledigt": "1",
                 "next": reverse("tasks_today"),
             },
         )
         self.assertRedirects(done, reverse("tasks_today"))
-        self.assertTrue(StationTaskCompletion.objects.filter(task=task, work_date=timezone.localdate()).exists())
+        self.assertTrue(StationTaskCompletion.objects.filter(task=task, work_date=task_day(self.station)).exists())
         self.assertTrue(AuditEvent.objects.filter(action="station_task.completed").exists())
 
     def test_week_board_and_manage_permissions(self):
         self.client.get(reverse("tasks_today"))
         week = self.client.get(reverse("tasks_week"))
         self.assertEqual(week.status_code, 200)
-        self.assertContains(week, "Wochenbogen")
+        self.assertContains(week, "Wochenplan")
         self.assertEqual(self.client.get(reverse("tasks_manage")).status_code, 403)
         self.membership.role = Membership.Role.SHIFT_LEAD
         self.membership.save(update_fields=["role"])
@@ -712,7 +716,7 @@ class StationTaskBoardTests(PilotTestCase):
         return self.client.post(
             reverse("task_toggle", args=[task.pk]),
             {
-                "tag": timezone.localdate().isoformat(),
+                "tag": task_day(self.station).isoformat(),
                 "erledigt": "1",
                 "next": next_value,
             },
@@ -742,7 +746,7 @@ class StationTaskBoardTests(PilotTestCase):
         response = self.client.post(
             reverse("task_toggle", args=[task.pk]),
             {
-                "tag": timezone.localdate().isoformat(),
+                "tag": task_day(self.station).isoformat(),
                 "erledigt": "1",
             },
         )

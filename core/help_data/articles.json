@@ -151,7 +151,7 @@
    "sections": [
     {
      "heading": "Tagesaufgaben",
-     "body": "Tagesaufgaben sind in Bänder gegliedert: Routine, Wochentage und Zusatzpunkte. Erledigte Punkte werden mit Zeitpunkt und Person gespeichert."
+     "body": "Tagesaufgaben sind in Bänder gegliedert: Routine, Wochentage und Zusatzpunkte. Erledigte Punkte werden mit Zeitpunkt und Person gespeichert. Der Aufgabentag beginnt nicht um Mitternacht, sondern zu einer Uhrzeit, die Schichtleitung oder Master-Admin in der Aufgabenverwaltung festlegen (Vorgabe 08:00). Was dann offen ist, steht oben unter „Vom Vortag nicht erledigt“. Mit „Nachtragen“ hakst du es für diesen Tag ab; der Eintrag zeigt „nachgetragen“ mit Datum und Uhrzeit."
     },
     {
      "heading": "Aufgabenverwaltung",
@@ -177,7 +177,7 @@
    "sections": [
     {
      "heading": "Daily tasks",
-     "body": "Daily tasks are grouped into bands: routine, weekdays and additional items. Completed items are stored with timestamp and person."
+     "body": "Daily tasks are grouped into bands: routine, weekdays and additional items. Completed items are stored with timestamp and person. The task day does not start at midnight but at a time the shift lead or master admin sets in task management (default 08:00). Whatever is still open then is listed at the top under “Not done from the previous day”. Use “Enter late” to tick it off for that day; the entry shows “entered late” with date and time."
     },
     {
      "heading": "Task management",

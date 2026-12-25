@@ -160,7 +160,7 @@ class JsI18nPayloadTests(TestCase):
     def test_payload_is_json_script_with_expected_id_and_type(self):
         html, data = _rendered_script()
         self.assertIn('<script id="js-i18n" type="application/json">', html)
-        self.assertEqual(len(data), 133)
+        self.assertEqual(len(data), 135)
         self.assertTrue(all(isinstance(value, str) and value for value in data.values()))
 
     def test_payload_keys_match_every_javascript_consumer(self):
@@ -168,7 +168,7 @@ class JsI18nPayloadTests(TestCase):
         used = set()
         for path in sorted(static_dir.glob("*.js")):
             used.update(WB_T_CALL_RE.findall(path.read_text(encoding="utf-8")))
-        self.assertEqual(len(used), 133, used)
+        self.assertEqual(len(used), 135, used)
         _, data = _rendered_script()
         self.assertEqual(set(data), used)
 
@@ -188,7 +188,7 @@ class JsI18nPayloadTests(TestCase):
         self.assertEqual(html.count("</script>"), 1)
         self.assertNotIn("<script>alert", html)
         self.assertIn("\\u003C", html)
-        self.assertEqual(len(data), 133)
+        self.assertEqual(len(data), 135)
         self.assertEqual(set(data.values()), {hostile})
         self.assertEqual(data["request_failed"], hostile)
 
@@ -199,7 +199,7 @@ class JsI18nPayloadTests(TestCase):
 
     def test_tag_returns_only_static_catalog_values(self):
         data = js_i18n_data()
-        self.assertEqual(len(data), 133)
+        self.assertEqual(len(data), 135)
         self.assertTrue(all(key.islower() for key in data))
         self.assertTrue(all(isinstance(value, str) for value in data.values()))
         copied_msgid = "Kopiert"
@@ -212,7 +212,7 @@ class JsI18nPayloadTests(TestCase):
         }
         with translation.override("de"):
             msgids = set(js_i18n_data().values())
-        self.assertEqual(len(extracted), 133)
+        self.assertEqual(len(extracted), 135)
         self.assertEqual(extracted, msgids)
 
         for language in ("de", "en"):

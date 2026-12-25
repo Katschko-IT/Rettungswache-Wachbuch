@@ -1,0 +1,148 @@
+/* Wochenplan (templates/core/tasks_week.html): ab 60rem Tabelle, darunter Tag für
+   Tag. Nur dort geladen, weil @page sonst jeden Ausdruck quer legen würde. */
+
+@page { size: A4 landscape; margin: 9mm; }
+
+/* Höhe der stehenden Leiste am Wachenterminal; Fokus und Sprungziele halten darunter. */
+.tasks-week { --week-top: 0rem; }
+body[data-terminal-device].tasks-week { --week-top: calc(var(--touch) + 1.2rem); }
+
+/* —— Häkchen —— */
+.week-check { margin: 0; scroll-margin-top: 40vh; }
+.week-check button {
+  width: var(--touch);
+  height: var(--touch);
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  position: relative;
+  padding: 0;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-button);
+  cursor: pointer;
+  /* Beim Zurückspringen mit der Tastatur nicht hinter dem Tabellenkopf. */
+  scroll-margin-top: calc(var(--week-top) + 6.5rem);
+}
+.week-check button:hover { background: var(--surface-soft); border-color: var(--text); }
+.week-check.is-missed button { border-style: dashed; border-color: var(--warning-accent); }
+.week-check.is-done button { color: var(--on-primary); background: var(--success); border-color: var(--success); }
+.week-check .icon { width: 60%; height: 60%; stroke-width: 3; }
+
+/* —— Tabelle —— */
+.week-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+}
+.week-table th, .week-table td {
+  padding: .4rem;
+  border: 1px solid var(--line);
+  text-align: center;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.week-table th:first-child { width: 15%; padding-left: .75rem; text-align: left; font-weight: 700; line-height: 1.25; }
+/* Die Tage bleiben beim Scrollen stehen. */
+.week-table thead th { position: sticky; top: var(--week-top); z-index: 1; padding: 0; border-bottom: 1px solid var(--text); background: var(--surface-soft); }
+.week-table thead th:first-child { padding-left: .75rem; }
+.week-table thead th a:not(.button) {
+  width: 100%;
+  min-height: var(--touch);
+  display: grid;
+  margin: 0;
+  padding: .4rem .25rem;
+  color: inherit;
+  font-weight: 400;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.week-table thead th a:hover strong { text-decoration: underline; }
+.week-table thead span { font-size: .85rem; }
+.week-table thead .is-today { color: var(--on-primary); background: var(--brand); }
+.week-table td.is-today { background: var(--accent-soft); }
+.week-cell { display: flex; align-items: center; justify-content: center; gap: .15rem .5rem; }
+.week-note { font-size: .85rem; font-weight: 700; line-height: 1.15; text-align: left; hyphens: manual; overflow-wrap: normal; }
+@media screen and (max-width: 75rem) {
+  .week-cell { flex-direction: column; }
+  .week-note { text-align: center; }
+}
+.week-none { color: var(--muted); }
+.week-table .week-others > * { border-top: 1px solid var(--text); vertical-align: top; }
+.week-others > th { padding-top: .8rem; }
+.week-other { padding: .4rem 0; }
+.week-other + .week-other { border-top: 1px solid var(--line-strong); }
+.week-other strong { display: block; margin-bottom: .35rem; font-size: .95rem; line-height: 1.25; }
+.week-days { display: none; }
+
+/* Am Wachenterminal über die ganze Breite. */
+body[data-terminal-device].tasks-week .page-shell { width: calc(100% - 3rem); padding-block: 1rem; }
+body[data-terminal-device].tasks-week .page-heading { margin-bottom: .75rem; }
+
+/* —— Tag für Tag —— */
+@media screen and (max-width: 60rem) {
+  .week-table { display: none; }
+  .week-days { display: grid; gap: 1rem; }
+  .week-jump { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line-strong); }
+  .week-jump a {
+    min-height: var(--touch);
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    color: var(--text);
+    line-height: 1.2;
+    text-decoration: none;
+  }
+  .week-jump a + a { border-left: 1px solid var(--line); }
+  .week-jump span { font-size: .8rem; }
+  .week-jump .is-today { color: var(--on-primary); background: var(--brand); }
+  .week-day { background: var(--surface); border: 1px solid var(--line); scroll-margin-top: calc(var(--week-top) + 1rem); }
+  .week-day.is-today { border: 3px double var(--text); }
+  .week-day header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; padding: .75rem 1rem; border-bottom: 1px solid var(--text); }
+  .week-day h2 { margin: 0; font-size: 1.15rem; }
+  .week-day .empty-state { border: 0; }
+  .week-item { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem 1rem; }
+  .week-item + .week-item { border-top: 1px solid var(--line); }
+  .week-item > div { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+  .week-item strong { display: block; margin-bottom: .25rem; }
+  .week-item small { display: block; margin-top: .2rem; color: var(--muted); }
+  .week-item.is-done { background: var(--surface-soft); }
+}
+
+/* —— Druck: ein Blatt A4 quer, nur die Tabelle, immer hell —— */
+@media print {
+  :root:root { color-scheme: light; background: var(--paper); }
+  body.tasks-week {
+    --text: var(--paper-ink);
+    --muted: var(--paper-ink);
+    --line: var(--paper-ink);
+    --line-strong: var(--paper-ink);
+    --warning-accent: var(--paper-ink);
+    --surface: var(--paper);
+    --surface-soft: var(--paper);
+    padding: 0;
+    color: var(--paper-ink);
+    background: var(--paper);
+    font-size: 9pt;
+  }
+  body.tasks-week > :not(#inhalt), .tasks-week .tasks-bar, .tasks-week .messages, .tasks-week .button-row { display: none; }
+  body.tasks-week .page-shell { width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; }
+  .tasks-week .page-heading { margin: 0 0 3mm; }
+  .tasks-week h1 { margin: 0; color: inherit; font-size: 15pt; }
+  .week-table thead { display: table-header-group; }
+  .week-table { width: calc(100% - 1px); }
+  .week-table tr { break-inside: avoid; }
+  .week-table th, .week-table td { padding: 1mm; }
+  .week-table thead th { position: static; }
+  .week-table thead th a:not(.button) { min-height: 0; padding: 1mm 0; }
+  .week-table thead span, .week-note { font-size: 8pt; }
+  .week-table thead .is-today, .week-table td.is-today { color: inherit; background: none; }
+  .week-check button { width: 7mm; height: 7mm; border-width: .4mm; }
+  .week-check.is-done button { color: inherit; background: none; border-color: currentColor; }
+  .week-other { padding: 1mm 0; break-inside: avoid; }
+  .week-other strong { margin-bottom: .5mm; font-size: 8.5pt; }
+}

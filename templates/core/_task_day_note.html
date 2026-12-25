@@ -1,0 +1,1 @@
+{% load i18n %}{% comment %}Bis wann der laufende Aufgabentag geht (Parameter: board).{% endcomment %}{% if board.ends_on %}{% blocktranslate with day=board.ends_on|date:"D" time=board.day_start|time:"H:i" %}läuft bis {{ day }}., {{ time }} Uhr{% endblocktranslate %}{% endif %}

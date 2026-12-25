@@ -12,6 +12,7 @@
 
 const assert = require('assert');
 const fs = require('fs');
+const path = require('path');
 const { chromium } = require('playwright');
 
 const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8765').replace(/\/$/, '');
@@ -26,6 +27,16 @@ const KIOSK = {
   timezoneId: 'Europe/Berlin',
   viewport: { width: 1280, height: 720 },
 };
+
+const SCREENS = [[1366, 768], [1920, 1080]];
+const SIZES = ['80', '90', '100', '110', '125', '140', '160', '180'];
+// Wortlaut wie in core/lockscreen.py.
+const CREDITS = JSON.parse(fs.readFileSync(path.join(__dirname, '../../core/lockscreen_credits.json'), 'utf8'))
+  .map((entry) => `${entry.artist} · ${entry.license} · Wikimedia Commons`);
+
+async function setSize(page, size) {
+  await page.context().addCookies([{ name: 'wb_terminal_size', value: size, url: BASE }]);
+}
 
 async function tapKey(page, key) {
   const box = await page.locator(`#osk-root .osk-key[data-key="${key}"]`).first().boundingBox();
@@ -235,6 +246,163 @@ const checks = {
       return { top: field.top - bar.bottom, bottom: keys.top - field.bottom };
     });
     assert.ok(gap.top >= 0 && gap.bottom >= 0, JSON.stringify(gap));
+    return page;
+  },
+
+  async 'Darstellungsgröße bleibt nach dem Sperren und verdeckt nichts'(browser) {
+    const page = await unlocked(browser, { viewport: { width: 1366, height: 768 } });
+    const size = () => page.getAttribute('html', 'data-terminal-size');
+    const inView = async (selector) => {
+      const outside = await page.locator(selector).evaluateAll((all) => all.filter((el) => el.getClientRects().length).filter((el) => {
+        const box = el.getBoundingClientRect();
+        const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight || !el.contains(top);
+      }).map((el) => el.textContent.trim()));
+      assert.equal(outside.length, 0, `${outside.join(', ')} bei ${await size()} % verdeckt oder außerhalb`);
+    };
+    for (const wanted of ['110', '125', '140', '160', '180']) {
+      await page.getByRole('button', { name: 'Darstellung größer' }).tap();
+      assert.equal(await size(), wanted);
+      await inView('.terminal-size button, .terminal-session-bar .button');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${wanted} % zu breit`);
+    }
+    // Auch mit der Warnung vor dem Sperren: Dann steht ein Knopf mehr in der Leiste.
+    await page.evaluate(() => document.querySelectorAll('[data-idle-warning], [data-idle-extend]').forEach((el) => { el.hidden = false; }));
+    await inView('.terminal-session-bar .button');
+    await page.getByRole('button', { name: 'Sperren' }).tap();
+    await page.waitForURL('**/terminal/');
+    assert.equal(await size(), '180');
+    await inView('.terminal-size button, .terminal-lock-actions button');
+    await page.locator('[data-unlock-open]').tap();
+    await inView('.terminal-keypad button, .terminal-unlock-cancel');
+    await page.locator('[data-unlock-close]').tap();
+    await page.getByRole('button', { name: 'Darstellung kleiner' }).tap();
+    assert.equal(await size(), '160');
+    assert.ok(await page.locator('[data-unlock-panel]').isHidden(), 'A− darf den Ziffernblock nicht öffnen');
+    await enterCode(page);
+    await page.waitForURL('**/terminal/alltag/');
+    assert.equal(await size(), '160');
+    return page;
+  },
+
+  async 'Zahlen- und Datumsfelder bleiben bei jeder Größe über den Tasten sichtbar'(browser) {
+    const page = await personal(browser, 'demo-admin');
+    const problems = [];
+    for (const [width, height] of SCREENS) {
+      await page.setViewportSize({ width, height });
+      for (const size of SIZES) {
+        await setSize(page, size);
+        for (const [path, field] of [['/kaffeekasse/kasse/einkauf/', '#id_amount_eur'], ['/maengel/neu/', '#id_due_at']]) {
+          await page.goto(BASE + path);
+          await page.locator(field).tap();
+          await page.locator('#osk-root').waitFor({ state: 'visible' });
+          const gap = await page.evaluate((selector) => {
+            const box = document.querySelector(selector).getBoundingClientRect();
+            const bar = document.querySelector('.terminal-session-bar').getBoundingClientRect();
+            const root = document.getElementById('osk-root');
+            const keys = [...root.querySelectorAll('button')].map((key) => key.getBoundingClientRect());
+            return {
+              top: Math.round(box.top - bar.bottom),
+              bottom: Math.round(root.getBoundingClientRect().top - box.bottom),
+              small: keys.filter((key) => key.width < 48 || key.height < 48).length,
+              outside: keys.filter((key) => key.left < 0 || key.right > innerWidth || key.bottom > innerHeight).length,
+            };
+          }, field);
+          if (gap.top < 0 || gap.bottom < 0 || gap.small || gap.outside) {
+            problems.push(`${width}x${height} ${size} % ${field} ${JSON.stringify(gap)}`);
+          }
+        }
+      }
+    }
+    assert.equal(problems.length, 0, problems.join('; '));
+    return page;
+  },
+
+  async 'Jeder Bildnachweis ist bei jeder Größe ganz lesbar'(browser) {
+    const page = await openTerminal(browser);
+    const problems = [];
+    for (const [width, height] of SCREENS) {
+      await page.setViewportSize({ width, height });
+      for (const size of SIZES) {
+        await setSize(page, size);
+        await page.goto(`${BASE}/terminal/`);
+        for (const credit of CREDITS) {
+          const covered = await page.evaluate((text) => {
+            const el = document.querySelector('.lock-credit');
+            el.textContent = `Foto: ${text}`;
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const others = [...document.querySelectorAll(
+              '.terminal-size, .terminal-lock-actions > *, .terminal-app-qr, .lock-time > *, .lock-card, .lock-chip'
+            )].map((other) => [other.className || other.tagName, other.getBoundingClientRect()]);
+            return [...range.getClientRects()].flatMap((line) => {
+              const hits = others.filter(([, box]) => box.width && line.left < box.right && line.right > box.left &&
+                line.top < box.bottom && line.bottom > box.top).map(([name]) => name);
+              if (line.left < 0 || line.top < 0 || line.right > innerWidth || line.bottom > innerHeight) hits.push('Rand');
+              return hits;
+            });
+          }, credit);
+          if (covered.length) problems.push(`${width}x${height} ${size} % „${credit}“: ${[...new Set(covered)].join(', ')}`);
+        }
+      }
+    }
+    assert.equal(problems.length, 0, `${problems.length} verdeckt: ${problems.slice(0, 8).join('; ')}`);
+    return page;
+  },
+
+  async 'Aufgabe: Ausgeblendete Felder halten nichts auf, lange Wörter passen aufs Handy'(browser) {
+    const page = await personal(browser, 'demo-admin');
+    const due = '2026-03-10';
+    await page.goto(`${BASE}/aufgaben/neu/`);
+    await page.fill('[name=title]', 'Desinfektionsmittelspenderfüllstandskontrolle Rettungswache');
+    await page.fill('[name=repeat_interval]', '');
+    await page.selectOption('[name=repeat]', 'once');
+    assert.ok(await page.locator('[name=repeat_interval]').isDisabled());
+    await page.selectOption('[name=repeat]', 'daily');
+    assert.ok(await page.locator('[name=repeat_interval]').isEnabled());
+    await page.selectOption('[name=repeat]', 'once');
+    await page.fill('[name=due_date]', due);
+    await page.getByRole('button', { name: 'Speichern' }).tap();
+    await page.waitForURL('**/aufgaben/verwaltung/');
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const path of [`/aufgaben/monat/?monat=${due}`, `/aufgaben/?tag=${due}`]) {
+        await page.goto(BASE + path);
+        const wide = await page.locator('main .task-row').evaluateAll(
+          (rows) => rows.filter((row) => row.scrollWidth > row.clientWidth || row.getBoundingClientRect().right > innerWidth).length
+        );
+        assert.equal(wide, 0, `${path} bei ${width} px zu breit`);
+      }
+    }
+    return page;
+  },
+
+  async 'Wochenplan: Fokus und Tagessprung liegen nie hinter den stehenden Leisten'(browser) {
+    const page = await unlocked(browser);
+    const problems = [];
+    for (const [width, height] of [...SCREENS, [1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      for (const size of SIZES) {
+        await setSize(page, size);
+        await page.goto(`${BASE}/aufgaben/woche/`);
+        const hidden = await page.evaluate(() => {
+          const buttons = [...document.querySelectorAll('.week-check button')].filter((el) => el.getClientRects().length);
+          return buttons.reverse().filter((el) => {
+            el.focus();
+            const box = el.getBoundingClientRect();
+            return !el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + 4));
+          }).length;
+        });
+        if (hidden) problems.push(`${width}x${height} ${size} %: ${hidden} Knöpfe verdeckt`);
+        const jump = page.locator('.week-jump a').nth(3);
+        if (!(await jump.isVisible())) continue;
+        await jump.tap();
+        const gap = await page.evaluate(() => document.querySelector(`${location.hash} h2`).getBoundingClientRect().top -
+          document.querySelector('.terminal-session-bar').getBoundingClientRect().bottom);
+        if (gap < 0) problems.push(`${width}x${height} ${size} %: Tag ${Math.round(-gap)} px verdeckt`);
+      }
+    }
+    assert.equal(problems.length, 0, problems.join('; '));
     return page;
   },
 

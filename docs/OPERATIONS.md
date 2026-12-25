@@ -65,8 +65,8 @@ VAPID-Schluessel (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`).
 
 ## Reverse-Proxy
 
-TLS nach **BSI TR-02102-2**: bevorzugt TLS 1.3 mit AEAD (z. B. AES-256-GCM).
-Details: [`CRYPTO-BSI.md`](CRYPTO-BSI.md).
+TLS orientiert an **BSI TR-02102-2**: bevorzugt TLS 1.3 mit AES-GCM.
+Vorgaben und Abweichungen: [`CRYPTO-BSI.md`](CRYPTO-BSI.md).
 
 Empfohlen ist der mitgelieferte Caddy (Compose-Profil `https`, eingerichtet von
 `install.sh --mode lan|domain`). Für einen eigenen Proxy auf dem Host genügt mit

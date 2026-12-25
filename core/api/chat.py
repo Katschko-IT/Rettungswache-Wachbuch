@@ -24,7 +24,7 @@ from .. import chat_service, chat_threads
 from ..access import CONTENT_ROLES
 from ..account_service import password_attempt_allowed
 from ..auth_session import STEP_UP_MAX_AGE_SECONDS
-from ..chat_identity import IdentityError, save_identity
+from ..chat_identity import IdentityError, Kdf, save_identity
 from ..chat_media import (
     RATE_WINDOW_SECONDS,
     ChatMediaError,
@@ -152,20 +152,26 @@ def identity(request):
                 allow_change=lambda replaced: _allow_key_change(request, body, replaced),
             )
         except IdentityError as exc:
-            status = {"exists": 409, "denied": 403}.get(exc.reason, 422)
+            status = {"exists": 409, "conflict": 409, "denied": 403}.get(exc.reason, 422)
             return _json_error(request, exc.message, status=status)
         return JsonResponse({"ok": True})
 
     if not _scope_allowed(request.api_token, "read:chat"):
         return _json_error(request, "Scope read:chat fehlt.", status=403)
     obj = UserCryptoIdentity.objects.filter(user=request.user).first()
+    kdf_new = Kdf.ARGON2ID.value
     if not obj:
-        return JsonResponse({"ok": True, "configured": False})
+        return JsonResponse({"ok": True, "configured": False, "kdf": None, "kdf_new": kdf_new})
+    if obj.kdf == Kdf.ARGON2ID and request.GET.get("kdf") != "argon2id":
+        # App 1.3 rechnete sonst mit PBKDF2 und meldete „Falsche Passphrase“.
+        return _json_error(request, "Bitte die App aktualisieren.", status=409)
     return JsonResponse(
         {
             "ok": True,
             "configured": True,
             "user_id": request.user.id,
+            "kdf": obj.kdf,
+            "kdf_new": kdf_new,
             "public_jwk": obj.public_jwk,
             "wrapped_private_jwk": obj.wrapped_private_jwk,
             "kdf_salt": obj.kdf_salt,

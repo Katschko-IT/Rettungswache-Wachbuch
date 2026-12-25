@@ -1,0 +1,10 @@
+{
+  "name": "staffeta-argon2-worker",
+  "private": true,
+  "description": "Bau von core/static/core/argon2_worker.js (ADR-0006)",
+  "license": "AGPL-3.0-only",
+  "devDependencies": {
+    "@noble/hashes": "2.5.1",
+    "esbuild": "0.28.2"
+  }
+}

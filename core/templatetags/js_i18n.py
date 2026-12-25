@@ -41,6 +41,10 @@ def js_i18n_data():
         "unlock_cancelled": gettext("Entsperren abgebrochen."),
         "setup_keys_first": gettext("Bitte zuerst unter Mein Konto Schlüssel einrichten."),
         "keys_unlocking": gettext("Schlüssel werden entsperrt …"),
+        "key_derivation_failed": gettext(
+            "Dein Browser konnte die Passphrase nicht verarbeiten. Bitte lade die Seite neu."
+        ),
+        "key_kdf_unknown": gettext("Diese Seite kennt das Verfahren deines Schlüssels nicht. Bitte lade sie neu."),
         "passphrase_too_short": gettext("Die Passphrase braucht mindestens 14 Zeichen."),
         "passphrase_has_name": gettext("Bitte nicht deinen Namen oder Benutzernamen verwenden."),
         "passphrase_common": gettext(

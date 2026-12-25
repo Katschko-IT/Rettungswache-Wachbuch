@@ -175,6 +175,8 @@ DEFAULT_MOBILE_SCOPES = [
     "write:chat",
     "read:pinboard",
     "write:pinboard",
+    "read:tasks",
+    "write:tasks",
 ]
 
 
@@ -380,6 +382,7 @@ def api_root(request):
                 "kalender": "/api/v1/kalender/",
                 "kaffeekasse": "/api/v1/kaffeekasse/",
                 "checklisten": "/api/v1/checklisten/",
+                "aufgaben": "/api/v1/aufgaben/",
                 "chat": "/api/v1/chat/",
                 "chat_media": "/api/v1/chat/media/",
                 "chat_overview": "/api/v1/chat/overview/",
@@ -626,6 +629,7 @@ def me(request):
                         "chat": station.chat_enabled,
                         "chat_media": media_enabled(station),
                         "chat_plus": station.chat_enabled,
+                        "task_board": station.tasks_enabled,
                         "tasks": station.tasks_enabled,
                         "coffee": station.coffee_enabled,
                         "feeds": station.feeds_enabled,
@@ -846,6 +850,8 @@ def overview(request):
                 "chat_media": media_enabled(station),
                 # Funktionen aus ADR-0005; Server vor 0.30 kennen den Schalter nicht.
                 "chat_plus": station.chat_enabled,
+                # Aufgaben lesen und abhaken nach ADR-0007 (core/api/tasks.py).
+                "task_board": station.tasks_enabled,
                 "tasks": station.tasks_enabled,
                 "coffee": station.coffee_enabled,
                 "feeds": station.feeds_enabled,

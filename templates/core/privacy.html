@@ -155,6 +155,7 @@
     </dl>
 
     <p>{% translate "Zusätzlich kann der Browser technisch erforderliche PWA-Daten und einen Lese-Cache des Service Workers lokal speichern. Diese Funktionen enthalten keine Werbe-ID und dürfen nicht für Tracking zweckentfremdet werden." %}</p>
+    {% if terminal_feature %}<p>{% blocktranslate with cookie="wb_terminal_size" %}Am Wachenterminal merkt sich das Cookie {{ cookie }} die mit „A−“ und „A+“ gewählte Darstellungsgröße. Es enthält nur die Prozentzahl, gilt 365 Tage und bleibt nach dem Sperren und Abmelden erhalten.{% endblocktranslate %}</p>{% endif %}
     <p>{% translate "Beim Abmelden (Logout) werden die Sitzungsdaten serverseitig invalidiert. Für ein vollständiges Bereinigen lokaler temporärer Daten empfiehlt sich das Leeren des Browser-Caches." %}</p>
   </section>
 

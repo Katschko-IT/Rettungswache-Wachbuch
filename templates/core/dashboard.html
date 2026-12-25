@@ -101,6 +101,7 @@
     <span class="task-progress-head"><strong>{{ dashboard_profile.task_label }}</strong><span class="tabular">{{ task_progress.done_count }}/{{ task_progress.total }}</span></span>
     <progress max="{{ task_progress.total }}" value="{{ task_progress.done_count }}">{{ task_progress.done_count }}/{{ task_progress.total }}</progress>
     <small>{% translate "heute erledigt" %}</small>
+    {% if task_progress.previous_open %}<small class="late-entry">{% blocktranslate with number=task_progress.previous_open|length %}{{ number }} vom Vortag nicht erledigt{% endblocktranslate %}</small>{% endif %}
   </a>
   {% endif %}
   {% if calendar_enabled %}<section class="section-block" aria-labelledby="next-events">

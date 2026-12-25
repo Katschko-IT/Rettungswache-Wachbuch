@@ -80,6 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const envelope = (wrapped) => ({
     wrapped_private_jwk: wrapped.wrapped_private_jwk,
+    kdf: wrapped.kdf,
     kdf_salt: wrapped.kdf_salt,
     kdf_iterations: wrapped.kdf_iterations,
   });
@@ -87,7 +88,7 @@ document.addEventListener("DOMContentLoaded", () => {
   bind("[data-crypto-setup]", async (form) => {
     const passphrase = newPassphrase(form);
     say(wbT("keys_generating", "Schlüssel werden erzeugt …"));
-    const identity = await kit.generateIdentity(passphrase);
+    const identity = await kit.generateIdentity(passphrase, kit.newKdf(await kit.fetchBundle()));
     await kit.postJson("/konto/crypto/", {
       public_jwk: identity.public_jwk,
       ...envelope(identity),
@@ -100,6 +101,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   bind("[data-crypto-unlock]", async (form) => {
     const field = form.querySelector("[data-secret='current']");
+    say(wbT("keys_unlocking", "Schlüssel werden entsperrt …"));
     await kit.unlockIdentity(await kit.ownBundle(), field.value);
     field.value = "";
     say(
@@ -116,10 +118,13 @@ document.addEventListener("DOMContentLoaded", () => {
   bind("[data-crypto-rewrap]", async (form) => {
     const next = newPassphrase(form);
     say(wbT("keys_unlocking", "Schlüssel werden entsperrt …"));
-    const privateJwk = await kit.openIdentity(await kit.ownBundle(), form.querySelector("[data-secret='current']").value);
+    const bundle = await kit.ownBundle();
+    const privateJwk = await kit.openIdentity(bundle, form.querySelector("[data-secret='current']").value);
     await kit.postJson("/konto/crypto/", {
       public_jwk: kit.publicPart(privateJwk),
-      ...envelope(await kit.wrapPrivateJwk(privateJwk, next)),
+      ...envelope(await kit.wrapPrivateJwk(privateJwk, next, kit.newKdf(bundle))),
+      expected_salt: bundle.kdf_salt,
+      passphrase_changed: true, // Keine stille Umstellung: Der Server verlangt eine frische Anmeldung.
       replace: true,
       rewrap: true,
     });

@@ -44,6 +44,71 @@
   background: var(--lock-bg);
 }
 
+/* ---- Darstellungsgröße („A−“, „A+“; core/_terminal_size.html) ----
+   Die Grundschrift skaliert alle rem-Maße; terminal_size.js rechnet dazu die
+   Grenzen der Media-Queries mit. Die Knöpfe selbst wachsen nicht mit: So bleibt
+   der Weg zurück auch bei 180 % sichtbar und unter dem Finger. */
+[data-terminal-size="80"] { font-size: 80%; }
+[data-terminal-size="90"] { font-size: 90%; }
+[data-terminal-size="110"] { font-size: 110%; }
+[data-terminal-size="125"] { font-size: 125%; }
+[data-terminal-size="140"] { font-size: 140%; }
+[data-terminal-size="160"] { font-size: 160%; }
+[data-terminal-size="180"] { font-size: 180%; }
+
+.terminal-size {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.terminal-size button {
+  width: min(64px, 4rem);
+  height: min(64px, 4rem);
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.terminal-size button:hover { background: var(--surface-soft); }
+.terminal-size button:disabled { opacity: 0.45; cursor: default; }
+
+.terminal-size output {
+  min-width: 56px;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.lock-body .terminal-size {
+  position: fixed;
+  z-index: 10;
+  right: var(--lock-gutter);
+  bottom: 1.6rem;
+  cursor: default;
+}
+
+.lock-body .terminal-size button {
+  border: 2px solid var(--lock-control-line);
+  background: var(--lock-glass-strong);
+  color: var(--lock-ink);
+}
+
+.lock-body .terminal-size button:hover { background: var(--lock-glass-hover); }
+
+.lock-body .terminal-size button:focus-visible {
+  outline: 3px solid var(--lock-focus);
+  outline-offset: 3px;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -59,9 +124,21 @@
   position: fixed;
   z-index: 10;
   left: var(--lock-gutter);
+  /* Rechts stehen „A−“ und „A+“ (200 px); wird es eng, brechen die Texte um. */
+  right: calc(var(--lock-gutter) + 200px + 0.75rem);
   bottom: 1.6rem;
   display: flex;
   gap: 1rem;
+  pointer-events: none;
+}
+
+.terminal-lock-actions > * {
+  flex: 0 1 auto;
+  pointer-events: auto;
+}
+
+.is-preview .terminal-lock-actions {
+  right: var(--lock-gutter);
 }
 
 .terminal-lock-actions form {
@@ -110,7 +187,7 @@
   font-size: 1.15rem;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  white-space: nowrap;
+  line-height: 1.2;
   cursor: pointer;
 }
 
@@ -173,6 +250,9 @@
 }
 
 .terminal-app-qr img {
+  width: 8rem;
+  height: 8rem;
+  box-sizing: border-box;
   background: var(--lock-paper);
   padding: 0.3rem;
   border-radius: var(--radius);
@@ -469,9 +549,9 @@ body[data-terminal-device] .task-row .button { min-width: var(--touch); min-heig
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 0.75rem;
-  padding: 0.6rem 1rem;
+  padding: 0.6rem 1.5rem;
   color: var(--text);
   background: var(--surface);
   border-bottom: 1px solid var(--line);
@@ -479,6 +559,41 @@ body[data-terminal-device] .task-row .button { min-width: var(--touch); min-heig
 
 .terminal-session-bar form {
   margin: 0;
+}
+
+/* Kopfleiste, Terminal-Leiste und Navigation schließen links und rechts bündig
+   ab; Text steht links, Knöpfe rechts. */
+.terminal-session-bar > span:first-child {
+  margin-right: auto;
+  color: var(--muted);
+}
+
+@media (min-width: 48.0625rem) {
+  body[data-terminal-device] .header-inner {
+    width: 100%;
+    box-sizing: border-box;
+    justify-content: flex-start;
+    gap: 1.25rem;
+    padding: 0.35rem 1.5rem;
+  }
+  body[data-terminal-device] .header-station {
+    position: static;
+    flex: 0 1 auto;
+    max-width: none;
+    padding: 0 0 0 1.25rem;
+    border-left: 1px solid var(--line-strong);
+    color: var(--text);
+    font-size: 1.35rem;
+    text-align: left;
+    transform: none;
+  }
+  body[data-terminal-device] .header-tools { flex: none; margin-left: auto; }
+  body[data-terminal-device] .nav-inner { width: calc(100% - 3rem); }
+}
+
+@media (max-width: 62rem) and (min-width: 48.0625rem) {
+  body[data-terminal-device] .header-inner { padding-inline: 0.75rem; }
+  body[data-terminal-device] .nav-inner { width: calc(100% - 1.5rem); }
 }
 
 /* Kleiner Schirm (oder Zoom): eine Zeile, sonst fehlt der Platz über der Tastatur. */
@@ -496,6 +611,10 @@ body[data-terminal-device] .task-row .button { min-width: var(--touch); min-heig
     padding-inline: 0.75rem;
     white-space: nowrap;
   }
+  /* Kurz vor dem Sperren zählt nur die Warnung; für „Weiter arbeiten“ rückt der Rest zusammen. */
+  .terminal-session-bar:has(> .idle-warning:not([hidden])) > span:first-child { display: none; }
+  .terminal-session-bar:has(> .idle-warning:not([hidden])) .button { white-space: normal; }
+  .terminal-session-bar > .idle-warning { flex: 1 1 11rem; }
 }
 
 .terminal-cockpit-head {

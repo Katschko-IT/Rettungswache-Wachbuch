@@ -135,6 +135,10 @@ msgid_plural "%(counter)s Mitglieder"
 msgstr[0] "%(counter)s member"
 msgstr[1] "%(counter)s members"
 
+#: core/models.py
+msgid "%(days)s und %(last)s"
+msgstr "%(days)s and %(last)s"
+
 #: templates/core/administration.html
 msgid "%(done)s von %(total)s Pflichtschritten fertig"
 msgstr "%(done)s of %(total)s required steps done"
@@ -210,6 +214,10 @@ msgstr "%(name)s is free software (AGPL-3.0). The provider named above is respon
 #: templates/base.html
 msgid "%(nav_urgent_count)s dringend"
 msgstr "%(nav_urgent_count)s urgent"
+
+#: templates/core/dashboard.html
+msgid "%(number)s vom Vortag nicht erledigt"
+msgstr "%(number)s not done from the previous day"
 
 #: templates/core/checklist_history.html
 #: templates/core/checklist_run_detail.html
@@ -348,6 +356,10 @@ msgstr "0 = no monthly fee; the fund then only keeps payments and entries."
 msgid "0 = kein Monatsbeitrag. Änderungen gelten ab dem nächsten neu gebuchten Monat."
 msgstr "0 = no monthly fee. Changes apply from the next newly booked month."
 
+#: core/forms.py
+msgid "1 = jedes Mal, 2 = jedes zweite Mal, 3 = jedes dritte Mal …"
+msgstr "1 = every time, 2 = every second time, 3 = every third time …"
+
 #: core/module_overview.py
 msgid "1 Frist fällig"
 msgstr "1 deadline due"
@@ -355,6 +367,10 @@ msgstr "1 deadline due"
 #: templates/core/dashboard.html
 msgid "1 Punkt braucht Aufmerksamkeit"
 msgstr "1 item needs attention"
+
+#: core/forms.py
+msgid "1 bis 31. 31 ist immer der letzte Tag im Monat."
+msgstr "1 to 31. 31 is always the last day of the month."
 
 #: templates/core/privacy.html
 msgid "1. Verantwortung &amp; Kontakt"
@@ -610,6 +626,10 @@ msgstr "Disabled external services"
 msgid "Abgeschlossen am"
 msgstr "Completed on"
 
+#: templates/core/_task_check.html
+msgid "Abhaken"
+msgstr "Tick off"
+
 #: templates/core/team.html
 #: templates/registration/qr_confirm.html
 msgid "Ablehnen"
@@ -842,6 +862,42 @@ msgstr "Acutely due / Overdue"
 #: templates/core/terminal_menu.html
 msgid "Alle"
 msgstr "All"
+
+#: core/models.py
+msgid "Alle %(number)s Monate am %(day)s."
+msgstr "Every %(number)s months on day %(day)s"
+
+#: core/models.py
+msgid "Alle %(number)s Monate am 1. %(day)s"
+msgstr "Every %(number)s months on the 1st %(day)s"
+
+#: core/models.py
+msgid "Alle %(number)s Monate am 2. %(day)s"
+msgstr "Every %(number)s months on the 2nd %(day)s"
+
+#: core/models.py
+msgid "Alle %(number)s Monate am 3. %(day)s"
+msgstr "Every %(number)s months on the 3rd %(day)s"
+
+#: core/models.py
+msgid "Alle %(number)s Monate am 4. %(day)s"
+msgstr "Every %(number)s months on the 4th %(day)s"
+
+#: core/models.py
+msgid "Alle %(number)s Monate am letzten %(day)s"
+msgstr "Every %(number)s months on the last %(day)s"
+
+#: core/models.py
+msgid "Alle %(number)s Monate am letzten Tag"
+msgstr "Every %(number)s months on the last day"
+
+#: core/models.py
+msgid "Alle %(number)s Tage"
+msgstr "Every %(number)s days"
+
+#: core/models.py
+msgid "Alle %(number)s Wochen am %(days)s"
+msgstr "Every %(number)s weeks on %(days)s"
 
 #: templates/core/station_settings.html
 msgid "Alle Angaben auf dieser Seite gelten nur für diese Wache. „Speichern“ am Ende übernimmt alle Abschnitte zusammen."
@@ -1120,6 +1176,22 @@ msgstr "Give up old messages"
 msgid "Alternativ oder zusätzlich einen Passkey dieses Geräts registrieren."
 msgstr "Alternatively or additionally register a passkey for this device."
 
+#: core/forms.py
+msgid "Am 1. … im Monat"
+msgstr "On the 1st … of the month"
+
+#: core/forms.py
+msgid "Am 2. … im Monat"
+msgstr "On the 2nd … of the month"
+
+#: core/forms.py
+msgid "Am 3. … im Monat"
+msgstr "On the 3rd … of the month"
+
+#: core/forms.py
+msgid "Am 4. … im Monat"
+msgstr "On the 4th … of the month"
+
 #: templates/core/it_privacy.html
 msgid "Am Handy bleiben zuletzt geöffnete Seiten ohne Netz lesbar. Neue Einträge brauchen eine Verbindung zum Server – eine Warteschlange für Offline-Eingaben gibt es nicht."
 msgstr "On the phone, recently opened pages stay readable without a network. New entries need a connection to the server – there is no queue for offline input."
@@ -1135,6 +1207,14 @@ msgstr "On the station touch screen: choose “Set up this device as terminal”
 #: templates/base.html
 msgid "Am Wachenterminal lassen sich hier nur Bilder zeigen. Öffne diesen Inhalt am Handy oder PC mit deinem Konto."
 msgstr "The station terminal can only show images here. Open this content on your phone or PC with your account."
+
+#: templates/core/privacy.html
+msgid "Am Wachenterminal merkt sich das Cookie %(cookie)s die mit „A−“ und „A+“ gewählte Darstellungsgröße. Es enthält nur die Prozentzahl, gilt 365 Tage und bleibt nach dem Sperren und Abmelden erhalten."
+msgstr "On the station terminal, the cookie %(cookie)s remembers the display size chosen with “A−” and “A+”. It holds only the percentage, lasts 365 days and is kept after locking and signing out."
+
+#: core/forms.py
+msgid "Am letzten … im Monat"
+msgstr "On the last … of the month"
 
 #: templates/core/fleet_vehicle_form.html
 msgid "Amtliches Kennzeichen*"
@@ -1153,9 +1233,17 @@ msgstr "On"
 msgid "An die E-Mail-Adresse deines Kontos, eine E-Mail je Lauf mit allen neuen Erinnerungen."
 msgstr "To the email address of your account, one email per run with all new reminders."
 
+#: templates/core/tasks_week.html
+msgid "An diesem Tag"
+msgstr "On this day"
+
 #: core/warehouse_forms.py
 msgid "An dieser Stelle gibt es schon einen Lagerort mit diesem Namen."
 msgstr "There is already a storage location with this name in this place."
+
+#: core/forms.py
+msgid "An einem festen Tag, zum Beispiel am 15."
+msgstr "On a fixed day, for example the 15th"
 
 #: core/administration.py
 msgid "An welche Fristen du selbst erinnert wirst."
@@ -1738,6 +1826,7 @@ msgstr "Architecture: browser, app, terminal and monitor talk to one server via 
 
 #: core/deadline_reminders.py
 #: core/wachalltag_models.py
+#: templates/core/tasks_week.html
 msgid "Aufgabe"
 msgstr "Task"
 
@@ -1756,6 +1845,10 @@ msgstr "Task was marked as completed."
 #: core/views.py
 msgid "Aufgabe wurde angelegt."
 msgstr "Task was created."
+
+#: core/views.py
+msgid "Aufgabe wurde für %(day)s nachgetragen."
+msgstr "Task was entered late for %(day)s."
 
 #: core/views.py
 msgid "Aufgabe wurde gespeichert."
@@ -1785,12 +1878,7 @@ msgstr "Tasks and checks"
 msgid "Aufgaben-Vorlage"
 msgstr "Task template"
 
-#: templates/core/tasks_week.html
-msgid "Aufgaben-Vorlage bearbeiten"
-msgstr "Edit task template"
-
-#: templates/core/tasks_today.html
-#: templates/core/tasks_week.html
+#: templates/core/_tasks_switch.html
 msgid "Aufgabenansicht"
 msgstr "Task view"
 
@@ -2225,6 +2313,14 @@ msgstr "Start (time)"
 msgid "Beginn der Desinfektion laut Papierbogen."
 msgstr "Start of the disinfection according to the paper sheet."
 
+#: core/forms.py
+msgid "Beginn des Aufgabentags"
+msgstr "Start of the task day"
+
+#: core/views.py
+msgid "Beginn des Aufgabentags wurde gespeichert."
+msgstr "Start of the task day saved."
+
 #: core/checklists_views.py
 #: templates/core/checklist_run_detail.html
 msgid "Begründung"
@@ -2341,6 +2437,10 @@ msgstr "Confirm the function check on the defibrillator of RTW 83-1 – this als
 #: templates/errors/500.html
 msgid "Beim Verarbeiten der Anfrage ist ein interner Fehler aufgetreten. Es wurden keine personenbezogenen Inhalte zurückgegeben."
 msgstr "An internal error occurred while processing the request. No personal data was returned."
+
+#: core/forms.py
+msgid "Beispiel: „Am letzten … im Monat“ und „Montag“ heißt jeden letzten Montag im Monat."
+msgstr "Example: “On the last … of the month” and “Monday” means every last Monday of the month."
 
 #: templates/core/install_guide.html
 msgid "Beispiele"
@@ -2856,6 +2956,10 @@ msgstr "On-screen keyboard"
 msgid "Bis"
 msgstr "To"
 
+#: core/forms.py
+msgid "Bis dahin zählen die Tagesaufgaben zum Vortag. Was dann offen ist, steht als „nicht erledigt“ da und lässt sich nachtragen. Erlaubt ist 00:00 bis 12:00; 00:00 heißt: Wechsel um Mitternacht."
+msgstr "Until then, daily tasks count for the previous day. Whatever is still open at that point is shown as “not done” and can be entered late. Allowed: 00:00 to 12:00; 00:00 means the day changes at midnight."
+
 #: core/integration_forms.py
 msgid "Bis zu fünf E-Mail-Adressen, durch Komma getrennt. Master-Admins erhalten die Meldungen ohnehin."
 msgstr "Up to five email addresses, separated by commas. Master admins receive the alerts anyway."
@@ -2960,6 +3064,10 @@ msgstr "Please enter the odometer reading."
 msgid "Bitte die Angaben prüfen."
 msgstr "Please check your entries."
 
+#: core/chat_identity.py
+msgid "Bitte die App aktualisieren oder die Seite neu laden."
+msgstr "Please update the app or reload the page."
+
 #: templates/core/masterdata_import_preview.html
 msgid "Bitte die Datei korrigieren und erneut prüfen."
 msgstr "Please correct the file and check it again."
@@ -3002,6 +3110,10 @@ msgid "Bitte eine Stufe wählen."
 msgstr "Please choose a level."
 
 #: core/forms.py
+msgid "Bitte eine Uhrzeit zwischen 00:00 und 12:00 wählen."
+msgstr "Please choose a time between 00:00 and 12:00."
+
+#: core/forms.py
 msgid "Bitte eine Wache auswählen."
 msgstr "Please select a station."
 
@@ -3040,6 +3152,10 @@ msgstr "Please choose a day between 1 and 28 (0 = no reminder)."
 #: core/wachalltag_web.py
 msgid "Bitte einen Titel, einen Bezug, eine Beschreibung oder ein Foto angeben."
 msgstr "Please enter a title, a reference, a description or a photo."
+
+#: core/forms.py
+msgid "Bitte einen Wochentag wählen."
+msgstr "Please choose a weekday."
 
 #: core/forms.py
 msgid "Bitte einen aussagekräftigen Wachennamen angeben."
@@ -3690,6 +3806,14 @@ msgstr "Display & bar"
 msgid "Darstellung gespeichert."
 msgstr "Layout saved."
 
+#: templates/core/_terminal_size.html
+msgid "Darstellung größer"
+msgstr "Larger display"
+
+#: templates/core/_terminal_size.html
+msgid "Darstellung kleiner"
+msgstr "Smaller display"
+
 #: templates/core/presentation.html
 msgid "Darstellung speichern"
 msgstr "Save layout"
@@ -3697,6 +3821,10 @@ msgstr "Save layout"
 #: core/audit_labels.py
 msgid "Darstellung und Leiste geändert"
 msgstr "Appearance and bar changed"
+
+#: templates/core/_terminal_size.html
+msgid "Darstellungsgröße"
+msgstr "Display size"
 
 #: core/api/account.py
 msgid "Das Bild darf höchstens 2 MB groß sein."
@@ -4118,6 +4246,10 @@ msgstr "Deactivate"
 #: core/templatetags/js_i18n.py
 msgid "Dein Browser kann diese Datei nicht anzeigen."
 msgstr "Your browser cannot display this file."
+
+#: core/templatetags/js_i18n.py
+msgid "Dein Browser konnte die Passphrase nicht verarbeiten. Bitte lade die Seite neu."
+msgstr "Your browser could not process the passphrase. Please reload the page."
 
 #: templates/core/_chat_thread.html
 msgid "Dein Chat-Schlüssel wurde ersetzt."
@@ -5109,6 +5241,10 @@ msgstr "The passphrase needs at least 14 characters."
 msgid "Die Passphrase stimmt nicht."
 msgstr "The passphrase is incorrect."
 
+#: core/chat_identity.py
+msgid "Die Passphrase wurde inzwischen geändert. Bitte neu laden."
+msgstr "The passphrase has been changed in the meantime. Please reload."
+
 #: core/forms.py
 msgid "Die Passwörter stimmen nicht überein."
 msgstr "The passwords do not match."
@@ -5513,6 +5649,10 @@ msgstr "This page is not available for the “%(role)s” role – you are now o
 msgid "Diese Seite ist gerade nicht erreichbar. Bereits geöffnete Übersichten können im Gerätespeicher noch verfügbar sein und veraltet sein."
 msgstr "This page is currently unreachable. Overviews already opened may still be available in device storage and may be outdated."
 
+#: core/templatetags/js_i18n.py
+msgid "Diese Seite kennt das Verfahren deines Schlüssels nicht. Bitte lade sie neu."
+msgstr "This page does not know the method used for your key. Please reload it."
+
 #: templates/errors/403_csrf.html
 msgid "Diese Seite war veraltet"
 msgstr "This page was out of date"
@@ -5534,6 +5674,7 @@ msgid "Diese Wache ist noch nicht eingerichtet."
 msgstr "This station has not been set up yet."
 
 #: templates/core/paper_deadlines.html
+#: templates/core/tasks_week.html
 #: templates/core/terminal_menu.html
 msgid "Diese Woche"
 msgstr "This week"
@@ -5631,6 +5772,10 @@ msgstr "This link and the QR code will be"
 #: templates/core/display_tokens.html
 msgid "Dieser Link wird nur einmalig angezeigt. Kopiere ihn auf den Browser des Monitors:"
 msgstr "This link is shown only once. Copy it to the monitor's browser:"
+
+#: templates/core/tasks_month.html
+msgid "Dieser Monat"
+msgstr "This month"
 
 #: coffee/views.py
 msgid "Dieser Monat ist bereits befreit."
@@ -5877,6 +6022,7 @@ msgstr "Urgency:"
 
 #: templates/core/audit_report.html
 #: templates/core/paper_base.html
+#: templates/core/tasks_week.html
 msgid "Drucken"
 msgstr "Print"
 
@@ -6430,6 +6576,10 @@ msgstr "One-time links that let new people set their own password."
 #: core/forms.py
 msgid "Einmalcode"
 msgstr "One-time code"
+
+#: core/models.py
+msgid "Einmalig"
+msgstr "Once"
 
 #: templates/core/team_invite.html
 msgid "Einmalig verwendbar und widerrufbar"
@@ -7473,7 +7623,6 @@ msgid "False (Übertragung nicht auf HTTPS beschränkt)"
 msgstr "False (transmission not restricted to HTTPS)"
 
 #: templates/core/tasks_today.html
-#: templates/core/tasks_week.html
 msgid "Farblegende"
 msgstr "Color legend"
 
@@ -8964,15 +9113,13 @@ msgstr "Hetzner Storage Box"
 #: templates/base.html
 #: templates/core/_display_surface.html
 #: templates/core/_shift_band.html
+#: templates/core/_tasks_switch.html
+#: templates/core/tasks_month.html
 #: templates/core/tasks_today.html
+#: templates/core/tasks_week.html
 #: templates/core/terminal_home.html
 msgid "Heute"
 msgstr "Today"
-
-#: templates/core/tasks_today.html
-#: templates/core/tasks_week.html
-msgid "Heute / Tag"
-msgstr "Today / day"
 
 #: templates/core/terminal_menu.html
 msgid "Heute im Kalender"
@@ -8985,10 +9132,6 @@ msgstr "No tasks today."
 #: safety/forms.py
 msgid "Heute oder bis zu 14 Tage zurück. Bestätigen können die Mitglieder 14 Tage lang."
 msgstr "Today or up to 14 days back. Members can confirm for 14 days."
-
-#: templates/core/tasks_week.html
-msgid "Heutige Liste"
-msgstr "Today's list"
 
 #: core/display_views.py
 msgid "Heutige Termine"
@@ -9253,6 +9396,10 @@ msgstr "Day to day"
 #: templates/core/install_guide.html
 msgid "Im BIOS „Nach Stromausfall einschalten“ (AC Power Recovery) aktivieren, damit der Server nach einem Stromausfall von selbst wieder startet."
 msgstr "Enable “power on after power loss” (AC power recovery) in the BIOS so the server restarts by itself after a power cut."
+
+#: templates/core/terminal_home.html
+msgid "Im Browser anmelden"
+msgstr "Sign in with the browser"
 
 #: templates/core/_chat_privacy.html
 msgid "Im Browser kommt auch das Programm selbst vom Server. Wer den Server verändert, könnte beim nächsten Laden mitlesen. Für Vertrauliches ist deshalb die installierte App der stärkere Weg."
@@ -9655,6 +9802,10 @@ msgstr "Year %(y)s"
 msgid "Jahr wählen"
 msgstr "Choose year"
 
+#: templates/core/tasks_week.html
+msgid "Je Zeile eine Aufgabe, je Spalte ein Tag."
+msgstr "One task per row, one day per column."
+
 #: templates/core/vorfuehrung.html
 msgid "Jede Person aktiviert ihr Konto per Einmal-Link oder QR-Code."
 msgstr "Everyone activates their account via a one-time link or QR code."
@@ -9674,6 +9825,42 @@ msgstr "Each station enables only the modules it actually uses, which keeps the 
 #: templates/core/vorfuehrung.html
 msgid "Jede Übergabe trägt Priorität, Status und Verlauf. Die nächste Schicht sieht sofort, was dringend ist, und quittiert, was sie gelesen hat."
 msgstr "Every handover carries priority, status and history. The next shift sees at once what is urgent and acknowledges what it has read."
+
+#: core/models.py
+msgid "Jeden %(days)s"
+msgstr "Every %(days)s"
+
+#: core/models.py
+msgid "Jeden 1. %(day)s im Monat"
+msgstr "Every 1st %(day)s of the month"
+
+#: core/models.py
+msgid "Jeden 2. %(day)s im Monat"
+msgstr "Every 2nd %(day)s of the month"
+
+#: core/models.py
+msgid "Jeden 3. %(day)s im Monat"
+msgstr "Every 3rd %(day)s of the month"
+
+#: core/models.py
+msgid "Jeden 4. %(day)s im Monat"
+msgstr "Every 4th %(day)s of the month"
+
+#: core/models.py
+msgid "Jeden Monat am %(day)s."
+msgstr "Every month on day %(day)s"
+
+#: core/models.py
+msgid "Jeden Monat am letzten Tag"
+msgstr "Every month on the last day"
+
+#: core/models.py
+msgid "Jeden Tag"
+msgstr "Every day"
+
+#: core/models.py
+msgid "Jeden letzten %(day)s im Monat"
+msgstr "Every last %(day)s of the month"
 
 #: core/administration_state.py
 msgid "Jeder eingeschaltete Bereich hat Inhalt."
@@ -10094,6 +10281,10 @@ msgstr "No attachments."
 #: templates/core/warehouse_dashboard.html
 msgid "Keine Artikel gefunden."
 msgstr "No items found."
+
+#: templates/core/tasks_month.html
+msgid "Keine Aufgaben in diesem Monat."
+msgstr "No tasks this month."
 
 #: templates/core/tasks_week.html
 msgid "Keine Aufgaben."
@@ -11878,12 +12069,17 @@ msgstr "Module overview"
 
 #: coffee/views.py
 #: templates/base.html
+#: templates/core/_tasks_switch.html
 msgid "Monat"
 msgstr "Month"
 
 #: templates/core/coffee_book.html
 msgid "Monat befreien"
 msgstr "Waive month"
+
+#: templates/core/tasks_month.html
+msgid "Monat wählen"
+msgstr "Choose month"
 
 #: templates/core/mpg_device_detail.html
 msgid "Monate"
@@ -11900,6 +12096,10 @@ msgstr "Months, 1 to 120. Empty: 24."
 #: core/masterdata_import.py
 msgid "Monate, 1 bis 120. Pflicht bei Anlage 2."
 msgstr "Months, 1 to 120. Required for Annex 2."
+
+#: templates/core/tasks_month.html
+msgid "Monatliche Aufgaben und einmalige Aufgaben mit Termin, nach Datum."
+msgstr "Monthly tasks and one-time tasks with a date, sorted by date."
 
 #: coffee/models.py
 msgid "Monatliche Erinnerung per E-Mail"
@@ -11954,6 +12154,11 @@ msgstr "Monthly fee, “I have paid” with one tap, GiroCode for the bank trans
 #: templates/core/coffee_book.html
 msgid "Monatsbeiträge aller Teilnehmenden im Jahr %(y)s"
 msgstr "Monthly fees of all participants in %(y)s"
+
+#: templates/core/tasks_month.html
+#: templates/core/terminal_menu.html
+msgid "Monatsplan"
+msgstr "Monthly plan"
 
 #: core/demo_sandbox.py
 msgid "Monitor bleibt beim Rückwärtsfahren schwarz. Bis zur Reparatur beim Rangieren einweisen lassen."
@@ -12225,6 +12430,11 @@ msgstr "Entry from paper (event: %(event)s · entered: %(created)s)"
 #: templates/core/checklists.html
 msgid "Nachtrag von Papier (erfasst: %(created)s)"
 msgstr "Paper backfill (recorded: %(created)s)"
+
+#: templates/core/_task_check.html
+#: templates/core/task_row.html
+msgid "Nachtragen"
+msgstr "Enter late"
 
 #: core/checklists_views.py
 #: core/paper_backfill.py
@@ -12606,6 +12816,11 @@ msgstr "Not set up"
 #: templates/core/install_guide.html
 msgid "Nicht empfohlen:"
 msgstr "Not recommended:"
+
+#: templates/core/task_row.html
+#: templates/core/tasks_week.html
+msgid "Nicht erledigt"
+msgstr "Not done"
 
 #: templates/core/sop_detail.html
 msgid "Nicht für deine Zielgruppe"
@@ -13106,6 +13321,10 @@ msgstr "Next week"
 #: templates/core/setup_wizard.html
 msgid "Nächste fünf lokale Tage am Wachenstandort (Open-Meteo)"
 msgstr "Next five local days at station location (Open-Meteo)"
+
+#: templates/core/tasks_month.html
+msgid "Nächster Monat"
+msgstr "Next month"
 
 #: templates/core/tasks_today.html
 msgid "Nächster Tag"
@@ -14222,6 +14441,10 @@ msgid "QR-Code zur Anmeldung"
 msgstr "QR code for login"
 
 #: templates/core/terminal_home.html
+msgid "QR-Code: Anmeldeseite im Browser öffnen"
+msgstr "QR code: open the sign-in page in the browser"
+
+#: templates/core/terminal_home.html
 msgid "QR-Code: App mit dieser Wache verbinden"
 msgstr "QR code: connect the app to this station"
 
@@ -15303,6 +15526,7 @@ msgstr "Storage"
 #: templates/core/safety_form_edit.html
 #: templates/core/station_settings.html
 #: templates/core/task_form.html
+#: templates/core/tasks_manage.html
 #: templates/core/wiki_form.html
 msgid "Speichern"
 msgstr "Save"
@@ -15744,10 +15968,6 @@ msgstr "Day and night"
 msgid "Tag wählen"
 msgstr "Select day"
 
-#: templates/core/tasks_week.html
-msgid "Tag öffnen"
-msgstr "Open day"
-
 #: templates/core/privacy.html
 msgid "Tage"
 msgstr "Days"
@@ -15940,6 +16160,10 @@ msgstr "Safety briefing session"
 msgid "Termin einer Unterweisung angelegt"
 msgstr "Safety briefing session created"
 
+#: core/forms.py
+msgid "Termin im Monat"
+msgstr "Date in the month"
+
 #: templates/core/safety_session_form.html
 msgid "Termin speichern"
 msgstr "Save session"
@@ -16109,12 +16333,7 @@ msgstr "Type"
 msgid "Typ / Modell:"
 msgstr "Type / model:"
 
-#: core/task_board.py
-msgid "Typisch am 1. Freitag im Monat – analog zum Wandbogen."
-msgstr "Typically on the 1st Friday of the month – analogous to the wall sheet."
-
 #: templates/core/tasks_today.html
-#: templates/core/tasks_week.html
 msgid "Täglich"
 msgstr "Daily"
 
@@ -16224,6 +16443,10 @@ msgstr "Unknown field type."
 #: core/checklists_service.py
 msgid "Unbekannter Prüfpunkt: %(id)s"
 msgstr "Unknown item: %(id)s"
+
+#: core/chat_identity.py
+msgid "Unbekanntes Verfahren für die Passphrase."
+msgstr "Unknown method for the passphrase."
 
 #: core/chat_service.py
 #: core/errors.py
@@ -16721,6 +16944,10 @@ msgstr "\\\"Complete https://paypal.me/… URL.\\\""
 msgid "Vollständige https://…-URL zum Wero-Profil."
 msgstr "\\\"Complete https://… URL to Wero profile.\\\""
 
+#: templates/core/_tasks_previous_open.html
+msgid "Vom Vortag nicht erledigt"
+msgstr "Not done from the previous day"
+
 #: core/audit_report.py
 #: templates/core/secure_mail_detail.html
 #: templates/core/secure_mail_inbox.html
@@ -16805,6 +17032,10 @@ msgstr "Existing members and open invitations are skipped and not changed. Passw
 msgid "Vorherige Woche"
 msgstr "Previous week"
 
+#: templates/core/tasks_month.html
+msgid "Vorheriger Monat"
+msgstr "Previous month"
+
 #: templates/core/tasks_today.html
 msgid "Vorheriger Tag"
 msgstr "Previous day"
@@ -16834,7 +17065,9 @@ msgstr "Template according to Art. 13 GDPR"
 msgid "Vorlage nach Art. 30 DSGVO"
 msgstr "Template according to Art. 30 GDPR"
 
+#: templates/core/tasks_month.html
 #: templates/core/tasks_today.html
+#: templates/core/tasks_week.html
 msgid "Vorlage verwalten"
 msgstr "Manage template"
 
@@ -17610,10 +17843,6 @@ msgstr "As stated on the label or in the manufacturer's data sheet, for example 
 msgid "Wie das Kreuz in der Mappe: Trag ein, was du in die Kasse gelegt oder überwiesen hast. Der Kassenwart gleicht das beim Kassensturz bzw. mit dem Kontoauszug ab."
 msgstr "Like the tick in the ledger book: record what you put in the box or transferred. The treasurer checks it at the cash count or against the bank statement."
 
-#: templates/core/tasks_week.html
-msgid "Wie der laminierte Wandbogen: sieben Tage, farbige Aufgabenbereiche, Fortschritt auf einen Blick."
-msgstr "Like the laminated wall sheet: seven days, colored task areas, progress at a glance."
-
 #: templates/core/masterdata_import_done.html
 msgid "Wie geht es weiter?"
 msgstr "What next?"
@@ -17651,6 +17880,7 @@ msgstr "Return to service"
 msgid "Wieder per E-Mail erinnern"
 msgstr "Remind me by email again"
 
+#: templates/core/_task_check.html
 #: templates/core/task_row.html
 msgid "Wieder öffnen"
 msgstr "Reopen"
@@ -17781,23 +18011,26 @@ msgstr "Takes effect only once email is set up."
 msgid "Wo läuft der Server?"
 msgstr "Where does the server run?"
 
+#: templates/core/_tasks_switch.html
+msgid "Woche"
+msgstr "Week"
+
 #: core/task_board.py
 msgid "Wochenbericht und Lagerblick"
 msgstr "Weekly report and inventory overview"
 
-#: templates/core/tasks_today.html
 #: templates/core/tasks_week.html
-msgid "Wochenbogen"
-msgstr "Weekly sheet"
-
 #: templates/core/terminal_menu.html
 msgid "Wochenplan"
 msgstr "Weekly plan"
 
 #: templates/core/tasks_today.html
-#: templates/core/tasks_week.html
 msgid "Wochentag"
 msgstr "Weekday"
+
+#: core/forms.py
+msgid "Wochentag im Monat"
+msgstr "Weekday in the month"
 
 #: templates/core/tasks_today.html
 msgid "Wochentagsaufgabe"
@@ -18113,6 +18346,10 @@ msgstr "To read and write you first need a key of your own."
 #: templates/core/setup_done.html
 msgid "Zum Sperrbildschirm"
 msgstr "Go to lock screen"
+
+#: templates/core/tasks_week.html
+msgid "Zum Tag springen"
+msgstr "Jump to day"
 
 #: templates/core/password_reset_personal.html
 #: templates/core/team_invite.html
@@ -18496,7 +18733,6 @@ msgid "Zuständigkeit, Erreichbarkeit"
 msgstr "Responsibility, availability"
 
 #: templates/core/tasks_today.html
-#: templates/core/tasks_week.html
 msgid "Zusätzlich"
 msgstr "Additional"
 
@@ -18634,10 +18870,6 @@ msgstr "Save progress"
 #: templates/core/checklists.html
 msgid "Zwischenstand vorhanden:"
 msgstr "Saved progress:"
-
-#: templates/core/tasks_week.html
-msgid "ab"
-msgstr "from"
 
 #: templates/core/coffee_participants.html
 msgid "ab %(since)s"
@@ -18809,8 +19041,10 @@ msgid "erfolgreich"
 msgstr "successful"
 
 #: templates/core/_demo_tour.html
+#: templates/core/_task_check.html
 #: templates/core/safety_training_detail.html
 #: templates/core/safety_trainings.html
+#: templates/core/tasks_month.html
 #: templates/core/tasks_today.html
 #: templates/core/tasks_week.html
 #: templates/core/terminal_home.html
@@ -18958,6 +19192,10 @@ msgstr "is in the future."
 msgid "liegt unter dem Mindestbestand."
 msgstr "is below the minimum stock."
 
+#: templates/core/_task_day_note.html
+msgid "läuft bis %(day)s., %(time)s Uhr"
+msgstr "runs until %(day)s, %(time)s"
+
 #: templates/core/install_guide.html
 msgid "mehr Reserve beim Arbeitsspeicher"
 msgstr "more memory headroom"
@@ -18978,11 +19216,29 @@ msgstr "counted with"
 msgid "nach Fehlversuchen gesperrt bis"
 msgstr "locked after failed attempts until"
 
+#: templates/core/_task_check.html
+#: templates/core/_task_week_cell.html
+msgid "nachgetragen"
+msgstr "entered later"
+
+#: templates/core/task_row.html
+#: templates/core/tasks_week.html
+msgid "nachgetragen am %(moment)s"
+msgstr "entered late on %(moment)s"
+
 #: core/audit_labels.py
 #: core/checklists_views.py
 #: templates/core/system_status.html
 msgid "nein"
 msgstr "no"
+
+#: templates/core/tasks_month.html
+msgid "nicht abgehakt"
+msgstr "not ticked off"
+
+#: templates/core/tasks_week.html
+msgid "nicht an diesem Tag"
+msgstr "not on this day"
 
 #: core/views.py
 msgid "nicht bereit"
@@ -18999,6 +19255,12 @@ msgstr "not set up"
 #: core/module_overview.py
 msgid "nicht einsatzbereit"
 msgstr "not ready"
+
+#: templates/core/_task_check.html
+#: templates/core/_task_week_cell.html
+#: templates/core/tasks_today.html
+msgid "nicht erledigt"
+msgstr "not done"
 
 #: templates/core/system_status.html
 msgid "nicht ermittelbar"
@@ -19069,6 +19331,7 @@ msgstr "next due date"
 #: core/module_overview.py
 #: core/views.py
 #: templates/core/_display_surface.html
+#: templates/core/_task_check.html
 #: templates/core/coffee_book.html
 #: templates/core/safety_training_detail.html
 #: templates/core/safety_trainings.html
@@ -19084,6 +19347,10 @@ msgstr "€%(amount)s open"
 #: templates/core/wachalltag_reports.html
 msgid "offene Mängel"
 msgstr "open defects"
+
+#: templates/core/terminal_home.html
+msgid "ohne App"
+msgstr "without the app"
 
 #: templates/core/checklist_history.html
 msgid "ohne Ergebnis je Punkt"
@@ -19178,6 +19445,10 @@ msgstr "plenty of headroom, also for several stations"
 #: templates/core/checklist_history.html
 msgid "vollständig"
 msgstr "complete"
+
+#: templates/core/_display_surface.html
+msgid "vom Vortag nicht erledigt"
+msgstr "not done from the previous day"
 
 #: templates/core/checklist_history.html
 #: templates/core/checklists.html

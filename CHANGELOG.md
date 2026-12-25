@@ -27,8 +27,64 @@
   Die Auswahl bleibt im Browser; Standard ist „Ohne“ (Liste: `core/chat_backgrounds.py`).
 - **Datenschutztexte im Chat** nennen jetzt gemeldete Nachrichten, den eigenen Lesestand und
   Sperren: wer sie sehen kann und wie lange eine Meldung bleibt.
-- Migrationen: `0092_chat_schneller_und_bequemer` (additiv) und
-  `0093_chat_lesestand_beginnt_jetzt` (Lesestände, wiederholbar).
+- **Chat-Passphrase mit Argon2id**
+  ([`docs/adr/0006-argon2id-fuer-die-chat-passphrase.md`](docs/adr/0006-argon2id-fuer-die-chat-passphrase.md)):
+  Neue Schlüssel schützt Argon2id statt PBKDF2. Alte stellt das Web beim Entsperren still um;
+  Schlüssel, Sicherheitsnummer und Nachrichten bleiben gleich. Hat ein Konto ein gültiges
+  App-Token, stellt erst App 1.4 um. **App 1.3 öffnet umgestellte Schlüssel nicht** und wird
+  aufgefordert, sich zu aktualisieren.
+- **TLS in den Caddy-Vorlagen festgelegt:** TLS 1.2 und 1.3, für 1.2 nur ECDHE mit AES-GCM,
+  Schlüsselaustausch `x25519mlkem768`, `secp256r1`, `secp384r1`. Ein eigener Caddy braucht
+  dafür Version 2.10 (Ausweichzeile in `docs/TESTBETRIEB-TAILSCALE.md`). Der mitgelieferte
+  Caddy ist neu genug.
+- **`docs/CRYPTO-BSI.md` berichtigt** nach TR-02102 Version 2026-01: PBKDF2, X25519, ChaCha20
+  und WireGuard sind dort nicht aufgeführt, klassischer Schlüsselaustausch allein nur bis
+  Ende 2031.
+- **QR „Im Browser anmelden“:** Der Sperrbildschirm des Wachenterminals zeigt neben „App
+  verbinden“ einen Code zur Anmeldeseite unter `SITE_URL`, ohne Zugangsdaten. Fehlt die Adresse
+  oder zeigt sie nur auf `localhost`, erscheint er nicht.
+- **Darstellungsgröße am Wachenterminal:** „A−“ und „A+“ (80 bis 180 %) auf dem Sperrbildschirm
+  und in der Kopfleiste. Die Größe bleibt nach Sperren und Abmelden (Cookie `wb_terminal_size`,
+  nur die Prozentzahl, nur am Terminal).
+- **Leisten:** Am Wachenterminal schließen Kopfleiste, Terminal-Leiste und Navigation bündig ab.
+  Passt die Navigation ab Tablet-Breite nicht, hat sie einen breiten Schiebebalken. Auf dem
+  Handy steht „Hilfe“ nur noch unter „Mehr“ und im Fußbereich.
+- **Fotos auf dem Sperrbildschirm** in 1920 × 1080 statt 1280 × 720.
+- **Aufruf per IP-Adresse:** Der mitgelieferte Caddy liefert auch dann ein Zertifikat, wenn der
+  Browser keinen Namen mitsendet (`default_sni`). Dafür steht in `WACHBUCH_HOSTNAME` genau eine
+  Adresse.
+- **Tagesaufgaben mit eigenem Tagesbeginn:** Der Aufgabentag wechselt nicht mehr um Mitternacht,
+  sondern zu einer Uhrzeit je Wache (Vorgabe 08:00, auch für bestehende Wachen; 00:00 = wie
+  bisher). Schichtleitung und Master-Admin stellen sie unter „Aufgaben-Vorlage“ ein. Kalender,
+  Geburtstage und Fristen bleiben beim Kalendertag.
+- **„Vom Vortag nicht erledigt“:** Offene Aufgaben des vorigen Aufgabentags stehen mit Tag oben in
+  der Tagesansicht und am Wachenterminal und lassen sich dort nachtragen. Übersicht und
+  Wachen-Display zeigen nur die Zahl. Vergangene Tage nennen Versäumtes „nicht erledigt“.
+- **„Nachgetragen“:** Wer erst nach Ende des Aufgabentags abhakt, hinterlässt dieses Kennzeichen
+  mit Datum und Uhrzeit. Bestehende Einträge bleiben ohne Kennzeichen.
+- **Aufgaben für App 1.4**
+  ([`docs/adr/0007-aufgaben-in-web-und-app.md`](docs/adr/0007-aufgaben-in-web-und-app.md)):
+  Tag, Woche und Monat lesen und abhaken unter `/api/v1/aufgaben/`. Der Schalter heißt
+  `task_board`. Die Scopes `read:tasks` und `write:tasks` bekommen nur neu angemeldete Apps:
+  Wer schon angemeldet ist, meldet sich dafür einmal neu an.
+- **Wochenplan als Tabelle:** je tägliche Aufgabe eine Zeile, je Tag eine Spalte mit großen
+  Häkchen, darunter „An diesem Tag“ mit den übrigen Aufgaben. Am Wachenterminal über die ganze
+  Breite, gedruckt auf A4 quer, am Handy Tag für Tag. Der bisherige Name „Wochenbogen“ entfällt.
+- **Monatsplan** (`/aufgaben/monat/`): monatliche Aufgaben und einmalige mit Termin nach Datum,
+  zum Abhaken und Blättern. „Heute“, „Woche“ und „Monat“ stehen auf allen drei Seiten gleich.
+- **Monatlich nach Wochentag:** Aufgaben gelten auf Wunsch am 1. bis 4. oder letzten Wochentag im
+  Monat, zum Beispiel „Jeden letzten Montag im Monat“. Bei neuen Wachen steht die „Monatliche
+  Fahrzeugdurchsicht“ am 1. Freitag; bestehende Aufgaben bleiben unverändert. Das Formular zeigt
+  nur noch die Felder, die zur gewählten Wiederholung gehören.
+- **Einmalige Aufgaben mit Frist** haben ein gemeinsames Häkchen: „Wieder öffnen“ wirkt jetzt an
+  jedem ihrer Tage, nicht nur an dem Tag, an dem abgehakt wurde. Einträge vor dem ersten Termin,
+  etwa aus der Zeit als tägliche Aufgabe, bleiben erhalten.
+- **Vor dem Update:** Eigene Vorlagen aus `compose.override.yml` entfernen, sonst verdecken sie
+  die neuen Seiten (`docs/WACHENTERMINAL-UBUNTU.md`).
+- Migrationen: `0092_chat_schneller_und_bequemer` (additiv),
+  `0093_chat_lesestand_beginnt_jetzt` (Lesestände, wiederholbar),
+  `0094_chat_schluessel_argon2id` (Feld `kdf`, Bestand `pbkdf2-sha256`),
+  `0095_aufgabentag` (additiv) und `0096_aufgaben_monatlich_nach_wochentag` (additiv).
 
 ## [0.29.0] - 2026-12-24
 

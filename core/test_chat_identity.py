@@ -205,6 +205,162 @@ class KeyChangeTests(WebChatBase):
         body = bundle(self.old_jwk, rewrap=True, current_password=PASSWORD)
         self.assertEqual(self._post_json(self.api, raw, body).status_code, 200)
 
+    # --- Argon2id (ADR-0006) ---
+
+    ARGON = {"kdf": "argon2id-m65536-t3-p4", "kdf_salt": "BwcHBwcHBwcHBwcHBwcHBw", "kdf_iterations": 3}
+
+    def row(self):
+        return UserCryptoIdentity.objects.get(user=self.mara)
+
+    def upgrade(self, jwk=OLD_JWK, **extra):
+        return bundle(jwk, **{"rewrap": True, "expected_salt": self.row().kdf_salt, **self.ARGON, **extra})
+
+    def test_unlocking_long_after_the_login_moves_to_argon2id_once(self):
+        """Web und App: ohne frische Anmeldung, aber nur von PBKDF2 zu Argon2id um denselben Schlüssel."""
+        raw = self._token(self.mara)
+        ApiToken.objects.filter(user=self.mara).update(created_at=timezone.now() - timedelta(days=9))
+        senders = {
+            "web": lambda body: self.post(body, self.old_session()),
+            "api": lambda body: self._post_json(self.api, raw, body),
+        }
+        for name, send in senders.items():
+            with self.subTest(name):
+                UserCryptoIdentity.objects.filter(user=self.mara).update(
+                    kdf="pbkdf2-sha256", kdf_salt="c2FsdHNhbHRzYWx0", kdf_iterations=600_000
+                )
+                self.assertEqual(send(self.upgrade()).status_code, 200)
+                row = self.row()
+                self.assertEqual(
+                    (row.kdf, row.kdf_salt, row.kdf_iterations, row.public_jwk), (*self.ARGON.values(), OLD_JWK)
+                )
+                # Ab jetzt gilt wieder die Regel für „Passphrase ändern“.
+                self.assertEqual(send(self.upgrade()).status_code, 403)
+        self.assertFalse(UserNotification.objects.filter(kind="chat_security").exists())
+        self.assertFalse(AuditEvent.objects.filter(action="crypto.keys_replaced").exists())
+        event = AuditEvent.objects.filter(action="crypto.keys_upserted").first()
+        self.assertEqual(event.metadata["fields"], ["wrapped_private_jwk"])
+
+    def test_the_quiet_way_cannot_be_used_for_anything_else(self):
+        client = self.old_session()
+        without_salt = self.upgrade()
+        del without_salt["expected_salt"]
+        cases = {
+            "anderer Schlüssel": (self.upgrade(NEW_JWK, rewrap=False), 403),
+            "anderer Schlüssel als Umstellung": (self.upgrade(NEW_JWK), 400),
+            "ohne Salt": (without_salt, 403),
+            "ohne rewrap": (self.upgrade(rewrap=False), 403),
+            "neue Passphrase im Web": (self.upgrade(passphrase_changed=True), 403),
+            "wieder PBKDF2": (bundle(OLD_JWK, rewrap=True, expected_salt=self.row().kdf_salt), 403),
+        }
+        before = self.row()
+        for name, (body, status) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(self.post(body, client).status_code, status)
+        self.assertEqual((self.row().public_jwk, self.row().updated_at), (before.public_jwk, before.updated_at))
+
+    def test_changing_the_passphrase_in_the_app_checks_the_login_password(self):
+        """Auch wenn der Umschlag noch PBKDF2 ist und die Änderung zugleich auf Argon2id umstellt."""
+        raw = self._token(self.mara)
+        ApiToken.objects.filter(user=self.mara).update(created_at=timezone.now() - timedelta(days=9))
+        before = self.row().wrapped_private_jwk
+        for password in ("voellig-falsch", "", None):
+            with self.subTest(password):
+                response = self._post_json(self.api, raw, self.upgrade(current_password=password))
+                self.assertEqual(response.status_code, 403)
+        self.assertEqual((self.row().kdf, self.row().wrapped_private_jwk), ("pbkdf2-sha256", before))
+        self.assertEqual(self._post_json(self.api, raw, self.upgrade(current_password=PASSWORD)).status_code, 200)
+        self.assertEqual(self.row().kdf, self.ARGON["kdf"])
+
+    def test_a_passphrase_changed_meanwhile_is_never_overwritten(self):
+        raw = self._token(self.mara)
+        before = self.row().wrapped_private_jwk
+        for salt in ("YW5kZXJlcyBzYWx0IQ", None, 7):
+            body = self.upgrade(expected_salt=salt)
+            self.assertEqual(self.post(body).status_code, 409)
+            self.assertEqual(self._post_json(self.api, raw, body).status_code, 409)
+        self.assertEqual(self.row().wrapped_private_jwk, before)
+        # Auch unter der Sperre: Das andere Gerät ist zwischen Prüfung und Speichern fertig geworden.
+        rows = UserCryptoIdentity.objects.filter(user=self.mara)
+        with self.assertRaises(IdentityError) as caught:
+            save_identity(
+                self.mara,
+                self.station,
+                bundle(OLD_JWK, rewrap=True, expected_salt=self.row().kdf_salt),
+                default_iterations=600_000,
+                allow_change=lambda _replaced: rows.update(kdf_salt="bmV1ZXMgc2FsdCBuZXU"),
+            )
+        self.assertEqual(caught.exception.reason, "conflict")
+        self.assertEqual(self.row().wrapped_private_jwk, before)
+
+    def test_argon2id_never_goes_back(self):
+        self.assertEqual(self.post(self.upgrade()).status_code, 200)
+        raw = self._token(self.mara)
+        for jwk, extra in ((OLD_JWK, {"rewrap": True}), (NEW_JWK, {"current_password": PASSWORD})):
+            body = bundle(jwk, **extra)
+            self.assertEqual(self.post(body).status_code, 409)
+            response = self._post_json(self.api, raw, body)
+            self.assertEqual(response.status_code, 409)
+            self.assertIn("App aktualisieren", response.content.decode())
+        self.assertEqual((self.row().kdf, self.key()), (self.ARGON["kdf"], OLD_JWK))
+
+    def test_only_two_methods_with_fixed_values(self):
+        raw = self._token(self.mara)
+        for patch_ in (
+            {"kdf": "argon2id"},
+            {"kdf": "argon2id-m65536-t3-p1"},
+            {"kdf": None},
+            {"kdf": ["pbkdf2-sha256"]},
+            {"kdf_iterations": 600_000},
+            {"kdf_iterations": "3"},
+            {"kdf_iterations": None},
+            {"kdf_salt": "BwcHBwcHBwcHBwcHBwcH"},
+            {"kdf_salt": "ä" * 22},
+        ):
+            with self.subTest(patch_):
+                body = self.upgrade(**patch_)
+                self.assertEqual(self.post(body).status_code, 400)
+                self.assertEqual(self._post_json(self.api, raw, body).status_code, 422)
+        self.assertEqual(self.row().kdf, "pbkdf2-sha256")
+
+    def test_old_app_is_told_to_update(self):
+        raw = self._token(self.mara)
+        old = self.client.get(self.api, **self._auth(raw)).json()
+        self.assertEqual((old["kdf"], old["kdf_new"]), ("pbkdf2-sha256", self.ARGON["kdf"]))
+        self.post(self.upgrade())
+        response = self.client.get(self.api, **self._auth(raw))
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("Bitte die App aktualisieren", response.content.decode())
+        self.assertNotIn("wrapped_private_jwk", response.content.decode())
+        new = self.client.get(self.api, {"kdf": "argon2id"}, **self._auth(raw)).json()
+        self.assertEqual((new["kdf"], new["kdf_new"]), (self.ARGON["kdf"], self.ARGON["kdf"]))
+        UserCryptoIdentity.objects.filter(user=self.mara).delete()
+        none = self.client.get(self.api, **self._auth(raw)).json()
+        self.assertEqual((none["configured"], none["kdf"], none["kdf_new"]), (False, None, self.ARGON["kdf"]))
+
+    def test_web_waits_for_the_app_while_a_token_is_valid(self):
+        client = self.web(self.mara)
+        ask = lambda: client.get(reverse("crypto_bundle")).json()["kdf_new"]  # noqa: E731
+        argon, tokens = self.ARGON["kdf"], ApiToken.objects.filter(user=self.mara)
+        self.assertEqual(ask(), argon)
+        self._token(self.timo)
+        self.assertEqual(ask(), argon)
+        raw = self._token(self.mara)
+        self.assertEqual(ask(), "pbkdf2-sha256")
+        # App 1.4 fragt auch beim Öffnen per Biometrie so; umgestellt ist damit noch nichts.
+        self.client.get(self.api, {"kdf": "argon2id"}, **self._auth(raw))
+        self.assertEqual(ask(), "pbkdf2-sha256")
+        tokens.update(expires_at=timezone.now() - timedelta(minutes=1))
+        self.assertEqual(ask(), argon)
+        tokens.update(expires_at=None)
+        self.assertEqual(ask(), "pbkdf2-sha256")
+        tokens.update(is_active=False)
+        self.assertEqual(ask(), argon)
+        tokens.update(is_active=True)
+        UserCryptoIdentity.objects.filter(user=self.mara).update(kdf=argon)
+        self.assertEqual(ask(), argon)
+        UserCryptoIdentity.objects.filter(user=self.mara).delete()
+        self.assertEqual(ask(), argon)
+
     def test_new_group_member_is_announced_to_everyone(self):
         self.assertEqual(self.web(self.mara).post(self.members, {"add": self.alex.pk}).status_code, 302)
         notes = UserNotification.objects.filter(kind="chat_security")

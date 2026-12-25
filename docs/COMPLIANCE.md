@@ -47,6 +47,7 @@ Cookies. Notwendige Cookies:
 | `wb_mfa_hint` | Empfehlung zum zweiten Faktor mit „Später“ weggelegt; 180 Tage, Wert immer `1` | nein (vom Nutzer gewünschte Funktion) [prüfen] |
 | `wb_theme` | helle oder dunkle Darstellung | nein (vom Nutzer gewünschte Funktion) [prüfen] |
 | `rwsth_terminal` | Gerätegeheimnis eines registrierten Wachenterminals (nur dort) | nein (technisch notwendig) |
+| `wb_terminal_size` | Darstellungsgröße in Prozent (nur auf Wachenterminals) | nein (vom Nutzer gewünschte Funktion) [prüfen] |
 | `rwsth_display` | Display-Link eines Wachen-Displays (nur dort) | nein (technisch notwendig) |
 
 Dazu kommen Browser-Speicher (Installationshinweis, Push-Abgleich, bekannte Sicherheitsnummern

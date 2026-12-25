@@ -1,59 +1,98 @@
 {% extends "base.html" %}
-{% load i18n %}
-{% block title %}{% translate "Wochenbogen" %} | {{ app_name }}{% endblock %}
+{% load i18n static tz %}
+{% block title %}{% translate "Wochenplan" %} | {{ app_name }}{% endblock %}
+{% block body_class %}tasks-week{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'core/tasks_week.css' %}">{% endblock %}
 {% block content %}
 <header class="page-heading heading-with-action">
   <div>
-    <p class="context-line">{{ current_membership.station.name }} &middot; {{ board.week_label }}</p>
-    <h1>{% translate "Wochenbogen" %}</h1>
-    <p class="lead">{% translate "Wie der laminierte Wandbogen: sieben Tage, farbige Aufgabenbereiche, Fortschritt auf einen Blick." %}</p>
+    <h1>{% translate "Wochenplan" %}</h1>
+    <p class="context-line">{{ current_membership.station.name }} &middot; {{ board.week_label }} &middot; {{ board.monday|date:"d.m." }} – {{ board.sunday|date:"d.m.Y" }}</p>
   </div>
-  <a class="button primary" href="{% url 'tasks_today' %}">{% translate "Heutige Liste" %}</a>
+  <div class="button-row">
+    {% if not terminal_device %}<button type="button" class="button secondary" data-print>{% include "core/_icon.html" with name="print" %}{% translate "Drucken" %}</button>{% endif %}
+    {% if can_manage and not terminal_open_mode %}<a class="button secondary" href="{% url 'tasks_manage' %}">{% translate "Vorlage verwalten" %}</a>{% endif %}
+  </div>
 </header>
 
-<nav class="filter-nav" aria-label="{% translate 'Aufgabenansicht' %}">
-  <a href="{% url 'tasks_today' %}">{% translate "Heute / Tag" %}</a>
-  <a href="{% url 'tasks_week' %}?woche={{ board.monday|date:'Y-m-d' }}" aria-current="page">{% translate "Wochenbogen" %}</a>
-</nav>
-
-<nav class="day-switcher" aria-label="{% translate 'Kalenderwoche wählen' %}">
-  <a class="button secondary" href="?woche={{ prev_week|date:'Y-m-d' }}">{% translate "Vorherige Woche" %}</a>
-  <strong>{{ board.week_label }} · {% translate "ab" %} {{ board.monday|date:"d.m.Y" }}</strong>
-  <a class="button secondary" href="?woche={{ next_week|date:'Y-m-d' }}">{% translate "Nächste Woche" %}</a>
-</nav>
-
-<div class="task-legend" aria-label="{% translate 'Farblegende' %}">
-  <span class="legend-chip band-daily">{% translate "Täglich" %}</span>
-  <span class="legend-chip band-weekday">{% translate "Wochentag" %}</span>
-  <span class="legend-chip band-extra">{% translate "Zusätzlich" %}</span>
+<div class="tasks-bar">
+  {% include "core/_tasks_switch.html" with view="week" %}
+  <nav class="period-nav" aria-label="{% translate 'Kalenderwoche wählen' %}">
+    <a class="button secondary" href="?woche={{ prev_week|date:'Y-m-d' }}">{% translate "Vorherige Woche" %}</a>
+    <a class="button secondary" href="{% url 'tasks_week' %}">{% translate "Diese Woche" %}</a>
+    <a class="button secondary" href="?woche={{ next_week|date:'Y-m-d' }}">{% translate "Nächste Woche" %}</a>
+  </nav>
 </div>
 
-<div class="week-board" role="list">
-  {% for column in board.columns %}
-    <section class="week-day{% if column.is_today %} is-today{% endif %}" role="listitem" aria-label="{{ column.date|date:'l' }}">
-      <header>
-        <strong>{{ column.date|date:"D" }}</strong>
-        <span>{{ column.date|date:"d.m." }}</span>
-        <small>{{ column.done_count }}/{{ column.total }} {% translate "erledigt" %}</small>
-      </header>
-      <div class="week-day-tasks">
-        {% for item in column.tasks %}
-          <form method="post" action="{% url 'task_toggle' item.task.pk %}" class="week-task {{ item.task.band_css }}{% if item.completion %} is-done{% endif %}"{% if item.task.color %} data-band="{{ item.task.color }}"{% endif %}>
-            {% csrf_token %}
-            <input type="hidden" name="tag" value="{{ column.date|date:'Y-m-d' }}">
-            <input type="hidden" name="next" value="{{ request.get_full_path }}">
-            <input type="hidden" name="erledigt" value="{% if item.completion %}0{% else %}1{% endif %}">
-            <button type="submit">
-              <span class="status-label {% if item.completion %}success{% else %}neutral{% endif %}">{% if item.completion %}{% translate "Erledigt" %}{% else %}{% translate "Offen" %}{% endif %}</span>
+{% timezone board.zone %}
+<table class="week-table">
+  <caption class="visually-hidden">{% translate "Je Zeile eine Aufgabe, je Spalte ein Tag." %}</caption>
+  <thead>
+    <tr>
+      <th scope="col">{% translate "Aufgabe" %}</th>
+      {% for column in board.columns %}
+        <th scope="col"{% if column.is_today %} class="is-today" aria-current="date"{% endif %}>
+          <a href="{% url 'tasks_today' %}?tag={{ column.date|date:'Y-m-d' }}">
+            <strong>{{ column.date|date:"l" }}</strong>
+            <span>{% if column.is_today %}{% translate "Heute" %}, {% endif %}{{ column.date|date:"d.m." }}</span>
+            <span class="tabular">{{ column.done_count }}/{{ column.total }} {% translate "erledigt" %}</span>
+          </a>
+        </th>
+      {% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in board.rows %}
+      <tr>
+        <th scope="row">{{ row.task.title }}</th>
+        {% for cell in row.cells %}
+          <td{% if cell.is_today %} class="is-today"{% endif %}>
+            {% if cell.item %}{% include "core/_task_week_cell.html" with item=cell.item %}{% else %}<span class="week-none"><span aria-hidden="true">–</span><span class="visually-hidden">{% translate "nicht an diesem Tag" %}</span></span>{% endif %}
+          </td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    <tr class="week-others">
+      <th scope="row">{% translate "An diesem Tag" %}</th>
+      {% for column in board.columns %}
+        <td{% if column.is_today %} class="is-today"{% endif %}>
+          {% for item in column.others %}
+            <div class="week-other{% if item.completion %} is-done{% endif %}">
               <strong>{{ item.task.title }}</strong>
-            </button>
-          </form>
-        {% empty %}<p class="empty-state">{% translate "Keine Aufgaben." %}</p>{% endfor %}
-      </div>
-      <a class="text-action" href="{% url 'tasks_today' %}?tag={{ column.date|date:'Y-m-d' }}">{% translate "Tag öffnen" %}</a>
+              {% include "core/_task_week_cell.html" %}
+            </div>
+          {% empty %}<span class="week-none"><span aria-hidden="true">–</span><span class="visually-hidden">{% translate "Keine Aufgaben." %}</span></span>{% endfor %}
+        </td>
+      {% endfor %}
+    </tr>
+  </tbody>
+</table>
+
+{# Schmale Bildschirme: Tag für Tag statt Tabelle (tasks_week.css). #}
+<div class="week-days">
+  <nav class="week-jump" aria-label="{% translate 'Zum Tag springen' %}">
+    {% for column in board.columns %}
+      <a href="#tag-{{ column.date|date:'Y-m-d' }}"{% if column.is_today %} class="is-today" aria-current="date"{% endif %}><strong>{{ column.date|date:"D" }}</strong><span class="tabular">{{ column.done_count }}/{{ column.total }}</span></a>
+    {% endfor %}
+  </nav>
+  {% for column in board.columns %}
+    <section class="week-day{% if column.is_today %} is-today{% endif %}" id="tag-{{ column.date|date:'Y-m-d' }}" aria-labelledby="tag-titel-{{ column.date|date:'Y-m-d' }}">
+      <header>
+        <h2 id="tag-titel-{{ column.date|date:'Y-m-d' }}">{% if column.is_today %}{% translate "Heute" %}, {% endif %}{{ column.date|date:"l, d.m." }}</h2>
+        <span class="tabular">{{ column.done_count }}/{{ column.total }} {% translate "erledigt" %}</span>
+      </header>
+      {% for item in column.tasks %}
+        <div class="week-item{% if item.completion %} is-done{% endif %}">
+          <div>
+            <strong>{{ item.task.title }}</strong>
+            <span class="status-label {% if item.completion %}success{% elif item.missed %}warning{% else %}neutral{% endif %}">{% if item.completion %}{% translate "Erledigt" %}{% elif item.missed %}{% translate "Nicht erledigt" %}{% else %}{% translate "Offen" %}{% endif %}</span>
+            {% if item.completion.is_late_entry %}<small>{% blocktranslate with moment=item.completion.completed_at|date:"d.m.Y, H:i" %}nachgetragen am {{ moment }}{% endblocktranslate %}</small>{% endif %}
+          </div>
+          {% include "core/_task_check.html" with prefix="t" %}
+        </div>
+      {% empty %}<p class="empty-state">{% translate "Keine Aufgaben." %}</p>{% endfor %}
     </section>
   {% endfor %}
 </div>
-
-{% if can_manage %}<p class="lead"><a class="text-action" href="{% url 'tasks_manage' %}">{% translate "Aufgaben-Vorlage bearbeiten" %}</a></p>{% endif %}
+{% endtimezone %}
 {% endblock %}

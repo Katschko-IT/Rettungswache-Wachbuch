@@ -1,0 +1,13 @@
+{% load i18n %}{% comment %}Offene Aufgaben des vorigen Aufgabentags zum Nachtragen (Parameter: board).{% endcomment %}{% if board.previous_open %}
+<section class="task-previous" id="vortag" aria-labelledby="vortag-titel">
+  <div class="task-previous-head">
+    <h2 id="vortag-titel">{% translate "Vom Vortag nicht erledigt" %}</h2>
+    <span class="tabular">{{ board.previous_open|length }}</span>
+  </div>
+  <div class="task-list">
+    {% for item in board.previous_open %}
+      {% include "core/task_row.html" with work_date=item.date from_previous=True %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}

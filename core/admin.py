@@ -211,8 +211,8 @@ class StationTaskAdmin(admin.ModelAdmin):
 
 @admin.register(StationTaskCompletion)
 class StationTaskCompletionAdmin(ReadOnlyAdmin):
-    list_display = ("task", "station", "work_date", "completed_by", "completed_at")
-    list_filter = ("station", "work_date")
+    list_display = ("task", "station", "work_date", "completed_by", "completed_at", "is_late_entry")
+    list_filter = ("station", "work_date", "is_late_entry")
 
 
 @admin.register(FeedSource)

@@ -44,6 +44,7 @@ from core.models import (
     StationTask,
     StationTaskCompletion,
 )
+from core.task_board import task_day
 from core.weather import (
     WeatherUnavailable,
     _cache_key,
@@ -213,7 +214,7 @@ class WanOutageCoreFlowTests(TestCase):
     def test_task_toggle_persists_completion(self):
         """Tagesaufgabe umschalten: erledigt=1 erzeugt Eintrag, erledigt=0 entfernt ihn wieder."""
         self.client.force_login(self.user_member)
-        today = timezone.localdate()
+        today = task_day(self.station)
 
         with OutboundNetworkBlocker() as blocker:
             # 1. POST mit erledigt="1" -> Completion anlegen

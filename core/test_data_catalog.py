@@ -54,6 +54,7 @@ from core.models import (
 )
 from core.mpg_models import DeviceTrainingRecord, MedicalDevice
 from core.orga_models import SOPDocument
+from core.task_board import task_day
 from core.terminal import OPEN_MODE_BLOCKED, OPEN_MODE_PATHS
 from core.wachalltag_models import Defect, DefectAttachment, DefectEvent, HandoverAck, InventoryItem, StationAsset
 from core.warehouse_models import MedicalItem
@@ -429,6 +430,7 @@ class DataCatalogCoverageTests(SimpleTestCase):
         from core.account_service import HINT_COOKIE
         from core.display_views import COOKIE_NAME as DISPLAY_COOKIE
         from core.terminal import COOKIE_NAME as TERMINAL_COOKIE
+        from core.terminal import SIZE_COOKIE
 
         text = dc.reference_markdown()
         for name in (
@@ -437,6 +439,7 @@ class DataCatalogCoverageTests(SimpleTestCase):
             settings.LANGUAGE_COOKIE_NAME,
             "wb_theme",
             TERMINAL_COOKIE,
+            SIZE_COOKIE,
             DISPLAY_COOKIE,
             "rwsth-install-dismissed",
             HINT_COOKIE,
@@ -777,11 +780,11 @@ class CatalogMatchesBehaviourTests(TestCase):
                     self.assertEqual(reached, allowed, f"Schreibrollen von {label} im Katalog anpassen – {ADD_HINT}")
 
     def test_reopening_a_task_deletes_the_completion(self):
-        from core.task_board import toggle_task_completion
+        from core.task_board import task_day, toggle_task_completion
 
         task = StationTask.objects.create(station=self.station, title="Wache fegen", band=StationTask.Band.DAILY)
         member = self.users[Membership.Role.MEMBER]
-        today = timezone.localdate()
+        today = task_day(self.station)
         toggle_task_completion(task=task, membership=member, work_date=today, mark_done=True)
         self.assertTrue(StationTaskCompletion.objects.filter(task=task).exists())
         toggle_task_completion(task=task, membership=member, work_date=today, mark_done=False)
@@ -893,6 +896,10 @@ class ApiPersonListTests(TestCase):
         checklist = Checklist.objects.create(station=station, title="Fahrzeugcheck")
         ChecklistCompletion.objects.create(station=station, checklist=checklist, completed_by=erika)
         ChecklistDraft.objects.create(station=station, checklist=checklist, created_by=erika, updated_by=erika)
+        task = StationTask.objects.create(station=station, title="Gerätekontrolle")
+        StationTaskCompletion.objects.create(
+            station=station, task=task, work_date=task_day(station), completed_by=erika
+        )
         PinboardNote.objects.create(station=station, title="Aushang", body="Text", author=erika)
         low, high = sorted((viewer, erika), key=lambda user: user.pk)
         PrivateConversation.objects.create(station=station, user_low=low, user_high=high)

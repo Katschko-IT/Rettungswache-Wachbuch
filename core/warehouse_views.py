@@ -17,6 +17,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from .access import CONTENT_ROLES, membership_required, station_module_required
 from .csv_safety import safe_csv_writer
 from .models import Membership, StationTask
+from .task_board import task_day
 from .warehouse_forms import (
     BatchRecallForm,
     ItemBatchForm,
@@ -640,7 +641,8 @@ def warehouse_reorder_proposal(request):
             completions__isnull=True,
         ).exists()
         if not is_open:
-            today = timezone.localdate()
+            # Sonst fehlte die Aufgabe vor Beginn des Aufgabentags in der Tagesliste.
+            today = task_day(station)
             StationTask.objects.create(
                 station=station,
                 title=task_title,

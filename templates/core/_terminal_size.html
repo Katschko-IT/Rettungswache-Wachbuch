@@ -1,0 +1,6 @@
+{% load i18n %}{# Darstellungsgröße, nur am Wachenterminal (core/terminal.py, terminal_size.js). #}
+<div class="terminal-size" role="group" aria-label="{% translate 'Darstellungsgröße' %}" data-terminal-size-controls data-steps="{{ terminal_size_steps|join:' ' }}" data-lock-ignore>
+  <button type="button" data-size-step="-1" aria-label="A− {% translate 'Darstellung kleiner' %}"{% if terminal_size == terminal_size_steps|first %} disabled{% endif %}>A−</button>
+  <output data-size-value>{{ terminal_size }} %</output>
+  <button type="button" data-size-step="1" aria-label="A+ {% translate 'Darstellung größer' %}"{% if terminal_size == terminal_size_steps|last %} disabled{% endif %}>A+</button>
+</div>

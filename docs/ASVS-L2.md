@@ -75,7 +75,8 @@ Legende: **OK** umgesetzt / **Teil** teilweise / **Offen** geplant / **n/a** nic
 | Kontrolle | Status | Hinweis |
 | --- | --- | --- |
 | Keine allgemeinen User-Uploads | OK | nur Profilavatar (JPEG in DB, max. 2 MB Roh, 192px) |
-| Chat/Post E2EE | OK | AES-256-GCM + ECDH P-256 (BSI TR-02102); siehe CRYPTO-BSI.md |
+| Chat/Post E2EE | OK | AES-256-GCM + ECDH P-256; Zuordnung zu BSI TR-02102 und Grenzen in CRYPTO-BSI.md |
+| Chat-Passphrase | OK | Argon2id (64 MiB, 3, 4); alte PBKDF2-Umschläge stellt das Gerät beim Entsperren um (ADR-0006) |
 | Passwort-Hash | OK | Argon2id bevorzugt |
 | TOTP at rest | OK | AES-256-GCM (HKDF aus SECRET_KEY) |
 | Feed-SSRF-Haertung | OK | Allowlist, keine Redirects |

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import account, chat, notifications, sop, views, wachalltag
+from . import account, chat, notifications, sop, tasks, views, wachalltag
 
 urlpatterns = [
     path("", wachalltag.api_root, name="api_v1_root"),
@@ -68,6 +68,8 @@ urlpatterns = [
     path("benachrichtigungen/<int:pk>/gelesen/", notifications.notification_read, name="api_v1_notification_read"),
     path("dienstanweisungen/", sop.sop_list, name="api_v1_sops"),
     path("dienstanweisungen/<int:pk>/quittieren/", sop.sop_ack, name="api_v1_sop_ack"),
+    path("aufgaben/", tasks.board, name="api_v1_tasks"),
+    path("aufgaben/<int:pk>/status/", tasks.set_status, name="api_v1_task_status"),
     path("fahrzeuge/sperren/", notifications.vehicle_locks, name="api_v1_vehicle_locks"),
     path("push/geraete/", notifications.push_devices, name="api_v1_push_devices"),
     path("check-update/", views.check_update, name="api_v1_check_update"),

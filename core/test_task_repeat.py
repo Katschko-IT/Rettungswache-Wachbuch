@@ -4,12 +4,11 @@ from datetime import date, timedelta
 
 from django.contrib.auth.models import User
 from django.test import TestCase
-from django.utils import timezone
 
 from core.display import display_payload
 from core.forms import StationTaskForm
 from core.models import Membership, Station, StationTask
-from core.task_board import day_board
+from core.task_board import day_board, task_day
 
 
 class RepeatLogicTests(TestCase):
@@ -330,8 +329,8 @@ class TaskUrgencyTests(TestCase):
         StationTask.objects.create(
             station=self.station,
             title="Wichtiges Audit",
-            # display_payload rechnet mit dem echten Datum, nicht mit self.today.
-            due_date=timezone.localdate() + timedelta(days=1),
+            # display_payload rechnet mit dem laufenden Aufgabentag, nicht mit self.today.
+            due_date=task_day(self.station) + timedelta(days=1),
         )
         data = display_payload(self.station)
         self.assertIn("tasks", data)

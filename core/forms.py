@@ -1,5 +1,5 @@
 import re
-from datetime import date
+from datetime import date, time
 from urllib.parse import urlparse
 
 from django import forms
@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.utils import timezone
+from django.utils.dates import WEEKDAYS
 from django.utils.translation import gettext_lazy as _
 
 from .models import (
@@ -878,6 +879,28 @@ class StationTaskForm(forms.ModelForm):
         widget=forms.CheckboxSelectMultiple,
         help_text="Gilt für wöchentliche Wiederholungen. Mehrfachauswahl möglich.",
     )
+    month_week = forms.TypedChoiceField(
+        label=_("Termin im Monat"),
+        choices=[
+            ("", _("An einem festen Tag, zum Beispiel am 15.")),
+            (1, _("Am 1. … im Monat")),
+            (2, _("Am 2. … im Monat")),
+            (3, _("Am 3. … im Monat")),
+            (4, _("Am 4. … im Monat")),
+            (StationTask.LAST_WEEK, _("Am letzten … im Monat")),
+        ],
+        coerce=int,
+        empty_value=None,
+        required=False,
+    )
+    month_weekday = forms.TypedChoiceField(
+        label=_("Wochentag im Monat"),
+        choices=[("", "–"), *WEEKDAYS.items()],
+        coerce=int,
+        empty_value=None,
+        required=False,
+        help_text=_("Beispiel: „Am letzten … im Monat“ und „Montag“ heißt jeden letzten Montag im Monat."),
+    )
 
     class Meta:
         model = StationTask
@@ -888,6 +911,8 @@ class StationTaskForm(forms.ModelForm):
             "repeat",
             "repeat_interval",
             "weekdays_selected",
+            "month_week",
+            "month_weekday",
             "month_day",
             "start_date",
             "end_date",
@@ -914,7 +939,8 @@ class StationTaskForm(forms.ModelForm):
             "band": "Grobe Einordnung für die Tafel. Die Farbe kannst du frei wählen.",
             "color": "Hex-Wert, z. B. #1f7a4d. Leer lassen für die Bereichsfarbe.",
             "repeat": "Einmalig, täglich, wöchentlich oder monatlich.",
-            "repeat_interval": "1 = jede Woche, 2 = jede zweite Woche, 3 = jede dritte Woche …",
+            "repeat_interval": _("1 = jedes Mal, 2 = jedes zweite Mal, 3 = jedes dritte Mal …"),
+            "month_day": _("1 bis 31. 31 ist immer der letzte Tag im Monat."),
             "due_date": "Optionales Enddatum mit Ampel-Dringlichkeit (grün > 5 Tage, gelb ≤ 5 Tage, rot ≤ 2 Tage).",
         }
         field_order = [
@@ -925,6 +951,8 @@ class StationTaskForm(forms.ModelForm):
             "repeat",
             "repeat_interval",
             "weekdays_selected",
+            "month_week",
+            "month_weekday",
             "month_day",
             "start_date",
             "end_date",
@@ -950,9 +978,22 @@ class StationTaskForm(forms.ModelForm):
         if self.instance and self.instance.pk:
             self.fields["weekdays_selected"].initial = [str(day) for day in self.instance.weekday_list()]
             self.fields["use_band_color"].initial = not bool(self.instance.color)
+            if self.instance.month_week:
+                self.fields["month_weekday"].initial = self.instance.weekday
         # Ein reines Farbfeld erzwingt im Browser immer einen Wert. Die
         # Bereichsfarbe bleibt Standard, solange niemand eine eigene Farbe setzt.
         self.fields["color"].required = False
+        # ui.js sendet ausgeblendete Felder nicht mit; bei „Einmalig“ fehlt der Abstand.
+        self.fields["repeat_interval"].required = self["repeat"].value() != StationTask.Repeat.ONCE
+
+    # Zeigt ui.js nur bei passender Wiederholung; ohne JavaScript stehen alle Felder da.
+    SHOW_WHEN = {
+        "repeat_interval": "repeat=daily|weekly|monthly",
+        "weekdays_selected": "repeat=weekly",
+        "month_week": "repeat=monthly",
+        "month_weekday": "repeat=monthly month_week=1|2|3|4|5",
+        "month_day": "repeat=monthly month_week=",
+    }
 
     @property
     def ordered_fields(self):
@@ -964,6 +1005,8 @@ class StationTaskForm(forms.ModelForm):
             "repeat",
             "repeat_interval",
             "weekdays_selected",
+            "month_week",
+            "month_weekday",
             "month_day",
             "start_date",
             "end_date",
@@ -972,7 +1015,7 @@ class StationTaskForm(forms.ModelForm):
             "sort_order",
             "is_active",
         ]
-        return [self[name] for name in order if name in self.fields]
+        return [(self[name], self.SHOW_WHEN.get(name, "")) for name in order if name in self.fields]
 
     def clean(self):
         cleaned = super().clean()
@@ -981,9 +1024,18 @@ class StationTaskForm(forms.ModelForm):
         start = cleaned.get("start_date")
         end = cleaned.get("end_date")
         due = cleaned.get("due_date")
+        if repeat == StationTask.Repeat.ONCE and "repeat_interval" not in self.errors:
+            cleaned["repeat_interval"] = cleaned.get("repeat_interval") or 1
         if repeat == StationTask.Repeat.WEEKLY and not days:
             self.add_error("weekdays_selected", "Bitte mindestens einen Wochentag wählen.")
-        if repeat == StationTask.Repeat.MONTHLY and not cleaned.get("month_day"):
+        if repeat != StationTask.Repeat.MONTHLY:
+            cleaned["month_week"] = None
+        elif cleaned.get("month_week"):
+            # Es gilt nur eine der beiden Angaben.
+            cleaned["month_day"] = None
+            if cleaned.get("month_weekday") is None and "month_weekday" not in self.errors:
+                self.add_error("month_weekday", _("Bitte einen Wochentag wählen."))
+        elif not cleaned.get("month_day") and "month_week" not in self.errors:
             self.add_error("month_day", "Bitte einen Tag im Monat angeben (1–31).")
         if repeat == StationTask.Repeat.ONCE and not start and not due:
             self.add_error("start_date", "Einmalige Aufgaben brauchen ein Datum.")
@@ -1007,12 +1059,36 @@ class StationTaskForm(forms.ModelForm):
         days = self.cleaned_data.get("weekdays_selected") or []
         if task.repeat == StationTask.Repeat.WEEKLY:
             task.set_weekdays(days)
+        elif task.month_week:
+            task.set_weekdays([self.cleaned_data["month_weekday"]])
         else:
             task.set_weekdays([])
         if commit:
             task.save()
             self.save_m2m()
         return task
+
+
+class TaskDayStartForm(forms.ModelForm):
+    """Uhrzeit, zu der die Tagesaufgaben auf den nächsten Tag wechseln."""
+
+    class Meta:
+        model = Station
+        fields = ["task_day_start"]
+        labels = {"task_day_start": _("Beginn des Aufgabentags")}
+        help_texts = {
+            "task_day_start": _(
+                "Bis dahin zählen die Tagesaufgaben zum Vortag. Was dann offen ist, steht als „nicht erledigt“ "
+                "da und lässt sich nachtragen. Erlaubt ist 00:00 bis 12:00; 00:00 heißt: Wechsel um Mitternacht."
+            )
+        }
+        widgets = {"task_day_start": forms.TimeInput(format="%H:%M", attrs={"type": "time", "max": "12:00"})}
+
+    def clean_task_day_start(self):
+        value = self.cleaned_data["task_day_start"]
+        if value > time(12, 0):
+            raise ValidationError(_("Bitte eine Uhrzeit zwischen 00:00 und 12:00 wählen."))
+        return value.replace(second=0, microsecond=0)
 
 
 def _translated_profile_choices():

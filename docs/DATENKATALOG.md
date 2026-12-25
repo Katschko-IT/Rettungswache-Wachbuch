@@ -27,7 +27,7 @@ Die Fristen in diesem Katalog sind die technisch umgesetzten. Verbindliche Frist
 | [Müllkalender](#modul-muellkalender) | `Station.waste_calendar_enabled` | Freitext möglich | 0 | Abholtermine |
 | [Geburtstage (freiwillig)](#modul-geburtstage) | `Station.birthdays_enabled` | ja | 1 | Freiwillige Angabe |
 | [Kaffeekasse (freiwillig)](#modul-kaffeekasse) | `Station.coffee_enabled` | ja | 5 | Nachweis, Organisationsdaten |
-| [Tagesaufgaben](#modul-aufgaben) | `Station.tasks_enabled` | ja | 2 | Organisationsdaten, Erledigt-Vermerk |
+| [Tagesaufgaben](#modul-aufgaben) | `Station.tasks_enabled` | ja | 4 | Organisationsdaten, Erledigt-Vermerk |
 | [Checklisten und Prüfintervalle](#modul-checklisten) | `Station.checklists_enabled` | ja | 6 | Organisationsdaten, Nachweis, Checklisten-Zwischenstand |
 | [Meldungen, Verkehr und Wetter](#modul-lage) | `Station.feeds_enabled` | Freitext möglich | 0 | Einstellung, Meldungen |
 | [Pinnwand](#modul-pinnwand) | `Station.pinboard_enabled` | ja | 0 | Lücke, Anhang |
@@ -748,6 +748,7 @@ Wache: Name, Adresse, Modulschalter, Zahlungsangaben der Kaffeekasse
 | `latitude` | Breitengrad | Wert | auf 4 Nachkommastellen gerundet, Standort der Wache |
 | `longitude` | Längengrad | Wert | auf 4 Nachkommastellen gerundet, Standort der Wache |
 | `timezone_name` | Zeitzone | Wert |  |
+| `task_day_start` | Beginn des Aufgabentags | Wert |  |
 | `weather_enabled` | Wettervorhersage aktiviert | Wert |  |
 | `traffic_enabled` | Verkehrslage (Baustellen und Sperrungen) | Wert |  |
 | `traffic_roads` | Autobahnen und Bundesstraßen | Wert |  |
@@ -1612,8 +1613,10 @@ Wiederkehrende Aufgaben der Wache mit Erledigt-Vermerk.
 
 | Ausgabe | URL-Name | Rollen | Personenbezug | Hinweis |
 | --- | --- | --- | --- | --- |
-| Tagesansicht mit Vorname der erledigenden Person und Uhrzeit | `tasks_today` | Inhaltsrollen, Wachenterminal (Dienstkonto) | **ja** |  |
+| Tagesansicht mit Vorname der erledigenden Person und Uhrzeit, auch bei Nachträgen | `tasks_today` | Inhaltsrollen, Wachenterminal (Dienstkonto) | **ja** |  |
 | Wochenansicht mit erledigender Person | `tasks_week` | Inhaltsrollen, Wachenterminal (Dienstkonto) | **ja** |  |
+| Monatsansicht mit Vorname der erledigenden Person und Uhrzeit, auch bei Nachträgen | `tasks_month` | Inhaltsrollen, Wachenterminal (Dienstkonto) | **ja** |  |
+| Aufgaben eines Tages, einer Woche oder eines Monats mit Vorname der erledigenden Person und Zeit (App) | `api_v1_tasks` | Inhaltsrollen | **ja** |  |
 
 ### core.StationTask
 
@@ -1621,7 +1624,7 @@ Aufgabe mit Wiederholung
 
 - Lesen: Inhaltsrollen, Wachenterminal (Dienstkonto), Wachen-Display
 - Schreiben: Schichtleitung, Master-Admin
-- Zugriffswege: Web, Wachenterminal, Display, Django-Admin (lesen, anlegen, ändern, löschen)
+- Zugriffswege: Web, App (API), Wachenterminal, Display, Django-Admin (lesen, anlegen, ändern, löschen)
 - Nachweis: nein
 - Frist technisch: keine automatische Löschung; bleibt, bis die Wache den Eintrag nicht mehr braucht
 - Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
@@ -1638,6 +1641,7 @@ Aufgabe mit Wiederholung
 | `repeat_interval` |  | Wert |  |
 | `weekdays` |  | Wert |  |
 | `month_day` |  | Wert |  |
+| `month_week` |  | Auswahl |  |
 | `start_date` |  | Zeitpunkt |  |
 | `end_date` |  | Zeitpunkt |  |
 | `due_date` |  | Zeitpunkt |  |
@@ -1649,11 +1653,11 @@ Aufgabe mit Wiederholung
 
 ### core.StationTaskCompletion
 
-Erledigt-Vermerk: Person, Tag, Uhrzeit, Notiz
+Erledigt-Vermerk: Person, Tag, Uhrzeit, Kennzeichen „nachgetragen“, Notiz
 
 - Lesen: Inhaltsrollen, Wachenterminal (Dienstkonto), Wachen-Display
 - Schreiben: Inhaltsrollen, Wachenterminal (Dienstkonto)
-- Zugriffswege: Web, Wachenterminal, Display, Django-Admin (lesen)
+- Zugriffswege: Web, App (API), Wachenterminal, Display, Django-Admin (lesen)
 - Nachweis: nein
 - Frist technisch: keine automatische Löschung; „Wieder öffnen“ löscht den Vermerk (Audit station_task.reopened)
 - Frist festgelegt: laut freigegebenem Löschkonzept: [festlegen]
@@ -1667,6 +1671,7 @@ Erledigt-Vermerk: Person, Tag, Uhrzeit, Notiz
 | `work_date` |  | Zeitpunkt |  |
 | `completed_by` |  | Person (Konto) |  |
 | `completed_at` |  | Zeitpunkt |  |
+| `is_late_entry` | Nachgetragen | Wert |  |
 | `note` |  | Freitext |  |
 
 <a id="modul-checklisten"></a>
@@ -2226,6 +2231,7 @@ Schlüsselpaar (privater Schlüssel nur verschlüsselt)
 | `user` |  | Person (Konto) |  |
 | `public_jwk` |  | Schlüssel (öffentlich) |  |
 | `wrapped_private_jwk` |  | verschlüsselt |  |
+| `kdf` |  | Auswahl |  |
 | `kdf_salt` |  | Geheimnis/Prüfwert |  |
 | `kdf_iterations` |  | Wert |  |
 | `created_at` |  | Zeitpunkt |  |
@@ -3259,6 +3265,7 @@ Rückmeldung mit Text, Bewertung, freiwillig Name und E-Mail
 | `wb_mfa_hint` | Cookie, HttpOnly | Hinweis auf den zweiten Faktor mit „Später“ weggelegt; 180 Tage; Wert immer 1, ohne Angabe zur Person |
 | `wb_theme` | Cookie, per JavaScript lesbar | helle oder dunkle Darstellung; 365 Tage |
 | `rwsth_terminal` | Cookie, HttpOnly | Gerätegeheimnis eines registrierten Wachenterminals; 5 Jahre; nur auf Terminals |
+| `wb_terminal_size` | Cookie, per JavaScript lesbar | Darstellungsgröße in Prozent; 365 Tage; ohne Angabe zur Person; nur auf Terminals |
 | `rwsth_display` | Cookie, HttpOnly | Display-Link; 365 Tage; nur auf Display-Geräten |
 | `rwsth-installed`, `rwsth-install-dismissed` | localStorage | Hinweis zur Installation als App ausgeblendet |
 | `wachbuch-push` | localStorage | nur bei eingeschaltetem Web-Push: Prüfwerte, für welches Konto dieser Browser Push erneuert und wann er zuletzt gefragt hat |

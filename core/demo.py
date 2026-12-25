@@ -45,7 +45,7 @@ from .models import (
 )
 from .password_reset import ends_access_itself
 from .services import audit, handover_snapshot
-from .task_board import ensure_default_station_tasks
+from .task_board import ensure_default_station_tasks, task_day
 from .wachalltag_models import (
     ChecklistSchedule,
     Defect,
@@ -757,17 +757,18 @@ def _seed_content(station: Station, users: dict[str, User], *, marker: str = DEM
         ]
     )
 
-    # --- Tagesaufgaben: heute schon erledigt ------------------------------
+    # --- Tagesaufgaben: am laufenden Aufgabentag schon erledigt ------------
+    work_day = task_day(station)
     daily = list(
         StationTask.objects.filter(station=station, band=StationTask.Band.DAILY, is_active=True).order_by(
             "sort_order", "pk"
         )[:3]
     )
-    for task, person, (hour, minute) in zip(daily, (member, jonas, lea), ((7, 30), (8, 15), (10, 5)), strict=False):
-        when = local_time(today, hour, minute)
-        if when < now and not StationTaskCompletion.objects.filter(task=task, work_date=today).exists():
+    for task, person, (hour, minute) in zip(daily, (member, jonas, lea), ((8, 5), (8, 15), (10, 5)), strict=False):
+        when = local_time(work_day, hour, minute)
+        if when < now and not StationTaskCompletion.objects.filter(task=task, work_date=work_day).exists():
             insert_at(
-                StationTaskCompletion(task=task, station=station, work_date=today, completed_by=person, note=marker),
+                StationTaskCompletion(task=task, station=station, work_date=work_day, completed_by=person, note=marker),
                 when,
             )
 
