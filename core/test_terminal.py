@@ -203,7 +203,7 @@ class TerminalOpenModeTests(TerminalTestCase):
         self.assertFalse(AuditEvent.objects.filter(action__in=["mpg.device_retired", "fleet.vehicle_retired"]).exists())
 
     def test_everyday_pages_are_allowed(self):
-        for name in ("handover_list", "handover_create", "calendar", "tasks_today", "tasks_week"):
+        for name in ("handover_list", "handover_create", "calendar", "tasks_today", "tasks_week", "tasks_month"):
             self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
 
     def test_entries_are_recorded_under_the_terminal_account(self):

@@ -1117,9 +1117,24 @@ MODULES = (
         entry_url="tasks_today",
         evaluations=(
             EvaluationSpec(
-                "tasks_today", "Tagesansicht mit Vorname der erledigenden Person und Uhrzeit", C + ("terminal",), True
+                "tasks_today",
+                "Tagesansicht mit Vorname der erledigenden Person und Uhrzeit, auch bei Nachträgen",
+                C + ("terminal",),
+                True,
             ),
             EvaluationSpec("tasks_week", "Wochenansicht mit erledigender Person", C + ("terminal",), True),
+            EvaluationSpec(
+                "tasks_month",
+                "Monatsansicht mit Vorname der erledigenden Person und Uhrzeit, auch bei Nachträgen",
+                C + ("terminal",),
+                True,
+            ),
+            EvaluationSpec(
+                "api_v1_tasks",
+                "Aufgaben eines Tages, einer Woche oder eines Monats mit Vorname der erledigenden Person und Zeit (App)",
+                C,
+                True,
+            ),
         ),
         models=(
             ModelSpec(
@@ -1127,14 +1142,14 @@ MODULES = (
                 "Aufgabe mit Wiederholung",
                 C + ("terminal", "display"),
                 CS,
-                ("web", "terminal", "display"),
+                ("web", "app", "terminal", "display"),
             ),
             ModelSpec(
                 "core.StationTaskCompletion",
-                "Erledigt-Vermerk: Person, Tag, Uhrzeit, Notiz",
+                "Erledigt-Vermerk: Person, Tag, Uhrzeit, Kennzeichen „nachgetragen“, Notiz",
                 C + ("terminal", "display"),
                 C + ("terminal",),
-                ("web", "terminal", "display"),
+                ("web", "app", "terminal", "display"),
                 "task_reopen",
                 note="Kein Nachweis. Display: nur Zählwerte. Am Wachenterminal erledigte Aufgaben tragen das Dienstkonto, keine Person.",
             ),
@@ -2202,6 +2217,8 @@ PERSON_LIST_VIEWS = (
     "api_v1_kaffeekasse",
     "tasks_today",
     "tasks_week",
+    "tasks_month",
+    "api_v1_tasks",
     "checklists",
     "api_v1_checklisten",
     "api_v1_checkliste_zwischenstand",

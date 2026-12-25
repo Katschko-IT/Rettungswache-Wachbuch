@@ -8,7 +8,7 @@
 
 ### Zweck des Systems
 
-- **Wachalltag:** Schichtübergaben mit Revisionen und Lesebestätigung, Tagesaufgaben und Wochenbogen, Checklisten mit gemeinsamen Prüfläufen, Mängel mit Foto und Frist, Geräte & Schlüssel, Kalender (mit Feiertagen und Müllabfuhr-ICS), Pinnwand, Neuigkeiten, Wachen-Wiki, Kaffeekasse und Geburtstage.
+- **Wachalltag:** Schichtübergaben mit Revisionen und Lesebestätigung, Tages-, Wochen- und Monatsaufgaben, Checklisten mit gemeinsamen Prüfläufen, Mängel mit Foto und Frist, Geräte & Schlüssel, Kalender (mit Feiertagen und Müllabfuhr-ICS), Pinnwand, Neuigkeiten, Wachen-Wiki, Kaffeekasse und Geburtstage.
 - **Fachmodule:** Fuhrpark (Fahrzeugzustand, Fahrzeugübernahme, Desinfektion nach Stufen mit Einwirkzeit-Sperre), Medizingeräte nach MPBetreibV (Bestandsverzeichnis, STK/MTK/DGUV-Fristen, Funktionskontrollen, Einweisungen), Lager & Material (Chargen, FEFO, Kühlware, Rückrufsperre), Dienstanweisungen mit Versionierung und Lesebestätigung, Arbeitssicherheit (Unterweisungen), Wachen-Display und Touch-Terminal.
 - **Inselbetrieb:** Alle Kernabläufe funktionieren ohne Internetzugang im lokalen Wachennetz. Externe Dienste (E-Mail, Web-Push, Push-Relay, Wetter, Verkehr, Feeds) sind abschaltbar und standardmäßig aus oder leer.
 - **Datenhoheit:** Betrieb per Docker Compose auf eigenem Server oder Raspberry Pi im Wachen-LAN; serverseitig gerendertes HTML mit lokalen CSS-/JS-Assets und Schriften (Atkinson Hyperlegible Next unter `core/static/core/fonts/`), ohne CDN-Abhängigkeiten.
@@ -255,6 +255,7 @@ Das Zielbild der Aufteilung in 4 Ebenen und 19 Apps sowie der schrittweise Umzug
 |---|---|
 | [`ADR-0001: Modulgrenzen für core`](adr/0001-modulgrenzen-fuer-core.md) | Entscheidung zu Ebenen, Umzugsweg (`SeparateDatabaseAndState`) und Import-Vertrag |
 | [`ADR-0006: Argon2id für die Chat-Passphrase`](adr/0006-argon2id-fuer-die-chat-passphrase.md) | Verfahren für den Schlüsselumschlag, Umstellung beim Entsperren, TLS-Vorgaben der Caddy-Vorlagen |
+| [`ADR-0007: Aufgaben in Web und App`](adr/0007-aufgaben-in-web-und-app.md) | Vertrag der Aufgaben-API, gemeinsames Häkchen, Scopes, Wiederholung nach Wochentag im Monat |
 | [`ROADMAP.md`](ROADMAP.md) | Produktfahrplan, Version 0.29 („Ein Kanal, klare Module“) und Ausblick bis 1.0 |
 | [`SECURITY-PRIVACY.md`](SECURITY-PRIVACY.md) | Privacy by Design, Nachweisschutz, Anbindungen und technische Baseline |
 | [`OPERATIONS.md`](OPERATIONS.md) | Betrieb, Worker, Backup/Restore, Updates, Signaturen, PostgreSQL-Wechsel, Fehlerkanone |

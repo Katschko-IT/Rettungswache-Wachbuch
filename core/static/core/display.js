@@ -337,6 +337,13 @@
       bar.style.width = percent + "%";
     }
     text(root, "[data-display-tasks-detail]", done + " von " + total + " erledigt");
+    // Nur die Zahl: Titel und Namen vom Vortag gehören nicht auf den Monitor.
+    var previousEl = root.querySelector("[data-display-tasks-previous]");
+    if (previousEl) {
+      var previous = tasks && typeof tasks.previous_open === "number" ? tasks.previous_open : 0;
+      previousEl.textContent = previous > 0 ? previous + " " + previousEl.dataset.label : "";
+      show(previousEl, previous > 0);
+    }
     var urgentEl = root.querySelector("[data-display-tasks-urgent]");
     if (urgentEl) {
       urgentEl.textContent = "";

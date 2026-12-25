@@ -20,7 +20,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from .models import BirthdayPreference, CalendarEvent, HandoverEntry, WasteCollection
-from .task_board import day_board
+from .task_board import day_board, station_zone
 
 # Emoji-Blöcke und ihre Bausteine (Varianten-Selektoren, Verbinder,
 # Tastenkappe, Flaggen-Tags). Pfeile, °, ₂, „“ und – bleiben erhalten.
@@ -56,12 +56,7 @@ def without_emoji(data):
 
 
 def _local_today(station):
-    try:
-        from zoneinfo import ZoneInfo
-
-        tz = ZoneInfo(station.timezone_name or "Europe/Berlin")
-    except Exception:  # noqa: BLE001 - ungültige Zeitzone darf das Display nicht stoppen
-        tz = timezone.get_current_timezone()
+    tz = station_zone(station)
     return timezone.localtime(timezone.now(), tz).date(), tz
 
 
@@ -159,9 +154,11 @@ def display_payload(station) -> dict:
                 }
             )
 
-    tasks = {"total": 0, "done": 0, "open": 0, "urgent_count": 0, "urgent_items": []}
+    tasks = {"total": 0, "done": 0, "open": 0, "previous_open": 0, "urgent_count": 0, "urgent_items": []}
     if station.tasks_enabled:
-        board = day_board(station, day)
+        # Aufgabentag der Wache; Termine und alles andere hier bleiben beim
+        # Kalendertag ``day``.
+        board = day_board(station)
         urgent_items = []
         for grp in board["groups"].values():
             for itm in grp:
@@ -180,6 +177,7 @@ def display_payload(station) -> dict:
             "total": board["total"],
             "done": board["done_count"],
             "open": board["open_count"],
+            "previous_open": len(board["previous_open"]),
             "urgent_count": len(urgent_items),
             "urgent_items": urgent_items[:5],
         }

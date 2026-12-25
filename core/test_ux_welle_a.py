@@ -15,9 +15,9 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.template.loader import render_to_string
 from django.urls import reverse
-from django.utils import timezone
 
 from core.models import HandoverEntry, Membership, StationTask
+from core.task_board import task_day
 from core.tests import PilotTestCase
 
 User = get_user_model()
@@ -60,7 +60,7 @@ class UxWelleATests(PilotTestCase):
         toggle_res = self.client.post(
             reverse("task_toggle", args=[task.pk]),
             {
-                "tag": timezone.localdate().isoformat(),
+                "tag": task_day(self.station).isoformat(),
                 "erledigt": "1",
                 "next": target_next,
             },

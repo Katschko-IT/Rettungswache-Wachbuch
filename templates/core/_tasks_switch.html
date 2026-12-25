@@ -1,0 +1,6 @@
+{% load i18n %}{% comment %}Umschalter der drei Aufgabenseiten (Parameter: view = day, week oder month; switch_day = gewählter Tag).{% endcomment %}
+<nav class="filter-nav" aria-label="{% translate 'Aufgabenansicht' %}">
+  <a href="{% url 'tasks_today' %}"{% if view == "day" %} aria-current="page"{% endif %}>{% translate "Heute" %}</a>
+  <a href="{% url 'tasks_week' %}?woche={{ switch_day|date:'Y-m-d' }}"{% if view == "week" %} aria-current="page"{% endif %}>{% translate "Woche" %}</a>
+  <a href="{% url 'tasks_month' %}?monat={{ switch_day|date:'Y-m-d' }}"{% if view == "month" %} aria-current="page"{% endif %}>{% translate "Monat" %}</a>
+</nav>

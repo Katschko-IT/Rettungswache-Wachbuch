@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n tz %}
 {% block title %}{% translate "Wachenterminal" %} | {{ app_name }}{% endblock %}
 {% block body_class %}terminal-open{% endblock %}
 {% block content %}
@@ -80,12 +80,14 @@
     {% endif %}
   </section>
 
-  {% if day_board %}
+  {% if day_board %}{% timezone day_board.zone %}
     <section class="card terminal-card terminal-card-wide">
       <div class="terminal-card-head">
         <h2>{% translate "Tagesaufgaben" %} <small>{% blocktranslate with done=day_board.done_count total=day_board.total %}{{ done }} von {{ total }} erledigt{% endblocktranslate %}</small></h2>
         <a href="{% url 'tasks_today' %}">{% translate "Alle" %}</a>
       </div>
+      <p class="terminal-task-day"><strong>{{ day_board.work_date|date:"l, d.m.Y" }}</strong>{% if day_board.ends_on %} · {% include "core/_task_day_note.html" with board=day_board %}{% endif %}</p>
+      {% include "core/_tasks_previous_open.html" with board=day_board %}
       {% with work_date=day_board.work_date %}
         {% for band, items in day_board.groups.items %}
           {% for item in items %}{% include "core/task_row.html" %}{% endfor %}
@@ -112,7 +114,10 @@
     </section>
 
     <section class="card terminal-card">
-      <div class="terminal-card-head"><h2>{% translate "Monatsaufgaben" %} <small>{{ today|date:"F" }}</small></h2></div>
+      <div class="terminal-card-head">
+        <h2>{% translate "Monatsaufgaben" %} <small>{{ day_board.work_date|date:"F" }}</small></h2>
+        <a href="{% url 'tasks_month' %}">{% translate "Monatsplan" %}</a>
+      </div>
       {% for item in month_items %}
         <p class="terminal-month-date">{{ item.date|date:"l, d.m." }}</p>
         {% with work_date=item.date %}{% include "core/task_row.html" %}{% endwith %}
@@ -120,6 +125,6 @@
         <p class="empty-state">{% translate "Keine monatlichen Aufgaben. Die Wachleitung legt sie unter Aufgaben → Verwaltung mit „Monatlich“ an." %}</p>
       {% endfor %}
     </section>
-  {% endif %}
+  {% endtimezone %}{% endif %}
 </div>
 {% endblock %}

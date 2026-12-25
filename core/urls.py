@@ -192,6 +192,7 @@ urlpatterns = [
     path("lage/", views.feeds, name="feeds"),
     path("aufgaben/", views.tasks_today, name="tasks_today"),
     path("aufgaben/woche/", views.tasks_week, name="tasks_week"),
+    path("aufgaben/monat/", views.tasks_month, name="tasks_month"),
     path("aufgaben/verwaltung/", views.tasks_manage, name="tasks_manage"),
     path("aufgaben/neu/", views.task_create, name="task_create"),
     path("aufgaben/<int:pk>/bearbeiten/", views.task_edit, name="task_edit"),

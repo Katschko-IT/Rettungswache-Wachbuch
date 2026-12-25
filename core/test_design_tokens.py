@@ -32,7 +32,6 @@ ROUND_COMPONENTS = {
         "button.text-action",
         ".filter-nav a",
         ".copy-iban",
-        ".week-task button",
         ".icon-button",
         ".choice-tile",
         ".quick-amounts a",
@@ -50,6 +49,7 @@ ROUND_COMPONENTS = {
     },
     "osk.css": {".osk-key", ".osk-toggle"},
     "public.css": {".pub-button"},
+    "tasks_week.css": {".week-check button"},
     "terminal.css": {
         ".terminal-unlock-hint",
         ".terminal-keypad button",

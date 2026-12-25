@@ -636,6 +636,11 @@ API_OBJECT_ROUTES: dict[str, dict] = {
         "methods": ["POST"],
         "kwargs": lambda fx: {"pk": fx["notif_b"].pk},
     },
+    "api_v1_task_status": {
+        "methods": ["POST"],
+        "kwargs": lambda fx: {"pk": fx["task_b"].pk},
+        "json": {"date": "2026-12-25", "done": True},
+    },
     "api_v1_sop_ack": {
         "methods": ["POST"],
         "kwargs": lambda fx: {"pk": fx["sop_b"].pk},
@@ -682,6 +687,7 @@ WEB_LIST_ROUTES: dict[str, dict] = {
     "coffee_export": {"status": 403, "cashier_status": 200},
     "tasks_today": {"status": 200},
     "tasks_week": {"status": 200},
+    "tasks_month": {"status": 200},
     "tasks_manage": {"status": 200},
     "checklists": {"status": 200},
     "pinboard": {"status": 200},
@@ -732,6 +738,7 @@ API_LIST_ROUTES: tuple[str, ...] = (
     "api_v1_pinnwand",
     "api_v1_notifications",
     "api_v1_sops",
+    "api_v1_tasks",
     "api_v1_vehicle_locks",
 )
 

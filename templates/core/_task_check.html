@@ -1,0 +1,8 @@
+{% load i18n %}{% comment %}Runder Häkchen-Knopf im Wochenplan (Parameter: item, prefix für den Anker).{% endcomment %}
+<form method="post" action="{% url 'task_toggle' item.task.pk %}" id="{{ prefix }}-{{ item.task.pk }}-{{ item.date|date:'Y-m-d' }}" class="week-check{% if item.completion %} is-done{% elif item.missed %} is-missed{% endif %}">
+  {% csrf_token %}
+  <input type="hidden" name="tag" value="{{ item.date|date:'Y-m-d' }}">
+  <input type="hidden" name="next" value="{{ request.get_full_path }}#{{ prefix }}-{{ item.task.pk }}-{{ item.date|date:'Y-m-d' }}">
+  <input type="hidden" name="erledigt" value="{% if item.completion %}0{% else %}1{% endif %}">
+  <button type="submit">{% if item.completion %}{% include "core/_icon.html" with name="check" %}{% endif %}<span class="visually-hidden">{{ item.task.title }}, {{ item.date|date:"l, d.m." }}: {% if item.completion %}{% translate "erledigt" %}{% if item.completion.is_late_entry %}, {% translate "nachgetragen" %}{% endif %}. {% translate "Wieder öffnen" %}{% else %}{% if item.missed %}{% translate "nicht erledigt" %}{% else %}{% translate "offen" %}{% endif %}. {% if item.is_past %}{% translate "Nachtragen" %}{% else %}{% translate "Abhaken" %}{% endif %}{% endif %}</span></button>
+</form>

@@ -350,6 +350,62 @@ const checks = {
     return page;
   },
 
+  async 'Aufgabe: Ausgeblendete Felder halten nichts auf, lange Wörter passen aufs Handy'(browser) {
+    const page = await personal(browser, 'demo-admin');
+    const due = '2026-03-10';
+    await page.goto(`${BASE}/aufgaben/neu/`);
+    await page.fill('[name=title]', 'Desinfektionsmittelspenderfüllstandskontrolle Rettungswache');
+    await page.fill('[name=repeat_interval]', '');
+    await page.selectOption('[name=repeat]', 'once');
+    assert.ok(await page.locator('[name=repeat_interval]').isDisabled());
+    await page.selectOption('[name=repeat]', 'daily');
+    assert.ok(await page.locator('[name=repeat_interval]').isEnabled());
+    await page.selectOption('[name=repeat]', 'once');
+    await page.fill('[name=due_date]', due);
+    await page.getByRole('button', { name: 'Speichern' }).tap();
+    await page.waitForURL('**/aufgaben/verwaltung/');
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const path of [`/aufgaben/monat/?monat=${due}`, `/aufgaben/?tag=${due}`]) {
+        await page.goto(BASE + path);
+        const wide = await page.locator('main .task-row').evaluateAll(
+          (rows) => rows.filter((row) => row.scrollWidth > row.clientWidth || row.getBoundingClientRect().right > innerWidth).length
+        );
+        assert.equal(wide, 0, `${path} bei ${width} px zu breit`);
+      }
+    }
+    return page;
+  },
+
+  async 'Wochenplan: Fokus und Tagessprung liegen nie hinter den stehenden Leisten'(browser) {
+    const page = await unlocked(browser);
+    const problems = [];
+    for (const [width, height] of [...SCREENS, [1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      for (const size of SIZES) {
+        await setSize(page, size);
+        await page.goto(`${BASE}/aufgaben/woche/`);
+        const hidden = await page.evaluate(() => {
+          const buttons = [...document.querySelectorAll('.week-check button')].filter((el) => el.getClientRects().length);
+          return buttons.reverse().filter((el) => {
+            el.focus();
+            const box = el.getBoundingClientRect();
+            return !el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + 4));
+          }).length;
+        });
+        if (hidden) problems.push(`${width}x${height} ${size} %: ${hidden} Knöpfe verdeckt`);
+        const jump = page.locator('.week-jump a').nth(3);
+        if (!(await jump.isVisible())) continue;
+        await jump.tap();
+        const gap = await page.evaluate(() => document.querySelector(`${location.hash} h2`).getBoundingClientRect().top -
+          document.querySelector('.terminal-session-bar').getBoundingClientRect().bottom);
+        if (gap < 0) problems.push(`${width}x${height} ${size} %: Tag ${Math.round(-gap)} px verdeckt`);
+      }
+    }
+    assert.equal(problems.length, 0, problems.join('; '));
+    return page;
+  },
+
   async 'Serverausfall beim Wachen-Code'(browser) {
     const page = await openTerminal(browser);
     await page.route('**/terminal/', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()));

@@ -1,8 +1,10 @@
 {% load i18n %}
-<article id="aufgabe-{{ item.task.pk }}" class="task-row {{ item.task.band_css }}{% if item.completion %} is-done{% endif %}{% if item.urgency.has_due and not item.completion %} {{ item.urgency.badge_class }}{% endif %}"{% if item.task.color %} data-band="{{ item.task.color }}"{% endif %}>
+<article id="{% if from_previous %}vortag{% else %}aufgabe{% endif %}-{{ item.task.pk }}" class="task-row {{ item.task.band_css }}{% if item.completion %} is-done{% endif %}{% if item.urgency.has_due and not item.completion %} {{ item.urgency.badge_class }}{% endif %}"{% if item.task.color %} data-band="{{ item.task.color }}"{% endif %}>
   <div class="task-main">
     {% if item.completion or item.completed %}
       <span class="status-label success">{% translate "Erledigt" %}</span>
+    {% elif item.missed %}
+      <span class="status-label warning">{% translate "Nicht erledigt" %}</span>
     {% endif %}
     {% if item.urgency.has_due %}
       {% if not item.completion %}
@@ -20,19 +22,21 @@
     <div>
       <strong>{{ item.task.title }}</strong>
       {% if item.task.notes %}<small>{{ item.task.notes }}</small>{% endif %}
-      {% if item.completion %}<small>{% translate "von" %} {{ item.completion.completed_by.first_name|default:item.completion.completed_by.username }} · {{ item.completion.completed_at|date:"H:i" }}</small>{% endif %}
+      {% if show_repeat %}<small>{{ item.task.repeat_label }}</small>{% endif %}
+      {% if from_previous %}<small>{{ item.date|date:"l, d.m.Y" }}</small>{% endif %}
+      {% if item.completion %}<small>{% translate "von" %} {{ item.completion.completed_by.first_name|default:item.completion.completed_by.username }} · {% if item.completion.is_late_entry %}<b class="late-entry">{% blocktranslate with moment=item.completion.completed_at|date:"d.m.Y, H:i" %}nachgetragen am {{ moment }}{% endblocktranslate %}</b>{% else %}{{ item.completion.completed_at|date:"H:i" }}{% endif %}</small>{% endif %}
     </div>
   </div>
   <form method="post" action="{% url 'task_toggle' item.task.pk %}">
     {% csrf_token %}
-    <input type="hidden" name="tag" value="{{ work_date|date:'Y-m-d' }}">
-    <input type="hidden" name="next" value="{{ request.get_full_path }}#aufgabe-{{ item.task.pk }}">
+    <input type="hidden" name="tag" value="{% if item.completion %}{{ item.completion.work_date|date:'Y-m-d' }}{% else %}{{ work_date|date:'Y-m-d' }}{% endif %}">
+    <input type="hidden" name="next" value="{{ request.get_full_path }}#{% if from_previous %}vortag{% else %}aufgabe-{{ item.task.pk }}{% endif %}">
     {% if item.completion %}
       <input type="hidden" name="erledigt" value="0">
       <button class="button secondary" type="submit">{% translate "Wieder öffnen" %}</button>
     {% else %}
       <input type="hidden" name="erledigt" value="1">
-      <button class="button secondary" type="submit">{% include "core/_icon.html" with name="check" %}{% translate "Erledigt" %}</button>
+      <button class="button secondary" type="submit">{% include "core/_icon.html" with name="check" %}{% if item.is_past %}{% translate "Nachtragen" %}{% else %}{% translate "Erledigt" %}{% endif %}</button>
     {% endif %}
   </form>
 </article>

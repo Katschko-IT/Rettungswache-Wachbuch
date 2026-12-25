@@ -12,17 +12,23 @@
   <a class="button primary" href="{% url 'task_create' %}">{% translate "Aufgabe anlegen" %}</a>
 </header>
 
+<form method="post" action="{% url 'tasks_manage' %}" class="form-card narrow task-day-form">
+  {% csrf_token %}
+  {% include "core/_administration_field.html" with field=day_form.task_day_start %}
+  <div class="form-actions"><button class="button secondary" type="submit">{% translate "Speichern" %}</button></div>
+</form>
+
 <section class="section-block flush">
   <div class="item-list">
-    {% for task in page_obj %}
+    {% for task, urgency in tasks %}
       <a class="list-row" href="{% url 'task_edit' task.pk %}">
         <span class="status-label {{ task.band_css }}"{% if task.color %} data-band="{{ task.color }}"{% endif %}>{% translate task.get_band_display %}</span>
         <span class="row-content">
           <strong>{{ task.title }}</strong>
           <small>
-            {% if task.weekday is not None %}{{ task.get_weekday_display }} · {% endif %}
+            {{ task.repeat_label }} ·
             {% if task.is_active %}{% translate "Aktiv" %}{% else %}{% translate "Inaktiv" %}{% endif %}
-            {% if task.due_date %} · <span class="urgency-pill {{ task.urgency.badge_class }}"><span class="urgency-dot"></span>{{ task.urgency.label }} ({{ task.due_date|date:"d.m.Y" }})</span>{% endif %}
+            {% if task.due_date %} · <span class="urgency-pill {{ urgency.badge_class }}"><span class="urgency-dot"></span>{{ urgency.label }} ({{ task.due_date|date:"d.m.Y" }})</span>{% endif %}
             {% if task.notes %} · {{ task.notes|truncatechars:80 }}{% endif %}
           </small>
         </span>

@@ -406,14 +406,16 @@ def terminal_menu(request):
         "urgent_handovers": payload["urgent_handovers"],
     }
     if station.tasks_enabled:
-        board = day_board(station, today)
-        week = week_board(station, today)
+        # Aufgabentag der Wache; ``today`` oben ist der Kalendertag für
+        # Termine und Müllabfuhr.
+        board = day_board(station)
+        week = week_board(station, board["work_date"])
         context.update(
             {
                 "day_board": board,
                 "week_columns": week["columns"],
                 "week_label": week["week_label"],
-                "month_items": month_tasks(station, today),
+                "month_items": month_tasks(station, board["work_date"]),
             }
         )
     return render(request, "core/terminal_menu.html", context)

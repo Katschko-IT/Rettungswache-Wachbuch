@@ -64,7 +64,8 @@ Zu regeln:
 Wachwerk-Fakten (Spalte „Auswertungen mit Personenbezug“ im Datenkatalog):
 
 - Lesebestätigungen von Übergaben zeigen **Name und Uhrzeit**; sichtbar für alle Inhaltsrollen und am Wachenterminal.
-- Erledigte Tagesaufgaben und Checklisten zeigen im Web den **Vornamen** und die Uhrzeit; sichtbar für alle Inhaltsrollen und am Wachenterminal. Die App zeigt beim letzten Abschluss einer Checkliste den **vollen Namen**.
+- Erledigte Tagesaufgaben und Checklisten zeigen im Web den **Vornamen** und die Uhrzeit, Tagesaufgaben auch in der App; sichtbar für alle Inhaltsrollen und am Wachenterminal. Die App zeigt beim letzten Abschluss einer Checkliste den **vollen Namen**.
+- Wer eine Tagesaufgabe erst nach Ende des Aufgabentags abhakt (Beginn je Wache einstellbar, Vorgabe 08:00), ist mit **Vornamen** und „nachgetragen am“ mit **Datum und Uhrzeit** sichtbar, für alle Inhaltsrollen und am Wachenterminal. Der Wochenplan im Web zeigt keine Namen, der Monatsplan und die App (Tag, Woche, Monat) schon. Offene Aufgaben vergangener Tage heißen „nicht erledigt“, ohne Person. Übersicht und Wachen-Display zeigen davon nur eine Zahl. Eine Auswertung je Person gibt es nicht.
 - Seit 0.28 zeigt der Verlauf einer Checkliste je Lauf den **Vornamen**, die Zeit und die Ergebnisse je Prüfpunkt (mit Begründungen); sichtbar für alle Inhaltsrollen, nicht am Wachenterminal. Den CSV-Export der Läufe (mit **vollem Namen**, z. B. als Temperaturprotokoll) erstellen nur Schichtleitung und Master-Admin. Ein offener Zwischenstand zeigt, wer ihn zuletzt gespeichert hat.
 - Die Kennzahl „Läufe mit Ergebnis je Punkt (30 Tage)“ sehen Schichtleitung und Master-Admin nur als **Summe der Wache**, nie je Person.
 - Die Einweisungsmatrix (Gerätepass) zeigt für jedes Mitglied, für welche Geräte eine Einweisung vorliegt, und eine **Quote je Person**; sichtbar für alle Inhaltsrollen.

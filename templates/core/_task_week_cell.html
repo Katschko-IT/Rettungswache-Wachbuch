@@ -1,0 +1,5 @@
+{% load i18n %}{% comment %}Knopf und Zustand in der Wochentabelle (Parameter: item).{% endcomment %}
+<div class="week-cell">
+  {% include "core/_task_check.html" with prefix="w" %}
+  {% if item.completion.is_late_entry %}<span class="week-note">{% translate "nachgetragen" %}</span>{% elif item.missed %}<span class="week-note">{% translate "nicht erledigt" %}</span>{% endif %}
+</div>

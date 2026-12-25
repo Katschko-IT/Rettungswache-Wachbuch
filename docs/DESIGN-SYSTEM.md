@@ -371,7 +371,8 @@ So wird das Glossar geprüft:
 | Gelesen – quittieren | read – acknowledge | – | Schaltfläche für die Lesebestätigung. Nur mit dem eigenen Konto, nie am Wachenterminal. |
 | Mangel | defect | – | Festgestellter Fehler, der behoben werden muss, mit Priorität und Frist. |
 | Tagesaufgaben | daily tasks | – | Digitale Wandtafel der Wache. In der Leiste kurz „Aufgaben“. |
-| Wochenbogen | weekly sheet | – | Wochenansicht der Tagesaufgaben. |
+| Wochenplan | weekly plan | – | Wochenansicht der Tagesaufgaben. |
+| Monatsplan | monthly plan | – | Monatliche Aufgaben und einmalige Aufgaben mit Termin, nach Datum. |
 | Erledigt | done | – | Status und Schaltfläche, wenn eine Aufgabe abgeschlossen ist. |
 | Offen | open | – | Gegenstück zu „Erledigt“. Bleibt ausgeschrieben (Regel 5). |
 | Checkliste | checklist | – | Prüfliste, etwa für die Schichtübernahme oder den Wachenrundgang. |

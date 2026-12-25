@@ -16,6 +16,7 @@ from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
@@ -66,6 +67,7 @@ from .forms import (
     PinboardNoteForm,
     StationSettingsForm,
     StationTaskForm,
+    TaskDayStartForm,
     TotpConfirmForm,
 )
 from .mfa import (
@@ -109,8 +111,12 @@ from .services import (
     update_pinboard_note,
 )
 from .task_board import (
+    TaskDayError,
     day_board,
     ensure_default_station_tasks,
+    month_board,
+    parse_task_date,
+    task_day,
     toggle_task_completion,
     week_board,
 )
@@ -568,7 +574,7 @@ def dashboard(request):
     task_progress = None
     if station.tasks_enabled:
         ensure_default_station_tasks(station)
-        task_progress = day_board(station, timezone.localdate())
+        task_progress = day_board(station)
 
     # Ein kleiner, stationsisolierter Lageblock: vorhandene Wachalltag-Daten
     # werden sichtbar gemacht, ohne neue Daten oder einen zweiten Workflow einzuführen.
@@ -1106,13 +1112,9 @@ def feeds(request):
     )
 
 
-def _parse_work_date(raw_value):
-    if not raw_value:
-        return timezone.localdate()
-    try:
-        return date.fromisoformat(raw_value)
-    except ValueError:
-        return timezone.localdate()
+def _parse_work_date(raw_value, station):
+    """Gewählter Tag; ohne oder mit ungültiger Angabe der laufende Aufgabentag."""
+    return parse_task_date(raw_value) or task_day(station)
 
 
 @membership_required(CONTENT_ROLES)
@@ -1120,7 +1122,7 @@ def _parse_work_date(raw_value):
 def tasks_today(request):
     station = request.membership.station
     ensure_default_station_tasks(station)
-    work_date = _parse_work_date(request.GET.get("tag"))
+    work_date = _parse_work_date(request.GET.get("tag"), station)
     board = day_board(station, work_date)
     can_manage = request.membership.role in {
         Membership.Role.SHIFT_LEAD,
@@ -1132,9 +1134,9 @@ def tasks_today(request):
         {
             "board": board,
             "can_manage": can_manage,
+            "switch_day": work_date,
             "prev_date": work_date - timedelta(days=1),
             "next_date": work_date + timedelta(days=1),
-            "is_today": work_date == timezone.localdate(),
         },
     )
 
@@ -1144,7 +1146,7 @@ def tasks_today(request):
 def tasks_week(request):
     station = request.membership.station
     ensure_default_station_tasks(station)
-    pivot = _parse_work_date(request.GET.get("woche"))
+    pivot = _parse_work_date(request.GET.get("woche"), station)
     board = week_board(station, pivot)
     can_manage = request.membership.role in {
         Membership.Role.SHIFT_LEAD,
@@ -1156,8 +1158,26 @@ def tasks_week(request):
         {
             "board": board,
             "can_manage": can_manage,
+            "switch_day": pivot,
             "prev_week": board["monday"] - timedelta(days=7),
             "next_week": board["monday"] + timedelta(days=7),
+        },
+    )
+
+
+@membership_required(CONTENT_ROLES)
+@station_module_required("tasks_enabled")
+def tasks_month(request):
+    station = request.membership.station
+    ensure_default_station_tasks(station)
+    pivot = _parse_work_date(request.GET.get("monat"), station)
+    return render(
+        request,
+        "core/tasks_month.html",
+        {
+            "board": month_board(station, pivot),
+            "switch_day": pivot,
+            "can_manage": request.membership.role in {Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN},
         },
     )
 
@@ -1168,18 +1188,24 @@ def tasks_week(request):
 def task_toggle(request, pk):
     station = request.membership.station
     task = get_object_or_404(StationTask, pk=pk, station=station, is_active=True)
-    work_date = _parse_work_date(request.POST.get("tag"))
+    work_date = _parse_work_date(request.POST.get("tag"), station)
     mark_done = request.POST.get("erledigt") == "1"
-    if not task.applies_to_date(work_date):
-        messages.error(request, _("Diese Aufgabe gilt nicht für den gewählten Tag."))
-    else:
-        toggle_task_completion(
+    try:
+        completion = toggle_task_completion(
             task=task,
             membership=request.membership,
             work_date=work_date,
             mark_done=mark_done,
         )
-        if mark_done:
+    except TaskDayError:
+        messages.error(request, _("Diese Aufgabe gilt nicht für den gewählten Tag."))
+    else:
+        if completion and completion.is_late_entry:
+            messages.success(
+                request,
+                _("Aufgabe wurde für %(day)s nachgetragen.") % {"day": date_format(work_date, "D, d.m.Y")},
+            )
+        elif mark_done:
             messages.success(request, _("Aufgabe wurde als erledigt markiert."))
         else:
             messages.success(request, _("Aufgabe wurde wieder geöffnet."))
@@ -1191,15 +1217,41 @@ def task_toggle(request, pk):
 
 @membership_required({Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN})
 @station_module_required("tasks_enabled")
+@require_http_methods(["GET", "POST"])
 def tasks_manage(request):
     station = request.membership.station
     ensure_default_station_tasks(station)
-    tasks = StationTask.objects.filter(station=station)
+    today = task_day(station)
+    before = station.task_day_start
+    form = TaskDayStartForm(request.POST or None, instance=station)
+    if request.method == "POST" and form.is_valid():
+        if form.has_changed():
+            with transaction.atomic():
+                # Nur dieses Feld: Gleichzeitig gespeicherte Einstellungen bleiben.
+                station.save(update_fields=["task_day_start"])
+                audit(
+                    request.user,
+                    station,
+                    "station.settings_updated",
+                    station,
+                    {
+                        "fields": ["task_day_start"],
+                        "changes": structure_changes(
+                            {"task_day_start": f"{before:%H:%M}"},
+                            {"task_day_start": f"{station.task_day_start:%H:%M}"},
+                        ),
+                    },
+                )
+        messages.success(request, _("Beginn des Aufgabentags wurde gespeichert."))
+        return redirect("tasks_manage")
+    page_obj = page_for(request, StationTask.objects.filter(station=station), 40)
     return render(
         request,
         "core/tasks_manage.html",
         {
-            "page_obj": page_for(request, tasks, 40),
+            "page_obj": page_obj,
+            "tasks": [(task, task.get_urgency(today)) for task in page_obj],
+            "day_form": form,
         },
     )
 

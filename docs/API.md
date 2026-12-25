@@ -93,6 +93,8 @@ Kanonische Codes: `validation_error`, `auth_required`, `forbidden`, `no_active_m
 | POST | `/api/v1/checklisten/<id>/abschluss/` | Client-Alias des Abschlusses |
 | GET/POST/PUT | `/api/v1/checklisten/<id>/zwischenstand/` | gemeinsamen Zwischenstand der Wache lesen (GET) oder ersetzen (POST und PUT gleichbedeutend) |
 | GET/PUT/DELETE | `/api/v1/checklisten/<id>/schedule/` | tägliche/wöchentliche/monatliche Wiederholung |
+| GET | `/api/v1/aufgaben/` | Tages-, Wochen- oder Monatsaufgaben (`view`, `date`) |
+| POST | `/api/v1/aufgaben/<id>/status/` | Aufgabe abhaken oder wieder öffnen, idempotent |
 | GET | `/api/v1/reports/` | leichte Stationsauswertung |
 
 Die vollständige, maschinenlesbare Beschreibung ist `core/api/openapi_v1.yaml` und wird unter `/api/v1/openapi.yaml` ausgeliefert.
@@ -260,7 +262,9 @@ Ersatzfeld.
 
 Bestehende Scopes bleiben bewusst kompatibel:
 
-`read:me`, `write:me` (eigenes Konto ändern, ab 0.30), `read:handovers`, `write:handovers`, `read:calendar`, `write:calendar`, `read:coffee`, `write:coffee`, `read:checklists`, `write:checklists`.
+`read:me`, `write:me` (eigenes Konto ändern, ab 0.30), `read:handovers`, `write:handovers`, `read:calendar`, `write:calendar`, `read:coffee`, `write:coffee`, `read:checklists`, `write:checklists`, `read:tasks`, `write:tasks` (Aufgaben, ab 0.30).
+
+Neue Scopes bekommen nur Apps, die sich danach neu anmelden.
 
 Wachalltag-Ressourcen nutzen aktuell die passenden Handovers-/Checklists-Scopes plus Rollen- und Stationsprüfung. Ein Scope ersetzt niemals die fachliche Rollenprüfung.
 
@@ -369,6 +373,36 @@ Nachricht. Jede Nachricht nennt `reply_to` (Nummer oder `null`); das Original ka
 
 In einem gesperrten Einzelchat antwortet Senden beiden mit `403`. Der Text sagt nur der Person,
 die gesperrt hat, dass es an der Sperre liegt.
+
+## Aufgaben ab 0.30 (`task_board`)
+
+Vertrag: [`adr/0007-aufgaben-in-web-und-app.md`](adr/0007-aufgaben-in-web-und-app.md).
+Steht `task_board` in den Modulen von `/api/v1/me/` und `/api/v1/uebersicht/` auf `true`,
+gibt es diese Adressen. Rollen wie auf der Webseite, bei ausgeschaltetem Modul `404`.
+
+`GET /api/v1/aufgaben/?view=day|week|month&date=JJJJ-MM-TT` (Scope `read:tasks`): ohne
+`view` der Tag, ohne `date` der laufende Aufgabentag, Ungültiges `400`. Die Antwort nennt
+`task_day`, `day_start`, `next_day_start`, `from`, `to`, `days` (mit `date`, `total`,
+`done`, `items`) und `previous_open` (nur beim laufenden Tag gefüllt). Die Woche hat immer
+sieben Tage, der Monat nur Tage mit monatlichen und einmaligen Aufgaben.
+
+Jeder Eintrag nennt `task_id`, `date`, `title`, `notes`, `area`, `color`, `repeat`,
+`repeat_label` (übersetzt nach `Accept-Language`), `due_date`, `status`, `is_late_entry`,
+`completed_at`, `completed_by` (Vorname) und `can_toggle`. `status` ist `open`, `done` oder
+`missed` (nicht erledigt, Aufgabentag vorbei). Ohne Versäumnis bleibt es bei `open`: vor dem
+Anlegen der Aufgabe und solange die Frist einer einmaligen Aufgabe läuft.
+
+`POST /api/v1/aufgaben/<id>/status/` (Scope `write:tasks`):
+
+```json
+{"date": "2026-12-25", "done": true}
+```
+
+Antwort `200` mit `{"item": …}`; darf nach verlorener Antwort wiederholt werden. `404`:
+Aufgabe gibt es nicht (mehr), `409`: Aufgabe gilt nicht für diesen Tag, `400`: ungültige
+Angaben. Einmalige Aufgaben mit Frist haben ein gemeinsames Häkchen: `done: false`
+entfernt es an allen ihren Tagen, auch von einem Tag nach dem Erledigen aus. Einträge vor
+dem ersten Termin (`start_date`) bleiben stehen.
 
 ## Bilder und Videos im Chat
 

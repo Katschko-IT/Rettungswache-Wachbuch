@@ -13,7 +13,7 @@ Dienstplanung und keine Patienten- oder Einsatzdaten.
 | Gruene Zone | Taegliche Routine (Fahrzeug, Geraete, Hygiene, Kueche, Muell) | Band `daily` |
 | Gelbe Zone | Wochentagsrotation (z. B. Material, Desinfektion, Wochenabschluss) | Band `weekday` |
 | Weisser Fussbereich | Individuelle / monatliche Zusatzpunkte | Band `extra` (visuell blau) |
-| KW + Wochentage | Wochenbogen Mo–So | Ansicht `/aufgaben/woche/` |
+| KW + Wochentage | Wochenplan Mo–So | Ansicht `/aufgaben/woche/` |
 | Abhaken / Magnete | Erledigt / offen mit Person und Zeit | `StationTaskCompletion` + Audit |
 | Statusfarben Magnettafel | Gruen / Gelb / Rot als Lage | Nur zusaetzlich; Text bleibt Pflicht |
 
@@ -32,15 +32,40 @@ Farbe ist **nur Hilfsmittel**. Status und Bereich stehen immer ausgeschrieben.
 Bewusst **kein Magenta** aus dem Infoposter als Systemfarbe: es konkurriert mit
 Rot/Dringend. Magenta bliebe optional für spätere reine Hinweis-Kacheln.
 
+## Aufgabentag
+
+- Der Aufgabentag beginnt zu einer Uhrzeit je Wache (`Station.task_day_start`,
+  Vorgabe 08:00, erlaubt 00:00 bis 12:00, 00:00 = Kalendertag). Schichtleitung
+  und Master-Admin stellen sie in der Vorlage ein. Es gilt die Ortszeit der Wache.
+- `core/task_board.py`, `task_day()` ist die einzige Quelle für den laufenden
+  Aufgabentag. Kalender, Müllabfuhr, Geburtstage und Fristen-Erinnerungen
+  bleiben beim Kalendertag.
+- Offene Aufgaben des vorigen Aufgabentags stehen in Tagesansicht und am
+  Wachenterminal unter „Vom Vortag nicht erledigt“. Übersicht und
+  Wachen-Display zeigen nur die Zahl.
+- Einmalige Aufgaben mit Frist stehen an mehreren Tagen und haben ein gemeinsames
+  Häkchen. Wieder öffnen gilt für alle diese Tage.
+- Monatliche Aufgaben gelten an einem festen Tag oder am 1. bis 4. oder letzten
+  Wochentag im Monat.
+- „Nicht erledigt“ heißt eine offene Aufgabe nur an vergangenen Tagen, an denen
+  es sie schon gab. Einmalige Aufgaben bleiben „offen“, solange ihre Frist läuft.
+- Wer nach Ende des Aufgabentags abhakt, trägt nach: Der Eintrag behält das
+  Kennzeichen „nachgetragen“ (`is_late_entry`) mit Datum und Uhrzeit, auch wenn
+  die Startzeit später geändert wird.
+
 ## App-Bausteine
 
 1. **Heute-Liste** (`/aufgaben/`): Wandtablet-tauglich, drei farbige Bänder,
    Ein-Tap-Erledigt mit Audit.
-2. **Wochenbogen** (`/aufgaben/woche/`): Sieben Spalten wie der laminierte Bogen,
-   heutige Spalte hervorgehoben.
-3. **Vorlage** (`/aufgaben/verwaltung/`): Schichtleitung/Admin pflegt Titel,
+2. **Wochenplan** (`/aufgaben/woche/`): Tabelle wie der laminierte Bogen. Je tägliche
+   Aufgabe eine Zeile, je Tag eine Spalte, darunter „An diesem Tag“ mit den übrigen
+   Aufgaben. Heute ist hervorgehoben, der Druck passt auf A4 quer. Auf schmalen
+   Bildschirmen steht der Plan Tag für Tag.
+3. **Monatsplan** (`/aufgaben/monat/`): monatliche Aufgaben und einmalige mit Termin,
+   nach Datum, abhaken wie in der Heute-Liste.
+4. **Vorlage** (`/aufgaben/verwaltung/`): Schichtleitung/Admin pflegt Titel,
    Band, Wochentag und Hinweise.
-4. **Standardvorlage**: Beim ersten Aufruf oder Bootstrap werden typische
+5. **Standardvorlage**: Beim ersten Aufruf oder Bootstrap werden typische
    Steinhagen-nahe Aufgaben ohne Ortspflicht angelegt und können angepasst
    werden.
 5. **Dashboard-Kachel**: Fortschritt `erledigt/gesamt` als Schnellzugriff.

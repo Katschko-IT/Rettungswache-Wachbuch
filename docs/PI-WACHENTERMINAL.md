@@ -116,7 +116,7 @@ Weitere Terminals (z. B. ein Tablet an der Wand) registriert ein Admin unter
 - **Alltagsmodus (Startseite)**: Wetter, offene Übergaben, heutige Termine,
   Müllabfuhr der nächsten 7 Tage, Tagesaufgaben zum Abhaken, Wochenübersicht und
   Monatsaufgaben; Kacheln für Übergabe schreiben, Übergabebuch, Kalender,
-  Tagesaufgaben, Wochenplan, Mangel melden, Checklisten, Pinnwand, Neuigkeiten.
+  Tagesaufgaben, Wochenplan (von dort auch der Monatsplan), Mangel melden, Checklisten, Pinnwand, Neuigkeiten.
 - **Sperren**: Taste „Sperren“ oder automatisch nach 2 Minuten ohne Eingabe
   (`TERMINAL_IDLE_SECONDS`). Die Restzeit steht oben im Balken.
 

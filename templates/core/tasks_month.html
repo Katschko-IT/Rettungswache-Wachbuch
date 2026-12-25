@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load i18n tz %}
+{% block title %}{% translate "Monatsplan" %} | {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-heading heading-with-action">
+  <div>
+    <h1>{% translate "Monatsplan" %}</h1>
+    <p class="context-line">{{ current_membership.station.name }} &middot; {{ board.first|date:"F Y" }}</p>
+    <p class="lead">{% translate "Monatliche Aufgaben und einmalige Aufgaben mit Termin, nach Datum." %}</p>
+    <p class="status-summary">
+      <span class="status-pill"><strong>{{ board.done_count }}</strong> {% translate "erledigt" %}</span>
+      <span class="status-pill"><strong>{{ board.open_count }}</strong> {% translate "nicht abgehakt" %}</span>
+    </p>
+  </div>
+  {% if can_manage and not terminal_open_mode %}<a class="button secondary" href="{% url 'tasks_manage' %}">{% translate "Vorlage verwalten" %}</a>{% endif %}
+</header>
+
+<div class="tasks-bar">
+  {% include "core/_tasks_switch.html" with view="month" %}
+  <nav class="period-nav" aria-label="{% translate 'Monat wählen' %}">
+    <a class="button secondary" href="?monat={{ board.previous|date:'Y-m-d' }}">{% translate "Vorheriger Monat" %}</a>
+    <a class="button secondary" href="{% url 'tasks_month' %}">{% translate "Dieser Monat" %}</a>
+    <a class="button secondary" href="?monat={{ board.next|date:'Y-m-d' }}">{% translate "Nächster Monat" %}</a>
+  </nav>
+</div>
+
+{% timezone board.zone %}
+<div class="month-plan">
+  {% for day in board.days %}
+    <section class="month-day{% if day.is_today %} is-today{% endif %}" aria-labelledby="tag-{{ day.date|date:'Y-m-d' }}">
+      <h2 id="tag-{{ day.date|date:'Y-m-d' }}"><span class="tabular">{{ day.date|date:"j." }}</span> {{ day.date|date:"l" }}{% if day.is_today %} <small>{% translate "Heute" %}</small>{% endif %}</h2>
+      <div class="task-list">
+        {% for item in day.items %}{% include "core/task_row.html" with work_date=item.date show_repeat=True %}{% endfor %}
+      </div>
+    </section>
+  {% empty %}<p class="empty-state">{% translate "Keine Aufgaben in diesem Monat." %}</p>{% endfor %}
+</div>
+{% endtimezone %}
+{% endblock %}

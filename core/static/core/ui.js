@@ -15,6 +15,10 @@
  *     data-modal-label="Text"      … und den Text von [data-modal-label-target]
  *   data-modal-close               schließt das umgebende Modal
  *   data-auto-submit               sendet das Formular bei Änderung ab
+ *   data-show-when="repeat=weekly|monthly month_week="
+ *                                  zeigt den Block nur, wenn jedes genannte Feld des
+ *                                  Formulars einen der Werte hat (leer = nichts gewählt);
+ *                                  ausgeblendete Felder prüft und sendet der Browser nicht
  *   data-print                     öffnet den Druckdialog
  *   data-confirm="Frage?"          Formular nur nach Bestätigung absenden
  *   data-submit-once               Formular nur einmal absenden; nach „Zurück“ im
@@ -217,6 +221,25 @@
       } else {
         field.form.submit();
       }
+    }
+  });
+
+  // --- Felder nur bei passender Auswahl ------------------------------------
+
+  function applyShowWhen(block) {
+    // Ein Feld mit Fehler bleibt immer sichtbar.
+    block.hidden = !block.classList.contains("has-error") && !block.getAttribute("data-show-when").split(" ").every(function (rule) {
+      var parts = rule.split("=");
+      var field = block.closest("form").elements[parts[0]];
+      return field && parts[1].split("|").indexOf(field.value) !== -1;
+    });
+    // Ein leeres Pflichtfeld, das niemand sieht, hielte das Speichern ohne Meldung auf.
+    each("input, select, textarea", block, function (field) { field.disabled = block.hidden; });
+  }
+
+  document.addEventListener("change", function (event) {
+    if (event.target.form) {
+      each("[data-show-when]", event.target.form, applyShowWhen);
     }
   });
 
@@ -1056,6 +1079,7 @@
     each("[data-shift-band]", document, setupShiftBand);
     each("[data-theme-toggle]", document, setupThemeToggle);
     setupFormErrors();
+    each("[data-show-when]", document, applyShowWhen);
     each("form[data-checklist-progress]", document, setupChecklistProgress);
     each("[data-scanner]", document, setupScanner);
     each("[data-filter-input]", document, setupFilter);

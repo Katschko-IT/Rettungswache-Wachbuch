@@ -1,15 +1,18 @@
 import calendar
 import uuid
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 from typing import TypedDict
 from urllib.parse import urlparse
 
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
+from django.utils.dates import WEEKDAYS
+from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from .paper_backfill import PaperBackfillRecord, backfill_constraint
@@ -106,6 +109,14 @@ class Station(models.Model):
     latitude = models.FloatField(null=True, blank=True, verbose_name="Breitengrad")
     longitude = models.FloatField(null=True, blank=True, verbose_name="Längengrad")
     timezone_name = models.CharField(max_length=40, default="Europe/Berlin", verbose_name="Zeitzone")
+    # Aufgabentag der Tagesaufgaben (core/task_board.py, task_day). Kalender,
+    # Fristen und alle anderen Bereiche bleiben beim Kalendertag.
+    task_day_start = models.TimeField(
+        default=time(8, 0),
+        validators=[MaxValueValidator(time(12, 0), "Bitte eine Uhrzeit zwischen 00:00 und 12:00 wählen.")],
+        verbose_name="Beginn des Aufgabentags",
+        help_text="Uhrzeit, zu der die Tagesaufgaben auf den nächsten Tag wechseln (00:00 bis 12:00).",
+    )
     weather_enabled = models.BooleanField(default=False, verbose_name="Wettervorhersage aktiviert")
     traffic_enabled = models.BooleanField(default=False, verbose_name="Verkehrslage (Baustellen und Sperrungen)")
     # Konfiguration der Verkehrslage je Wache. Neue Wachen starten leer;
@@ -545,6 +556,8 @@ class StationTask(models.Model):
         (5, "Samstag"),
         (6, "Sonntag"),
     )
+    LAST_WEEK = 5
+    MONTH_WEEKS = ((1, "1."), (2, "2."), (3, "3."), (4, "4."), (LAST_WEEK, "letzter"))
 
     station = models.ForeignKey(Station, on_delete=models.CASCADE, related_name="station_tasks")
     title = models.CharField(max_length=160)
@@ -588,6 +601,12 @@ class StationTask(models.Model):
         null=True,
         blank=True,
         help_text="Tag im Monat (1–31). 31 trifft den letzten Tag eines kürzeren Monats.",
+    )
+    month_week = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        choices=MONTH_WEEKS,
+        help_text="Monatlich nach Wochentag: der wievielte Wochentag (Feld „weekday“) im Monat. Leer = Tag im Monat.",
     )
     start_date = models.DateField(
         null=True,
@@ -660,7 +679,8 @@ class StationTask(models.Model):
                     if work_date <= self.due_date:
                         return True
                 if work_date > self.due_date:
-                    return not self.completions.filter(work_date__lte=work_date).exists()
+                    # Überfällig: bis zum Tag, an dem sie erledigt wurde.
+                    return not any(item.work_date < work_date for item in self.shared_completions())
             return anchor == work_date
         if repeat == self.Repeat.DAILY:
             if anchor is None:
@@ -675,16 +695,76 @@ class StationTask(models.Model):
             weeks = (work_date - anchor_monday).days // 7
             return weeks >= 0 and weeks % interval == 0
         if repeat == self.Repeat.MONTHLY:
-            if self.month_day is None:
-                return False
             last_day = calendar.monthrange(work_date.year, work_date.month)[1]
-            if work_date.day != min(self.month_day, last_day):
+            if self.month_week:
+                if work_date.weekday() != self.weekday:
+                    return False
+                if self.month_week == self.LAST_WEEK:
+                    if work_date.day + 7 <= last_day:
+                        return False
+                elif (work_date.day + 6) // 7 != self.month_week:
+                    return False
+            elif self.month_day is None or work_date.day != min(self.month_day, last_day):
                 return False
             if anchor is None:
                 return True
             months = (work_date.year - anchor.year) * 12 + (work_date.month - anchor.month)
             return months >= 0 and months % interval == 0
         return True
+
+    @property
+    def has_shared_completion(self):
+        """Einmalige Aufgabe mit Frist: Ein Häkchen gilt an allen ihren Tagen."""
+        return self.repeat == self.Repeat.ONCE and self.due_date is not None
+
+    def shared_completions(self):
+        """Gemeinsame Häkchen, das neueste zuerst.
+
+        Einträge vor dem ersten Termin zählen nicht: Da hatte die Aufgabe noch eine
+        andere Wiederholung. Gefiltert wird in Python, damit Vorgeladenes reicht.
+        """
+        return [item for item in self.completions.all() if not self.start_date or item.work_date >= self.start_date]
+
+    @property
+    def once_date(self):
+        """Termin einer einmaligen Aufgabe: Frist, sonst Datum; nie nach dem letzten Termin."""
+        term = self.due_date or self.start_date
+        return min(term, self.end_date) if term and self.end_date else term
+
+    @property
+    def repeat_label(self):
+        """Wiederholung als kurzer Satzteil in der Sprache der Anfrage."""
+        interval = max(1, self.repeat_interval or 1)
+        values: dict[str, object] = {"number": interval}
+        if self.repeat == self.Repeat.ONCE:
+            return _("Einmalig")
+        if self.repeat == self.Repeat.WEEKLY:
+            names = [str(WEEKDAYS[day]) for day in self.weekday_list()]
+            values["days"] = (
+                _("%(days)s und %(last)s") % {"days": ", ".join(names[:-1]), "last": names[-1]}
+                if len(names) > 1
+                else "".join(names)
+            )
+            return (_("Alle %(number)s Wochen am %(days)s") if interval > 1 else _("Jeden %(days)s")) % values
+        if self.repeat == self.Repeat.MONTHLY:
+            if self.month_week and self.weekday is not None:
+                values["day"] = str(WEEKDAYS[self.weekday])
+                single, several = {
+                    1: (_("Jeden 1. %(day)s im Monat"), _("Alle %(number)s Monate am 1. %(day)s")),
+                    2: (_("Jeden 2. %(day)s im Monat"), _("Alle %(number)s Monate am 2. %(day)s")),
+                    3: (_("Jeden 3. %(day)s im Monat"), _("Alle %(number)s Monate am 3. %(day)s")),
+                    4: (_("Jeden 4. %(day)s im Monat"), _("Alle %(number)s Monate am 4. %(day)s")),
+                }.get(
+                    self.month_week,
+                    (_("Jeden letzten %(day)s im Monat"), _("Alle %(number)s Monate am letzten %(day)s")),
+                )
+            elif self.month_day == 31:
+                single, several = _("Jeden Monat am letzten Tag"), _("Alle %(number)s Monate am letzten Tag")
+            else:
+                values["day"] = self.month_day or "–"
+                single, several = _("Jeden Monat am %(day)s."), _("Alle %(number)s Monate am %(day)s.")
+            return (several if interval > 1 else single) % values
+        return (_("Alle %(number)s Tage") if interval > 1 else _("Jeden Tag")) % values
 
     def get_urgency(self, reference_date=None):
         """
@@ -781,6 +861,13 @@ class StationTaskCompletion(models.Model):
     work_date = models.DateField()
     completed_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="station_task_completions")
     completed_at = models.DateTimeField(auto_now_add=True)
+    # Beim Abhaken nach Serverzeit gesetzt (toggle_task_completion). Eine spätere
+    # Änderung der Startzeit ändert alte Einträge nicht.
+    is_late_entry = models.BooleanField(
+        default=False,
+        verbose_name="Nachgetragen",
+        help_text="Erst nach Ende des Aufgabentags abgehakt.",
+    )
     note = models.CharField(max_length=160, blank=True)
 
     class Meta:

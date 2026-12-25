@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.models import Membership, Station, StationTask, StationTaskCompletion
+from core.task_board import task_day
 from core.warehouse_models import ItemBatch, MedicalItem, StockItem, StockMovement, StorageLocation
 
 
@@ -655,7 +656,7 @@ class WarehouseModuleTests(TestCase):
 
     def test_reorder_task_is_due_today_and_only_open_tasks_block_a_new_one(self):
         self.stock_1.delete()
-        today = timezone.localdate()
+        today = task_day(self.station)
         tasks = StationTask.objects.filter(station=self.station)
         # Alt-Aufgabe ohne Termin: erscheint nie und darf die neue nicht verhindern.
         StationTask.objects.create(

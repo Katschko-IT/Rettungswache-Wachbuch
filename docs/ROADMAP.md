@@ -20,7 +20,7 @@ Wachwerk ist die quelloffene, selbst betriebene Wachenorganisation für Rettungs
 
 ## Erreicht bis 0.26.0
 
-- **Wachalltag:** Übergaben mit Revisionen und Quittierung, Tagesaufgaben und Wochenbogen, Checklisten, Mängel mit Foto und Frist, Ausstattung und Pool, Kalender mit Feiertagen und Müll-ICS, Pinnwand, Neuigkeiten mit Lesebestätigung, Wiki, Kaffeekasse mit GiroCode, Geburtstage.
+- **Wachalltag:** Übergaben mit Revisionen und Quittierung, Tages-, Wochen- und Monatsaufgaben, Checklisten, Mängel mit Foto und Frist, Ausstattung und Pool, Kalender mit Feiertagen und Müll-ICS, Pinnwand, Neuigkeiten mit Lesebestätigung, Wiki, Kaffeekasse mit GiroCode, Geburtstage.
 - **Fachmodule:** Fuhrpark (Übernahme, Desinfektion, Einwirkzeit-Sperre, Fristen); Medizinprodukte nach MPBetreibV 2025 (Bestandsverzeichnis, MP-Buch-Grundstock, STK/MTK, Funktionskontrolle mit Sperre, Einweisungen, QR); Lager (Chargen, FEFO, Kühlware, Rückrufsperre); Dienstanweisungen mit Version, SHA-256 und Lesequittung.
 - **An der Wache:** Wachen-Display, Touch-Terminal mit Sperrbildschirm und Wachen-Code.
 - **Sicherheit:** TOTP, Passkeys, QR-Login, MFA-Pflicht, append-only Audit, CSP ohne `unsafe-inline`, Rate-Limit (R-011), Log-Redaktion.

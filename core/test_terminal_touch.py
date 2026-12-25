@@ -135,7 +135,7 @@ class WaysTests(TerminalTestCase):
             reverse(name)
             for name in (
                 "terminal_menu", "handover_list", "handover_create", "defects_web", "defect_create_web",
-                "calendar", "pinboard", "checklists", "tasks_today", "tasks_week", "privacy", "help_index",
+                "calendar", "pinboard", "checklists", "tasks_today", "tasks_week", "tasks_month", "privacy", "help_index",
             )
         ]  # fmt: skip
         seen, dead = set(), []
