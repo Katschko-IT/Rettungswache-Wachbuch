@@ -268,6 +268,8 @@ server {
     ssl_certificate     /etc/letsencrypt/live/wache.example.org/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/wache.example.org/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;  # nur TLS 1.2
+    ssl_ecdh_curve prime256v1:secp384r1;  # ab OpenSSL 3.5 besser: X25519MLKEM768:prime256v1:secp384r1
 
     client_max_body_size 12m;
 

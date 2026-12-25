@@ -476,7 +476,35 @@
     return new Uint8Array(base64urlToBuffer(value));
   }
 
-  async function deriveWrapKey(passphrase, saltB64, iterations) {
+  // Nur diese zwei Namen gelten, auch wenn der Server etwas anderes nennt (ADR-0006).
+  const PBKDF2 = "pbkdf2-sha256";
+  const ARGON2ID = "argon2id-m65536-t3-p4";
+  const argon2WorkerUrl = doc.currentScript ? doc.currentScript.dataset.argon2Worker : "";
+
+  /** Argon2id rechnet je nach Gerät einige Sekunden, deshalb im Worker. */
+  function argon2id(passphrase, salt) {
+    return new Promise((resolve, reject) => {
+      const worker = new Worker(argon2WorkerUrl);
+      worker.onmessage = (event) => {
+        worker.terminate();
+        resolve(event.data);
+      };
+      worker.onerror = () => {
+        worker.terminate();
+        reject(new Error(wbT("key_derivation_failed", "Dein Browser konnte die Passphrase nicht verarbeiten. Bitte lade die Seite neu.")));
+      };
+      worker.postMessage({ passphrase: te.encode(passphrase), salt });
+    });
+  }
+
+  async function deriveWrapKey(passphrase, saltB64, kdf, iterations) {
+    if (kdf === ARGON2ID && iterations === 3) {
+      const raw = await argon2id(passphrase, b64urlToBytes(saltB64));
+      return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+    }
+    if (kdf !== PBKDF2 || iterations > 1000000) {
+      throw new Error(wbT("key_kdf_unknown", "Diese Seite kennt das Verfahren deines Schlüssels nicht. Bitte lade sie neu."));
+    }
     const baseKey = await crypto.subtle.importKey("raw", te.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
     return crypto.subtle.deriveKey(
       { name: "PBKDF2", salt: b64urlToBytes(saltB64), iterations, hash: "SHA-256" },
@@ -488,11 +516,10 @@
   }
 
   /** Umschließt den privaten Schlüssel mit einer Passphrase; das Ergebnis darf der Server speichern. */
-  async function wrapPrivateJwk(privateJwk, passphrase) {
+  async function wrapPrivateJwk(privateJwk, passphrase, kdf) {
     const salt = bytesToB64url(crypto.getRandomValues(new Uint8Array(16)));
-    // BSI TR-02102 / OWASP: PBKDF2-SHA256 with high iteration count (Web Crypto has no Argon2).
-    const iterations = 600000;
-    const wrapKey = await deriveWrapKey(passphrase, salt, iterations);
+    const iterations = kdf === ARGON2ID ? 3 : 600000;
+    const wrapKey = await deriveWrapKey(passphrase, salt, kdf, iterations);
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const wrapped = await crypto.subtle.encrypt(
       { name: "AES-GCM", iv },
@@ -501,6 +528,7 @@
     );
     return {
       wrapped_private_jwk: `${bytesToB64url(iv)}.${bytesToB64url(new Uint8Array(wrapped))}`,
+      kdf,
       kdf_salt: salt,
       kdf_iterations: iterations,
     };
@@ -508,13 +536,13 @@
 
   const publicPart = (jwk) => ({ kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y });
 
-  async function generateIdentity(passphrase) {
+  async function generateIdentity(passphrase, kdf) {
     const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
     const privateJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
     return {
       public_jwk: publicPart(privateJwk),
       private_jwk: privateJwk,
-      ...(await wrapPrivateJwk(privateJwk, passphrase)),
+      ...(await wrapPrivateJwk(privateJwk, passphrase, kdf)),
     };
   }
 
@@ -530,7 +558,12 @@
     if (!ivB64 || !dataB64) {
       throw new Error(wbT("key_envelope_corrupt", "Gespeicherter Schlüsselumschlag ist beschädigt."));
     }
-    const wrapKey = await deriveWrapKey(passphrase, bundle.kdf_salt, bundle.kdf_iterations || 600000);
+    const wrapKey = await deriveWrapKey(
+      passphrase,
+      bundle.kdf_salt,
+      bundle.kdf || PBKDF2,
+      bundle.kdf_iterations || 600000,
+    );
     let plain;
     try {
       plain = await crypto.subtle.decrypt(
@@ -554,6 +587,33 @@
     return privateJwk;
   }
 
+  /** Verfahren für einen neuen Umschlag: Von Argon2id geht es nie zurück. */
+  function newKdf(bundle) {
+    return bundle.kdf === ARGON2ID || bundle.kdf_new === ARGON2ID ? ARGON2ID : PBKDF2;
+  }
+
+  /**
+   * Stellt den Umschlag nach dem Entsperren still auf Argon2id um. Der Schlüssel bleibt
+   * derselbe. Der Server bekommt den neuen Umschlag erst, wenn er sich hier öffnen ließ,
+   * und nimmt ihn nur, wenn die Passphrase nicht inzwischen woanders geändert wurde.
+   */
+  async function upgradeEnvelope(bundle, passphrase, privateJwk) {
+    const public_jwk = publicPart(privateJwk);
+    const envelope = await wrapPrivateJwk(privateJwk, passphrase, ARGON2ID);
+    const opened = await openIdentity({ ...envelope, public_jwk }, passphrase);
+    if (opened.d !== privateJwk.d) {
+      return;
+    }
+    await postJson("/konto/crypto/", {
+      public_jwk,
+      ...envelope,
+      expected_salt: bundle.kdf_salt,
+      replace: true,
+      rewrap: true,
+    });
+  }
+
+  let upgrading = Promise.resolve();
   let shortPassphrase = false;
 
   async function unlockIdentity(bundle, passphrase) {
@@ -561,12 +621,21 @@
     shortPassphrase = Array.from(passphrase).length < 14; // wie MIN_LENGTH in passphrase.js
     storeKey(privateJwk);
     await rememberOwnKey(bundle.user_id, privateJwk);
+    if (bundle.kdf === PBKDF2 && newKdf(bundle) === ARGON2ID) {
+      // Läuft nebenher. Klappt es nicht, bleibt der alte Umschlag bis zum nächsten Entsperren.
+      upgrading = upgradeEnvelope(bundle, passphrase, privateJwk).catch(() => {});
+    }
     return privateJwk;
   }
 
-  async function ownBundle() {
+  async function fetchBundle() {
+    await upgrading;
     const response = await fetch("/konto/crypto/bundle.json", { credentials: "same-origin", cache: "no-store" });
-    const bundle = await response.json();
+    return response.json();
+  }
+
+  async function ownBundle() {
+    const bundle = await fetchBundle();
     if (!bundle.configured) {
       throw new Error(wbT("setup_keys_first", "Bitte zuerst unter Mein Konto Schlüssel einrichten."));
     }
@@ -734,8 +803,10 @@
     decryptEnvelope,
     encryptForRecipients,
     ensureUnlocked,
+    fetchBundle,
     forgetKey,
     generateIdentity,
+    newKdf,
     openIdentity,
     ownBundle,
     passphraseIsShort: () => shortPassphrase,

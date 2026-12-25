@@ -284,15 +284,37 @@ Clients dürfen GETs sowie nachweislich idempotente Operationen erneut senden. N
 
 ## Chat-Schlüssel
 
-`POST /api/v1/chat/identity/` nimmt `public_jwk`, `wrapped_private_jwk`, `kdf_salt` und
-`kdf_iterations`. Gibt es schon einen Schlüssel, braucht es `replace: true`, sonst `409`:
+Vertrag: [`adr/0006-argon2id-fuer-die-chat-passphrase.md`](adr/0006-argon2id-fuer-die-chat-passphrase.md).
+
+`kdf` nennt, wie die Passphrase gestreckt wird. Andere Werte lehnt der Server mit `422` ab,
+und ein Client darf mit unbekannten Namen nicht rechnen:
+
+| `kdf` | Verfahren | `kdf_iterations` | `kdf_salt` |
+| --- | --- | --- | --- |
+| `pbkdf2-sha256` | PBKDF2-SHA-256; gilt auch, wenn `kdf` beim Schreiben fehlt | 100.000 bis 1.000.000 | 16 bis 128 Zeichen |
+| `argon2id-m65536-t3-p4` | Argon2id 0x13, 64 MiB, 3 Durchläufe, 4 Bahnen, 32 Byte | genau `3` | genau 16 Byte, base64url |
+
+`GET /api/v1/chat/identity/?kdf=argon2id` liefert den eigenen Umschlag mit `kdf` und
+`kdf_new` (Verfahren für neue Umschläge). Beide Felder kommen auch ohne eingerichteten
+Schlüssel; `kdf` ist dann `null`. Ohne `?kdf=argon2id` antwortet der Server bei einem
+Argon2id-Umschlag mit `409` und „Bitte die App aktualisieren.“.
+
+`POST /api/v1/chat/identity/` nimmt `public_jwk`, `wrapped_private_jwk`, `kdf`, `kdf_salt`
+und `kdf_iterations`. Gibt es schon einen Schlüssel, braucht es `replace: true`, sonst `409`:
 
 - **Passphrase ändern** (gleicher öffentlicher Schlüssel): zusätzlich `rewrap: true`.
   Ist der Token älter als 15 Minuten, auch `current_password` (Anmelde-Passwort),
   sonst `403`.
+- **Umstellen beim Entsperren** (PBKDF2 zu Argon2id, gleicher öffentlicher Schlüssel):
+  `rewrap: true` und `expected_salt` mit dem Salt des geöffneten Umschlags. Das geht je
+  Schlüssel einmal und braucht weder ein frisches Token noch das Passwort. Enthält der
+  Aufruf `current_password` oder `passphrase_changed`, gilt er als „Passphrase ändern“.
 - **Schlüssel ersetzen:** immer `current_password`. Mit eingerichtetem zweiten Faktor
   antwortet die API mit `403`; dann geht es nur im Browser. Das Konto und seine
   Kollegen werden benachrichtigt.
+
+Mit `expected_salt` speichert der Server nur, wenn der Salt noch stimmt; sonst `409`. Ein
+Argon2id-Umschlag wird nie durch PBKDF2 ersetzt, auch nicht mit einem neuen Schlüssel: `409`.
 
 Alle Sendewege weisen lesbare Inhalte (`body`, `subject`, `is_encrypted: false`) mit
 `422` ab ([`adr/0004-schluesselvertrauen-im-chat.md`](adr/0004-schluesselvertrauen-im-chat.md)).

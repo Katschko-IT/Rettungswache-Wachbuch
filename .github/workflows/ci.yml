@@ -80,6 +80,8 @@ jobs:
           for script in core/static/core/*.js; do
             node --check "$script"
           done
+      - name: Rebuild the Argon2id worker from locked packages and compare
+        run: sh scripts/argon2_worker/build.sh --check
       - name: Check i18n catalogs and checked-in .mo files
         run: python scripts/i18n_catalog.py check
       - name: Test fail-closed Dependabot gate offline on every PR
@@ -250,7 +252,7 @@ jobs:
           mkdir -p caddy-check
           sed '/^{$/,/^}$/d' deploy/website/Caddyfile > caddy-check/website
           cat deploy/demo/Caddyfile caddy-check/website > caddy-check/both
-          for file in deploy/website/Caddyfile deploy/demo/Caddyfile caddy-check/both; do
+          for file in deploy/website/Caddyfile deploy/demo/Caddyfile deploy/tailscale/Caddyfile caddy-check/both; do
             docker run --rm -v "$PWD/$file:/etc/caddy/Caddyfile:ro" \
               "$caddy_image" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
           done

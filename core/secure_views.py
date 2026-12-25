@@ -21,7 +21,7 @@ from . import chat_service
 from .access import CONTENT_ROLES, get_membership, membership_required, station_module_required
 from .auth_session import STEP_UP_MAX_AGE_SECONDS, is_auth_fresh, stale_auth_redirect
 from .avatars import initials_for
-from .chat_identity import IdentityError, save_identity
+from .chat_identity import IdentityError, kdf_for_web, save_identity
 from .chat_media import (
     RATE_WINDOW_SECONDS,
     ChatMediaError,
@@ -80,7 +80,7 @@ def crypto_setup(request):
                 allow_change=lambda replaced: _require_fresh_login(request),
             )
         except IdentityError as exc:
-            status = 403 if exc.reason == "denied" else 400
+            status = {"conflict": 409, "denied": 403}.get(exc.reason, 400)
             return JsonResponse({"ok": False, "error": gettext(exc.message)}, status=status)
         return JsonResponse({"ok": True})
     if request.method == "GET" and request.GET.get("aendern") == "1":
@@ -119,8 +119,9 @@ def crypto_bundle(request):
     if not request.user.is_authenticated:
         return JsonResponse({"ok": False, "error": "Nicht angemeldet."}, status=401)
     identity = _require_crypto(request.user)
+    kdf_new = kdf_for_web(request.user, identity)
     if not identity:
-        return JsonResponse({"ok": False, "configured": False})
+        return JsonResponse({"ok": False, "configured": False, "kdf": None, "kdf_new": kdf_new})
     return JsonResponse(
         {
             "ok": True,
@@ -128,6 +129,8 @@ def crypto_bundle(request):
             "user_id": request.user.id,
             "public_jwk": identity.public_jwk,
             "wrapped_private_jwk": identity.wrapped_private_jwk,
+            "kdf": identity.kdf,
+            "kdf_new": kdf_new,
             "kdf_salt": identity.kdf_salt,
             "kdf_iterations": identity.kdf_iterations,
         }

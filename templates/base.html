@@ -242,7 +242,7 @@
   <script src="{% static 'core/i18n.js' %}" defer></script>
   <script src="{% static 'core/json_data.js' %}" defer></script>
   <script src="{% static 'core/crypto_unlock.js' %}" defer></script>
-  <script src="{% static 'core/app.js' %}" defer></script>
+  <script src="{% static 'core/app.js' %}" data-argon2-worker="{% static 'core/argon2_worker.js' %}" defer></script>
   <script src="{% static 'core/ui.js' %}" defer></script>
   <script src="{% static 'core/boundary_guard.js' %}" defer></script>
   {% if osk_enabled %}

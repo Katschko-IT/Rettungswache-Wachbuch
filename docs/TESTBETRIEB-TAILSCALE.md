@@ -157,6 +157,14 @@ Vorlage: [`deploy/tailscale/Caddyfile`](../deploy/tailscale/Caddyfile). Läuft d
 schon ein Caddy, nur den Block `cloud.staffeta.de { … }` übernehmen und die
 Adresse hinter `reverse_proxy` ersetzen.
 
+**Caddy 2.10 oder neuer** ist nötig (`caddy version`). Eine ältere Fassung bricht mit
+„curve not supported: 'x25519mlkem768'“ ab. Am besten aktualisieren; sonst im `tls`-Block die
+Zeile ersetzen, dann ohne Schutz vor späteren Quantencomputern:
+
+```caddy
+curves secp256r1 secp384r1
+```
+
 ```bash
 sudo caddy validate --config /etc/caddy/Caddyfile
 sudo systemctl reload caddy

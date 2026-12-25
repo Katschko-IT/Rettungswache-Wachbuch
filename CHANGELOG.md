@@ -27,8 +27,22 @@
   Die Auswahl bleibt im Browser; Standard ist „Ohne“ (Liste: `core/chat_backgrounds.py`).
 - **Datenschutztexte im Chat** nennen jetzt gemeldete Nachrichten, den eigenen Lesestand und
   Sperren: wer sie sehen kann und wie lange eine Meldung bleibt.
-- Migrationen: `0092_chat_schneller_und_bequemer` (additiv) und
-  `0093_chat_lesestand_beginnt_jetzt` (Lesestände, wiederholbar).
+- **Chat-Passphrase mit Argon2id**
+  ([`docs/adr/0006-argon2id-fuer-die-chat-passphrase.md`](docs/adr/0006-argon2id-fuer-die-chat-passphrase.md)):
+  Neue Schlüssel schützt Argon2id statt PBKDF2. Alte stellt das Web beim Entsperren still um;
+  Schlüssel, Sicherheitsnummer und Nachrichten bleiben gleich. Hat ein Konto ein gültiges
+  App-Token, stellt erst App 1.4 um. **App 1.3 öffnet umgestellte Schlüssel nicht** und wird
+  aufgefordert, sich zu aktualisieren.
+- **TLS in den Caddy-Vorlagen festgelegt:** TLS 1.2 und 1.3, für 1.2 nur ECDHE mit AES-GCM,
+  Schlüsselaustausch `x25519mlkem768`, `secp256r1`, `secp384r1`. Ein eigener Caddy braucht
+  dafür Version 2.10 (Ausweichzeile in `docs/TESTBETRIEB-TAILSCALE.md`). Der mitgelieferte
+  Caddy ist neu genug.
+- **`docs/CRYPTO-BSI.md` berichtigt** nach TR-02102 Version 2026-01: PBKDF2, X25519, ChaCha20
+  und WireGuard sind dort nicht aufgeführt, klassischer Schlüsselaustausch allein nur bis
+  Ende 2031.
+- Migrationen: `0092_chat_schneller_und_bequemer` (additiv),
+  `0093_chat_lesestand_beginnt_jetzt` (Lesestände, wiederholbar) und
+  `0094_chat_schluessel_argon2id` (Feld `kdf`, Bestand `pbkdf2-sha256`).
 
 ## [0.29.0] - 2026-12-24
 

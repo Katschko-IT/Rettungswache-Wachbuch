@@ -254,6 +254,7 @@ Das Zielbild der Aufteilung in 4 Ebenen und 19 Apps sowie der schrittweise Umzug
 | Dokument | Inhalt |
 |---|---|
 | [`ADR-0001: Modulgrenzen für core`](adr/0001-modulgrenzen-fuer-core.md) | Entscheidung zu Ebenen, Umzugsweg (`SeparateDatabaseAndState`) und Import-Vertrag |
+| [`ADR-0006: Argon2id für die Chat-Passphrase`](adr/0006-argon2id-fuer-die-chat-passphrase.md) | Verfahren für den Schlüsselumschlag, Umstellung beim Entsperren, TLS-Vorgaben der Caddy-Vorlagen |
 | [`ROADMAP.md`](ROADMAP.md) | Produktfahrplan, Version 0.29 („Ein Kanal, klare Module“) und Ausblick bis 1.0 |
 | [`SECURITY-PRIVACY.md`](SECURITY-PRIVACY.md) | Privacy by Design, Nachweisschutz, Anbindungen und technische Baseline |
 | [`OPERATIONS.md`](OPERATIONS.md) | Betrieb, Worker, Backup/Restore, Updates, Signaturen, PostgreSQL-Wechsel, Fehlerkanone |

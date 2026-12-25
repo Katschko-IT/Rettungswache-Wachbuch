@@ -1094,9 +1094,15 @@ class UserProfile(models.Model):
 class UserCryptoIdentity(models.Model):
     """Public identity + passphrase-wrapped private key for E2EE messaging."""
 
+    class Kdf(models.TextChoices):
+        # Feste Namen statt freier Parameter, gleich in Web, App und Server (ADR-0006).
+        PBKDF2 = "pbkdf2-sha256", "PBKDF2-SHA-256"
+        ARGON2ID = "argon2id-m65536-t3-p4", "Argon2id"
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="crypto")
     public_jwk = models.JSONField()
     wrapped_private_jwk = models.TextField()
+    kdf = models.CharField(max_length=32, choices=Kdf.choices, default=Kdf.PBKDF2)
     kdf_salt = models.CharField(max_length=128)
     kdf_iterations = models.PositiveIntegerField(default=210_000)
     created_at = models.DateTimeField(auto_now_add=True)

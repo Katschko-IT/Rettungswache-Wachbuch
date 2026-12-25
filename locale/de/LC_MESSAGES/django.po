@@ -2960,6 +2960,10 @@ msgstr "Bitte den km-Stand eintragen."
 msgid "Bitte die Angaben prüfen."
 msgstr "Bitte die Angaben prüfen."
 
+#: core/chat_identity.py
+msgid "Bitte die App aktualisieren oder die Seite neu laden."
+msgstr "Bitte die App aktualisieren oder die Seite neu laden."
+
 #: templates/core/masterdata_import_preview.html
 msgid "Bitte die Datei korrigieren und erneut prüfen."
 msgstr "Bitte die Datei korrigieren und erneut prüfen."
@@ -4119,6 +4123,10 @@ msgstr "Deaktivieren"
 msgid "Dein Browser kann diese Datei nicht anzeigen."
 msgstr "Dein Browser kann diese Datei nicht anzeigen."
 
+#: core/templatetags/js_i18n.py
+msgid "Dein Browser konnte die Passphrase nicht verarbeiten. Bitte lade die Seite neu."
+msgstr "Dein Browser konnte die Passphrase nicht verarbeiten. Bitte lade die Seite neu."
+
 #: templates/core/_chat_thread.html
 msgid "Dein Chat-Schlüssel wurde ersetzt."
 msgstr "Dein Chat-Schlüssel wurde ersetzt."
@@ -5109,6 +5117,10 @@ msgstr "Die Passphrase braucht mindestens 14 Zeichen."
 msgid "Die Passphrase stimmt nicht."
 msgstr "Die Passphrase stimmt nicht."
 
+#: core/chat_identity.py
+msgid "Die Passphrase wurde inzwischen geändert. Bitte neu laden."
+msgstr "Die Passphrase wurde inzwischen geändert. Bitte neu laden."
+
 #: core/forms.py
 msgid "Die Passwörter stimmen nicht überein."
 msgstr "Die Passwörter stimmen nicht überein."
@@ -5512,6 +5524,10 @@ msgstr "Diese Seite gibt es für die Rolle „%(role)s“ nicht – du bist jetz
 #: templates/core/offline.html
 msgid "Diese Seite ist gerade nicht erreichbar. Bereits geöffnete Übersichten können im Gerätespeicher noch verfügbar sein und veraltet sein."
 msgstr "Diese Seite ist gerade nicht erreichbar. Bereits geöffnete Übersichten können im Gerätespeicher noch verfügbar sein und veraltet sein."
+
+#: core/templatetags/js_i18n.py
+msgid "Diese Seite kennt das Verfahren deines Schlüssels nicht. Bitte lade sie neu."
+msgstr "Diese Seite kennt das Verfahren deines Schlüssels nicht. Bitte lade sie neu."
 
 #: templates/errors/403_csrf.html
 msgid "Diese Seite war veraltet"
@@ -16224,6 +16240,10 @@ msgstr "Unbekannte Feldart."
 #: core/checklists_service.py
 msgid "Unbekannter Prüfpunkt: %(id)s"
 msgstr "Unbekannter Prüfpunkt: %(id)s"
+
+#: core/chat_identity.py
+msgid "Unbekanntes Verfahren für die Passphrase."
+msgstr "Unbekanntes Verfahren für die Passphrase."
 
 #: core/chat_service.py
 #: core/errors.py

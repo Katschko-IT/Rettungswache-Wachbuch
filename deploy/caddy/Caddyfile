@@ -32,7 +32,15 @@
 }
 
 {$WACHBUCH_HOSTNAME} {
-	tls {$CADDY_TLS}
+	# TLS nach docs/CRYPTO-BSI.md. „ciphers“ gilt nur für TLS 1.2; TLS 1.3 legt Caddy
+	# selbst fest. „x25519mlkem768“ schützt auch vor späteren Quantencomputern und
+	# braucht Caddy ab 2.10. Ältere Fassung, oder nur vom BSI aufgeführte Gruppen:
+	#   curves secp256r1 secp384r1
+	tls {$CADDY_TLS} {
+		protocols tls1.2 tls1.3
+		ciphers TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+		curves x25519mlkem768 secp256r1 secp384r1
+	}
 	encode zstd gzip
 	# Größer als jede erlaubte Anfrage (Anhänge max. 5 MiB, Formulare 10 MiB).
 	request_body {

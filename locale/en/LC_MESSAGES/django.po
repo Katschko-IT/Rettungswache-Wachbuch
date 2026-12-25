@@ -2960,6 +2960,10 @@ msgstr "Please enter the odometer reading."
 msgid "Bitte die Angaben prüfen."
 msgstr "Please check your entries."
 
+#: core/chat_identity.py
+msgid "Bitte die App aktualisieren oder die Seite neu laden."
+msgstr "Please update the app or reload the page."
+
 #: templates/core/masterdata_import_preview.html
 msgid "Bitte die Datei korrigieren und erneut prüfen."
 msgstr "Please correct the file and check it again."
@@ -4119,6 +4123,10 @@ msgstr "Deactivate"
 msgid "Dein Browser kann diese Datei nicht anzeigen."
 msgstr "Your browser cannot display this file."
 
+#: core/templatetags/js_i18n.py
+msgid "Dein Browser konnte die Passphrase nicht verarbeiten. Bitte lade die Seite neu."
+msgstr "Your browser could not process the passphrase. Please reload the page."
+
 #: templates/core/_chat_thread.html
 msgid "Dein Chat-Schlüssel wurde ersetzt."
 msgstr "Your chat key was replaced."
@@ -5109,6 +5117,10 @@ msgstr "The passphrase needs at least 14 characters."
 msgid "Die Passphrase stimmt nicht."
 msgstr "The passphrase is incorrect."
 
+#: core/chat_identity.py
+msgid "Die Passphrase wurde inzwischen geändert. Bitte neu laden."
+msgstr "The passphrase has been changed in the meantime. Please reload."
+
 #: core/forms.py
 msgid "Die Passwörter stimmen nicht überein."
 msgstr "The passwords do not match."
@@ -5512,6 +5524,10 @@ msgstr "This page is not available for the “%(role)s” role – you are now o
 #: templates/core/offline.html
 msgid "Diese Seite ist gerade nicht erreichbar. Bereits geöffnete Übersichten können im Gerätespeicher noch verfügbar sein und veraltet sein."
 msgstr "This page is currently unreachable. Overviews already opened may still be available in device storage and may be outdated."
+
+#: core/templatetags/js_i18n.py
+msgid "Diese Seite kennt das Verfahren deines Schlüssels nicht. Bitte lade sie neu."
+msgstr "This page does not know the method used for your key. Please reload it."
 
 #: templates/errors/403_csrf.html
 msgid "Diese Seite war veraltet"
@@ -16224,6 +16240,10 @@ msgstr "Unknown field type."
 #: core/checklists_service.py
 msgid "Unbekannter Prüfpunkt: %(id)s"
 msgstr "Unknown item: %(id)s"
+
+#: core/chat_identity.py
+msgid "Unbekanntes Verfahren für die Passphrase."
+msgstr "Unknown method for the passphrase."
 
 #: core/chat_service.py
 #: core/errors.py

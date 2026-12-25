@@ -2226,6 +2226,7 @@ Schlüsselpaar (privater Schlüssel nur verschlüsselt)
 | `user` |  | Person (Konto) |  |
 | `public_jwk` |  | Schlüssel (öffentlich) |  |
 | `wrapped_private_jwk` |  | verschlüsselt |  |
+| `kdf` |  | Auswahl |  |
 | `kdf_salt` |  | Geheimnis/Prüfwert |  |
 | `kdf_iterations` |  | Wert |  |
 | `created_at` |  | Zeitpunkt |  |
