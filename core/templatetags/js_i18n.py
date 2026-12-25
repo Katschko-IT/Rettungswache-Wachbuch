@@ -14,7 +14,7 @@ register = template.Library()
 
 @register.simple_tag
 def js_i18n_data():
-    """Liefert die 106 JS-Texte in der aktuell aktiven Sprache."""
+    """Liefert die JS-Texte in der aktuell aktiven Sprache."""
     return {
         "request_failed": gettext("Anfrage fehlgeschlagen."),
         "submit_busy": gettext("Bitte warten …"),
@@ -113,7 +113,6 @@ def js_i18n_data():
         "chat_joined": gettext("Neu dabei, liest ab jetzt mit:"),
         "chat_joined_send": gettext("Es liest jemand neu mit. Bitte prüfen und noch einmal senden:"),
         "chat_no_valid_key": gettext("kein gültiger Schlüssel"),
-        "chat_hide": gettext("Ausblenden"),
         "chat_hide_confirm": gettext("Diese Nachricht für alle ausblenden? Eine Datei daran wird gelöscht."),
         "chat_not_for_you": gettext("Diese Nachricht wurde nicht für deinen Schlüssel verschlüsselt."),
         "chat_context_changed": gettext("Konto oder Wache wurde gewechselt. Bitte lade die Seite neu."),
@@ -121,6 +120,33 @@ def js_i18n_data():
         "chat_refresh_failed": gettext("Neue Nachrichten konnten nicht geladen werden."),
         "chat_locked": gettext("Gesperrt. Der Schlüssel ist aus diesem Fenster gelöscht."),
         "chat_sending": gettext("Wird gesendet …"),
+        "chat_actions": gettext("Aktionen zur Nachricht"),
+        "chat_sent": gettext("Gesendet"),
+        "chat_today": gettext("Heute"),
+        "chat_yesterday": gettext("Gestern"),
+        "chat_quote_missing": gettext("Ältere oder gelöschte Nachricht"),
+        "chat_quote_unreadable": gettext("Nicht lesbare Nachricht"),
+        "chat_older_loading": gettext("Ältere Nachrichten werden geladen …"),
+        "chat_older_failed": gettext("Ältere Nachrichten konnten nicht geladen werden."),
+        "chat_older": gettext("Ältere Nachrichten laden"),
+        "chat_copy_failed": gettext("Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand."),
+        "chat_delete_confirm": gettext("Diese Nachricht für alle löschen? Text und Datei werden entfernt."),
+        "chat_report_no_text": gettext("Kein Text. Es wird nur die Meldung selbst geschickt."),
+        "chat_reported": gettext("Danke. Die Meldung ist bei der Verwaltung deiner Wache."),
+        "chat_block_confirm": gettext(
+            "Diese Person blockieren? Ihr könnt euch dann hier nicht mehr schreiben. "
+            "Wachenchat und Gruppen bleiben, wie sie sind."
+        ),
+        "chat_length": gettext("%(count)s von %(max)s Zeichen"),
+        "chat_resend": gettext("Erneut senden"),
+        "chat_discard": gettext("Verwerfen"),
+        "chat_held": gettext("Bitte zuerst den Hinweis prüfen, dann erneut senden."),
+        "chat_failed": gettext("Nicht gesendet."),
+        "chat_list_empty": gettext("Noch keine Nachrichten"),
+        "chat_list_locked": gettext("Verschlüsselte Nachricht"),
+        "chat_you": gettext("Du"),
+        "chat_blocked": gettext("blockiert"),
+        "chat_unread": gettext("ungelesen"),
         "passphrase_wrong": gettext("Die Passphrase stimmt nicht."),
         "qr_expired_renew": gettext("QR-Code ist abgelaufen. Bitte erneuern."),
         "qr_expired": gettext("QR-Code ist abgelaufen."),

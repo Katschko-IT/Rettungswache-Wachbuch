@@ -259,6 +259,12 @@ RETENTION_RULES = {
             automatic=True,
         ),
         RetentionRule(
+            "chat_report",
+            "Gemeldete Chatnachricht",
+            "30 Tage nach dem Erledigen, spätestens 180 Tage nach der Meldung (`housekeeping`)",
+            automatic=True,
+        ),
+        RetentionRule(
             "rate_limit",
             "Rate-Limit-Zähler",
             "abgelaufene Zähler stündlich (`housekeeping`); gespeichert ist nur ein Hash",
@@ -1276,8 +1282,17 @@ MODULES = (
         "Wachenchat, Privatnachrichten und Post (E2EE)",
         "Nachrichten unter Kolleginnen und Kollegen, Ende-zu-Ende-verschlüsselt (docs/SECURITY-PRIVACY.md).",
         flag="chat_enabled",
-        web_prefixes=("/chat/", "/post/", "/konto/crypto/"),
+        web_prefixes=("/chat/", "/post/", "/konto/crypto/", "/verwaltung/chat-meldungen/"),
         entry_url="chat",
+        evaluations=(
+            EvaluationSpec(
+                "administration_chat_reports",
+                "Gemeldete Chatnachrichten mit Wortlaut, meldender und gemeldeter Person",
+                ("admin",),
+                True,
+                "Nur was eine Person bewusst gemeldet hat; der Wortlaut kommt von ihrem Gerät und ist unbewiesen.",
+            ),
+        ),
         note="Der Server speichert verschlüsselte Inhalte; der ausgelieferte Webclient und der Server bleiben Teil des Vertrauensmodells. "
         "Für die Empfängerauswahl sehen alle Inhaltsrollen die Mitglieder der Wache mit Namen. "
         "Eine Gruppe sehen nur ihre Mitglieder, auch Master-Admins nur als Mitglied; Gruppenname und Mitgliederliste "
@@ -1330,7 +1345,36 @@ MODULES = (
                 "chat_media",
                 note="Nur wenn „Bilder und kurze Videos im Chat“ eingeschaltet ist (Standard: aus). Abrufen können nur "
                 "Personen, die die Unterhaltung lesen dürfen. Der Server kennt weder Art noch Inhalt. "
-                "Ausblenden einer Nachricht im Wachenchat löscht auch die Datei.",
+                "Ausblenden einer Nachricht im Wachenchat und Löschen einer eigenen Nachricht löschen auch die Datei.",
+            ),
+            ModelSpec(
+                "core.ChatReadState",
+                "Lesestand: bis zu welcher Nachricht eine Person eine Unterhaltung gelesen hat",
+                ("self",),
+                ("self",),
+                ("app",),
+                "gap",
+                note="Sieht nur die Person selbst: nicht die anderen im Chat, nicht die Verwaltung, nicht das Audit. "
+                "Gespeichert ist der Zeitpunkt der Nachricht, nicht der des Lesens.",
+            ),
+            ModelSpec(
+                "core.ChatBlock",
+                "Sperre einer Person im Einzelchat",
+                ("self",),
+                ("self",),
+                ("app",),
+                "gap",
+                note="Sieht nur, wer gesperrt hat; Freigeben löscht den Eintrag. Kein Eintrag im Audit.",
+            ),
+            ModelSpec(
+                "core.ChatReport",
+                "Meldung einer Nachricht: Grund, Wortlaut vom Gerät, meldende und gemeldete Person",
+                ("admin",),
+                C,
+                ("web", "app"),
+                "chat_report",
+                note="Einziger Weg, auf dem Chatinhalt lesbar auf den Server kommt, und nur wenn eine Person ihn bewusst "
+                "abschickt. Dateien gehen nicht mit. Löschen der Nachricht entfernt die Meldung nicht.",
             ),
         ),
     ),
@@ -2135,6 +2179,9 @@ EVALUATION_URL_RE = re.compile(r"export|csv|report|auswertung|geraetepass|audit_
 
 # Treffer von EVALUATION_URL_RE, die keine Auswertung sind.
 NOT_EVALUATIONS = {
+    "chat_report": "nimmt eine Meldung aus dem Chat entgegen, keine Auswertung",
+    "api_v1_chat_report": "nimmt eine Meldung aus dem Chat entgegen, keine Auswertung",
+    "administration_chat_report_close": "Knopf „Als erledigt markieren“, keine Auswertung",
     "fleet_vehicle_defect_report": "Formular zum Melden eines Mangels am Fahrzeug, keine Auswertung",
     "paper_hub": "Übersicht der Druckansichten mit Anzahl der Fahrzeuge, Geräte und Checklisten, keine Auswertung",
 }
@@ -2165,6 +2212,7 @@ PERSON_LIST_VIEWS = (
     "team",
     "team_invites",
     "audit_log",
+    "administration_chat_reports",
     "assets_inventory_web",
     "api_v1_inventory",
     "wiki_detail",
@@ -2190,6 +2238,7 @@ PERSON_LIST_VIEWS = (
 API_NAMES_WITHOUT_EVALUATION = {
     "api_v1_pinnwand": "Autorin oder Autor je Aushang, wie die Pinnwand im Web",
     "api_v1_chat_keys": "Empfängerauswahl im Chat: Mitglieder der Wache mit Namen und öffentlichem Schlüssel",
+    "api_v1_chat_overview": "Eigene Unterhaltungen mit Namen des Gegenübers und Absender der letzten Nachricht",
     "api_v1_chat_private": "Empfängerauswahl für Privatnachrichten: Mitglieder der Wache mit Namen",
     "api_v1_post": "Empfängerauswahl und Absender der eigenen Post",
 }
@@ -2487,6 +2536,11 @@ def _device_section() -> list[str]:
             "`staffeta-chat-media-notice-…`",
             "localStorage",
             "Hinweis zu Bildern und Videos im Chat gelesen; Wert immer 1",
+        ),
+        (
+            "`staffeta-chat-background-…`",
+            "localStorage",
+            "je Konto der Name des gewählten Hintergrundbilds im Chat; nur nach eigener Auswahl",
         ),
         (
             "privater Chat-Schlüssel",

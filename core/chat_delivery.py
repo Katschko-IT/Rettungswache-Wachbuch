@@ -9,6 +9,7 @@ Netzverbindung.
 
 from __future__ import annotations
 
+import uuid
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -19,7 +20,7 @@ from django.utils import timezone
 
 from .chat_media import bind_media, claim_media
 from .crew_notifications import push_relay_enabled
-from .messaging import station_content_users
+from .messaging import conversation_blockers, station_content_users
 from .models import (
     ChatGroup,
     ChatMessage,
@@ -51,30 +52,34 @@ def deliver_message(
     media_ids: object = None,
     conversation: PrivateConversation | None = None,
     group: ChatGroup | None = None,
+    client_id: uuid.UUID | None = None,
+    reply_to_id: int | None = None,
 ) -> ChatMessage | PrivateMessage | GroupMessage:
     """Nachricht aus ``validate_encrypted_payload`` speichern; ohne Unterhaltung ist es der Wachenchat.
 
     Nachricht, Datei und Audit entstehen gemeinsam oder gar nicht. Wirft
-    ``ChatMediaError``, wenn die Datei nicht passt.
+    ``ChatMediaError``, wenn die Datei nicht passt, und ``IntegrityError``, wenn
+    dieselbe Person ``client_id`` in dieser Unterhaltung schon benutzt hat.
     """
     envelope = {key: payload[key] for key in ("ciphertext", "nonce", "key_wraps", "algo")}
+    row = {**envelope, "author": user, "client_id": client_id, "reply_to_id": reply_to_id}
     message: ChatMessage | PrivateMessage | GroupMessage
     with transaction.atomic():
         media = claim_media(media_ids, user=user, station=station, conversation=conversation, group=group)
         if conversation is not None:
-            message = PrivateMessage.objects.create(conversation=conversation, author=user, **envelope)
+            message = PrivateMessage.objects.create(conversation=conversation, **row)
             conversation.updated_at = timezone.now()
             conversation.save(update_fields=["updated_at"])
             action, key = "private_chat.message_created", f"private:{conversation.pk}"
             url = reverse("private_chat_thread", args=[conversation.pk])
         elif group is not None:
-            message = GroupMessage.objects.create(group=group, author=user, **envelope)
+            message = GroupMessage.objects.create(group=group, **row)
             group.updated_at = timezone.now()
             group.save(update_fields=["updated_at"])
             action, key = "chat_group.message_created", f"group:{group.pk}"
             url = reverse("chat_group_thread", args=[group.pk])
         else:
-            message = ChatMessage.objects.create(station=station, author=user, body="", is_encrypted=True, **envelope)
+            message = ChatMessage.objects.create(station=station, body="", is_encrypted=True, **row)
             action, key = "chat.message_created", f"station:{station.pk}"
             url = reverse("chat")
         fields = ["ciphertext"]
@@ -86,13 +91,20 @@ def deliver_message(
             details["encrypted"] = True
         audit(user, station, action, message, details)
         recipients = {int(user_id) for user_id in envelope["key_wraps"]} - {user.pk}
-        transaction.on_commit(lambda: _enqueue_push(station, recipients, key, url=url), robust=True)
+        transaction.on_commit(
+            lambda: _enqueue_push(station, recipients, key, url=url, conversation=conversation), robust=True
+        )
     return message
 
 
 @transaction.atomic
-def _enqueue_push(station: Station, recipients: set[int], key: str, *, url: str) -> None:
+def _enqueue_push(
+    station: Station, recipients: set[int], key: str, *, url: str, conversation: PrivateConversation | None = None
+) -> None:
     """Je Gerät und Unterhaltung höchstens eine offene Meldung (``PushOutbox.dedupe_key``)."""
+    # Kam die Sperre erst während des Sendens, bleibt das Gerät trotzdem stumm.
+    if conversation is not None and conversation_blockers(conversation):
+        return
     people = station_content_users(station).filter(pk__in=recipients).order_by().values("pk")
     base = {"title": PUSH_TITLE, "body": PUSH_BODY, "url": url}
     rows = []
@@ -133,3 +145,12 @@ def _enqueue_push(station: Station, recipients: set[int], key: str, *, url: str)
             dedupe_key__in=[row.dedupe_key for row in rows],
             next_attempt_at__gt=now + PUSH_LEASE,
         ).update(next_attempt_at=now + PUSH_RETRY_AFTER_NEW_MESSAGE)
+
+
+def discard_private_push(conversation: PrivateConversation) -> None:
+    """Noch nicht zugestellte Meldungen eines Einzelchats verwerfen (nach dem Sperren)."""
+    PushOutbox.objects.filter(
+        station_id=conversation.station_id,
+        status=PushOutbox.Status.PENDING,
+        dedupe_key__startswith=f"chat:private:{conversation.pk}:",
+    ).update(status=PushOutbox.Status.DISCARDED)

@@ -8,12 +8,11 @@
   <p class="lead">{% translate "Nachrichten werden im Browser verschlüsselt; die Datenbank speichert nur Ciphertext. Der ausgelieferte Webclient und der Server bleiben Teil des Vertrauensmodells." %}</p>
 </header>
 {% include "core/_chat_tabs.html" with chat_tab="station" %}
-{% include "core/_chat_privacy.html" %}
 {% if not has_keys %}
   <p class="notice">{% translate "Zum Lesen und Schreiben brauchst du zuerst einen eigenen Schlüssel." %} <a href="{% url 'crypto_setup' %}">{% translate "Chat-Schlüssel einrichten" %}</a></p>
 {% else %}
 {% if current_membership.station.chat_media_enabled %}{% url 'chat_media_upload' as media_url %}{% endif %}
-<section class="chat-thread" data-chat data-viewer-id="{{ viewer_id }}" data-room="station:{{ current_membership.station_id|stringformat:'d' }}" data-max-names="5" data-context="{{ page_context }}" data-updates-url="{% url 'chat_updates' %}" data-avatar-url="{% url 'avatar_image' 0 %}" {% if can_moderate %}data-hide-url="{% url 'chat_hide' 0 %}"{% endif %}{% if media_url %} data-media-url="{{ media_url }}" data-media-scope="station"{% endif %}>
+<section class="chat-thread" data-chat data-scope="station" data-viewer-id="{{ viewer_id }}" data-room="station:{{ current_membership.station_id|stringformat:'d' }}" data-max-names="5" data-context="{{ page_context }}" data-updates-url="{% url 'chat_updates' %}" {% if can_moderate %}data-hide-url="{% url 'chat_hide' 0 %}"{% endif %}{% if media_url %} data-media-url="{{ media_url }}" data-media-scope="station"{% endif %}>
   {{ feed_json|json_script:"chat-feed-json" }}
   {{ members_json|json_script:"chat-members-json" }}
   {% include "core/_chat_thread.html" %}
@@ -22,6 +21,8 @@
 <script src="{% static 'core/chat_media.js' %}" defer></script>
 <script src="{% static 'core/chat_trust.js' %}" defer></script>
 <script src="{% static 'core/key_qr.js' %}" defer></script>
+<script src="{% static 'core/chat_background.js' %}" defer></script>
 <script src="{% static 'core/chat.js' %}" defer></script>
 {% endif %}
+{% include "core/_chat_privacy.html" %}
 {% endblock %}

@@ -39,7 +39,8 @@ from django.utils.translation import gettext as _
 COOKIE_NAME = "rwsth_terminal"
 SESSION_TERMINAL = "terminal_id"
 SESSION_LAST_SEEN = "terminal_last_seen"
-BACKGROUND_PATHS = re.compile(r"/chat/(?:(?:gruppe|privat)/\d+/)?neu\.json")
+# Selbsttätige Anfragen des offenen Chats: nachladen, Stand, Übersicht, Lesestand.
+BACKGROUND_PATHS = re.compile(r"/chat/(?:(?:(?:gruppe|privat)/\d+/)?neu\.json|stand\.json|uebersicht\.json|gelesen/)")
 # Lebenszeichen des Browsers bei echter Bedienung (setupIdleLogout in ui.js).
 ACTIVE_PATH = "/terminal/aktiv/"
 # Anmeldeseiten ohne Sitzung kehren etwas später zum Sperrbildschirm zurück:

@@ -3,7 +3,8 @@
   <summary>{% translate "Wer kann was lesen?" %}</summary>
   <ul>
     <li>{% translate "Der Inhalt deiner Nachrichten und Bilder ist verschlüsselt gespeichert. Wer den Server betreibt oder Admin ist, kann ihn aus der Datenbank und aus Backups nicht lesen, auch nicht mit einem zurückgesetzten Anmelde-Passwort. Das hängt an deiner Passphrase: Sie muss lang sein und darf niemandem bekannt sein." %}</li>
-    <li>{% translate "Sichtbar bleibt: wer wem wann schreibt, wer in welcher Gruppe ist, wie die Gruppe heißt und wie groß Nachrichten und Dateien sind." %}</li>
+    <li>{% translate "Ausnahme: Wer eine Chatnachricht meldet, schickt ihren Wortlaut lesbar an die Master-Admins der Wache. Auch wer den Server betreibt, kann ihn dann lesen, ebenso in Backups. Die Meldung wird 30 Tage nach dem Erledigen gelöscht, spätestens nach 180 Tagen. Sie bleibt auch, wenn die Nachricht gelöscht wird." %}</li>
+    <li>{% translate "Sichtbar bleibt: wer wem wann schreibt, wer in welcher Gruppe ist, wie die Gruppe heißt und wie groß Nachrichten und Dateien sind. Wer den Server betreibt, sieht in der Datenbank auch, bis wohin du gelesen und wen du blockiert hast; andere im Chat und die Verwaltung sehen das nicht." %}</li>
     <li>{% translate "Im Browser kommt auch das Programm selbst vom Server. Wer den Server verändert, könnte beim nächsten Laden mitlesen. Für Vertrauliches ist deshalb die installierte App der stärkere Weg." %}</li>
     {% if not setup_only %}<li>{% translate "Vergleicht einmal eure Sicherheitsnummern. Nur so fällt auf, wenn der Server einen falschen Schlüssel unterschiebt." %}</li>{% endif %}
     <li>{% translate "Passphrase vergessen heißt: Alte Nachrichten sind verloren. Niemand kann sie wiederherstellen." %}</li>

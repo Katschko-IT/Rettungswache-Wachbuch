@@ -56,3 +56,9 @@ App-Icons des Flutter-Clients) ist die Glyphe aus **Inter Display SemiBold Itali
 von Rasmus Andersson, lizenziert unter der SIL Open Font License 1.1
 (https://github.com/rsms/inter). Sie ist als Vektorpfad in `scripts/make_app_icons.py`
 hinterlegt; die Schrift selbst wird nicht mitgeliefert.
+
+## Hintergrundbilder im Chat
+
+Die Bilder in `core/static/core/chat/` (Nebel, Papier, Höhenlinien, Wasser, Blätter, Dünen, je hell
+und dunkel) sind für Staffeta per Programm berechnet. Sie enthalten kein fremdes Bildmaterial und
+brauchen keinen Nachweis.

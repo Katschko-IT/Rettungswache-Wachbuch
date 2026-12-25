@@ -9,6 +9,7 @@ wraps. See ``core/messaging.py`` and ``docs/CRYPTO-BSI.md``.
 from __future__ import annotations
 
 from datetime import timedelta
+from functools import wraps
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
@@ -19,7 +20,7 @@ from django.utils.translation import gettext_noop as _noop
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .. import chat_service
+from .. import chat_service, chat_threads
 from ..access import CONTENT_ROLES
 from ..account_service import password_attempt_allowed
 from ..auth_session import STEP_UP_MAX_AGE_SECONDS
@@ -57,6 +58,7 @@ from .views import (
     _json_error,
     _parse_json,
     _scope_allowed,
+    api_rate_limit,
     api_token_required,
 )
 
@@ -83,6 +85,18 @@ def _send(request, body, **conversation):
     except ChatMediaError as exc:
         return _media_error(request, exc)
     return JsonResponse({"ok": True, "id": message.pk}, status=201)
+
+
+def _chat_error(request, error):
+    response = _json_error(request, error.message, status=error.status)
+    if error.status == 429:
+        response["Retry-After"] = str(RATE_WINDOW_SECONDS)
+    return response
+
+
+def _history(request, **thread):
+    """Neueste Nachrichten oder mit ``?before=<id>`` ältere; ``results`` und ``has_more``."""
+    return chat_service.history(request.user, request.membership.station, before=request.GET.get("before"), **thread)
 
 
 def _media_error(request, error):
@@ -184,7 +198,6 @@ def member_keys(request):
 @require_http_methods(["GET", "POST"])
 @api_token_required
 def station_chat(request):
-    station = request.membership.station
     module_error = _require_chat_module(request)
     if module_error:
         return module_error
@@ -201,13 +214,11 @@ def station_chat(request):
     role_error = _require_content_role(request)
     if role_error:
         return role_error
-    return JsonResponse(
-        {
-            "ok": True,
-            "api_version": API_VERSION,
-            "results": chat_service.latest_feed(chat_service.visible_messages(station), request.user),
-        }
-    )
+    try:
+        page = _history(request)
+    except chat_service.ChatError as exc:
+        return _chat_error(request, exc)
+    return JsonResponse({"ok": True, "api_version": API_VERSION, **page})
 
 
 # --- Private 1:1 chat -------------------------------------------------------
@@ -300,14 +311,16 @@ def private_thread(request, pk):
     role_error = _require_content_role(request)
     if role_error:
         return role_error
+    try:
+        page = _history(request, conversation=conversation)
+    except chat_service.ChatError as exc:
+        return _chat_error(request, exc)
     return JsonResponse(
         {
             "ok": True,
             "other": {"id": other.id, "name": person_name(other)},
             "peer_keys": public_keys_for_users([request.user, other]),
-            "results": chat_service.latest_feed(
-                chat_service.visible_messages(station, conversation=conversation), request.user
-            ),
+            **page,
         }
     )
 
@@ -353,6 +366,119 @@ def media_download(request, pk):
     except ChatMediaError as exc:
         return _media_error(request, exc)
     return media_response(media)
+
+
+# --- Stand, Übersicht, Lesen, Löschen, Melden, Sperren (docs/adr/0005-chat-schneller-und-bequemer.md) ---
+
+
+def _chat_access(token_scope):
+    """Modul, Token-Bereich und Rolle prüfen; ``ChatError`` wird zur Fehlerantwort."""
+
+    def decorator(view):
+        @wraps(view)
+        def wrapped(request):
+            error = _require_chat_module(request)
+            if error is None and not _scope_allowed(request.api_token, token_scope):
+                error = _json_error(request, f"Scope {token_scope} fehlt.", status=403)
+            error = error or _require_content_role(request)
+            if error:
+                return error
+            try:
+                response = view(request)
+            except chat_service.ChatError as exc:
+                return _chat_error(request, exc)
+            response["Cache-Control"] = "private, no-store"
+            return response
+
+        return wrapped
+
+    return decorator
+
+
+def _body(request):
+    body = _parse_json(request)
+    if body is None:
+        raise chat_service.ChatError("JSON-Körper erwartet.", status=400)
+    return body
+
+
+def _thread(request, raw):
+    return chat_threads.find_thread(raw, user=request.user, station=request.membership.station)
+
+
+@csrf_exempt
+@require_GET
+@api_token_required
+@api_rate_limit("chat_state")
+@_chat_access("read:chat")
+def state(request):
+    thread = _thread(request, request.GET.get("scope"))
+    return JsonResponse({"ok": True, "cursor": chat_threads.thread_cursor(request.membership.station, thread)})
+
+
+@csrf_exempt
+@require_GET
+@api_token_required
+@_chat_access("read:chat")
+def overview(request):
+    return JsonResponse({"ok": True, "results": chat_threads.overview(request.membership)})
+
+
+@csrf_exempt
+@require_POST
+@api_token_required
+@_chat_access("write:chat")
+def read(request):
+    body = _body(request)
+    chat_threads.mark_read(
+        body.get("message_id"),
+        user=request.user,
+        station=request.membership.station,
+        thread=_thread(request, body.get("scope")),
+    )
+    return JsonResponse({"ok": True})
+
+
+@csrf_exempt
+@require_POST
+@api_token_required
+@_chat_access("write:chat")
+def delete(request):
+    body = _body(request)
+    chat_threads.delete_message(
+        body.get("message_id"),
+        user=request.user,
+        station=request.membership.station,
+        thread=_thread(request, body.get("scope")),
+    )
+    return JsonResponse({"ok": True})
+
+
+@csrf_exempt
+@require_POST
+@api_token_required
+@_chat_access("write:chat")
+def report(request):
+    body = _body(request)
+    chat_threads.report_message(
+        body,
+        user=request.user,
+        station=request.membership.station,
+        thread=_thread(request, body.get("scope")),
+    )
+    return JsonResponse({"ok": True}, status=201)
+
+
+@csrf_exempt
+@require_POST
+@api_token_required
+@_chat_access("write:chat")
+def block(request):
+    body = _body(request)
+    chat_threads.set_block(
+        body.get("user_id"), body.get("blocked"), user=request.user, station=request.membership.station
+    )
+    return JsonResponse({"ok": True})
 
 
 # --- Secure Mail ------------------------------------------------------------
@@ -554,6 +680,10 @@ def group_detail(request, pk):
     role_error = _require_content_role(request)
     if role_error:
         return role_error
+    try:
+        page = _history(request, group=group)
+    except chat_service.ChatError as exc:
+        return _chat_error(request, exc)
     return JsonResponse(
         {
             "ok": True,
@@ -561,7 +691,7 @@ def group_detail(request, pk):
             "name": group.name,
             "is_manager": chat_service.is_group_manager(group, request.membership),
             "members": chat_service.group_member_keys(group),
-            "results": chat_service.latest_feed(chat_service.visible_messages(station, group=group), request.user),
+            **page,
         }
     )
 

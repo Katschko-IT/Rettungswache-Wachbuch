@@ -31,7 +31,7 @@ CATALOG = {
     "birthdays": (_("Geburtstage"), "birthdays", "birthdays_enabled", ("birthday",)),
     "feeds": (_("Meldungen"), "feeds", "feeds_enabled", ("feeds",)),
     "checklists": (_("Checklisten"), "checklists", "checklists_enabled", ("checklist",)),
-    "chat": (_("Chat"), "chat", "chat_enabled", ("chat", "private_chat", "secure_mail")),
+    "chat": (_("Chat"), "chat_list", "chat_enabled", ("chat", "private_chat", "secure_mail")),
     "account": (_("Mein Konto"), "account_home", None, ("account_home",)),
     "more": (_("Mehr"), "more", None, ("more",)),
     "help": (_("Hilfe"), "help_index", None, ("help", "system_status")),

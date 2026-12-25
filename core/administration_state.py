@@ -24,6 +24,7 @@ from .administration import LEADS, Entry, active_functions, mfa_fixed_on_server
 from .models import (
     ApiToken,
     CalendarFeedToken,
+    ChatReport,
     Checklist,
     ChecklistItem,
     EmployeeActivation,
@@ -238,6 +239,7 @@ COUNTS: dict[str, Callable[[Any], QuerySet]] = {
     "app_tokens": _app_tokens,
     "calendar_feeds": lambda station: CalendarFeedToken.objects.filter(station=station, is_active=True),
     "errors": _error_events,
+    "chat_reports": lambda station: ChatReport.objects.filter(station=station, handled_at__isnull=True),
 }
 
 # Zählungen, die ein Eintrag für seinen Zustand braucht.
@@ -280,6 +282,7 @@ ADMIN_COUNTS = (
     "terminal_codes",
     "displays_used",
     "app_tokens",
+    "chat_reports",
 )
 
 
@@ -613,6 +616,15 @@ def _admin_attention(facts: Facts) -> list[Attention]:
                 ngettext("%(count)s Person wartet auf Freigabe", "%(count)s Personen warten auf Freigabe", waiting)
                 % {"count": waiting},
                 reverse("team"),
+            )
+        )
+    reports = facts.count("chat_reports") if facts.station.chat_enabled else 0
+    if reports:
+        items.append(
+            Attention(
+                ngettext("%(count)s gemeldete Chatnachricht", "%(count)s gemeldete Chatnachrichten", reports)
+                % {"count": reports},
+                reverse("administration_chat_reports"),
             )
         )
     if facts.health.is_stale():

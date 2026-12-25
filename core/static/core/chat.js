@@ -1,5 +1,6 @@
 /*
- * Wachenchat, Gruppen und Einzelchats: Verlauf, Nachladen und Senden.
+ * Wachenchat, Gruppen und Einzelchats: Verlauf, Nachladen, Senden und
+ * Aktionen an einer Nachricht (ADR-0005).
  *
  * Entschlüsselter Text steht nur im Dokument: nicht im Speicher des Browsers,
  * nicht in Adressen und nicht in Protokollen. Sperren, Abmelden und Verlassen
@@ -17,15 +18,19 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
-  const POLL_MS = 15000;
+  const POLL_MS = 3000; // fragt nur den Stand ab, den Verlauf erst bei einer Änderung
+  const RETRY_MS = 15000; // nach einem Fehler
   const REQUEST_TIMEOUT_MS = 30000;
   const NEAR_END_PX = 80;
+  const NEAR_START_PX = 200;
+  const REPORT_TEXT_MAX = 2000;
 
   const find = (name) => root.querySelector(`[data-chat-${name}]`);
   const lockPanel = find("locked");
   const thread = find("open");
   const log = find("log");
   const empty = find("empty");
+  const older = find("older");
   const newer = find("newer");
   const status = find("status");
   const recipientsNote = find("missing");
@@ -36,7 +41,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const memberCount = find("member-count");
   const compose = find("compose");
   const input = compose.querySelector("[data-secret='body']");
-  const submit = compose.querySelector("[type='submit']");
+  const counter = find("count");
+  const replyBar = find("reply");
+  const replyText = find("reply-text");
+  const actions = find("actions");
+  const report = find("report");
+  const blockedNote = find("blocked"); // Sperren gibt es nur im Einzelchat
   const mediaKit = window.StaffetaChatMedia || null;
   const media = mediaKit
     ? mediaKit.bindCompose(compose, {
@@ -55,9 +65,11 @@ document.addEventListener("DOMContentLoaded", () => {
     say("");
     showMembers();
   });
-  const timeFormat = new Intl.DateTimeFormat(document.documentElement.lang || "de", {
-    day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
-  });
+  const language = document.documentElement.lang || "de";
+  const timeFormat = new Intl.DateTimeFormat(language, { hour: "2-digit", minute: "2-digit" });
+  const dayFormat = new Intl.DateTimeFormat(language, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const scope = root.dataset.scope;
+  const urls = thread.dataset; // stateUrl, readUrl, deleteUrl, reportUrl, blockUrl
 
   let privateJwk = null; // null heißt gesperrt
   let session = 0; // zählt beim Sperren hoch; ältere Abläufe brechen dann ab
@@ -65,14 +77,24 @@ document.addEventListener("DOMContentLoaded", () => {
   let lastId = 0;
   let timer = 0;
   let refreshing = null;
-  let sending = false;
+  let loading = Promise.resolve(); // Nachladen und Hochblättern laufen nacheinander
+  let cursor = null; // Stand des Servers, zu dem der Verlauf gehört
+  let hasMore = false;
+  let loadingOlder = false;
+  let readId = 0;
+  let replyId = 0;
+  let chosen = null; // Nachricht, zu der ein Dialog offen ist
+  const shown = new Map(); // id -> { item, plain, row, quote }
+  const gone = new Set(); // gelöscht, während die Seite offen war
+  let outbox = []; // eigene Nachrichten, die noch nicht im Verlauf stehen
+  let queue = Promise.resolve(); // immer nur eine Nachricht senden, sonst dreht sich die Reihenfolge
+  let consent = 0; // zählt hoch, wenn der Nutzer vor dem Senden etwas prüfen muss
   let stick = true;
   let members = [];
   let checkFirst = false; // geänderter Schlüssel, noch nicht entschieden
   let arriving = []; // liest neu mit und wurde noch nicht zur Kenntnis genommen
   let askedFor = new Set(); // wer dem Absender dabei schon genannt wurde
   const joined = new Set(); // wer seit dem letzten Besuch dazukam
-  let unsure = null; // abgeschickt, aber ohne Antwort: kam die Nachricht an?
 
   const shortText = wbT(
     "passphrase_is_short",
@@ -80,6 +102,7 @@ document.addEventListener("DOMContentLoaded", () => {
   );
 
   class Stopped extends Error {}
+  class Held extends Error {} // nicht gesendet, weil der Nutzer zuerst etwas prüfen muss
 
   function say(text) {
     status.hidden = false; // ensureUnlocked blendet leere Meldungen aus
@@ -88,7 +111,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // --- Anfragen -----------------------------------------------------------------
 
-  async function call(url, payload) {
+  /** ``action``: Eine Ablehnung betrifft nur diese Aktion, nicht den Zugriff auf die Unterhaltung. */
+  async function call(url, payload, action = false) {
     const abort = new AbortController();
     const timeout = window.setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
     try {
@@ -106,7 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
         end(wbT("chat_signed_out", "Deine Sitzung ist beendet. Bitte melde dich neu an."));
         throw new Stopped();
       }
-      if (response.status === 403 || response.status === 404) {
+      if (!action && (response.status === 403 || response.status === 404)) {
         end(wbT("chat_no_access", "Du hast keinen Zugriff mehr auf diese Unterhaltung."));
         throw new Stopped();
       }
@@ -117,11 +141,25 @@ document.addEventListener("DOMContentLoaded", () => {
       return data;
     } catch (error) {
       if (error instanceof TypeError || error.name === "AbortError") {
-        throw new Error(wbT("chat_offline", "Keine Verbindung zum Server."));
+        const offline = new Error(wbT("chat_offline", "Keine Verbindung zum Server."));
+        offline.unanswered = true;
+        throw offline;
       }
       throw error;
     } finally {
       window.clearTimeout(timeout);
+    }
+  }
+
+  /** Bricht ab, wenn inzwischen gesperrt oder in einem anderen Fenster gewechselt wurde. */
+  function checkAnswer(data, mine) {
+    if (mine !== session) {
+      throw new Stopped();
+    }
+    if (data.context !== root.dataset.context) {
+      kit.forgetKey();
+      end(wbT("chat_context_changed", "Konto oder Wache wurde gewechselt. Bitte lade die Seite neu."));
+      throw new Stopped();
     }
   }
 
@@ -238,73 +276,165 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // --- Verlauf ----------------------------------------------------------------------
 
-  function article(item) {
-    const row = document.createElement("article");
-    row.className = item.is_own ? "chat-bubble is-own" : "chat-bubble";
-    row.dataset.messageId = String(item.id);
+  const messageRows = () => [...log.querySelectorAll("[data-message-id]")];
+  const rowId = (row) => Number(row.dataset.messageId);
 
-    const avatar = document.createElement("div");
-    avatar.className = "chat-avatar";
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    node.className = className;
+    node.textContent = text || "";
+    return node;
+  }
+
+  function actionButton(text, action, className = "button secondary") {
+    const button = element("button", className, text);
+    button.type = "button";
+    button.addEventListener("click", action);
+    return button;
+  }
+
+  /** Gerüst einer Nachricht; ``text`` füllt der Aufrufer. */
+  function bubble({ own, author, authorId, initials, hasAvatar, createdAt, replyTo }) {
+    const row = element("article", own ? "chat-bubble is-own" : "chat-bubble");
+    row.dataset.createdAt = createdAt;
+    const avatar = element("div", "chat-avatar");
     avatar.setAttribute("aria-hidden", "true");
-    if (item.has_avatar) {
+    if (hasAvatar) {
       const image = document.createElement("img");
-      image.src = root.dataset.avatarUrl.replace("/0/", `/${item.author_id}/`);
+      image.src = `/konto/avatar/${Number(authorId)}/`;
       image.alt = "";
       image.width = 40;
       image.height = 40;
       avatar.append(image);
     } else {
-      const initials = document.createElement("span");
-      initials.textContent = item.initials || "";
-      avatar.append(initials);
+      avatar.append(element("span", "", initials));
     }
-
-    const body = document.createElement("div");
-    body.className = "chat-body";
+    const body = element("div", "chat-body");
     const head = document.createElement("header");
-    const author = document.createElement("strong");
-    author.textContent = item.author_name || "";
     const time = document.createElement("time");
-    time.dateTime = item.created_at;
-    time.textContent = timeFormat.format(new Date(item.created_at));
-    head.append(author, time);
-    if (!item.is_encrypted) {
-      const readable = document.createElement("span");
-      readable.className = "chat-warning-tag";
-      readable.textContent = wbT("chat_readable", "Unverschlüsselt: Der Server konnte diese Nachricht lesen und schreiben.");
-      head.append(readable);
-    }
-    const text = document.createElement("p");
-    text.className = "chat-text";
-    body.append(head, text);
-    if (root.dataset.hideUrl) {
-      const hide = document.createElement("button");
-      hide.type = "button";
-      hide.className = "button secondary";
-      hide.textContent = wbT("chat_hide", "Ausblenden");
-      hide.addEventListener("click", () => hideMessage(item.id, row, hide));
-      body.append(hide);
-    }
+    time.dateTime = createdAt;
+    time.textContent = timeFormat.format(new Date(createdAt));
+    head.append(element("strong", "", author), time);
+    const quote = replyTo ? element("p", "chat-quote") : null;
+    const text = element("p", "chat-text");
+    body.append(head, ...(quote ? [quote] : []), text);
     row.append(avatar, body);
-    return { row, text };
+    return { row, body, head, quote, text };
   }
 
-  async function hideMessage(id, row, button) {
-    if (!window.confirm(wbT("chat_hide_confirm", "Diese Nachricht für alle ausblenden? Eine Datei daran wird gelöscht."))) {
-      return;
+  function addMessage(item, plain) {
+    const parts = bubble({
+      own: item.is_own,
+      author: item.author_name,
+      authorId: item.author_id,
+      initials: item.initials,
+      hasAvatar: item.has_avatar,
+      createdAt: item.created_at,
+      replyTo: item.reply_to,
+    });
+    const { row, head, text } = parts;
+    row.dataset.messageId = String(item.id);
+    if (item.is_own) {
+      head.append(sentMark());
     }
-    button.disabled = true;
-    try {
-      await call(root.dataset.hideUrl.replace("/0/", `/${id}/`), {});
-      row.remove();
-      empty.hidden = Boolean(log.querySelector("[data-message-id]"));
-      log.focus();
-    } catch (error) {
-      button.disabled = false;
-      if (!(error instanceof Stopped)) {
-        say(error.message);
+    if (!item.is_encrypted) {
+      head.append(element("span", "chat-warning-tag", wbT("chat_readable", "Unverschlüsselt: Der Server konnte diese Nachricht lesen und schreiben.")));
+    }
+    const entry = { item, plain, row, quote: parts.quote };
+    const more = actionButton("⋯", () => openActions(entry), "icon-button chat-more");
+    more.setAttribute(
+      "aria-label",
+      `${wbT("chat_actions", "Aktionen zur Nachricht")}: ${item.author_name || ""}, ${timeFormat.format(new Date(item.created_at))}`,
+    );
+    row.append(more);
+    const next = messageRows().find((other) => rowId(other) > item.id) || (outbox[0] && outbox[0].row) || null;
+    log.insertBefore(row, next);
+    shown.set(item.id, entry);
+    if (plain === null) {
+      row.classList.add("is-unreadable");
+      text.textContent = item.wrap
+        ? wbT("encrypted_unreadable", "Verschlüsselt – nicht entschlüsselbar (fehlende Schlüssel).")
+        : wbT("chat_not_for_you", "Diese Nachricht wurde nicht für deinen Schlüssel verschlüsselt.");
+    } else if (mediaKit && item.is_encrypted) {
+      mediaKit.renderMessage(text, plain, root.dataset.mediaUrl || "");
+    } else {
+      text.textContent = plain;
+    }
+  }
+
+  function sentMark() {
+    const mark = element("span", "chat-sent", "✓");
+    mark.setAttribute("role", "img");
+    mark.setAttribute("aria-label", wbT("chat_sent", "Gesendet"));
+    return mark;
+  }
+
+  function dayLabel(date) {
+    const today = new Date();
+    const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+    if (date.toDateString() === today.toDateString()) {
+      return wbT("chat_today", "Heute");
+    }
+    return date.toDateString() === yesterday.toDateString() ? wbT("chat_yesterday", "Gestern") : dayFormat.format(date);
+  }
+
+  const dayLines = new Map(); // Tag -> Zeile; bestehende bleiben stehen, sonst liest ein Vorleseprogramm sie neu vor
+
+  function drawDays() {
+    const used = new Set();
+    let before = "";
+    for (const row of [...messageRows(), ...outbox.map((job) => job.row)]) {
+      const date = new Date(row.dataset.createdAt);
+      const day = date.toDateString();
+      if (day !== before && !used.has(day)) {
+        const line = dayLines.get(day) || element("p", "chat-day");
+        dayLines.set(day, line);
+        used.add(day);
+        if (line.textContent !== dayLabel(date)) {
+          line.textContent = dayLabel(date);
+        }
+        if (row.previousElementSibling !== line) {
+          log.insertBefore(line, row);
+        }
+      }
+      before = day;
+    }
+    for (const [day, line] of dayLines) {
+      if (!used.has(day)) {
+        line.remove();
+        dayLines.delete(day);
       }
     }
+  }
+
+  const textOf = (plain) => (mediaKit ? mediaKit.describe(plain).text : plain);
+
+  /** Das Zitat entsteht nur hier aus dem entschlüsselten Verlauf; der Server kennt bloß die Nummer. */
+  function quoteOf(id) {
+    const entry = shown.get(id);
+    if (!entry) {
+      return wbT("chat_quote_missing", "Ältere oder gelöschte Nachricht");
+    }
+    const text = entry.plain === null
+      ? wbT("chat_quote_unreadable", "Nicht lesbare Nachricht")
+      : mediaKit ? mediaKit.describe(entry.plain).summary : entry.plain;
+    return `${entry.item.author_name || ""}: ${text}`;
+  }
+
+  /** Alles, was vom ganzen Verlauf abhängt: Tageslinien, Zitate, Leerzustand. */
+  function drawThread() {
+    drawDays();
+    const quoted = [...shown.values()].map((entry) => [entry.quote, entry.item.reply_to]);
+    for (const [quote, id] of [...quoted, ...outbox.map((job) => [job.quote, job.replyTo])]) {
+      if (quote && quote.textContent !== quoteOf(id)) {
+        quote.textContent = quoteOf(id);
+      }
+    }
+    if (replyId && !shown.has(replyId)) {
+      setReply(0);
+    }
+    empty.hidden = Boolean(shown.size || outbox.length);
+    older.hidden = !hasMore;
   }
 
   function toEnd() {
@@ -313,47 +443,101 @@ document.addEventListener("DOMContentLoaded", () => {
     newer.hidden = true;
   }
 
-  async function show(items) {
+  /** Ändert den Verlauf, ohne dass sich die gerade gelesene Nachricht verschiebt. */
+  function keepPlace(change) {
+    const top = log.getBoundingClientRect().top;
+    const anchor = messageRows().find((row) => row.getBoundingClientRect().bottom > top);
+    const before = anchor ? anchor.getBoundingClientRect().top : 0;
+    change();
+    if (anchor && anchor.isConnected) {
+      log.scrollTop += anchor.getBoundingClientRect().top - before;
+    }
+  }
+
+  /** ``isOlder``: Seite von weiter oben; die Ansicht bleibt dann immer stehen. */
+  async function show(items, isOlder = false) {
     const mine = session;
+    const plains = await Promise.all(
+      items.map((item) => (shown.has(item.id) ? null : kit.decryptEnvelope(item, privateJwk).catch(() => null))),
+    );
+    if (mine !== session) {
+      return;
+    }
     let arrived = false;
-    for (const item of items) {
-      if (unsure && item.ciphertext === unsure.ciphertext) {
-        unsure.arrived = true;
-      }
-      let plain = null;
-      try {
-        plain = await kit.decryptEnvelope(item, privateJwk);
-      } catch (_error) {
-        /* unten als nicht lesbar gemeldet */
-      }
-      if (mine !== session) {
-        return;
-      }
-      lastId = Math.max(lastId, item.id);
-      const rows = [...log.querySelectorAll("[data-message-id]")];
-      if (rows.some((row) => Number(row.dataset.messageId) === item.id)) {
-        continue;
-      }
-      const { row, text } = article(item);
-      log.insertBefore(row, rows.find((other) => Number(other.dataset.messageId) > item.id) || null);
-      if (plain === null) {
-        row.classList.add("is-unreadable");
-        text.textContent = item.wrap
-          ? wbT("encrypted_unreadable", "Verschlüsselt – nicht entschlüsselbar (fehlende Schlüssel).")
-          : wbT("chat_not_for_you", "Diese Nachricht wurde nicht für deinen Schlüssel verschlüsselt.");
-      } else if (mediaKit && item.is_encrypted) {
-        mediaKit.renderMessage(text, plain, root.dataset.mediaUrl || "");
-      } else {
-        text.textContent = plain;
-      }
-      arrived = arrived || !item.is_own;
-    }
-    empty.hidden = Boolean(log.querySelector("[data-message-id]"));
-    if (stick) {
+    const insert = () => {
+      items.forEach((item, index) => {
+        lastId = Math.max(lastId, item.id);
+        const job = item.is_own && outbox.find((entry) => entry.id === item.id || entry.ciphertexts.has(item.ciphertext));
+        if (job) {
+          dropJob(job);
+        }
+        if (!shown.has(item.id)) {
+          addMessage(item, plains[index]);
+          arrived = arrived || !item.is_own;
+        }
+      });
+      drawThread();
+    };
+    if (stick && !isOlder) {
+      insert();
       toEnd();
-    } else if (arrived) {
-      newer.hidden = false;
+    } else {
+      keepPlace(insert);
+      if (arrived && !isOlder) {
+        newer.hidden = false;
+      }
     }
+  }
+
+  function removeMessage(id) {
+    const entry = shown.get(id);
+    if (entry) {
+      entry.row.remove();
+      shown.delete(id);
+    }
+    if (chosen && chosen.item.id === id) {
+      closeDialogs();
+    }
+  }
+
+  /** Beide Abläufe vergleichen den Verlauf mit der Antwort; gleichzeitig entfernten sie Nachrichten des anderen. */
+  function exclusively(run) {
+    const result = loading.then(run);
+    loading = result.catch(() => {});
+    return result;
+  }
+
+  async function loadOlder() {
+    if (loadingOlder || !hasMore || !privateJwk || ended) {
+      return;
+    }
+    loadingOlder = true;
+    older.textContent = wbT("chat_older_loading", "Ältere Nachrichten werden geladen …");
+    try {
+      await exclusively(loadPageBefore);
+    } catch (error) {
+      if (!(error instanceof Stopped)) {
+        say(`${wbT("chat_older_failed", "Ältere Nachrichten konnten nicht geladen werden.")} ${error.message}`);
+      }
+    } finally {
+      loadingOlder = false;
+      older.textContent = wbT("chat_older", "Ältere Nachrichten laden");
+    }
+  }
+
+  async function loadPageBefore() {
+    const [first] = messageRows(); // erst jetzt: Das Nachladen davor kann den Verlauf geändert haben
+    if (!hasMore || !first || !privateJwk || ended) {
+      return;
+    }
+    const mine = session;
+    const data = await call(`${root.dataset.updatesUrl}?before=${rowId(first)}`);
+    checkAnswer(data, mine);
+    hasMore = data.has_more;
+    if (!hasMore && document.activeElement === older) {
+      log.focus({ preventScroll: true });
+    }
+    await show(data.results, true);
   }
 
   // --- Nachladen ----------------------------------------------------------------------
@@ -363,30 +547,35 @@ document.addEventListener("DOMContentLoaded", () => {
       throw new Stopped();
     }
     const mine = session;
-    let data = await call(`${root.dataset.updatesUrl}?nach=${lastId}`);
-    if (mine !== session) {
-      throw new Stopped();
+    const state = await call(`${urls.stateUrl}?scope=${encodeURIComponent(scope)}`);
+    checkAnswer(state, mine);
+    if (state.cursor === cursor) {
+      return;
     }
-    if (data.context !== root.dataset.context) {
-      kit.forgetKey();
-      end(wbT("chat_context_changed", "Konto oder Wache wurde gewechselt. Bitte lade die Seite neu."));
-      throw new Stopped();
-    }
-    const known = new Set(data.results.map((item) => item.id));
-    log.querySelectorAll("[data-message-id]").forEach((row) => known.add(Number(row.dataset.messageId)));
-    if (data.ids.some((id) => !known.has(id))) {
-      // Ältere Nachricht nachgerückt oder verspätet gespeichert.
-      data = await call(`${root.dataset.updatesUrl}?nach=0`);
-      if (mine !== session) {
-        throw new Stopped();
-      }
+    const delivered = outbox.filter((job) => job.id);
+    const [first] = messageRows();
+    const from = first ? `&ab=${rowId(first)}` : "";
+    const update = async (after) => {
+      const data = await call(`${root.dataset.updatesUrl}?nach=${after}${from}`);
+      checkAnswer(data, mine);
+      const known = new Set([...shown.keys(), ...data.results.map((item) => item.id)]);
+      return { data, complete: data.ids.every((id) => known.has(id)) };
+    };
+    let { data, complete } = await update(lastId);
+    if (!complete) {
+      ({ data, complete } = await update(0)); // Eine Nachricht wurde verspätet gespeichert.
     }
     const visible = new Set(data.ids);
-    log.querySelectorAll("[data-message-id]").forEach((row) => {
-      if (!visible.has(Number(row.dataset.messageId))) {
-        row.remove();
-      }
-    });
+    const latest = new Set(data.results.map((item) => item.id));
+    const vanished = [...shown.keys()].filter((id) => !visible.has(id));
+    vanished.forEach((id) => gone.add(id));
+    // Nach langer Pause fehlt ein Stück dazwischen: mit den neuesten neu beginnen.
+    const dropped = complete ? vanished : [...shown.keys()].filter((id) => !latest.has(id));
+    if (!complete || (!first && "has_more" in data)) {
+      hasMore = data.has_more;
+    }
+    keepPlace(() => dropped.forEach(removeMessage));
+    delivered.filter((job) => !visible.has(job.id)).forEach(dropJob); // gleich wieder gelöscht
     await setMembers(data.members);
     if (mine !== session) {
       throw new Stopped();
@@ -397,31 +586,15 @@ document.addEventListener("DOMContentLoaded", () => {
       throw new Stopped();
     }
     await show(data.results);
-    settleUnsure();
-  }
-
-  /** Die Antwort ging verloren, die Nachricht nicht: Entwurf leeren statt doppelt senden. */
-  function settleUnsure() {
-    if (!unsure || !unsure.arrived) {
-      return;
+    if (mine !== session) {
+      throw new Stopped();
     }
-    if (input.value.trim() === unsure.text) {
-      clearDraft();
-    }
-    unsure = null;
-  }
-
-  function clearDraft() {
-    input.value = "";
-    if (media) {
-      media.reset();
-    }
-    say("");
+    cursor = state.cursor;
   }
 
   /** Nie zwei Anfragen gleichzeitig: Wer dazukommt, wartet auf die laufende. */
   function refresh() {
-    refreshing = refreshing || load().finally(() => {
+    refreshing = refreshing || exclusively(load).finally(() => {
       refreshing = null;
     });
     return refreshing;
@@ -435,14 +608,14 @@ document.addEventListener("DOMContentLoaded", () => {
     return refresh();
   }
 
+  let pollFailed = false;
+
   function plan() {
     window.clearTimeout(timer);
     if (privateJwk && !ended && !document.hidden) {
-      timer = window.setTimeout(poll, POLL_MS);
+      timer = window.setTimeout(poll, pollFailed ? RETRY_MS : POLL_MS);
     }
   }
-
-  let pollFailed = false;
 
   async function poll() {
     try {
@@ -451,6 +624,7 @@ document.addEventListener("DOMContentLoaded", () => {
         pollFailed = false;
         say("");
       }
+      markRead();
     } catch (error) {
       if (!(error instanceof Stopped)) {
         pollFailed = true;
@@ -460,17 +634,187 @@ document.addEventListener("DOMContentLoaded", () => {
     plan();
   }
 
+  /** Eigener Lesestand; niemand sonst sieht ihn. Nur, was wirklich auf dem Bildschirm steht. */
+  function markRead() {
+    if (!privateJwk || ended || document.hidden || !stick || !lastId || readId === lastId) {
+      return;
+    }
+    const id = lastId;
+    readId = id;
+    call(urls.readUrl, { scope, message_id: id }, true).catch(() => {
+      if (readId === id) {
+        readId = 0; // beim nächsten Nachladen noch einmal
+      }
+    });
+  }
+
+  // --- Aktionen an einer Nachricht -------------------------------------------------------------
+
+  function setReply(id) {
+    replyId = id;
+    replyBar.hidden = !id;
+    replyText.textContent = id ? quoteOf(id) : "";
+  }
+
+  function closeDialogs() {
+    chosen = null;
+    [actions, report].forEach((dialog) => dialog.open && dialog.close());
+    find("report-text").textContent = "";
+  }
+
+  function openActions(entry) {
+    const own = entry.item.is_own;
+    chosen = entry;
+    find("actions-title").textContent = `${entry.item.author_name || ""}, ${timeFormat.format(new Date(entry.item.created_at))}`;
+    find("do-reply").hidden = compose.hidden;
+    find("do-copy").hidden = entry.plain === null || !textOf(entry.plain);
+    find("do-delete").hidden = !own;
+    find("do-report").hidden = own;
+    find("do-hide").hidden = own || !root.dataset.hideUrl;
+    actions.showModal();
+  }
+
+  /** Knopf im Aktionsdialog: schließt ihn und meldet Fehler über dem Verlauf. */
+  function onAction(name, run) {
+    find(name).addEventListener("click", async () => {
+      const entry = chosen;
+      closeDialogs();
+      if (!entry) {
+        return;
+      }
+      try {
+        await run(entry);
+      } catch (error) {
+        if (!(error instanceof Stopped)) {
+          say(error.message);
+        }
+      }
+    });
+  }
+
+  async function erase(entry, url, payload) {
+    await call(url, payload, true);
+    keepPlace(() => {
+      gone.add(entry.item.id);
+      removeMessage(entry.item.id);
+      drawThread();
+    });
+    log.focus({ preventScroll: true });
+  }
+
+  onAction("do-reply", (entry) => {
+    setReply(entry.item.id);
+    input.focus();
+  });
+  onAction("do-copy", async (entry) => {
+    try {
+      await navigator.clipboard.writeText(textOf(entry.plain));
+    } catch (_error) {
+      throw new Error(wbT("chat_copy_failed", "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand."));
+    }
+    say(wbT("copied", "Kopiert"));
+  });
+  onAction("do-delete", async (entry) => {
+    if (window.confirm(wbT("chat_delete_confirm", "Diese Nachricht für alle löschen? Text und Datei werden entfernt."))) {
+      await erase(entry, urls.deleteUrl, { scope, message_id: entry.item.id });
+    }
+  });
+  onAction("do-hide", async (entry) => {
+    if (window.confirm(wbT("chat_hide_confirm", "Diese Nachricht für alle ausblenden? Eine Datei daran wird gelöscht."))) {
+      await erase(entry, root.dataset.hideUrl.replace("/0/", `/${entry.item.id}/`), {});
+    }
+  });
+  onAction("do-report", (entry) => {
+    chosen = entry;
+    find("report-form").reset();
+    find("report-error").textContent = "";
+    find("report-text").textContent = reportText(entry) || wbT("chat_report_no_text", "Kein Text. Es wird nur die Meldung selbst geschickt.");
+    report.showModal();
+  });
+  find("actions-close").addEventListener("click", closeDialogs);
+  find("report-cancel").addEventListener("click", closeDialogs);
+  find("reply-cancel").addEventListener("click", () => {
+    setReply(0);
+    input.focus();
+  });
+
+  function reportText(entry) {
+    const text = entry.plain === null ? "" : textOf(entry.plain).replaceAll("\0", "");
+    return Array.from(text).slice(0, REPORT_TEXT_MAX).join("");
+  }
+
+  let reporting = false;
+  find("report-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const entry = chosen;
+    const reason = find("report-form").querySelector("[name='reason']:checked");
+    if (!entry || !reason || reporting) {
+      return;
+    }
+    reporting = true;
+    try {
+      await call(urls.reportUrl, { scope, message_id: entry.item.id, reason: reason.value, text: reportText(entry) }, true);
+      closeDialogs();
+      say(wbT("chat_reported", "Danke. Die Meldung ist bei der Verwaltung deiner Wache."));
+    } catch (error) {
+      if (!(error instanceof Stopped)) {
+        find("report-error").textContent = error.message;
+      }
+    } finally {
+      reporting = false;
+    }
+  });
+
+  // --- Blockieren (nur Einzelchat) -----------------------------------------------------------------
+
+  function showBlocked(blocked) {
+    blockedNote.hidden = !blocked;
+    compose.hidden = blocked;
+    find("block").hidden = blocked;
+  }
+
+  async function setBlocked(blocked) {
+    try {
+      await call(urls.blockUrl, { user_id: peerId, blocked }, true);
+      showBlocked(blocked);
+      say("");
+      (blocked ? find("unblock") : input).focus();
+    } catch (error) {
+      if (!(error instanceof Stopped)) {
+        say(error.message);
+      }
+    }
+  }
+
+  if (peerId) {
+    showBlocked(urls.blocked === "1");
+    find("block").addEventListener("click", () => {
+      if (window.confirm(wbT("chat_block_confirm", "Diese Person blockieren? Ihr könnt euch dann hier nicht mehr schreiben. Wachenchat und Gruppen bleiben, wie sie sind."))) {
+        setBlocked(true);
+      }
+    });
+    find("unblock").addEventListener("click", () => setBlocked(false));
+  }
+
   // --- Sperren und Entsperren --------------------------------------------------------------
 
   function wipe() {
     session += 1;
     privateJwk = null;
-    unsure = null;
+    outbox.forEach((job) => job.row.remove());
+    outbox = [];
+    shown.clear();
+    gone.clear();
+    cursor = null;
     lastId = 0;
+    readId = 0;
     stick = true;
     window.clearTimeout(timer);
-    log.querySelectorAll("[data-message-id]").forEach((row) => row.remove());
-    input.value = "";
+    messageRows().forEach((row) => row.remove());
+    closeDialogs();
+    setReply(0);
+    drawDays();
+    setDraft("");
     newer.hidden = true;
     if (media) {
       media.reset();
@@ -506,6 +850,7 @@ document.addEventListener("DOMContentLoaded", () => {
     thread.hidden = false;
     say("");
     const mine = session;
+    hasMore = urls.hasMore === "1";
     log.setAttribute("aria-busy", "true");
     await show(JSON.parse(root.querySelector("[data-feed-json]").textContent || "[]"));
     log.removeAttribute("aria-busy");
@@ -561,23 +906,72 @@ document.addEventListener("DOMContentLoaded", () => {
     return ready.map((member) => ({ user_id: member.user_id, public_jwk: member.public_jwk }));
   }
 
-  compose.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const text = input.value.trim();
-    if (sending || !privateJwk || (!text && !(media && media.pending()))) {
-      return;
-    }
-    sending = true;
-    const mine = session;
-    input.readOnly = true;
-    submit.setAttribute("aria-disabled", "true");
-    say(wbT("chat_sending", "Wird gesendet …"));
+  function setDraft(text) {
+    input.value = text;
+    showCount();
+  }
+
+  /** Zeigt die Länge erst kurz vor der Grenze; das Feld nimmt danach nichts mehr an. */
+  function showCount() {
+    const near = input.maxLength > 0 && input.value.length >= input.maxLength * 0.9;
+    counter.textContent = near
+      ? wbT("chat_length", "%(count)s von %(max)s Zeichen")
+          .replace("%(count)s", input.value.length)
+          .replace("%(max)s", input.maxLength)
+      : "";
+  }
+
+  input.addEventListener("input", showCount);
+
+  function dropJob(job) {
+    job.row.remove();
+    outbox = outbox.filter((other) => other !== job);
+  }
+
+  /** Eigene Nachricht sofort anzeigen; ``client_id`` bleibt bei jedem Versuch gleich. */
+  function newJob(text, file, replyTo) {
+    const own = members.find((member) => member.user_id === viewerId);
+    const parts = bubble({ own: true, author: own ? own.label : "", createdAt: new Date().toISOString(), replyTo });
+    const job = {
+      id: 0, clientId: crypto.randomUUID(), text, file, replyTo, consent, ciphertexts: new Set(),
+      row: parts.row, quote: parts.quote,
+      state: element("p", "chat-state"), choices: element("div", "chat-actions"),
+    };
+    job.row.classList.add("is-pending");
+    parts.text.textContent = text;
+    parts.text.hidden = !text;
+    job.choices.append(
+      actionButton(wbT("chat_resend", "Erneut senden"), () => {
+        job.consent = consent;
+        enqueue(job);
+      }),
+      actionButton(wbT("chat_discard", "Verwerfen"), () => {
+        dropJob(job);
+        drawThread();
+        input.focus();
+      }),
+    );
+    parts.body.append(...(file ? [element("p", "chat-media-note", file.label)] : []), job.state, job.choices);
+    outbox.push(job);
+    log.append(job.row);
+    return job;
+  }
+
+  function setState(job, text, failed = false) {
+    job.state.textContent = text;
+    job.row.classList.toggle("is-failed", failed);
+    job.choices.hidden = !failed;
+  }
+
+  function enqueue(job) {
+    setState(job, wbT("chat_sending", "Wird gesendet …"));
+    queue = queue.then(() => deliver(job));
+    return queue;
+  }
+
+  /** Letzte Prüfung vor dem Verschlüsseln; wirft ``Held``, wenn der Nutzer erst entscheiden muss. */
+  function checkedRecipients() {
     try {
-      // Empfänger unmittelbar vorher holen: Gruppen und Schlüssel ändern sich.
-      await refreshNow();
-      if (!input.value.trim() && !(media && media.pending())) {
-        return; // Der letzte Versuch war doch angekommen.
-      }
       // Neue Leser zuerst nennen; das zweite Senden gilt als Zustimmung.
       if (arriving.some((member) => !askedFor.has(member.user_id))) {
         askedFor = new Set(arriving.map((member) => member.user_id));
@@ -589,39 +983,99 @@ document.addEventListener("DOMContentLoaded", () => {
         arriving = [];
         askedFor.clear();
       }
-      let payload;
-      if (media && media.pending()) {
-        const prepared = await media.send(text);
-        payload = await kit.encryptForRecipients(prepared.plaintext, recipients);
-        payload.media_ids = prepared.mediaIds;
-      } else {
-        payload = await kit.encryptForRecipients(text, recipients);
+      return recipients;
+    } catch (error) {
+      consent += 1; // Was schon wartet, hat der Nutzer ohne diesen Hinweis abgeschickt.
+      throw new Held(error.message);
+    }
+  }
+
+  async function deliver(job) {
+    const mine = session;
+    if (!outbox.includes(job)) {
+      return;
+    }
+    try {
+      // Empfänger unmittelbar vorher holen: Gruppen und Schlüssel ändern sich.
+      await refreshNow();
+      if (!outbox.includes(job)) {
+        return; // Der letzte Versuch war doch angekommen.
       }
+      if (job.consent !== consent) {
+        throw new Held(wbT("chat_held", "Bitte zuerst den Hinweis prüfen, dann erneut senden."));
+      }
+      const recipients = checkedRecipients();
+      let plain = job.text;
+      if (job.file) {
+        job.upload = job.upload || await job.file.send(job.text, (text) => setState(job, text));
+        plain = job.upload.plaintext;
+      }
+      const payload = await kit.encryptForRecipients(plain, recipients);
       if (mine !== session) {
         throw new Stopped();
       }
-      unsure = { ciphertext: payload.ciphertext, text, arrived: false };
-      await call(window.location.pathname, payload);
-      unsure = null;
-      clearDraft();
-      stick = true;
+      payload.client_id = job.clientId;
+      if (job.upload) {
+        payload.media_ids = job.upload.mediaIds;
+      }
+      if (job.replyTo && !gone.has(job.replyTo)) {
+        payload.reply_to = job.replyTo;
+      }
+      job.ciphertexts.add(payload.ciphertext);
+      setState(job, wbT("chat_sending", "Wird gesendet …"));
+      job.id = (await call(window.location.pathname, payload)).id;
+      if (mine !== session) {
+        throw new Stopped();
+      }
+      setState(job, `✓ ${wbT("chat_sent", "Gesendet")}`);
+      say("");
       await poll();
     } catch (error) {
-      if (unsure) {
-        await refreshNow().catch(() => {});
+      if (error.unanswered && job.ciphertexts.size) {
+        await refreshNow().catch(() => {}); // Vielleicht ging nur die Antwort verloren.
       }
-      if (!(error instanceof Stopped) && mine === session && (input.value.trim() || (media && media.pending()))) {
-        say(`${wbT("send_failed", "Senden fehlgeschlagen.")} ${error.message || ""}`);
-        status.scrollIntoView({ block: "center" });
+      if (error instanceof Stopped || mine !== session || !outbox.includes(job)) {
+        return;
       }
-    } finally {
-      sending = false;
-      input.readOnly = false;
-      submit.removeAttribute("aria-disabled");
-      if (privateJwk) {
-        input.focus({ preventScroll: true });
+      if (!error.unanswered) {
+        job.upload = null; // Der Server hat abgelehnt; die Datei kann der Grund sein.
       }
+      fail(job, error);
     }
+  }
+
+  function fail(job, error) {
+    say(`${wbT("send_failed", "Senden fehlgeschlagen.")} ${error.message || ""}`);
+    if (error instanceof Held && !job.file && !input.value && !replyId && !(media && media.pending())) {
+      // Nichts ging hinaus: Text zurück ins Schreibfeld, neben den Hinweis.
+      dropJob(job);
+      setDraft(job.text);
+      setReply(job.replyTo);
+      drawThread();
+      status.scrollIntoView({ block: "center" });
+      return;
+    }
+    setState(job, `${wbT("chat_failed", "Nicht gesendet.")} ${error.message || ""}`, true);
+    if (stick) {
+      toEnd();
+    }
+  }
+
+  compose.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const text = input.value.trim();
+    const withFile = Boolean(media && media.pending());
+    if (!privateJwk || (!text && !withFile)) {
+      return;
+    }
+    const job = newJob(text, withFile ? media.take() : null, replyId);
+    setDraft("");
+    setReply(0);
+    const sent = enqueue(job);
+    drawThread();
+    toEnd();
+    input.focus({ preventScroll: true });
+    await sent;
   });
 
   // --- Seite --------------------------------------------------------------------------------------
@@ -630,8 +1084,13 @@ document.addEventListener("DOMContentLoaded", () => {
     stick = log.scrollHeight - log.scrollTop - log.clientHeight < NEAR_END_PX;
     if (stick) {
       newer.hidden = true;
+      markRead();
+    }
+    if (log.scrollTop < NEAR_START_PX) {
+      loadOlder();
     }
   }, { passive: true });
+  older.addEventListener("click", loadOlder);
   // Bilder wachsen erst beim Laden; am Ende bleiben, wer am Ende war.
   log.addEventListener("load", () => {
     if (stick) {
@@ -640,6 +1099,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }, true);
   newer.addEventListener("click", () => {
     toEnd();
+    markRead();
     log.focus();
   });
 
@@ -647,6 +1107,17 @@ document.addEventListener("DOMContentLoaded", () => {
     window.clearTimeout(timer);
     if (!document.hidden && privateJwk && !ended) {
       poll();
+    }
+  });
+  window.addEventListener("online", () => {
+    if (pollFailed && !document.hidden) {
+      poll();
+    }
+  });
+  // Es gibt keine Warteschlange über das Neuladen hinaus.
+  window.addEventListener("beforeunload", (event) => {
+    if (outbox.some((job) => !job.id)) {
+      event.preventDefault();
     }
   });
   window.addEventListener("pagehide", wipe);

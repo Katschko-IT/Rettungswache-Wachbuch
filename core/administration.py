@@ -174,6 +174,14 @@ RIGHTS = (
         target="chat_message",
     ),
     Right(
+        "chat_reports",
+        "daily",
+        _("Gemeldete Chatnachrichten lesen"),
+        from_view("administration_chat_reports"),
+        "administration_chat_reports",
+        "chat_enabled",
+    ),
+    Right(
         "calendar_create",
         "daily",
         _("Termine eintragen"),
@@ -871,6 +879,15 @@ ENTRIES = (
         _("Lagerorte, Artikel, Bestand, Medizingeräte und Fahrzeuge aus einer CSV-Datei übernehmen."),
         "masterdata_import",
         ADMIN,
+    ),
+    Entry(
+        "chat_reports",
+        "content",
+        _("Gemeldete Chatnachrichten"),
+        _("Nachrichten, die jemand aus dem Chat an euch gemeldet hat."),
+        "administration_chat_reports",
+        ADMIN,
+        modules=("chat_enabled",),
     ),
     # 4 Wachenterminal, Display und App
     Entry(

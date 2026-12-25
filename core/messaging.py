@@ -11,10 +11,11 @@ from django.core.exceptions import ValidationError
 from django.db import connection
 
 from .access import CONTENT_ROLES
-from .models import UserCryptoIdentity
+from .models import ChatBlock, UserCryptoIdentity
 
 B64_RE = re.compile(r"[A-Za-z0-9_\-=]+")
-MAX_CIPHER_CHARS = 8000
+# Für 2.000 Zeichen: bis zu 6 Byte je Zeichen in JSON, dazu Angaben zur Datei, Prüfwert und base64.
+MAX_CIPHER_CHARS = 18_000
 MAX_WRAPS = 80
 # Felder, in denen ein alter oder fehlerhafter Client Lesbares mitschicken könnte.
 PLAINTEXT_FIELDS = ("body", "legacy_body", "text", "plaintext", "message", "subject", "passphrase", "private_jwk")
@@ -71,6 +72,16 @@ def station_content_users(station):
         )
         .distinct()
         .order_by("first_name", "username")
+    )
+
+
+def conversation_blockers(conversation) -> set[int]:
+    """Wer von beiden den Einzelchat gesperrt hat; Senden und Push ruhen dann in beide Richtungen."""
+    pair = (conversation.user_low_id, conversation.user_high_id)
+    return set(
+        ChatBlock.objects.filter(
+            station_id=conversation.station_id, blocker_id__in=pair, blocked_id__in=pair
+        ).values_list("blocker_id", flat=True)
     )
 
 

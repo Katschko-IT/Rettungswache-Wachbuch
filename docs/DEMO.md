@@ -1,6 +1,6 @@
 # Demo-Modus mit Musterdaten
 
-Stand: 24. Dezember 2026 (Server 0.29.0).
+Stand: 24. Dezember 2026 (Server 0.30.0).
 
 Für lokale Tests und Vorführungen kann Wachbuch mit fiktiven Musterdaten
 gestartet werden. **Nicht für Produktivsysteme.**

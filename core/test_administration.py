@@ -23,6 +23,7 @@ from core.integration_models import IntegrationConfig
 from core.models import (
     ApiToken,
     CalendarFeedToken,
+    ChatReport,
     Checklist,
     ChecklistItem,
     EmployeeActivation,
@@ -483,6 +484,15 @@ def fill(station, tag, amount=1, *, by):
             user=user, label=name, token_prefix="abc", token_hash=f"a-{name:x<60}", last_used_at=now
         )
         CalendarFeedToken.objects.create(station=station, label=name, token=name, created_by=by)
+        ChatReport.objects.create(
+            station=station,
+            reporter=user,
+            reported=by,
+            scope=ChatReport.Scope.STATION,
+            message_id=number + 1,
+            message_created_at=now,
+            reason=ChatReport.Reason.OTHER,
+        )
 
 
 @override_settings(TERMINAL_ENABLED=True, MFA_ENABLED=True)
