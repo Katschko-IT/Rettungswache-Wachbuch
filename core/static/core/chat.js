@@ -301,7 +301,7 @@ document.addEventListener("DOMContentLoaded", () => {
     avatar.setAttribute("aria-hidden", "true");
     if (hasAvatar) {
       const image = document.createElement("img");
-      image.src = root.dataset.avatarUrl.replace("/0/", `/${authorId}/`);
+      image.src = `/konto/avatar/${Number(authorId)}/`;
       image.alt = "";
       image.width = 40;
       image.height = 40;

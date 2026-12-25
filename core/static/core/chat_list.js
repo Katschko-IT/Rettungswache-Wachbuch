@@ -58,7 +58,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function row(item, text) {
     const link = element("a", "list-row");
-    link.href = item.url;
+    // Fester Anfang: Der Verweis bleibt immer auf der eigenen Adresse.
+    link.href = `/chat/${item.url.replace(/^\/chat\//, "")}`;
     const time = document.createElement("time");
     time.dateTime = item.updated_at;
     time.textContent = timeLabel(new Date(item.updated_at));
