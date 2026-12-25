@@ -77,6 +77,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let lastId = 0;
   let timer = 0;
   let refreshing = null;
+  let loading = Promise.resolve(); // Nachladen und Hochblättern laufen nacheinander
   let cursor = null; // Stand des Servers, zu dem der Verlauf gehört
   let hasMore = false;
   let loadingOlder = false;
@@ -499,22 +500,21 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  /** Beide Abläufe vergleichen den Verlauf mit der Antwort; gleichzeitig entfernten sie Nachrichten des anderen. */
+  function exclusively(run) {
+    const result = loading.then(run);
+    loading = result.catch(() => {});
+    return result;
+  }
+
   async function loadOlder() {
-    const [first] = messageRows();
-    if (loadingOlder || !hasMore || !first || !privateJwk || ended) {
+    if (loadingOlder || !hasMore || !privateJwk || ended) {
       return;
     }
-    const mine = session;
     loadingOlder = true;
     older.textContent = wbT("chat_older_loading", "Ältere Nachrichten werden geladen …");
     try {
-      const data = await call(`${root.dataset.updatesUrl}?before=${rowId(first)}`);
-      checkAnswer(data, mine);
-      hasMore = data.has_more;
-      if (!hasMore && document.activeElement === older) {
-        log.focus({ preventScroll: true });
-      }
-      await show(data.results, true);
+      await exclusively(loadPageBefore);
     } catch (error) {
       if (!(error instanceof Stopped)) {
         say(`${wbT("chat_older_failed", "Ältere Nachrichten konnten nicht geladen werden.")} ${error.message}`);
@@ -523,6 +523,21 @@ document.addEventListener("DOMContentLoaded", () => {
       loadingOlder = false;
       older.textContent = wbT("chat_older", "Ältere Nachrichten laden");
     }
+  }
+
+  async function loadPageBefore() {
+    const [first] = messageRows(); // erst jetzt: Das Nachladen davor kann den Verlauf geändert haben
+    if (!hasMore || !first || !privateJwk || ended) {
+      return;
+    }
+    const mine = session;
+    const data = await call(`${root.dataset.updatesUrl}?before=${rowId(first)}`);
+    checkAnswer(data, mine);
+    hasMore = data.has_more;
+    if (!hasMore && document.activeElement === older) {
+      log.focus({ preventScroll: true });
+    }
+    await show(data.results, true);
   }
 
   // --- Nachladen ----------------------------------------------------------------------
@@ -579,7 +594,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /** Nie zwei Anfragen gleichzeitig: Wer dazukommt, wartet auf die laufende. */
   function refresh() {
-    refreshing = refreshing || load().finally(() => {
+    refreshing = refreshing || exclusively(load).finally(() => {
       refreshing = null;
     });
     return refreshing;

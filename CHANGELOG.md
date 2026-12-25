@@ -23,8 +23,10 @@
   gesendet“ mit „Erneut senden“) und kommen beim anderen nach etwa drei Sekunden an. Neu sind
   eine Liste aller Chats mit ungelesenen Nachrichten, Tageslinien, Nachladen älterer
   Nachrichten beim Hochblättern sowie Antworten, Kopieren, Löschen, Melden und Blockieren.
-- **Hintergrundbild im Chat (Web):** Die Auswahl ist vorbereitet und bleibt im Browser. Bis die
-  Bilder mitgeliefert werden, gibt es nur „Ohne“ (Liste: `core/chat_backgrounds.py`).
+- **Hintergrundbild im Chat (Web):** sechs ruhige Bilder, je für die helle und dunkle Ansicht.
+  Die Auswahl bleibt im Browser; Standard ist „Ohne“ (Liste: `core/chat_backgrounds.py`).
+- **Datenschutztexte im Chat** nennen jetzt gemeldete Nachrichten, den eigenen Lesestand und
+  Sperren: wer sie sehen kann und wie lange eine Meldung bleibt.
 - Migrationen: `0092_chat_schneller_und_bequemer` (additiv) und
   `0093_chat_lesestand_beginnt_jetzt` (Lesestände, wiederholbar).
 

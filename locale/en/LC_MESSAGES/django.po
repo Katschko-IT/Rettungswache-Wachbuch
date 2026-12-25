@@ -1911,6 +1911,11 @@ msgstr "Post notices on the pinboard"
 msgid "Aushänge oben anpinnen"
 msgstr "Pin notices to the top"
 
+#: templates/core/_chat_privacy.html
+#: templates/core/privacy.html
+msgid "Ausnahme: Wer eine Chatnachricht meldet, schickt ihren Wortlaut lesbar an die Master-Admins der Wache. Auch wer den Server betreibt, kann ihn dann lesen, ebenso in Backups. Die Meldung wird 30 Tage nach dem Erledigen gelöscht, spätestens nach 180 Tagen. Sie bleibt auch, wenn die Nachricht gelöscht wird."
+msgstr "Exception: whoever reports a chat message sends its wording in readable form to the station's master admins. Whoever runs the server can then read it too, including in backups. The report is deleted 30 days after it has been dealt with, after 180 days at the latest. It remains even if the message is deleted."
+
 #: wiki/forms.py
 msgid "Aussagekräftiger Titel des Eintrags (max. 160 Zeichen)."
 msgstr "Descriptive title of the entry (max. 160 characters)."
@@ -2647,8 +2652,8 @@ msgid "Betreff des Mangels"
 msgstr "Subject of the defect"
 
 #: templates/core/privacy.html
-msgid "Betreiber und Admins können den Inhalt aus der Datenbank und aus Backups nicht lesen, solange deine Passphrase stark und geheim ist. Sichtbar bleibt, wer wem wann schreibt, wer in welcher Gruppe ist, wie die Gruppe heißt und wie groß Nachrichten und Dateien sind. Im Browser kommt auch das Programm vom Server; für Vertrauliches ist die installierte App der stärkere Weg. Vergisst du die Passphrase, sind alte Nachrichten verloren."
-msgstr "Operators and admins cannot read the content from the database or backups as long as your passphrase is strong and secret. Still visible: who writes to whom and when, who is in which group, the group name, and the size of messages and files. In the browser the program itself also comes from the server; for confidential matters the installed app is the stronger way. If you forget the passphrase, old messages are lost."
+msgid "Betreiber und Admins können den Inhalt aus der Datenbank und aus Backups nicht lesen, solange deine Passphrase stark und geheim ist. Sichtbar bleibt, wer wem wann schreibt, wer in welcher Gruppe ist, wie die Gruppe heißt und wie groß Nachrichten und Dateien sind. Wer den Server betreibt, sieht in der Datenbank auch, bis wohin du gelesen und wen du blockiert hast; andere im Chat und die Verwaltung sehen das nicht. Im Browser kommt auch das Programm vom Server; für Vertrauliches ist die installierte App der stärkere Weg. Vergisst du die Passphrase, sind alte Nachrichten verloren."
+msgstr "Operators and admins cannot read the content from the database or backups as long as your passphrase is strong and secret. Still visible: who writes to whom and when, who is in which group, the group name, and the size of messages and files. Whoever runs the server can also see in the database how far you have read and whom you have blocked; others in the chat and the administration cannot see this. In the browser the program itself also comes from the server; for confidential matters the installed app is the stronger way. If you forget the passphrase, old messages are lost."
 
 #: core/setup_views.py
 #: templates/core/setup_wizard.html
@@ -3172,6 +3177,10 @@ msgstr "Blue · individual / monthly"
 #: templates/errors/429.html
 msgid "Bleibt das Problem bestehen? Wende dich an die Leitung oder Administration deiner Wache und nenne die Korrelations-ID."
 msgstr "Does the problem persist? Contact the management or administrator of your station and give them the correlation ID."
+
+#: core/chat_backgrounds.py
+msgid "Blätter"
+msgstr "Leaves"
 
 #: templates/errors/400.html
 #: templates/errors/403.html
@@ -5970,6 +5979,10 @@ msgstr "Held on"
 #: templates/core/safety_session_signlist.html
 msgid "Durchgeführt am %(day)s"
 msgstr "Held on %(day)s"
+
+#: core/chat_backgrounds.py
+msgid "Dünen"
+msgstr "Dunes"
 
 #: core/audit_labels.py
 #: core/data_flows.py
@@ -9160,6 +9173,10 @@ msgstr "At most 80 characters."
 msgid "Höchstens fünf Adressen."
 msgstr "Five addresses at most."
 
+#: core/chat_backgrounds.py
+msgid "Höhenlinien"
+msgstr "Contour lines"
+
 #: coffee/forms.py
 #: core/forms.py
 #: templates/core/coffee.html
@@ -12331,6 +12348,10 @@ msgstr "Names are hidden. The station can switch them on under Settings."
 msgid "Namen sind ausgeblendet: Die Wache hat keine Vereinbarung mit der Beschäftigtenvertretung hinterlegt. Sichtbar sind nur Anzahl und Quote; die Erinnerung an offene Personen funktioniert trotzdem, ohne Namen zu nennen."
 msgstr "Names are hidden: the station has not recorded an agreement with the employee representation. Only the count and the quota are visible; the reminder to people who have not yet confirmed still works without naming anyone."
 
+#: core/chat_backgrounds.py
+msgid "Nebel"
+msgstr "Mist"
+
 #: core/fleet_forms.py
 #: core/mpg_forms.py
 #: safety/forms.py
@@ -13452,6 +13473,10 @@ msgstr "PZN of an existing article; takes precedence over the name."
 #: templates/core/warehouse_item_form.html
 msgid "Packungs- / Zähleinheit:"
 msgstr "Pack / counting unit:"
+
+#: core/chat_backgrounds.py
+msgid "Papier"
+msgstr "Paper"
 
 #: core/administration.py
 #: core/paper_views.py
@@ -15115,8 +15140,8 @@ msgid "Sicherung"
 msgstr "Backup"
 
 #: templates/core/_chat_privacy.html
-msgid "Sichtbar bleibt: wer wem wann schreibt, wer in welcher Gruppe ist, wie die Gruppe heißt und wie groß Nachrichten und Dateien sind."
-msgstr "Still visible: who writes to whom and when, who is in which group, the group name, and the size of messages and files."
+msgid "Sichtbar bleibt: wer wem wann schreibt, wer in welcher Gruppe ist, wie die Gruppe heißt und wie groß Nachrichten und Dateien sind. Wer den Server betreibt, sieht in der Datenbank auch, bis wohin du gelesen und wen du blockiert hast; andere im Chat und die Verwaltung sehen das nicht."
+msgstr "Still visible: who writes to whom and when, who is in which group, the group name, and the size of messages and files. Whoever runs the server can also see in the database how far you have read and whom you have blocked; others in the chat and the administration cannot see this."
 
 #: core/forms.py
 msgid "Sichtbar für alle im Team. Alle Angaben sind freiwillig."
@@ -16056,8 +16081,8 @@ msgid "Tragentisch 10g (DIN EN 1789)"
 msgstr "Stretcher table 10g (DIN EN 1789)"
 
 #: templates/core/it_privacy.html
-msgid "Transport per HTTPS. Zwei-Faktor-Geheimnisse liegen mit AES-256-GCM verschlüsselt in der Datenbank. Chat, Privatnachrichten und Post werden im Browser Ende-zu-Ende verschlüsselt (AES-256-GCM, ECDH P-256): Datenbank und Backups enthalten nur Chiffretext. Der ausgelieferte Webclient und der Server bleiben dabei Teil des Vertrauensmodells."
-msgstr "Transport via HTTPS. Two-factor secrets are stored encrypted with AES-256-GCM in the database. Chat, private messages and mail are end-to-end encrypted in the browser (AES-256-GCM, ECDH P-256): the database and backups only contain ciphertext. The delivered web client and the server remain part of the trust model."
+msgid "Transport per HTTPS. Zwei-Faktor-Geheimnisse liegen mit AES-256-GCM verschlüsselt in der Datenbank. Chat, Privatnachrichten und Post werden im Browser Ende-zu-Ende verschlüsselt (AES-256-GCM, ECDH P-256): Datenbank und Backups enthalten nur Chiffretext, außer bewusst gemeldeten Chatnachrichten. Der ausgelieferte Webclient und der Server bleiben dabei Teil des Vertrauensmodells."
+msgstr "Transport via HTTPS. Two-factor secrets are stored encrypted with AES-256-GCM in the database. Chat, private messages and mail are end-to-end encrypted in the browser (AES-256-GCM, ECDH P-256): the database and backups only contain ciphertext, except for chat messages reported deliberately. The delivered web client and the server remain part of the trust model."
 
 #: templates/core/help_index.html
 msgid "Treffer für „%(help_query)s“"
@@ -17282,6 +17307,10 @@ msgstr "What would you like from Staffeta?"
 #: core/administration.py
 msgid "Was über das Formular „Feedback“ eingegangen ist."
 msgstr "What came in through the feedback form."
+
+#: core/chat_backgrounds.py
+msgid "Wasser"
+msgstr "Water"
 
 #: templates/core/landing.html
 msgid "Web und Apps"

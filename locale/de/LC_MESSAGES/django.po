@@ -1911,6 +1911,11 @@ msgstr "Aushänge an die Pinnwand hängen"
 msgid "Aushänge oben anpinnen"
 msgstr "Aushänge oben anpinnen"
 
+#: templates/core/_chat_privacy.html
+#: templates/core/privacy.html
+msgid "Ausnahme: Wer eine Chatnachricht meldet, schickt ihren Wortlaut lesbar an die Master-Admins der Wache. Auch wer den Server betreibt, kann ihn dann lesen, ebenso in Backups. Die Meldung wird 30 Tage nach dem Erledigen gelöscht, spätestens nach 180 Tagen. Sie bleibt auch, wenn die Nachricht gelöscht wird."
+msgstr "Ausnahme: Wer eine Chatnachricht meldet, schickt ihren Wortlaut lesbar an die Master-Admins der Wache. Auch wer den Server betreibt, kann ihn dann lesen, ebenso in Backups. Die Meldung wird 30 Tage nach dem Erledigen gelöscht, spätestens nach 180 Tagen. Sie bleibt auch, wenn die Nachricht gelöscht wird."
+
 #: wiki/forms.py
 msgid "Aussagekräftiger Titel des Eintrags (max. 160 Zeichen)."
 msgstr "Aussagekräftiger Titel des Eintrags (max. 160 Zeichen)."
@@ -2647,8 +2652,8 @@ msgid "Betreff des Mangels"
 msgstr "Betreff des Mangels"
 
 #: templates/core/privacy.html
-msgid "Betreiber und Admins können den Inhalt aus der Datenbank und aus Backups nicht lesen, solange deine Passphrase stark und geheim ist. Sichtbar bleibt, wer wem wann schreibt, wer in welcher Gruppe ist, wie die Gruppe heißt und wie groß Nachrichten und Dateien sind. Im Browser kommt auch das Programm vom Server; für Vertrauliches ist die installierte App der stärkere Weg. Vergisst du die Passphrase, sind alte Nachrichten verloren."
-msgstr "Betreiber und Admins können den Inhalt aus der Datenbank und aus Backups nicht lesen, solange deine Passphrase stark und geheim ist. Sichtbar bleibt, wer wem wann schreibt, wer in welcher Gruppe ist, wie die Gruppe heißt und wie groß Nachrichten und Dateien sind. Im Browser kommt auch das Programm vom Server; für Vertrauliches ist die installierte App der stärkere Weg. Vergisst du die Passphrase, sind alte Nachrichten verloren."
+msgid "Betreiber und Admins können den Inhalt aus der Datenbank und aus Backups nicht lesen, solange deine Passphrase stark und geheim ist. Sichtbar bleibt, wer wem wann schreibt, wer in welcher Gruppe ist, wie die Gruppe heißt und wie groß Nachrichten und Dateien sind. Wer den Server betreibt, sieht in der Datenbank auch, bis wohin du gelesen und wen du blockiert hast; andere im Chat und die Verwaltung sehen das nicht. Im Browser kommt auch das Programm vom Server; für Vertrauliches ist die installierte App der stärkere Weg. Vergisst du die Passphrase, sind alte Nachrichten verloren."
+msgstr "Betreiber und Admins können den Inhalt aus der Datenbank und aus Backups nicht lesen, solange deine Passphrase stark und geheim ist. Sichtbar bleibt, wer wem wann schreibt, wer in welcher Gruppe ist, wie die Gruppe heißt und wie groß Nachrichten und Dateien sind. Wer den Server betreibt, sieht in der Datenbank auch, bis wohin du gelesen und wen du blockiert hast; andere im Chat und die Verwaltung sehen das nicht. Im Browser kommt auch das Programm vom Server; für Vertrauliches ist die installierte App der stärkere Weg. Vergisst du die Passphrase, sind alte Nachrichten verloren."
 
 #: core/setup_views.py
 #: templates/core/setup_wizard.html
@@ -3172,6 +3177,10 @@ msgstr "Blau · individuell / monatlich"
 #: templates/errors/429.html
 msgid "Bleibt das Problem bestehen? Wende dich an die Leitung oder Administration deiner Wache und nenne die Korrelations-ID."
 msgstr "Bleibt das Problem bestehen? Wende dich an die Leitung oder Administration deiner Wache und nenne die Korrelations-ID."
+
+#: core/chat_backgrounds.py
+msgid "Blätter"
+msgstr "Blätter"
 
 #: templates/errors/400.html
 #: templates/errors/403.html
@@ -5970,6 +5979,10 @@ msgstr "Durchgeführt am"
 #: templates/core/safety_session_signlist.html
 msgid "Durchgeführt am %(day)s"
 msgstr "Durchgeführt am %(day)s"
+
+#: core/chat_backgrounds.py
+msgid "Dünen"
+msgstr "Dünen"
 
 #: core/audit_labels.py
 #: core/data_flows.py
@@ -9160,6 +9173,10 @@ msgstr "Höchstens 80 Zeichen."
 msgid "Höchstens fünf Adressen."
 msgstr "Höchstens fünf Adressen."
 
+#: core/chat_backgrounds.py
+msgid "Höhenlinien"
+msgstr "Höhenlinien"
+
 #: coffee/forms.py
 #: core/forms.py
 #: templates/core/coffee.html
@@ -12331,6 +12348,10 @@ msgstr "Namen sind ausgeblendet. Die Wache kann sie unter Einstellungen einschal
 msgid "Namen sind ausgeblendet: Die Wache hat keine Vereinbarung mit der Beschäftigtenvertretung hinterlegt. Sichtbar sind nur Anzahl und Quote; die Erinnerung an offene Personen funktioniert trotzdem, ohne Namen zu nennen."
 msgstr "Namen sind ausgeblendet: Die Wache hat keine Vereinbarung mit der Beschäftigtenvertretung hinterlegt. Sichtbar sind nur Anzahl und Quote; die Erinnerung an offene Personen funktioniert trotzdem, ohne Namen zu nennen."
 
+#: core/chat_backgrounds.py
+msgid "Nebel"
+msgstr "Nebel"
+
 #: core/fleet_forms.py
 #: core/mpg_forms.py
 #: safety/forms.py
@@ -13452,6 +13473,10 @@ msgstr "PZN eines vorhandenen Artikels; hat Vorrang vor der Bezeichnung."
 #: templates/core/warehouse_item_form.html
 msgid "Packungs- / Zähleinheit:"
 msgstr "Packungs- / Zähleinheit:"
+
+#: core/chat_backgrounds.py
+msgid "Papier"
+msgstr "Papier"
 
 #: core/administration.py
 #: core/paper_views.py
@@ -15115,8 +15140,8 @@ msgid "Sicherung"
 msgstr "Sicherung"
 
 #: templates/core/_chat_privacy.html
-msgid "Sichtbar bleibt: wer wem wann schreibt, wer in welcher Gruppe ist, wie die Gruppe heißt und wie groß Nachrichten und Dateien sind."
-msgstr "Sichtbar bleibt: wer wem wann schreibt, wer in welcher Gruppe ist, wie die Gruppe heißt und wie groß Nachrichten und Dateien sind."
+msgid "Sichtbar bleibt: wer wem wann schreibt, wer in welcher Gruppe ist, wie die Gruppe heißt und wie groß Nachrichten und Dateien sind. Wer den Server betreibt, sieht in der Datenbank auch, bis wohin du gelesen und wen du blockiert hast; andere im Chat und die Verwaltung sehen das nicht."
+msgstr "Sichtbar bleibt: wer wem wann schreibt, wer in welcher Gruppe ist, wie die Gruppe heißt und wie groß Nachrichten und Dateien sind. Wer den Server betreibt, sieht in der Datenbank auch, bis wohin du gelesen und wen du blockiert hast; andere im Chat und die Verwaltung sehen das nicht."
 
 #: core/forms.py
 msgid "Sichtbar für alle im Team. Alle Angaben sind freiwillig."
@@ -16056,8 +16081,8 @@ msgid "Tragentisch 10g (DIN EN 1789)"
 msgstr "Tragentisch 10g (DIN EN 1789)"
 
 #: templates/core/it_privacy.html
-msgid "Transport per HTTPS. Zwei-Faktor-Geheimnisse liegen mit AES-256-GCM verschlüsselt in der Datenbank. Chat, Privatnachrichten und Post werden im Browser Ende-zu-Ende verschlüsselt (AES-256-GCM, ECDH P-256): Datenbank und Backups enthalten nur Chiffretext. Der ausgelieferte Webclient und der Server bleiben dabei Teil des Vertrauensmodells."
-msgstr "Transport per HTTPS. Zwei-Faktor-Geheimnisse liegen mit AES-256-GCM verschlüsselt in der Datenbank. Chat, Privatnachrichten und Post werden im Browser Ende-zu-Ende verschlüsselt (AES-256-GCM, ECDH P-256): Datenbank und Backups enthalten nur Chiffretext. Der ausgelieferte Webclient und der Server bleiben dabei Teil des Vertrauensmodells."
+msgid "Transport per HTTPS. Zwei-Faktor-Geheimnisse liegen mit AES-256-GCM verschlüsselt in der Datenbank. Chat, Privatnachrichten und Post werden im Browser Ende-zu-Ende verschlüsselt (AES-256-GCM, ECDH P-256): Datenbank und Backups enthalten nur Chiffretext, außer bewusst gemeldeten Chatnachrichten. Der ausgelieferte Webclient und der Server bleiben dabei Teil des Vertrauensmodells."
+msgstr "Transport per HTTPS. Zwei-Faktor-Geheimnisse liegen mit AES-256-GCM verschlüsselt in der Datenbank. Chat, Privatnachrichten und Post werden im Browser Ende-zu-Ende verschlüsselt (AES-256-GCM, ECDH P-256): Datenbank und Backups enthalten nur Chiffretext, außer bewusst gemeldeten Chatnachrichten. Der ausgelieferte Webclient und der Server bleiben dabei Teil des Vertrauensmodells."
 
 #: templates/core/help_index.html
 msgid "Treffer für „%(help_query)s“"
@@ -17282,6 +17307,10 @@ msgstr "Was wünschst du dir von Staffeta?"
 #: core/administration.py
 msgid "Was über das Formular „Feedback“ eingegangen ist."
 msgstr "Was über das Formular „Feedback“ eingegangen ist."
+
+#: core/chat_backgrounds.py
+msgid "Wasser"
+msgstr "Wasser"
 
 #: templates/core/landing.html
 msgid "Web und Apps"

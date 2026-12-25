@@ -10,9 +10,17 @@ from __future__ import annotations
 
 from django.templatetags.static import static
 from django.utils.translation import gettext
+from django.utils.translation import gettext_noop as _
 
 # (name, Bezeichnung); die Bezeichnung mit ``gettext_noop`` als ``_`` markieren.
-CHAT_BACKGROUNDS: tuple[tuple[str, str], ...] = ()
+CHAT_BACKGROUNDS: tuple[tuple[str, str], ...] = (
+    ("nebel", _("Nebel")),
+    ("papier", _("Papier")),
+    ("hoehenlinien", _("Höhenlinien")),
+    ("wasser", _("Wasser")),
+    ("blaetter", _("Blätter")),
+    ("duenen", _("Dünen")),
+)
 
 
 def background_files(name: str) -> tuple[str, str]:

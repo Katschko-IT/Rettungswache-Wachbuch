@@ -315,6 +315,45 @@ class ChatScriptTests(SimpleTestCase):
         assert.equal(chat.texts()[0], "alt 1");
         """)
 
+    def test_reload_keeps_older_messages_loaded_meanwhile(self):
+        run_chat("""
+        const old = (id) => ({ id, is_own: false, is_encrypted: true, plain: `alt ${id}`, created_at: "2026-12-20T10:00:00Z" });
+        const server = newServer({ older: [old(1), old(2), old(3)] });
+        server.messages = [{ ...old(4), plain: "vier" }];
+        const chat = await page(server);
+        const bodies = []; server.post = (body) => { bodies.push(body); return server.store(body); };
+        // Das Nachladen hängt, während die Person hochblättert.
+        let release = null;
+        server.slow = (url) => url.includes("nach=") ? new Promise((resolve) => { release = resolve; }) : undefined;
+        server.store({ is_own: false, plain: "neuer" });
+        chat.poll();
+        while (!release) await tick();
+        server.slow = null;
+        const paging = chat.part("older").fire("click");
+        for (let i = 0; i < 3; i += 1) await tick();
+        release();
+        await paging;
+        assert.deepEqual(chat.texts(), ["alt 1", "alt 2", "alt 3", "vier", "neuer"]);
+        // Umgekehrt: Das Hochblättern hängt, während nachgeladen wird.
+        const second = await page(server);
+        let releaseOlder = null;
+        server.slow = (url) => url.includes("before=") ? new Promise((resolve) => { releaseOlder = resolve; }) : undefined;
+        const slowPaging = second.part("older").fire("click");
+        while (!releaseOlder) await tick();
+        server.store({ is_own: false, plain: "sechs" });
+        second.poll();
+        for (let i = 0; i < 3; i += 1) await tick();
+        releaseOlder();
+        await slowPaging;
+        while (second.texts().length < 6) await tick();
+        assert.deepEqual(second.texts(), ["alt 1", "alt 2", "alt 3", "vier", "neuer", "sechs"]);
+        // Eine Antwort auf eine ältere Nachricht behält ihren Bezug.
+        await chat.act(0, "do-reply");
+        chat.input.value = "Antwort";
+        await chat.send();
+        assert.equal(bodies[0].reply_to, 1);
+        """)
+
     def test_answer_names_the_message_until_it_is_deleted(self):
         run_chat("""
         const server = newServer(); server.store({ is_own: false, plain: "Frage", author_name: "Mara", client_id: "a" });

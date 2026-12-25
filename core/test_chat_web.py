@@ -14,6 +14,7 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import connection
+from django.template.loader import render_to_string
 from django.test import Client, SimpleTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -426,6 +427,23 @@ class PlusTests(WebChatBase):
         self.assertEqual(len(client.get(url, {"nach": pks[-1], "ab": foreign}).json()["ids"]), 80)
 
 
+class PrivacyTextTests(WebChatBase):
+    def test_readers_learn_about_reports_reading_state_and_blocks(self):
+        client = self.web(self.mara)
+        for page in (reverse("chat"), reverse("privacy")):
+            with self.subTest(page):
+                text = client.get(page).content.decode()
+                for part in (
+                    "Wer eine Chatnachricht meldet",
+                    "nach 180 Tagen",
+                    "bis wohin du gelesen",
+                    "blockiert hast",
+                ):
+                    self.assertIn(part, text)
+        page = render_to_string("core/it_privacy.html")
+        self.assertIn("nur Chiffretext, außer bewusst gemeldeten Chatnachrichten", page)
+
+
 class BackgroundTests(WebChatBase):
     def test_every_listed_picture_exists(self):
         for name, _label in CHAT_BACKGROUNDS:
@@ -435,6 +453,10 @@ class BackgroundTests(WebChatBase):
                     self.assertTrue((STATIC.parent / path).is_file())
         listed = {Path(path).name for name, _label in CHAT_BACKGROUNDS for path in background_files(name)}
         self.assertEqual({path.name for path in (STATIC / "chat").glob("*.webp")}, listed)
+
+    def test_selection_is_offered(self):
+        self.assertTrue(CHAT_BACKGROUNDS)
+        self.assertContains(self.web(self.mara).get(reverse("chat")), "core/chat/nebel-hell.webp")
 
     def test_none_is_the_default(self):
         page = self.web(self.mara).get(reverse("chat"))
