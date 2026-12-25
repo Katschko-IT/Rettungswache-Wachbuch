@@ -1235,7 +1235,10 @@
   var argon2id = (password, salt, opts = {}) => argon2(AT.Argon2id, password, salt, opts);
 
   // worker.mjs
-  self.onmessage = ({ data }) => {
+  self.onmessage = ({ data, origin }) => {
+    if (origin !== "") {
+      return;
+    }
     self.postMessage(argon2id(data.passphrase, data.salt, { version: 19, m: 65536, t: 3, p: 4, dkLen: 32 }));
   };
 })();

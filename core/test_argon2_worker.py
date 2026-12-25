@@ -40,7 +40,7 @@ class Worker {
   }
   postMessage(data) {
     if (settings.broken) setTimeout(() => this.onerror({}), 0);
-    else this.scope.onmessage({ data });
+    else this.scope.onmessage({ data, origin: "" });
   }
   terminate() {}
 }
@@ -87,7 +87,10 @@ class WorkerFileTests(SimpleTestCase):
         globalThis.self = {{ postMessage: (data) => {{ answer = data; }} }};
         load("argon2_worker.js");
         const passphrase = new TextEncoder().encode({json.dumps(PASSPHRASE)});
-        self.onmessage({{ data: {{ passphrase, salt: new Uint8Array(16).fill(7) }} }});
+        const data = {{ passphrase, salt: new Uint8Array(16).fill(7) }};
+        self.onmessage({{ data, origin: "https://fremd.example" }});
+        assert.equal(answer, null);
+        self.onmessage({{ data, origin: "" }});
         assert.equal(Buffer.from(answer).toString("hex"), "{EXPECTED}");
         """)
 
