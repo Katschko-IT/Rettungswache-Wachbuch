@@ -165,11 +165,48 @@ dialog.osk-dialog {
     padding-bottom: 0.5rem;
   }
   .osk-key {
-    min-height: 3rem;
+    min-height: max(3rem, 48px);
     font-size: 1.3rem;
   }
   .osk-numeric .osk-key {
     min-height: 3.2rem;
+  }
+}
+
+/* Größte Darstellung am Wachenterminal: Die Tasten sind dort auch flacher groß genug,
+   und das Feld bleibt zwischen Terminal-Leiste und Tastatur sichtbar. */
+@media (max-height: 460px) {
+  .osk-key,
+  .osk-numeric .osk-key {
+    min-height: max(2.4rem, 48px);
+  }
+}
+
+/* Wenig Höhe (auch 1366 × 768 ab 160 %): „Ausblenden“ und „Weiter“ stehen neben den
+   Ziffern statt darunter, sonst verdeckte der Zahlenblock das Eingabefeld. */
+@media (max-height: 500px) {
+  .osk-numeric {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+    grid-template-rows: repeat(4, auto);
+    padding-left: max(0.6rem, calc((100vw - 34rem) / 2));
+    padding-right: max(0.6rem, calc((100vw - 34rem) / 2));
+  }
+  .osk-numeric .osk-row {
+    grid-column: 1;
+  }
+  .osk-numeric .osk-typed {
+    grid-area: 1 / 2;
+    align-self: center;
+  }
+  .osk-numeric .osk-row:last-child {
+    grid-area: 1 / 2 / -1;
+    flex-direction: column;
+  }
+  .osk-numeric .osk-typed ~ .osk-row:last-child {
+    grid-row-start: 2;
+  }
+  .osk-numeric .osk-row:last-child .osk-key {
+    flex-grow: 1;
   }
 }
 

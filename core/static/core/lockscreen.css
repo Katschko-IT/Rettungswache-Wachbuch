@@ -241,7 +241,8 @@
   z-index: 2;
   right: 1rem;
   bottom: 0.6rem;
-  max-width: 38vw;
+  /* Eigene Zeile unter den Knöpfen: Auch der längste Nachweis bleibt ganz lesbar. */
+  max-width: calc(100vw - 2rem);
   text-align: right;
   margin: 0;
   font-size: 0.68rem;
@@ -259,6 +260,16 @@
   }
   .lock-chips {
     margin-top: 1rem;
+  }
+}
+
+@media (max-width: 54rem) {
+  .terminal-lock-actions {
+    gap: 0.6rem;
+  }
+  .terminal-unlock-hint {
+    padding: 0.4rem 1rem;
+    font-size: 1rem;
   }
 }
 
@@ -284,7 +295,8 @@
   }
 }
 
-@media (max-height: 540px) {
+/* Auch 1366 × 768 bei Darstellungsgröße 140 % (terminal_size.js). */
+@media (max-height: 580px) {
   .lock-body {
     overflow: hidden;
   }
@@ -304,7 +316,7 @@
   }
   .lock-board {
     padding-top: 0.8rem;
-    padding-bottom: 5.1rem;
+    padding-bottom: 5.6rem;
   }
   .lock-card h2 {
     margin: 0 0 0.1rem;
@@ -350,24 +362,22 @@
   .lock-card {
     padding: 0 0.7rem;
   }
-  .terminal-lock-actions {
-    bottom: 0.5rem;
+  .terminal-lock-actions,
+  .lock-body .terminal-size {
+    bottom: 1.15rem;
   }
   .lock-notice {
-    bottom: 5rem;
+    bottom: 5.5rem;
   }
   .terminal-unlock-hint {
     padding: 0.35rem 1.1rem;
     font-size: 1rem;
   }
   .lock-credit {
-    top: 0.35rem;
-    right: auto;
-    bottom: auto;
-    left: 50%;
-    max-width: 38vw;
-    font-size: 0.6rem;
-    text-align: left;
+    right: 0.5rem;
+    bottom: 0.2rem;
+    max-width: calc(100vw - 1rem);
+    font-size: min(0.6rem, 1.1vw);
   }
   .terminal-app-qr {
     top: 0.5rem;
@@ -375,8 +385,8 @@
     gap: 0.4rem;
   }
   .terminal-app-qr img {
-    width: 72px;
-    height: 72px;
+    width: 4.75rem;
+    height: 4.75rem;
   }
   .terminal-app-qr figcaption {
     font-size: 0.7rem;
@@ -390,15 +400,19 @@
   .terminal-lock-actions {
     flex-direction: column;
     gap: 0.5rem;
-    width: calc(100% - 2rem);
+    right: var(--lock-gutter);
     bottom: 1.6rem;
   }
   .terminal-lock-actions .terminal-unlock-hint {
     width: 100%;
     justify-content: center;
   }
+  /* „A−“ und „A+“ stehen darüber. */
+  .lock-body .terminal-size {
+    bottom: 10.6rem;
+  }
   .lock-board {
-    padding-bottom: 12rem;
+    padding-bottom: calc(11rem + 64px);
   }
   .lock-widgets > .lock-card {
     flex: 1 1 45%;
@@ -410,19 +424,22 @@
   }
   /* Kleiner, damit der QR-Code Uhr und Datum nicht verdeckt. */
   .terminal-app-qr {
+    flex-direction: column;
+    align-items: center;
     top: 0.35rem;
     right: 0.35rem;
     padding: 0.35rem;
     font-size: 0.65rem;
   }
   .terminal-app-qr img {
-    width: 56px;
-    height: 56px;
+    width: 3.5rem;
+    height: 3.5rem;
   }
   .terminal-app-qr figcaption {
     max-width: 4rem;
   }
   .lock-credit {
+    top: auto;
     bottom: 0.3rem;
     max-width: calc(100% - 2rem);
   }

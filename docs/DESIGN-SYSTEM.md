@@ -285,6 +285,9 @@ Bewegung gibt es nur bei einem Zustandswechsel, nie als Schmuck:
 - **Wachen-Display:** immer Nacht-Palette (blendet in der Halle nicht), Uhr
   und Schichtband über die volle Breite, Fahrzeuge mit Stempeln, keine
   Bewegung außer dem Minutentakt.
+- **Wachenterminal, Darstellungsgröße:** „A−“/„A+“ setzen die Grundschrift (80 bis 180 %).
+  Maße deshalb in `rem` angeben und Umbrüche nur über Media-Queries mit `px`, `rem` oder
+  `em` steuern: `terminal_size.js` rechnet deren Grenzen mit, wie bei echtem Zoom.
 - **Druck und QR:** bleiben hell (`--paper`, `--paper-ink`).
 
 ## Komponenten (Stand „Klar 3“, Stufe 2)

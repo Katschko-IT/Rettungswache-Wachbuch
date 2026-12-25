@@ -812,6 +812,7 @@ AUSNAHMEN: dict[str, str] = {
     "terminal_home": "Terminal-Laufzeitansicht, gebunden an das eigene Terminal-Cookie.",
     "terminal_data": "Terminal-Daten, gebunden an das eigene Terminal-Cookie.",
     "terminal_connect_qr": "Terminal-QR-Code für eigene Wache.",
+    "terminal_web_qr": "Terminal-QR-Code mit der öffentlichen Anmeldeadresse, ohne Wachendaten.",
     "terminal_wifi_qr": "Terminal-WLAN-QR-Code für eigene Wache.",
     "terminal_logout": "Abmelden des Wachenterminals.",
     "terminal_active": "Lebenszeichen der eigenen Terminal-Sitzung; nimmt keine Objekt-ID an.",

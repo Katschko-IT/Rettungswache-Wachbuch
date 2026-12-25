@@ -879,10 +879,10 @@ main .display-module-table td > input[type="text"].form-input[name], main .displ
   .wizard-bar::-webkit-progress-value { transition: none; }
 }
 
-/* —— Leiste mit „Verwaltung“ —— Auf dem Handy ist für sechs Einträge kein
-   Platz: „Hilfe“ steht dann unter „Mehr“ und im Fußbereich. */
+/* —— Untere Leiste auf dem Handy —— „Hilfe“ steht schon im Fußbereich und unter
+   „Mehr“ (immer in der Leiste, auch in der installierten App ohne Fußbereich). */
 @media (max-width: 48rem) {
-  .app-nav.has-administration a[data-nav="help"] { display: none; }
+  .app-nav a[data-nav="help"] { display: none; }
 }
 @media (max-width: 26rem) {
   .identity { display: none; } /* Kopf bleibt einzeilig; die Rolle steht unter „Mein Konto“. */

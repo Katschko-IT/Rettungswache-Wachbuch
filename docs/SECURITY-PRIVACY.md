@@ -17,7 +17,8 @@ Dieses Dokument ist keine Rechtsberatung.
   (Gerätepass) zeigt allen Inhaltsrollen je Person eine Quote der Einweisungen.
   Alle Ausgaben mit Personenbezug stehen im Datenkatalog.
 - Nur technisch notwendige oder ausdrücklich gewählte Cookies (Sitzung, CSRF,
-  Sprache, Darstellung, weggelegter Hinweis zum zweiten Faktor; auf Terminal und Display je ein Gerätecookie);
+  Sprache, Darstellung, weggelegter Hinweis zum zweiten Faktor; auf Terminal und Display je ein Gerätecookie,
+  am Terminal dazu die Darstellungsgröße);
   vollständige Liste im Datenkatalog, Abschnitt „Daten auf Endgeräten“;
   Transparenz unter `/datenschutz/`.
 - Bild-Anhänge ohne Metadaten (0.28): Jedes Bild an Übergaben (auch Fotos

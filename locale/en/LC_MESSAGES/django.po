@@ -1136,6 +1136,10 @@ msgstr "On the station touch screen: choose “Set up this device as terminal”
 msgid "Am Wachenterminal lassen sich hier nur Bilder zeigen. Öffne diesen Inhalt am Handy oder PC mit deinem Konto."
 msgstr "The station terminal can only show images here. Open this content on your phone or PC with your account."
 
+#: templates/core/privacy.html
+msgid "Am Wachenterminal merkt sich das Cookie %(cookie)s die mit „A−“ und „A+“ gewählte Darstellungsgröße. Es enthält nur die Prozentzahl, gilt 365 Tage und bleibt nach dem Sperren und Abmelden erhalten."
+msgstr "On the station terminal, the cookie %(cookie)s remembers the display size chosen with “A−” and “A+”. It holds only the percentage, lasts 365 days and is kept after locking and signing out."
+
 #: templates/core/fleet_vehicle_form.html
 msgid "Amtliches Kennzeichen*"
 msgstr "License plate*"
@@ -3694,6 +3698,14 @@ msgstr "Display & bar"
 msgid "Darstellung gespeichert."
 msgstr "Layout saved."
 
+#: templates/core/_terminal_size.html
+msgid "Darstellung größer"
+msgstr "Larger display"
+
+#: templates/core/_terminal_size.html
+msgid "Darstellung kleiner"
+msgstr "Smaller display"
+
 #: templates/core/presentation.html
 msgid "Darstellung speichern"
 msgstr "Save layout"
@@ -3701,6 +3713,10 @@ msgstr "Save layout"
 #: core/audit_labels.py
 msgid "Darstellung und Leiste geändert"
 msgstr "Appearance and bar changed"
+
+#: templates/core/_terminal_size.html
+msgid "Darstellungsgröße"
+msgstr "Display size"
 
 #: core/api/account.py
 msgid "Das Bild darf höchstens 2 MB groß sein."
@@ -9270,6 +9286,10 @@ msgstr "Day to day"
 msgid "Im BIOS „Nach Stromausfall einschalten“ (AC Power Recovery) aktivieren, damit der Server nach einem Stromausfall von selbst wieder startet."
 msgstr "Enable “power on after power loss” (AC power recovery) in the BIOS so the server restarts by itself after a power cut."
 
+#: templates/core/terminal_home.html
+msgid "Im Browser anmelden"
+msgstr "Sign in with the browser"
+
 #: templates/core/_chat_privacy.html
 msgid "Im Browser kommt auch das Programm selbst vom Server. Wer den Server verändert, könnte beim nächsten Laden mitlesen. Für Vertrauliches ist deshalb die installierte App der stärkere Weg."
 msgstr "In the browser, the program itself also comes from the server. Whoever changes the server could read along after the next load. For confidential matters the installed app is therefore the stronger way."
@@ -14238,6 +14258,10 @@ msgid "QR-Code zur Anmeldung"
 msgstr "QR code for login"
 
 #: templates/core/terminal_home.html
+msgid "QR-Code: Anmeldeseite im Browser öffnen"
+msgstr "QR code: open the sign-in page in the browser"
+
+#: templates/core/terminal_home.html
 msgid "QR-Code: App mit dieser Wache verbinden"
 msgstr "QR code: connect the app to this station"
 
@@ -19104,6 +19128,10 @@ msgstr "€%(amount)s open"
 #: templates/core/wachalltag_reports.html
 msgid "offene Mängel"
 msgstr "open defects"
+
+#: templates/core/terminal_home.html
+msgid "ohne App"
+msgstr "without the app"
 
 #: templates/core/checklist_history.html
 msgid "ohne Ergebnis je Punkt"

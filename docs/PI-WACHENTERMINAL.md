@@ -103,10 +103,14 @@ Weitere Terminals (z. B. ein Tablet an der Wand) registriert ein Admin unter
   Termine und Müllabfuhr sowie eine Statuszeile der Fahrzeuge. Die Angaben
   aktualisieren sich jede Minute. Im Hintergrund steht ein Foto aus
   dem Rettungsdienst – jeden Tag ein anderes aus 36 frei lizenzierten Bildern
-  (Wikimedia Commons, Nachweis unten rechts, vollständig in `docs/BILDNACHWEISE.md`).
-  Unten „Zum Entsperren antippen“, oben rechts zwei QR-Codes: **① WLAN verbinden**
+  (Wikimedia Commons, Nachweis unten rechts, bei wenig Höhe oben rechts, vollständig in `docs/BILDNACHWEISE.md`).
+  Unten „Zum Entsperren antippen“, oben rechts bis zu drei QR-Codes: **① WLAN verbinden**
   (Handy-Kamera öffnen, Code scannen, beitreten – Android und iOS) und
-  **② App verbinden** (Serveradresse und Zertifikat für die Wachbuch-App).
+  **② App verbinden** (Serveradresse und Zertifikat für die Wachbuch-App) oder
+  **② Im Browser anmelden** (öffnet die Anmeldeseite unter `SITE_URL`, ohne Zugangsdaten;
+  fehlt, wenn `SITE_URL` leer ist oder nur auf `localhost` zeigt).
+- **Darstellungsgröße**: „A−“ und „A+“ (80 bis 180 %) auf dem Sperrbildschirm unten rechts,
+  sonst oben in der Kopfleiste. Die Größe gilt für dieses Gerät und bleibt nach dem Sperren.
 - **Entsperren**: irgendwo antippen, der runde Ziffernblock erscheint; vier Ziffern
   eingeben. Ein falscher Code lässt die Punkte wackeln.
 - **Alltagsmodus (Startseite)**: Wetter, offene Übergaben, heutige Termine,
@@ -176,6 +180,11 @@ abgewiesen (docs/OFFLINE-BETRIEB.md, „Nachtrag vom Papierbogen“).
   `git pull && sudo docker compose -f docker-compose.yml -f compose.build.yml -f deploy/pi/docker-compose.pi.yml up -d --build`.
   Der Pi baut die Images aus dem Checkout (`compose.build.yml`), damit Code und Images
   zusammenpassen.
+- **Eigene Vorlagen**: Wer eigene Vorlagen oder CSS-Dateien über `compose.override.yml` eingehängt hat (etwa eigene
+  Fassungen von `base.html`, `terminal_home.html` oder `tasks_week.html`), entfernt diese Zeilen
+  **vor** dem Update auf 0.30. Sonst verdecken die alten Dateien die neuen Seiten: Neue Knöpfe
+  fehlen dann, oder die Seite bricht. QR-Code für den Browser, Darstellungsgröße, bündige
+  Kopfleisten, breiter Schiebebalken und Fotos in 1920 × 1080 bringt Staffeta ab 0.30 selbst mit.
 - **Backups & Offsite-Kopie**: Der `backup`-Dienst legt einmal täglich einen Dump (`rwsth-*.dump`) im
   Docker-Volume `backups-data` ab und behält 7 Tage (`BACKUP_RETENTION_DAYS`). Das Volume
   liegt auf derselben SSD – fällt sie aus, sind auch die Backups weg. Deshalb ist eine

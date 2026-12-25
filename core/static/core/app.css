@@ -1982,8 +1982,27 @@ dialog.chat-media-notice h2 { margin: 0 0 .5rem; font-size: 1.15rem; }
   background: var(--stripe-red);
   font-weight: 700;
 }
-.nav-inner { scrollbar-color: var(--line-strong) transparent; }
-.nav-inner::-webkit-scrollbar-thumb { background: var(--line-strong); }
+/* Ab Tablet: breiter Schiebebalken zum Greifen, wenn die Leiste nicht passt.
+   Chromium übergeht ::-webkit-scrollbar, sobald scrollbar-color oder
+   scrollbar-width gesetzt ist; nur Browser ohne diese Regeln bekommen Farbe. */
+@media (min-width: 48.0625rem) {
+  .nav-inner {
+    padding-bottom: 4px;
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  .nav-inner::-webkit-scrollbar { height: 1.125rem; }
+  .nav-inner::-webkit-scrollbar-track { background: var(--surface-soft); }
+  .nav-inner::-webkit-scrollbar-thumb {
+    min-width: 4rem;
+    background: var(--muted);
+    border: 3px solid var(--surface-soft);
+  }
+  .nav-inner::-webkit-scrollbar-thumb:hover { background: var(--brand); }
+}
+@supports not selector(::-webkit-scrollbar) {
+  .nav-inner { scrollbar-color: var(--muted) var(--surface-soft); }
+}
 
 @media (max-width: 48rem) {
   .identity span { color: var(--muted); }

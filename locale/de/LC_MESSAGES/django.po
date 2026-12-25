@@ -1136,6 +1136,10 @@ msgstr "Am Touch-Bildschirm der Wache: „Dieses Gerät als Terminal einrichten�
 msgid "Am Wachenterminal lassen sich hier nur Bilder zeigen. Öffne diesen Inhalt am Handy oder PC mit deinem Konto."
 msgstr "Am Wachenterminal lassen sich hier nur Bilder zeigen. Öffne diesen Inhalt am Handy oder PC mit deinem Konto."
 
+#: templates/core/privacy.html
+msgid "Am Wachenterminal merkt sich das Cookie %(cookie)s die mit „A−“ und „A+“ gewählte Darstellungsgröße. Es enthält nur die Prozentzahl, gilt 365 Tage und bleibt nach dem Sperren und Abmelden erhalten."
+msgstr "Am Wachenterminal merkt sich das Cookie %(cookie)s die mit „A−“ und „A+“ gewählte Darstellungsgröße. Es enthält nur die Prozentzahl, gilt 365 Tage und bleibt nach dem Sperren und Abmelden erhalten."
+
 #: templates/core/fleet_vehicle_form.html
 msgid "Amtliches Kennzeichen*"
 msgstr "Amtliches Kennzeichen*"
@@ -3694,6 +3698,14 @@ msgstr "Darstellung & Leiste"
 msgid "Darstellung gespeichert."
 msgstr "Darstellung gespeichert."
 
+#: templates/core/_terminal_size.html
+msgid "Darstellung größer"
+msgstr "Darstellung größer"
+
+#: templates/core/_terminal_size.html
+msgid "Darstellung kleiner"
+msgstr "Darstellung kleiner"
+
 #: templates/core/presentation.html
 msgid "Darstellung speichern"
 msgstr "Darstellung speichern"
@@ -3701,6 +3713,10 @@ msgstr "Darstellung speichern"
 #: core/audit_labels.py
 msgid "Darstellung und Leiste geändert"
 msgstr "Darstellung und Leiste geändert"
+
+#: templates/core/_terminal_size.html
+msgid "Darstellungsgröße"
+msgstr "Darstellungsgröße"
 
 #: core/api/account.py
 msgid "Das Bild darf höchstens 2 MB groß sein."
@@ -9270,6 +9286,10 @@ msgstr "Im Alltag"
 msgid "Im BIOS „Nach Stromausfall einschalten“ (AC Power Recovery) aktivieren, damit der Server nach einem Stromausfall von selbst wieder startet."
 msgstr "Im BIOS „Nach Stromausfall einschalten“ (AC Power Recovery) aktivieren, damit der Server nach einem Stromausfall von selbst wieder startet."
 
+#: templates/core/terminal_home.html
+msgid "Im Browser anmelden"
+msgstr "Im Browser anmelden"
+
 #: templates/core/_chat_privacy.html
 msgid "Im Browser kommt auch das Programm selbst vom Server. Wer den Server verändert, könnte beim nächsten Laden mitlesen. Für Vertrauliches ist deshalb die installierte App der stärkere Weg."
 msgstr "Im Browser kommt auch das Programm selbst vom Server. Wer den Server verändert, könnte beim nächsten Laden mitlesen. Für Vertrauliches ist deshalb die installierte App der stärkere Weg."
@@ -14238,6 +14258,10 @@ msgid "QR-Code zur Anmeldung"
 msgstr "QR-Code zur Anmeldung"
 
 #: templates/core/terminal_home.html
+msgid "QR-Code: Anmeldeseite im Browser öffnen"
+msgstr "QR-Code: Anmeldeseite im Browser öffnen"
+
+#: templates/core/terminal_home.html
 msgid "QR-Code: App mit dieser Wache verbinden"
 msgstr "QR-Code: App mit dieser Wache verbinden"
 
@@ -19104,6 +19128,10 @@ msgstr "offen %(amount)s €"
 #: templates/core/wachalltag_reports.html
 msgid "offene Mängel"
 msgstr "offene Mängel"
+
+#: templates/core/terminal_home.html
+msgid "ohne App"
+msgstr "ohne App"
 
 #: templates/core/checklist_history.html
 msgid "ohne Ergebnis je Punkt"

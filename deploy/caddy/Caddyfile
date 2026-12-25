@@ -2,7 +2,8 @@
 #
 # Werte aus .env (install.sh setzt sie je nach Betriebsart):
 #   WACHBUCH_HOSTNAME  Name oder IP-Adresse, unter der die Wache das Wachbuch
-#                      aufruft, z. B. wache.example.org oder 192.168.1.20
+#                      aufruft, z. B. wache.example.org oder 192.168.1.20.
+#                      Genau eine Adresse, ohne https:// und ohne Port
 #   CADDY_TLS          "internal"  -> eigene Caddy-CA (LAN ohne Internet);
 #                                     Geräte zeigen eine Zertifikatswarnung,
 #                                     bis die CA importiert ist
@@ -15,6 +16,11 @@
 
 {
 	admin off
+	# Beim Aufruf per IP-Adresse sendet der Browser keinen Namen (SNI) mit.
+	# Ohne Vorgabe fände Caddy dann kein Zertifikat und bräche die Verbindung ab.
+	# Die Anführungszeichen halten Caddy auch dann startfähig, wenn dort mehrere
+	# Adressen stehen; die Vorgabe wirkt nur bei genau einer.
+	default_sni "{$WACHBUCH_HOSTNAME}"
 	# Die interne CA nicht in den (read-only) Container-Truststore eintragen;
 	# Geräte importieren /data/caddy/pki/authorities/local/root.crt selbst.
 	skip_install_trust

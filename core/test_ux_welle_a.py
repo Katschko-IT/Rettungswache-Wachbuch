@@ -72,9 +72,9 @@ class UxWelleATests(PilotTestCase):
         self.assertContains(response_after, '<span class="status-label success">Erledigt</span>')
 
     def test_a7_lockscreen_800x480_rules_and_chips(self):
-        """A7: Sperrbildschirm 800x480 hat max-height:540px Regeln und einzeilige Chips mit +N weitere."""
+        """A7: Sperrbildschirm 800x480 hat max-height:580px Regeln und einzeilige Chips mit +N weitere."""
         lock_css = (ROOT / "core" / "static" / "core" / "lockscreen.css").read_text(encoding="utf-8")
-        self.assertIn("@media (max-height: 540px)", lock_css)
+        self.assertIn("@media (max-height: 580px)", lock_css)
         self.assertIn("flex-wrap: nowrap;", lock_css)
         self.assertIn("overflow: hidden;", lock_css)
         self.assertIn(".lock-chip-more", lock_css)

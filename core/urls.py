@@ -237,6 +237,7 @@ urlpatterns = [
     path("terminal/start/<str:token>/", terminal_views.terminal_start, name="terminal_start"),
     path("terminal/daten/", terminal_views.terminal_data, name="terminal_data"),
     path("terminal/app-qr.png", terminal_views.terminal_connect_qr, name="terminal_connect_qr"),
+    path("terminal/web-qr.png", terminal_views.terminal_web_qr, name="terminal_web_qr"),
     path("terminal/wlan-qr.png", terminal_views.terminal_wifi_qr, name="terminal_wifi_qr"),
     path("terminal/abmelden/", terminal_views.terminal_logout, name="terminal_logout"),
     path("terminal/aktiv/", terminal_views.terminal_active, name="terminal_active"),

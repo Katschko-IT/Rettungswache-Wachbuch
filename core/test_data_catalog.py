@@ -429,6 +429,7 @@ class DataCatalogCoverageTests(SimpleTestCase):
         from core.account_service import HINT_COOKIE
         from core.display_views import COOKIE_NAME as DISPLAY_COOKIE
         from core.terminal import COOKIE_NAME as TERMINAL_COOKIE
+        from core.terminal import SIZE_COOKIE
 
         text = dc.reference_markdown()
         for name in (
@@ -437,6 +438,7 @@ class DataCatalogCoverageTests(SimpleTestCase):
             settings.LANGUAGE_COOKIE_NAME,
             "wb_theme",
             TERMINAL_COOKIE,
+            SIZE_COOKIE,
             DISPLAY_COOKIE,
             "rwsth-install-dismissed",
             HINT_COOKIE,

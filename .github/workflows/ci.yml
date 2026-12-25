@@ -241,7 +241,7 @@ jobs:
           # Ein Fehler im Caddyfile legte sonst nach dem nächsten Update jede
           # Installation mit TLS-Proxy lahm (Caddy startet nicht).
           caddy_image=$(COMPOSE_PROFILES=https docker compose -f docker-compose.yml config --images | grep '^caddy:')
-          for host in wache.example.test 192.168.1.20; do
+          for host in wache.example.test 192.168.1.20 "wache.example.test, 192.168.1.20"; do
             for tls in internal ops@example.test; do
               docker run --rm -e WACHBUCH_HOSTNAME="$host" -e CADDY_TLS="$tls" \
                 -v "$PWD/deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \

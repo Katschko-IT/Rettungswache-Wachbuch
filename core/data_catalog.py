@@ -2493,6 +2493,7 @@ def _device_section() -> list[str]:
     from core.account_service import HINT_COOKIE, HINT_COOKIE_DAYS
     from core.display_views import COOKIE_NAME as DISPLAY_COOKIE
     from core.terminal import COOKIE_NAME as TERMINAL_COOKIE
+    from core.terminal import SIZE_COOKIE
 
     language_days = int(getattr(settings, "LANGUAGE_COOKIE_AGE", 0) or 0) // 86400
     csrf_days = int(getattr(settings, "CSRF_COOKIE_AGE", 0) or 0) // 86400
@@ -2515,6 +2516,11 @@ def _device_section() -> list[str]:
             f"`{TERMINAL_COOKIE}`",
             "Cookie, HttpOnly",
             "Gerätegeheimnis eines registrierten Wachenterminals; 5 Jahre; nur auf Terminals",
+        ),
+        (
+            f"`{SIZE_COOKIE}`",
+            "Cookie, per JavaScript lesbar",
+            "Darstellungsgröße in Prozent; 365 Tage; ohne Angabe zur Person; nur auf Terminals",
         ),
         (f"`{DISPLAY_COOKIE}`", "Cookie, HttpOnly", "Display-Link; 365 Tage; nur auf Display-Geräten"),
         (

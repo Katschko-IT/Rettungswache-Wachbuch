@@ -37,6 +37,10 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 COOKIE_NAME = "rwsth_terminal"
+# Darstellungsgröße in Prozent. Ein Cookie, weil Sperren und Abmelden den
+# Browserspeicher leeren (Clear-Site-Data); gesetzt von terminal_size.js.
+SIZE_COOKIE = "wb_terminal_size"
+SIZE_STEPS = (80, 90, 100, 110, 125, 140, 160, 180)
 SESSION_TERMINAL = "terminal_id"
 SESSION_LAST_SEEN = "terminal_last_seen"
 # Selbsttätige Anfragen des offenen Chats: nachladen, Stand, Übersicht, Lesestand.
@@ -172,6 +176,11 @@ def terminal_for_request(request):
             terminal = None
     request._terminal = terminal
     return terminal
+
+
+def display_size(request) -> int:
+    raw = request.COOKIES.get(SIZE_COOKIE, "")
+    return next((step for step in SIZE_STEPS if str(step) == raw), 100)
 
 
 def is_open_mode(request) -> bool:
@@ -430,6 +439,7 @@ def terminal_context(request):
     # sonst nicht anmelden und nie registrieren. Die Tastatur gewährt keine Rechte;
     # osk.js zeigt sie hier nur auf einem Touch-Bildschirm.
     osk_touch_only = feature and not osk and _is_login_page_on_linux(request)
+    size = {"terminal_size": display_size(request), "terminal_size_steps": SIZE_STEPS} if device else {}
     if not device or not getattr(request, "user", None) or not request.user.is_authenticated:
         return {
             "terminal_session": False,
@@ -438,6 +448,7 @@ def terminal_context(request):
             "terminal_idle_seconds": max(idle_seconds(), LOGIN_IDLE_SECONDS),
             "osk_enabled": osk or osk_touch_only,
             "osk_touch_only": osk_touch_only,
+            **size,
         }
     return {
         "terminal_session": True,
@@ -447,4 +458,5 @@ def terminal_context(request):
         "terminal_idle_seconds": idle_seconds(),
         "osk_enabled": osk or osk_touch_only,
         "osk_touch_only": osk_touch_only,
+        **size,
     }

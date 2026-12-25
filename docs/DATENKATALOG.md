@@ -3260,6 +3260,7 @@ Rückmeldung mit Text, Bewertung, freiwillig Name und E-Mail
 | `wb_mfa_hint` | Cookie, HttpOnly | Hinweis auf den zweiten Faktor mit „Später“ weggelegt; 180 Tage; Wert immer 1, ohne Angabe zur Person |
 | `wb_theme` | Cookie, per JavaScript lesbar | helle oder dunkle Darstellung; 365 Tage |
 | `rwsth_terminal` | Cookie, HttpOnly | Gerätegeheimnis eines registrierten Wachenterminals; 5 Jahre; nur auf Terminals |
+| `wb_terminal_size` | Cookie, per JavaScript lesbar | Darstellungsgröße in Prozent; 365 Tage; ohne Angabe zur Person; nur auf Terminals |
 | `rwsth_display` | Cookie, HttpOnly | Display-Link; 365 Tage; nur auf Display-Geräten |
 | `rwsth-installed`, `rwsth-install-dismissed` | localStorage | Hinweis zur Installation als App ausgeblendet |
 | `wachbuch-push` | localStorage | nur bei eingeschaltetem Web-Push: Prüfwerte, für welches Konto dieser Browser Push erneuert und wann er zuletzt gefragt hat |

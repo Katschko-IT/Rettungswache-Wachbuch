@@ -2,7 +2,7 @@
 
 Hintergrundbilder des Terminal-Sperrbildschirms (`core/static/core/lockscreen/`).
 Quelle: Wikimedia Commons. Für den Sperrbildschirm mittig auf 16:9 zugeschnitten,
-auf 1280×720 verkleinert und leicht weichgezeichnet (`scripts/build_lockscreen_backgrounds.py`).
+auf 1920×1080 gebracht und neu komprimiert (`scripts/build_lockscreen_backgrounds.py`).
 Bearbeitete Bilder unter CC BY-SA stehen weiter unter derselben Lizenz.
 Auf dem Sperrbildschirm steht der Nachweis des jeweils gezeigten Bildes.
 

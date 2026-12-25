@@ -53,6 +53,7 @@ ROUND_COMPONENTS = {
     "terminal.css": {
         ".terminal-unlock-hint",
         ".terminal-keypad button",
+        ".terminal-size button",
         ".terminal-unlock-cancel",
         ".terminal-week a",
     },

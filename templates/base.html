@@ -2,7 +2,7 @@
 {% get_current_language as LANGUAGE_CODE %}
 {% get_available_languages as LANGUAGES %}
 <!doctype html>
-<html lang="{{ LANGUAGE_CODE }}"{% if request.COOKIES.wb_theme == "dark" or request.COOKIES.wb_theme == "light" %} data-theme="{{ request.COOKIES.wb_theme }}"{% endif %}>
+<html lang="{{ LANGUAGE_CODE }}"{% if request.COOKIES.wb_theme == "dark" or request.COOKIES.wb_theme == "light" %} data-theme="{{ request.COOKIES.wb_theme }}"{% endif %}{% if terminal_size %} data-terminal-size="{{ terminal_size }}"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -30,6 +30,8 @@
   {% if terminal_session or terminal_device %}<link rel="stylesheet" href="{% static 'core/terminal.css' %}">{% endif %}
   {% if osk_enabled %}<link rel="stylesheet" href="{% static 'core/osk.css' %}">{% endif %}
   {% block extra_css %}{% endblock %}
+  {# Nach allen Stylesheets und ohne defer: Die Größe gilt vor dem ersten Bild. #}
+  {% if terminal_size %}<script src="{% static 'core/terminal_size.js' %}"></script>{% endif %}
 </head>
 <body{% if terminal_device %} data-terminal-device{% endif %} class="{% if current_membership %}has-app-nav profile-{{ current_membership.station.organization_profile|default:'general' }} {% endif %}{% block body_class %}{% endblock %}">
   <a class="skip-link" href="#inhalt">{% translate "Zum Inhalt" %}</a>
@@ -43,6 +45,7 @@
       {% endif %}
       {# Datenschutz und Vorführung stehen im Fußbereich. #}
       <div class="header-tools">
+      {% if terminal_size %}{% include "core/_terminal_size.html" %}{% endif %}
       <button type="button" class="icon-button theme-toggle" data-theme-toggle aria-label="{% translate 'Hell oder dunkel umschalten' %}" title="{% translate 'Hell oder dunkel umschalten' %}">
         {% include "core/_icon.html" with name="moon" class="icon-dark" %}{% include "core/_icon.html" with name="sun" class="icon-light" %}
       </button>

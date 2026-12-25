@@ -231,6 +231,12 @@ Caddy verwirft von Clients gesendete `X-Forwarded-*`-Header und setzt sie selbst
 deshalb ist `TRUSTED_PROXY=true` hier sicher. Zertifikate und die interne CA liegen
 im Volume `caddy-data`.
 
+Browser senden beim Aufruf per IP-Adresse keinen Namen (SNI) mit. Dann liefert Caddy das
+Zertifikat für `WACHBUCH_HOSTNAME` aus (`default_sni`). Ist dort die IP-Adresse eingetragen,
+klappt der Aufruf damit auch im WLAN ohne eigenen Namensdienst. Trage genau eine Adresse ein,
+ohne `https://` und ohne Port. Mit mehreren Adressen startet Caddy zwar, die Vorgabe für Aufrufe
+ohne Namen wirkt dann aber nicht.
+
 ### Eigener Proxy
 
 Der Web-Port bindet nur an `127.0.0.1:${HTTP_PORT:-8090}`. Ein eigener Proxy auf

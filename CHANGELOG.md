@@ -40,6 +40,21 @@
 - **`docs/CRYPTO-BSI.md` berichtigt** nach TR-02102 Version 2026-01: PBKDF2, X25519, ChaCha20
   und WireGuard sind dort nicht aufgeführt, klassischer Schlüsselaustausch allein nur bis
   Ende 2031.
+- **QR „Im Browser anmelden“:** Der Sperrbildschirm des Wachenterminals zeigt neben „App
+  verbinden“ einen Code zur Anmeldeseite unter `SITE_URL`, ohne Zugangsdaten. Fehlt die Adresse
+  oder zeigt sie nur auf `localhost`, erscheint er nicht.
+- **Darstellungsgröße am Wachenterminal:** „A−“ und „A+“ (80 bis 180 %) auf dem Sperrbildschirm
+  und in der Kopfleiste. Die Größe bleibt nach Sperren und Abmelden (Cookie `wb_terminal_size`,
+  nur die Prozentzahl, nur am Terminal).
+- **Leisten:** Am Wachenterminal schließen Kopfleiste, Terminal-Leiste und Navigation bündig ab.
+  Passt die Navigation ab Tablet-Breite nicht, hat sie einen breiten Schiebebalken. Auf dem
+  Handy steht „Hilfe“ nur noch unter „Mehr“ und im Fußbereich.
+- **Fotos auf dem Sperrbildschirm** in 1920 × 1080 statt 1280 × 720.
+- **Aufruf per IP-Adresse:** Der mitgelieferte Caddy liefert auch dann ein Zertifikat, wenn der
+  Browser keinen Namen mitsendet (`default_sni`). Dafür steht in `WACHBUCH_HOSTNAME` genau eine
+  Adresse.
+- **Vor dem Update:** Eigene Vorlagen aus `compose.override.yml` entfernen, sonst verdecken sie
+  die neuen Seiten (`docs/WACHENTERMINAL-UBUNTU.md`).
 - Migrationen: `0092_chat_schneller_und_bequemer` (additiv),
   `0093_chat_lesestand_beginnt_jetzt` (Lesestände, wiederholbar) und
   `0094_chat_schluessel_argon2id` (Feld `kdf`, Bestand `pbkdf2-sha256`).
