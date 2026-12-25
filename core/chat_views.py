@@ -68,15 +68,11 @@ def _action(request):
 
 
 def _overview_rows(membership):
-    """Übersicht der Token-API, dazu die Adresse der Seite."""
-    names = {"private": "private_chat_thread", "group": "chat_group_thread"}
+    """Übersicht der Token-API mit übersetztem Namen des Wachenchats."""
     rows = chat_threads.overview(membership)
     for row in rows:
-        kind, _sep, pk = row["scope"].partition(":")
-        if pk:
-            row["url"] = reverse(names[kind], args=[pk])
-        else:
-            row["url"], row["title"] = reverse("chat"), _("Wachenchat")
+        if row["scope"] == "station":
+            row["title"] = _("Wachenchat")
     return rows
 
 

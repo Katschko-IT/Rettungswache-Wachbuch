@@ -56,10 +56,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  /** Adresse der Unterhaltung aus Art und Nummer (Wege wie in core/urls.py). */
+  function threadUrl(scope) {
+    const [kind, id] = scope.split(":");
+    if (kind === "private") {
+      return `/chat/privat/${Number(id)}/`;
+    }
+    return kind === "group" ? `/chat/gruppe/${Number(id)}/` : "/chat/";
+  }
+
   function row(item, text) {
     const link = element("a", "list-row");
-    // Fester Anfang: Der Verweis bleibt immer auf der eigenen Adresse.
-    link.href = `/chat/${item.url.replace(/^\/chat\//, "")}`;
+    link.href = threadUrl(item.scope);
     const time = document.createElement("time");
     time.dateTime = item.updated_at;
     time.textContent = timeLabel(new Date(item.updated_at));

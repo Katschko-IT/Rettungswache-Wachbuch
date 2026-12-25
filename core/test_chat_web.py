@@ -370,18 +370,11 @@ class PlusTests(WebChatBase):
             return next(row for row in rows if row["scope"] == "station")
 
         row = station_row()
-        self.assertEqual((row["unread"], row["url"], row["title"]), (2, reverse("chat"), "Wachenchat"))
+        self.assertEqual((row["unread"], row["title"]), (2, "Wachenchat"))
         self.assertEqual(self.act(self.timo, "chat_read", scope="station", message_id=newest).json(), {"ok": True})
         self.assertEqual(station_row()["unread"], 0)
-        urls = {row["scope"]: row["url"] for row in self.web(self.mara).get(reverse("chat_list")).context["overview"]}
-        self.assertEqual(
-            urls,
-            {
-                "station": reverse("chat"),
-                self.group_scope: self.thread,
-                f"private:{self.conversation.pk}": reverse("private_chat_thread", args=[self.conversation.pk]),
-            },
-        )
+        scopes = {row["scope"] for row in self.web(self.mara).get(reverse("chat_list")).context["overview"]}
+        self.assertEqual(scopes, {"station", self.group_scope, f"private:{self.conversation.pk}"})
 
     def test_delete_and_report(self):
         pk = self.written(self.mara)
@@ -543,6 +536,15 @@ class PageTests(WebChatBase):
 
 
 class ScriptTests(SimpleTestCase):
+    def test_chat_list_uses_the_real_addresses(self):
+        source = (STATIC / "chat_list.js").read_text(encoding="utf-8")
+        for name in ("private_chat_thread", "chat_group_thread"):
+            path = reverse(name, args=[0]).replace("/0/", "/${Number(id)}/")
+            self.assertIn(f"`{path}`", source)
+        self.assertIn(f'"{reverse("chat")}"', source)
+        avatar = reverse("avatar_image", args=[0]).replace("/0/", "/${Number(authorId)}/")
+        self.assertIn(f"`{avatar}`", (STATIC / "chat.js").read_text(encoding="utf-8"))
+
     def test_decrypted_text_never_reaches_storage_or_html_sinks(self):
         source = "".join((STATIC / name).read_text(encoding="utf-8") for name in ("chat.js", "chat_list.js"))
         for forbidden in (
