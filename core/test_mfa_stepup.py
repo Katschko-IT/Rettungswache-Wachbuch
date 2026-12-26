@@ -8,12 +8,16 @@ Sitzung.
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
 import pyotp
 from django.contrib.auth.models import User
-from django.test import Client, TestCase, override_settings
+from django.db import connection
+from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from core import account_views, webauthn_auth
 from core.auth_session import SESSION_KEY_AUTH_TIME
 from core.crypto_at_rest import encrypt_secret
 from core.models import AuditEvent, Membership, Station, TotpDevice, WebAuthnCredential
@@ -134,6 +138,59 @@ class StepUpTests(MfaBase):
 
         self.assertFalse(TotpDevice.objects.filter(user=self.user).exists())
         self.assertTrue(response.url.startswith(reverse("login")))
+
+
+@override_settings(
+    MFA_REQUIRED=True, WEBAUTHN_ENABLED=True, WEBAUTHN_RP_ID="testserver", WEBAUTHN_ORIGIN="http://testserver"
+)
+class FactorChangeTransactionTests(TransactionTestCase):
+    def setUp(self):
+        self.station = Station.objects.create(name="RW Transaktion", slug="rw-transaktion")
+        self.user = User.objects.create_user("transaktion", password="x-test-pass-123")
+        Membership.objects.create(user=self.user, station=self.station, role=Membership.Role.MEMBER)
+        self.client.force_login(self.user)
+
+    def test_passkey_delete_prueft_innerhalb_der_transaktion(self):
+        keep = WebAuthnCredential.objects.create(user=self.user, credential_id="bleibt", public_key="pk")
+        remove = WebAuthnCredential.objects.create(user=self.user, credential_id="weg", public_key="pk")
+        states = []
+        original = account_views.user_has_totp
+
+        def checked(user):
+            states.append(connection.in_atomic_block)
+            return original(user)
+
+        with patch.object(account_views, "user_has_totp", side_effect=checked):
+            response = self.client.post(reverse("passkey_delete", args=[remove.pk]))
+
+        self.assertRedirects(response, reverse("mfa_setup"), fetch_redirect_response=False)
+        self.assertEqual(states, [True])
+        self.assertEqual(list(WebAuthnCredential.objects.values_list("pk", flat=True)), [keep.pk])
+        self.assertTrue(AuditEvent.objects.filter(action="webauthn.deleted", actor=self.user).exists())
+
+    def test_mfa_disable_prueft_innerhalb_der_transaktion(self):
+        TotpDevice.objects.create(
+            user=self.user,
+            secret=encrypt_secret("JBSWY3DPEHPK3PXP"),
+            is_confirmed=True,
+            confirmed_at=timezone.now(),
+        )
+        WebAuthnCredential.objects.create(user=self.user, credential_id="bleibt", public_key="pk")
+        states = []
+        original = webauthn_auth.user_has_passkey
+
+        def checked(user):
+            states.append(connection.in_atomic_block)
+            return original(user)
+
+        with patch.object(webauthn_auth, "user_has_passkey", side_effect=checked):
+            response = self.client.post(reverse("mfa_disable"), {"factor": "totp"})
+
+        self.assertRedirects(response, reverse("mfa_setup"), fetch_redirect_response=False)
+        self.assertEqual(states, [True])
+        self.assertFalse(TotpDevice.objects.filter(user=self.user).exists())
+        self.assertTrue(WebAuthnCredential.objects.filter(user=self.user).exists())
+        self.assertTrue(AuditEvent.objects.filter(action="mfa.totp_removed", actor=self.user).exists())
 
 
 class LoginTotpLimitTests(MfaBase):

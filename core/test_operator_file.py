@@ -123,6 +123,14 @@ class OperatorFileCommandTests(TestCase):
             with self.subTest(expected=expected):
                 self.assert_rejected(data, expected)
 
+    def test_stored_public_site_false_stays_without_overwrite(self):
+        SiteProfile.objects.create(operator_name="Vorhandener Träger", city="Altstadt", public_site=False)
+        output = self.run_command(VALID)
+        self.assertFalse(SiteProfile.current().public_site)
+        self.assertIn("nicht geändert (ersetzen mit --overwrite):", output)
+        self.run_command(VALID, "--overwrite")
+        self.assertTrue(SiteProfile.current().public_site)
+
     def test_filled_values_stay_without_overwrite(self):
         SiteProfile.objects.create(
             operator_name="Vorhandener Träger", city="Altstadt", mfa_required=True, phone="0000", public_site=False
