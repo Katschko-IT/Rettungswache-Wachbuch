@@ -7,7 +7,11 @@ info:
     Wachalltag umfasst Schichtübergaben, Mängel, Fahrzeug-/Gerätestatus,
     Checklisten, Schlüssel-/Pool-Geräte, Quittierungen und leichte Auswertung.
     Patienten-, Einsatz-, Alarmierungs- und Vorgangsdaten sind ausdrücklich
-    nicht Teil dieser API.
+    nicht Teil dieser API. Chat-Endpunkte speichern und leiten nur
+    Chiffrat-Umschläge weiter; der Server entschlüsselt sie nicht. Die
+    Ende-zu-Ende-Verschlüsselung ist clientseitig; gespeichertes Chiffrat ist
+    gegen passive Einsicht in Datenbank und Backups geschützt, der ausgelieferte
+    Webclient und der Server bleiben Teil des Vertrauensmodells.
   version: "1.2.2"
 servers:
   - url: /api/v1
@@ -55,6 +59,50 @@ paths:
       responses:
         "200": { description: Token deactivated }
         "401": { $ref: "#/components/responses/Error" }
+  /token/kopplung/:
+    post:
+      summary: Exchange a terminal pairing code for an app token
+      description: >-
+        Public endpoint (rate-limited like /token/). Requires terminal support on
+        this server, otherwise 404. The one-time code from a terminal QR is valid
+        for 120 seconds and can be consumed once. An optional label defaults to
+        "Mobile App (Terminal-Kopplung)" and is truncated to 120 characters.
+        Returns a regular app token with the default mobile scopes, shown once.
+        Invalid or expired codes give 401. Demo accounts and required MFA that is
+        not set up give 403.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, description: One-time pairing code from the terminal QR }
+                label: { type: string, maxLength: 120 }
+      responses:
+        "200":
+          description: Token created and shown once
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, token, token_prefix, api_version, expires_in, expires_at, has_membership, station, role]
+                properties:
+                  ok: { type: boolean, enum: [true] }
+                  token: { type: string, description: "App token (wb_…), shown once" }
+                  token_prefix: { type: string }
+                  api_version: { type: string, enum: [v1] }
+                  expires_in: { type: integer, description: Seconds until expiry (90 days) }
+                  expires_at: { type: string, format: date-time }
+                  has_membership: { type: boolean, enum: [true] }
+                  station: { type: string }
+                  role: { type: string }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { description: "Rate limit exceeded, same limits as /token/" }
   /anmeldung/:
     post:
       summary: German alias for /token/
@@ -63,7 +111,7 @@ paths:
         "200": { description: Token created and shown once }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
-        "429": { description: Rate limit exceeded, same limits as /token/ }
+        "429": { description: "Rate limit exceeded, same limits as /token/" }
     delete:
       summary: German alias for DELETE /token/
       responses:
@@ -117,15 +165,24 @@ paths:
   /me/profilbild/:
     get:
       summary: Own profile picture (scope read:me)
+      description: >-
+        Returns the stored picture with its stored content type (fallback
+        image/jpeg). Pictures uploaded through the API or web are normalized to a
+        192x192 JPEG. 404 when none is stored.
       responses:
         "200":
-          description: Profile picture, 192x192
+          description: Profile picture, 192x192 JPEG for API uploads
           content:
             image/jpeg:
               schema: { type: string, format: binary }
+        "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
     post:
       summary: Upload own profile picture, at most 2 MB and 25 megapixels (scope write:me)
+      description: >-
+        Accepted content types are JPEG, PNG and WebP (image/jpg is accepted as
+        an alias for image/jpeg). The server rotates by EXIF, crops to 192x192
+        and stores a new JPEG without metadata.
       requestBody:
         required: true
         content:
@@ -134,7 +191,7 @@ paths:
               type: object
               required: [content_type, data_base64]
               properties:
-                content_type: { type: string, enum: [image/jpeg, image/png, image/webp] }
+                content_type: { type: string, enum: [image/jpeg, image/png, image/webp], description: "image/jpg is accepted as an alias" }
                 data_base64: { type: string, format: byte }
       responses:
         "201": { description: Picture stored without metadata }
@@ -229,9 +286,19 @@ paths:
     post:
       summary: Set handover status
       parameters: [{$ref: "#/components/parameters/IntegerId"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [open, in_progress, done] }
       responses:
         "200": { description: Handover updated }
         "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
   /handovers/{id}/acks/:
     get:
@@ -258,6 +325,61 @@ paths:
         "200": { description: Existing acknowledgement }
         "201": { description: Acknowledgement created }
         "404": { $ref: "#/components/responses/Error" }
+  /uebergaben/:
+    get:
+      summary: German alias for GET /handovers/
+      responses:
+        "200":
+          description: Handover list (results are Handover objects without detail fields) plus open_from_previous_shift
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items: { $ref: "#/components/schemas/Handover" }
+                  open_from_previous_shift: { $ref: "#/components/schemas/PreviousShiftOpen" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: German alias for POST /handovers/
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HandoverWrite" }
+      responses:
+        "201": { description: Handover created }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /uebergaben/{id}/:
+    get:
+      summary: German alias for GET /handovers/{id}/
+      parameters: [{$ref: "#/components/parameters/IntegerId"}]
+      responses:
+        "200":
+          description: Handover detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Handover" }
+        "404": { $ref: "#/components/responses/Error" }
+  /uebergaben/{id}/status/:
+    post:
+      summary: German alias for POST /handovers/{id}/status/
+      parameters: [{$ref: "#/components/parameters/IntegerId"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [open, in_progress, done] }
+      responses:
+        "200": { description: Handover updated }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
   /defects/:
     get:
       summary: List station defects
@@ -555,6 +677,767 @@ paths:
       parameters: [{$ref: "#/components/parameters/IntegerId"}]
       responses:
         "200": { description: Schedule removed }
+  /chat/identity/:
+    get:
+      summary: Own chat key bundle (scope read:chat)
+      description: >-
+        Returns configured false with kdf null and kdf_new when no key exists.
+        For an Argon2id bundle the query parameter kdf=argon2id is required;
+        otherwise the server answers 409 so older apps update. kdf_new names the
+        method for new wraps.
+      parameters:
+        - in: query
+          name: kdf
+          required: false
+          schema: { type: string, enum: [argon2id] }
+      responses:
+        "200": { description: Key bundle or unconfigured marker }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Register, rewrap or replace own chat key (scope write:chat)
+      description: >-
+        Stores the wrapped private key and public P-256 key. The server never
+        sees the passphrase. Existing keys require replace true. A new key
+        requires the current password and is refused with 403 when a confirmed
+        second factor exists; rewrapping the same key needs a fresh app token or
+        the current password after 15 minutes. Argon2id bundles are never
+        replaced by PBKDF2 bundles (409). Invalid input gives 422.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [public_jwk, wrapped_private_jwk, kdf_salt]
+              properties:
+                public_jwk:
+                  type: object
+                  description: EC P-256 public JWK with canonical base64url x and y
+                wrapped_private_jwk: { type: string, minLength: 32, maxLength: 8000 }
+                kdf_salt: { type: string, minLength: 16, maxLength: 128 }
+                kdf: { type: string, enum: [pbkdf2-sha256, argon2id-m65536-t3-p4], default: pbkdf2-sha256 }
+                kdf_iterations: { type: integer, description: "PBKDF2: 100000..1000000, default 600000; Argon2id: exactly 3" }
+                replace: { type: boolean }
+                rewrap: { type: boolean, description: Rewrap the same key after a passphrase change }
+                expected_salt: { type: string, description: "For a quiet PBKDF2-to-Argon2id rewrap; mismatch gives 409" }
+                current_password: { type: string, format: password }
+      responses:
+        "200": { description: "Key stored ({ok: true})" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /chat/keys/:
+    get:
+      summary: Public chat keys of station members (scope read:chat)
+      description: >-
+        Lists active content-role members of the caller's station, including
+        members without keys. Each entry has user_id, label, public_jwk,
+        has_keys and fingerprint. Requires the chat module (404 otherwise).
+      responses:
+        "200":
+          description: Member key list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, members]
+                properties:
+                  ok: { type: boolean }
+                  members:
+                    type: array
+                    items: { $ref: "#/components/schemas/PublicKey" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /chat/:
+    get:
+      summary: Station chat history (scope read:chat)
+      description: >-
+        Returns up to 80 visible messages oldest to newest and has_more. The
+        optional before query selects the older page before that message id in
+        this thread; invalid ids give 422, missing or foreign ids 404. Each
+        message carries only the caller's key wrap.
+      parameters:
+        - in: query
+          name: before
+          required: false
+          description: Message id; returns older messages before it
+          schema: { type: string }
+      responses:
+        "200":
+          description: History page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, api_version, results, has_more]
+                properties:
+                  ok: { type: boolean }
+                  api_version: { type: string, enum: [v1] }
+                  results:
+                    type: array
+                    items: { $ref: "#/components/schemas/ChatMessage" }
+                  has_more: { type: boolean }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Send a ciphertext envelope to the station chat (scope write:chat)
+      description: >-
+        Stores a ciphertext envelope. key_wraps must contain a wrap for every
+        active content-role station member who has a public key, including the
+        sender; missing own key gives 409. Plaintext fields and is_encrypted
+        false give 422. client_id makes sending idempotent per author and thread:
+        a repeat returns 201 with the stored id. reply_to must be a visible
+        message in this thread. media_ids accepts at most one unbound upload for
+        this thread by the same person. The server does not decrypt the envelope.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChatMessageWrite" }
+      responses:
+        "201": { description: "Message stored ({ok: true, id})" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /chat/private/:
+    get:
+      summary: Own private 1:1 chats and colleague keys (scope read:chat)
+      description: >-
+        Returns up to 50 conversations of the caller ordered by update time
+        with id, other_id, other_name, updated_at, plus public keys of
+        colleagues in the station.
+      responses:
+        "200":
+          description: Private chat list and colleague keys
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, results, colleagues]
+                properties:
+                  ok: { type: boolean }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, other_id, other_name, updated_at]
+                      properties:
+                        id: { type: integer }
+                        other_id: { type: integer }
+                        other_name: { type: string }
+                        updated_at: { type: string, format: date-time }
+                  colleagues:
+                    type: array
+                    items: { $ref: "#/components/schemas/PublicKey" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Open or get a private 1:1 chat (scope write:chat)
+      description: >-
+        Body peer_id is another active content-role member of the same station.
+        Invalid or self ids give 422; a member outside the station or without
+        message access gives 404. Idempotent; returns 201 with the conversation
+        id and both peer_keys. History stays readable if the peer later leaves or
+        loses message access.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [peer_id]
+              properties:
+                peer_id: { type: integer }
+      responses:
+        "201": { description: "Conversation ready ({ok, id, peer_keys})" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /chat/private/{id}/:
+    get:
+      summary: Private 1:1 chat history (scope read:chat)
+      description: >-
+        Only the two participants can read the thread; others get 404. Returns
+        other {id, name}, peer_keys for both participants and the history page
+        results/has_more.
+      parameters: [{$ref: "#/components/parameters/IntegerId"}]
+      responses:
+        "200": { description: "Private thread with other, peer_keys, results, has_more" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Send a ciphertext envelope to a private 1:1 chat (scope write:chat)
+      description: >-
+        Requires a key wrap for both participants. A block in either direction
+        gives 403. If the other person can no longer receive messages (for
+        example inactive membership, inactive account or a role without message
+        access), sending gives 403. History remains readable; a repeat with the
+        same client_id returns the stored message. Invalid envelope, reply_to or
+        media_ids give 422. The server does not decrypt the envelope.
+      parameters: [{$ref: "#/components/parameters/IntegerId"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChatMessageWrite" }
+      responses:
+        "201": { description: "Message stored ({ok: true, id})" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /chat/state/:
+    get:
+      summary: Cursor for one chat thread (scope read:chat)
+      description: >-
+        scope is station, private:<id> or group:<id>. The cursor changes when
+        visible messages, hidden count, members or keys change. Foreign or
+        unknown threads answer 404; invalid scopes 422. Own rate limit: 120
+        requests per minute; responses are private, no-store.
+      parameters:
+        - in: query
+          name: scope
+          required: true
+          schema: { type: string }
+          description: "station, private:<id> or group:<id>"
+      responses:
+        "200":
+          description: Current thread cursor
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, cursor]
+                properties:
+                  ok: { type: boolean }
+                  cursor: { type: string }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { description: "Rate limit exceeded, Retry-After in seconds" }
+  /chat/overview/:
+    get:
+      summary: Own chat threads with unread counts (scope read:chat)
+      description: >-
+        Returns own station, private and group threads newest first. Each entry
+        has scope, title, updated_at, unread (own unread visible messages from
+        others, capped at 99), last_message (message envelope or null) and
+        blocked (only the caller's own block on a private peer). Read state and
+        blocks are per user; other users do not see them. Responses are private,
+        no-store.
+      responses:
+        "200":
+          description: Thread overview
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, results]
+                properties:
+                  ok: { type: boolean }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [scope, title, updated_at, unread, last_message, blocked]
+                      properties:
+                        scope: { type: string }
+                        title: { type: string }
+                        updated_at: { type: string, format: date-time }
+                        unread: { type: integer, maximum: 99 }
+                        last_message:
+                          allOf: [{ $ref: "#/components/schemas/ChatMessage" }]
+                          nullable: true
+                        blocked: { type: boolean }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /chat/read/:
+    post:
+      summary: Advance own read position in a chat thread (scope write:chat)
+      description: >-
+        Body scope and message_id. Moves the caller's read position forward to
+        that message's creation time and never backward; hidden or deleted
+        messages in the thread remain valid targets. Read state is visible only
+        to the caller and is not audited. Invalid scopes or message ids give 422;
+        unknown or foreign threads and messages give 404. Responses are private,
+        no-store.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope, message_id]
+              properties:
+                scope: { type: string, description: "station, private:<id> or group:<id>" }
+                message_id: { type: integer }
+      responses:
+        "200": { description: "Read position stored ({ok: true})" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /chat/delete/:
+    post:
+      summary: Delete own message for everyone (scope write:chat)
+      description: >-
+        Body scope and message_id. Only the author can delete; other authors'
+        or foreign messages give 404. Clears ciphertext, nonce, key_wraps and
+        attached media, marks the message hidden, and keeps the row so a
+        repeated send with the same client_id stays idempotent. Repeated delete
+        returns 200. Audited without free text. Responses are private, no-store.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope, message_id]
+              properties:
+                scope: { type: string, description: "station, private:<id> or group:<id>" }
+                message_id: { type: integer }
+      responses:
+        "200": { description: "Message deleted or already empty ({ok: true})" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /chat/report/:
+    post:
+      summary: Report a message to the station administration (scope write:chat)
+      description: >-
+        Body scope, message_id, reason and optional text. Reasons are privacy,
+        harassment, inappropriate, other; an unknown reason is stored as other.
+        A non-empty reason is required. text is the plaintext supplied by the
+        reporting device (up to 2000 characters, may be empty) and cannot be
+        verified against the ciphertext. Own messages give 422; hidden, unknown
+        or foreign messages give 404. One report per reporter, thread and
+        message is stored; repeated calls return 201 without changing the first
+        report. At most 10 reports per minute give 429 with Retry-After.
+        Audited without text.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope, message_id, reason]
+              properties:
+                scope: { type: string, description: "station, private:<id> or group:<id>" }
+                message_id: { type: integer }
+                reason: { type: string, description: "privacy, harassment, inappropriate or other; unknown values are stored as other" }
+                text: { type: string, maxLength: 2000, nullable: true, description: Decrypted text as sent by the reporting device; unverified }
+      responses:
+        "201": { description: "Report stored ({ok: true})" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { description: "Rate limit exceeded, Retry-After in seconds" }
+  /chat/block/:
+    post:
+      summary: Block or unblock a private chat peer (scope write:chat)
+      description: >-
+        Body user_id (active content-role member of the same station) and
+        blocked boolean. Blocks or unblocks only the private 1:1 chat with that
+        person. Self block, missing blocked or invalid ids give 422; unknown,
+        foreign or non-content users give 404 unless an existing own block is
+        being lifted. Blocking is idempotent, visible only to the blocker in
+        chat overview, prevents sending in both directions (403), discards
+        pending private push rows and does not hide the history. No audit.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id, blocked]
+              properties:
+                user_id: { type: integer }
+                blocked: { type: boolean }
+      responses:
+        "200": { description: "Block state stored ({ok: true})" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /chat/media/:
+    post:
+      summary: Upload an encrypted chat media block (scope write:chat)
+      description: >-
+        Body is raw ciphertext with Content-Type application/octet-stream and a
+        Content-Length; at most 8 MiB + 16 bytes and more than 16 bytes. Query
+        scope is station, private:<id> or group:<id>; invalid 422, foreign or
+        unknown 404. Requires chat and chat_media modules (404 otherwise). A
+        private peer who can no longer receive messages gives 422. Stores an
+        unbound block for 24 hours (at most 10 unbound per user) until a message
+        references it via media_ids; response 201 with id and expires_at.
+        Station storage quota exceeded gives 409; missing Content-Length 411;
+        too large 413; wrong media type 415; empty or incomplete 422; incomplete
+        read 400; own limit 20 uploads per minute gives 429 with Retry-After.
+        The server does not inspect the block content.
+      parameters:
+        - in: query
+          name: scope
+          required: true
+          schema: { type: string }
+          description: "station, private:<id> or group:<id>"
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "201":
+          description: Block stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, id, expires_at]
+                properties:
+                  ok: { type: boolean }
+                  id: { type: string, format: uuid }
+                  expires_at: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "411": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { description: "Rate limit exceeded, Retry-After in seconds" }
+  /chat/media/{id}/:
+    get:
+      summary: Download an encrypted chat media block (scope read:chat)
+      description: >-
+        Allowed for a bound block of a visible message in a thread the caller
+        can read (station chat member, private participant or current group
+        member). Unsent, hidden, foreign or unknown blocks give 404; expired
+        blocks give 410 with error code not_found. Requires chat and chat_media
+        modules (404). Own limit 240 downloads per minute gives 429 with
+        Retry-After. Returns application/octet-stream as attachment with
+        private, no-store and X-Content-Type-Options nosniff.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Encrypted block bytes
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "410": { $ref: "#/components/responses/Error" }
+        "429": { description: "Rate limit exceeded, Retry-After in seconds" }
+  /post/:
+    get:
+      summary: Secure Mail inbox and sent metadata (scope read:chat)
+      description: >-
+        Returns up to 40 received mails and 40 sent mails of the caller in the
+        station as {id, sender: {id, name}, created_at}, without ciphertext,
+        plus public keys of colleagues. Requires a content role and the chat
+        module enabled.
+      responses:
+        "200":
+          description: Secure Mail lists and colleague keys
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, received, sent, colleagues]
+                properties:
+                  ok: { type: boolean }
+                  received:
+                    type: array
+                    items: { $ref: "#/components/schemas/MailSummary" }
+                  sent:
+                    type: array
+                    items: { $ref: "#/components/schemas/MailSummary" }
+                  colleagues:
+                    type: array
+                    items: { $ref: "#/components/schemas/PublicKey" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Send an encrypted Secure Mail (scope write:chat)
+      description: >-
+        Body contains ciphertext, nonce, key_wraps and recipient_ids (a non-empty
+        array of active content-role user ids in the same station, not the
+        sender). key_wraps must cover the sender and every recipient; duplicate
+        recipient ids are deduplicated. Empty, self, foreign or non-content
+        recipients give 422, as does any invalid envelope or plaintext field.
+        Stored in one transaction; returns 201 with id. Audited without
+        ciphertext. The server does not decrypt the mail.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ciphertext, nonce, key_wraps, recipient_ids]
+              properties:
+                ciphertext: { type: string, minLength: 1, maxLength: 18000 }
+                nonce: { type: string, minLength: 1, maxLength: 64 }
+                key_wraps:
+                  type: object
+                  minProperties: 1
+                  maxProperties: 80
+                  additionalProperties: { $ref: "#/components/schemas/ChatKeyWrap" }
+                  description: Keyed by recipient user id (decimal string), including the sender
+                recipient_ids:
+                  type: array
+                  minItems: 1
+                  items: { type: integer }
+      responses:
+        "201": { description: "Mail stored ({ok: true, id})" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /post/{id}/:
+    get:
+      summary: Read one Secure Mail (scope read:chat)
+      description: >-
+        Only the sender or a recipient of the same station may read it (others
+        404). A recipient's read_at is set once on first read; the sender's view
+        does not mark it read. Returns the caller's envelope with author_name
+        and recipients [{id, name, read}]. Responses are private, no-store.
+      parameters: [{$ref: "#/components/parameters/IntegerId"}]
+      responses:
+        "200":
+          description: Mail envelope and recipient read status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, envelope, recipients]
+                properties:
+                  ok: { type: boolean }
+                  envelope: { $ref: "#/components/schemas/ChatEnvelope" }
+                  recipients:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, read]
+                      properties:
+                        id: { type: integer }
+                        name: { type: string }
+                        read: { type: boolean }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /chat/groups/:
+    get:
+      summary: Own chat groups (scope read:chat)
+      description: >-
+        Up to 50 groups of the caller in the station ordered by update time:
+        id, name, member_count, updated_at.
+      responses:
+        "200":
+          description: Group list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, results]
+                properties:
+                  ok: { type: boolean }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, member_count, updated_at]
+                      properties:
+                        id: { type: integer }
+                        name: { type: string }
+                        member_count: { type: integer }
+                        updated_at: { type: string, format: date-time }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Create a chat group (scope write:chat)
+      description: >-
+        Body name (required after trimming, 1..120 characters) and optional
+        member_ids array of active content-role user ids in the same station.
+        The creator is always added. Invalid names, non-array or non-content
+        members give 422; returns 201 with id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 120 }
+                member_ids:
+                  type: array
+                  items: { type: integer }
+      responses:
+        "201": { description: "Group created ({ok: true, id})" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /chat/groups/{id}/:
+    get:
+      summary: Group history and members (scope read:chat)
+      description: >-
+        Only current group members see it; otherwise 404. Returns id, name,
+        is_manager (creator or station admin), members public keys and history
+        page results/has_more.
+      parameters: [{$ref: "#/components/parameters/IntegerId"}]
+      responses:
+        "200":
+          description: Group thread with id, name, is_manager, members, results, has_more
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, id, name, is_manager, members, results, has_more]
+                properties:
+                  ok: { type: boolean }
+                  id: { type: integer }
+                  name: { type: string }
+                  is_manager: { type: boolean }
+                  members:
+                    type: array
+                    items: { $ref: "#/components/schemas/PublicKey" }
+                  results:
+                    type: array
+                    items: { $ref: "#/components/schemas/ChatMessage" }
+                  has_more: { type: boolean }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Send a ciphertext envelope to a chat group (scope write:chat)
+      description: >-
+        Requires the sender's own key (409) and key_wraps for every current
+        group member who has a key. Plaintext fields and is_encrypted false give
+        422. Same client_id, reply_to and media_ids rules as the station chat.
+        Non-members or foreign groups give 404. The server does not decrypt the
+        envelope.
+      parameters: [{$ref: "#/components/parameters/IntegerId"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChatMessageWrite" }
+      responses:
+        "201": { description: "Message stored ({ok: true, id})" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /chat/groups/{id}/members/:
+    post:
+      summary: Change chat group members (scope write:chat)
+      description: >-
+        Body add and/or remove arrays of active content-role user ids. The
+        creator and station admins may add or remove; other members may only
+        remove themselves without add (403 otherwise). The creator is never
+        removed. Non-members or foreign groups give 404; invalid lists or users
+        outside station content roles give 422. Added members are notified;
+        pending push rows for removed members are discarded. Returns 200 with
+        members public keys.
+      parameters: [{$ref: "#/components/parameters/IntegerId"}]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                add:
+                  type: array
+                  items: { type: integer }
+                remove:
+                  type: array
+                  items: { type: integer }
+      responses:
+        "200":
+          description: Updated member key list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, members]
+                properties:
+                  ok: { type: boolean }
+                  members:
+                    type: array
+                    items: { $ref: "#/components/schemas/PublicKey" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /pinnwand/:
+    get:
+      summary: Station pinboard notes (scope read:pinboard)
+      description: >-
+        Active notes of the caller's station ordered pinned first then updated
+        desc, at most 100. Requires a content role; 404 if the pinboard module
+        is disabled.
+      responses:
+        "200":
+          description: Pinboard list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, api_version, count, results]
+                properties:
+                  ok: { type: boolean }
+                  api_version: { type: string, enum: [v1] }
+                  count: { type: integer }
+                  results:
+                    type: array
+                    items: { $ref: "#/components/schemas/PinboardNote" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Create a pinboard note (scope write:pinboard)
+      description: >-
+        Requires a content role. Body title (max 140), body text (max 2000) and
+        category info/important/event; invalid or missing JSON body gives 400,
+        invalid fields 422 with fields. Returns 201 with the created note.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, body, category]
+              properties:
+                title: { type: string, maxLength: 140 }
+                body: { type: string, maxLength: 2000 }
+                category: { type: string, enum: [info, important, event] }
+      responses:
+        "201":
+          description: Note created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/PinboardNote" }
+                  - type: object
+                    required: [ok]
+                    properties:
+                      ok: { type: boolean }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
   /benachrichtigungen/:
     get:
       summary: Own notification inbox (unread first, at most 50 unread and 20 read)
@@ -709,13 +1592,90 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /fahrzeuge/sperren/:
+    get:
+      summary: Running vehicle disinfection locks for the caller's crew (scope read:me)
+      description: >-
+        Returns active vehicles of the caller's station with tactical status
+        disinfection and disinfection_locked_until in the future where the
+        caller is in the current crew. Returns results [] when the fleet module
+        is disabled. Each entry has vehicle_id, call_sign, locked_until (ISO
+        8601), key (dedupe key), title and body. Any active membership with
+        read:me may call it.
+      responses:
+        "200":
+          description: Running locks
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, results]
+                properties:
+                  ok: { type: boolean }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [vehicle_id, call_sign, locked_until, key, title, body]
+                      properties:
+                        vehicle_id: { type: integer }
+                        call_sign: { type: string }
+                        locked_until: { type: string, format: date-time }
+                        key: { type: string }
+                        title: { type: string }
+                        body: { type: string }
+        "403": { $ref: "#/components/responses/Error" }
+  /push/geraete/:
+    post:
+      summary: Register an APNs/FCM push token (scope read:me; content role)
+      description: >-
+        Requires scope read:me and a content role; Auditors get 403. Body
+        platform (ios or android), token (1 to 512 characters) and optional
+        app_version (truncated to 40 characters). Invalid input gives 400. A
+        token belongs to the account that registered it last; registering it for
+        the caller removes the previous owner's device entry. Returns 201 with
+        {ok: true, registered: true, id}.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [platform, token]
+              properties:
+                platform: { type: string, enum: [ios, android] }
+                token: { type: string, maxLength: 512 }
+                app_version: { type: string, maxLength: 40 }
+      responses:
+        "201": { description: "Device registered ({ok: true, registered: true, id})" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Unregister own push token (scope read:me; any active role)
+      description: >-
+        Requires scope read:me and works for every active role including
+        Auditors. Body platform and token identify the caller's own device;
+        invalid input gives 400. Deletes only the caller's matching device and
+        is idempotent; returns 200 {ok: true, registered: false}.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [platform, token]
+              properties:
+                platform: { type: string, enum: [ios, android] }
+                token: { type: string, maxLength: 512 }
+      responses:
+        "200": { description: "Device unregistered ({ok: true, registered: false})" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
   /reports/:
     get:
       summary: Lightweight station Wachalltag report
       responses:
         "200": { description: Aggregated counts and readiness percentage }
-        "201":
-          description: Completion recorded
   /check-update/:
     get:
       summary: Client update check (public, rate-limited)
@@ -776,6 +1736,128 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/ErrorResponse" }
   schemas:
+    PublicKey:
+      type: object
+      required: [user_id, label, public_jwk, has_keys, fingerprint]
+      properties:
+        user_id: { type: integer }
+        label: { type: string }
+        public_jwk:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: Stored public JWK, or null when the member has no key
+        has_keys: { type: boolean }
+        fingerprint:
+          type: string
+          nullable: true
+          description: First 128 bits of SHA-256 over crv|x|y in four groups of 8 hex characters, or null
+    ChatKeyWrap:
+      type: object
+      required: [epk, wrapped_key]
+      properties:
+        epk:
+          type: object
+          required: [kty, crv, x, y]
+          properties:
+            kty: { type: string, enum: [EC] }
+            crv: { type: string, enum: [P-256] }
+            x: { type: string }
+            y: { type: string }
+        wrapped_key:
+          type: string
+          description: base64url IV, a dot, then base64url wrapped key
+    ChatEnvelope:
+      type: object
+      required: [id, author_id, created_at, is_encrypted, ciphertext, nonce, wrap, algo]
+      properties:
+        id: { type: integer }
+        author_id: { type: integer }
+        created_at: { type: string, format: date-time }
+        is_encrypted: { type: boolean, description: "true for encrypted rows; false only for read-only legacy rows" }
+        ciphertext: { type: string }
+        nonce: { type: string }
+        wrap:
+          allOf: [{ $ref: "#/components/schemas/ChatKeyWrap" }]
+          nullable: true
+          description: Only the caller's own key wrap; null when none exists for the caller
+        algo: { type: string, enum: [A256GCM+ECDH-ES] }
+    ChatMessage:
+      allOf:
+        - { $ref: "#/components/schemas/ChatEnvelope" }
+        - type: object
+          required: [author_name, is_own, reply_to]
+          properties:
+            author_name: { type: string, description: "First name, fallback username" }
+            is_own: { type: boolean }
+            reply_to: { type: integer, nullable: true, description: "Id of the replied-to visible message, or null" }
+            legacy_body: { type: string, description: "Only on historical unencrypted rows; never returned for encrypted messages" }
+    ChatMessageWrite:
+      type: object
+      description: >-
+        Ciphertext envelope only. Truthy plaintext fields (body, legacy_body,
+        text, plaintext, message, subject, passphrase, private_jwk) or
+        is_encrypted false give 422.
+      required: [ciphertext, nonce, key_wraps]
+      properties:
+        ciphertext: { type: string, minLength: 1, maxLength: 18000, description: "base64url AES-256-GCM body, at most 18000 characters" }
+        nonce: { type: string, minLength: 1, maxLength: 64 }
+        key_wraps:
+          type: object
+          minProperties: 1
+          maxProperties: 80
+          additionalProperties: { $ref: "#/components/schemas/ChatKeyWrap" }
+          description: "Keyed by recipient user id (decimal string); wraps for unknown user ids are ignored"
+        is_encrypted: { type: boolean, default: true, description: "false is refused with 422" }
+        client_id:
+          type: string
+          format: uuid
+          description: >-
+            Device-supplied idempotency key. Repeating the same client_id in the
+            same thread by the same author returns 201 with the stored id even
+            after the message was deleted or the peer became unavailable.
+        reply_to:
+          type: integer
+          nullable: true
+          description: Visible message id in the same thread; unknown or hidden ids give 422
+        media_ids:
+          type: array
+          maxItems: 1
+          items: { type: string, format: uuid }
+          description: >-
+            At most one unbound uploaded block id for this thread by the same
+            author, younger than 24 hours and not expired; otherwise 422
+    MailSummary:
+      type: object
+      required: [id, sender, created_at]
+      properties:
+        id: { type: integer }
+        sender:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        created_at: { type: string, format: date-time }
+    PinboardNote:
+      type: object
+      required: [id, title, body, category, is_pinned, author, created_at, updated_at]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        body: { type: string }
+        category: { type: string, enum: [info, important, event] }
+        is_pinned: { type: boolean }
+        author:
+          type: object
+          nullable: true
+          required: [id, username, display_name]
+          properties:
+            id: { type: integer }
+            username: { type: string }
+            display_name: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
     TaskBoard:
       type: object
       required: [view, task_day, day_start, next_day_start, from, to, days, previous_open]
@@ -815,7 +1897,7 @@ components:
         status: { type: string, enum: [open, done, missed], description: "missed = not done although it was due on a past task day; tasks created later or with a running deadline stay open" }
         is_late_entry: { type: boolean, description: Ticked off after the end of the task day }
         completed_at: { type: string, format: date-time, nullable: true }
-        completed_by: { type: string, description: First name or empty }
+        completed_by: { type: string, description: "First name, fallback username, or empty when open" }
         can_toggle: { type: boolean }
     OwnAccount:
       type: object
@@ -858,9 +1940,15 @@ components:
           properties:
             code:
               type: string
-              enum: [validation_error, auth_required, forbidden, mfa_required, mfa_setup_required, not_found, conflict, payload_too_large, unsupported_media_type, rate_limit, server_error]
+              enum: [validation_error, auth_required, forbidden, no_active_membership, mfa_required, mfa_setup_required, not_found, conflict, payload_too_large, unsupported_media_type, rate_limit, server_error]
             message: { type: string }
             correlation_id: { type: string }
+        fields:
+          type: object
+          description: Field errors attached to 422 responses, keyed by field name (for example __all__)
+          additionalProperties:
+            type: array
+            items: { type: string }
     ValidationErrorResponse:
       allOf:
         - { $ref: "#/components/schemas/ErrorResponse" }

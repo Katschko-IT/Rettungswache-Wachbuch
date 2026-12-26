@@ -2200,6 +2200,72 @@ class ApiMobileFoundationTests(PilotTestCase):
         self.assertEqual(schema.status_code, 200)
         self.assertIn("openapi:", schema.content.decode())
 
+    def test_openapi_documents_every_api_route_and_method(self):
+        import inspect
+
+        from django.urls import URLPattern, URLResolver, get_resolver
+
+        methods = {"get", "post", "put", "patch", "delete", "head", "options", "trace"}
+        documented = set()
+        current_path = None
+        in_paths = False
+        schema_path = Path(__file__).resolve().parent / "api" / "openapi_v1.yaml"
+        for line in schema_path.read_text(encoding="utf-8").splitlines():
+            if line == "paths:":
+                in_paths = True
+                continue
+            if not in_paths:
+                continue
+            if line and not line.startswith(" "):
+                break
+            if line.startswith("  /") and line.rstrip().endswith(":"):
+                current_path = line.strip()[:-1].strip("'\"")
+            elif line.startswith("    ") and not line.startswith("      ") and line.rstrip().endswith(":"):
+                method = line.strip()[:-1].strip()
+                if method in methods and current_path:
+                    documented.add((current_path, method))
+
+        def allowed_methods(view):
+            seen = set()
+            current = view
+            while current is not None and id(current) not in seen:
+                seen.add(id(current))
+                closure = inspect.getclosurevars(current)
+                if "request_method_list" in closure.nonlocals:
+                    return {str(method).lower() for method in closure.nonlocals["request_method_list"]}
+                current = getattr(current, "__wrapped__", None)
+            self.fail(f"Methoden der Ansicht {view!r} nicht erkennbar")
+
+        def openapi_path(full_pattern):
+            suffix = full_pattern[len("api/v1/") :]
+            pieces = re.split(r"<([^>]+)>", suffix)
+            for index in range(1, len(pieces), 2):
+                name = pieces[index].split(":", 1)[-1]
+                pieces[index] = "{" + ("id" if name == "pk" else name) + "}"
+            return "/" + "".join(pieces)
+
+        actual = set()
+
+        def walk(patterns, prefix=""):
+            for pattern in patterns:
+                if isinstance(pattern, URLResolver):
+                    if pattern.namespace == "admin":
+                        continue
+                    walk(pattern.url_patterns, prefix + str(pattern.pattern))
+                elif isinstance(pattern, URLPattern):
+                    full = prefix + str(pattern.pattern)
+                    if not full.startswith("api/v1/"):
+                        continue
+                    route = openapi_path(full)
+                    for method in allowed_methods(pattern.callback):
+                        actual.add((route, method))
+
+        walk(get_resolver().url_patterns)
+        missing = sorted(actual - documented)
+        extra = sorted(documented - actual)
+        self.assertFalse(missing, f"Nicht in openapi_v1.yaml dokumentiert: {missing}")
+        self.assertFalse(extra, f"Im openapi_v1.yaml dokumentiert, aber nicht in der API: {extra}")
+
     def test_token_exchange_and_me_endpoint(self):
         password = "StrongPass-12345"
         self.user.set_password(password)
