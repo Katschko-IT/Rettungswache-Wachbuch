@@ -32,7 +32,7 @@ Bevorzugt wird ein App-Token unter **Mein Konto → App-Tokens** (`/konto/api/`)
 
 Die Antwort enthält das Token einmalig. Bei Konten mit verpflichtender MFA erzwingt der Server die MFA-Regeln auch am Token-Endpunkt. Relevante Fehlercodes sind `mfa_required` und `mfa_setup_required`; der Client darf diese nicht als generischen Serverfehler behandeln.
 
-Ein Passwortwechsel im Web widerruft alle App-Tokens des Kontos. Ändert die App das Passwort selbst (`/api/v1/me/passwort/`), bleibt nur ihr eigenes Token gültig. In beiden Fällen enden alle Push-Anmeldungen des Kontos; die App registriert ihr Gerät danach neu (`/api/v1/push/geraete/`).
+Ein Passwortwechsel im Web widerruft alle App-Tokens des Kontos. Ändert die App das Passwort selbst (`/api/v1/me/passwort/`), bleibt nur ihr eigenes Token gültig. In beiden Fällen enden alle Push-Anmeldungen des Kontos; die App registriert ihr Gerät danach neu (`/api/v1/push/geraete/`). Wird eine Mitgliedschaft deaktiviert, widerruft der Server in derselben Transaktion alle App-Tokens des Kontos; Push-Anmeldungen enden ebenfalls, und nach einer Reaktivierung ist ein neues Token nötig.
 
 ### Token widerrufen
 
@@ -457,9 +457,13 @@ Siehe auch [`CLIENT.md`](CLIENT.md), [`ARCHITECTURE.md`](ARCHITECTURE.md), [`ASV
 | `GET` | `/api/v1/dienstanweisungen/` | ab 0.28: eigene Lesepflichten (in Kraft, mit Textstand, Zielgruppe nach Rolle und Funktion): `id`, `doc_number`, `title`, `revision` (`id`, `version`), `ack_due_date`, `overdue`, `acknowledged`, `acknowledged_at`, `in_target_group`, `url` (Webseite der Dienstanweisung); `?offen=1` nur noch nicht bestätigte. Keine anderen Personen, keine Quote |
 | `POST` | `/api/v1/dienstanweisungen/<id>/quittieren/` | ab 0.28: aktuelle Version bestätigen, wie im Web (nur „In Kraft“, nur eigenes Konto, nie Wachenterminal oder Auditor); speichert Person, Version und Zeit, keine IP-Adresse und keinen Browser; optional `{"revision": <id>}` (ganze Zahl, sonst `400`) – gibt es inzwischen eine neuere Version, `409`. Antwort `201` (neu) oder `200` (schon bestätigt) |
 | `GET` | `/api/v1/fahrzeuge/sperren/` | laufende Desinfektionssperren der Fahrzeuge, die die Person besetzt: `vehicle_id`, `call_sign`, `locked_until` (ISO 8601), `key`, `title`, `body` – die App plant daraus eine lokale Erinnerung |
-| `POST`/`DELETE` | `/api/v1/push/geraete/` | APNs-/FCM-Token an- bzw. abmelden (`platform`, `token`, optional `app_version`) |
+| `POST`/`DELETE` | `/api/v1/push/geraete/` | APNs-/FCM-Token an- bzw. abmelden (`platform`, `token`, optional `app_version`); Scope `read:me`, Registrieren nur Inhaltsrollen |
 
-Alle Endpunkte brauchen den Scope `read:me`. Fahrzeuge werden nie automatisch
+Alle Endpunkte brauchen den Scope `read:me`. Das Registrieren eines Push-Geräts
+(`POST`) verlangt zusätzlich eine Inhaltsrolle (nicht Auditor); das Abmelden
+(`DELETE`) entfernt nur das eigene Gerät und bleibt mit `read:me` auch
+Auditor:innen möglich. App-Tokens aus der Anmeldung erhalten die Standard-Scopes
+einschließlich `read:me`. Fahrzeuge werden nie automatisch
 freigegeben; der Hinweis fordert die Besatzung zur Prüfung und Freigabe auf.
 
 Arten im Posteingang: `vehicle_ready`, `coffee_due`, `system_health` (nur

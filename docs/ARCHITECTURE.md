@@ -133,7 +133,7 @@ Die Datenbankrechte vergibt `core/management/commands/grant_database_access.py` 
   - `POST /api/v1/token/` (bzw. `/api/v1/anmeldung/`): Benutzername + Passwort; bei aktivem MFA abgelehnt (`mfa_required`, Token dann unter `/konto/api/` erzeugen).
   - `POST /api/v1/token/kopplung/`: Tauscht einen 120 s gültigen Einmalcode aus der Terminal- oder Web-Kopplung (`core/terminal.py`) in ein App-Token.
   - `DELETE /api/v1/token/`: Widerruft genau das übermittelte Token.
-- **Schutz:** Rate-Limits je Bucket/IP bzw. Benutzer, Demo-Sandbox-Konten sind ausgeschlossen (`DEMO_NO_APP_ACCESS`), aktive Mitgliedschaft (`request.membership`) und `MFA_REQUIRED` werden bei jedem Token-Aufruf geprüft.
+- **Schutz:** Rate-Limits je Bucket/IP bzw. Benutzer, Demo-Sandbox-Konten sind ausgeschlossen (`DEMO_NO_APP_ACCESS`), aktive Mitgliedschaft (`request.membership`) und `MFA_REQUIRED` werden bei jedem Token-Aufruf geprüft. Das Deaktivieren einer Mitgliedschaft widerruft in derselben Transaktion die App-Tokens des Kontos.
 
 ### Web-Push und Push-Relay
 

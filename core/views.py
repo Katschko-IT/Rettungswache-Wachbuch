@@ -105,6 +105,7 @@ from .services import (
     create_handover,
     create_pinboard_note,
     respond_to_handover,
+    revoke_api_tokens_for_user,
     set_pinboard_pin,
     structure_changes,
     update_handover_content,
@@ -1543,6 +1544,13 @@ def membership_update(request, pk):
 
                     revoke_open_requests_for_user(membership.user)
                 if was_active and not membership.is_active:
+                    still_active = (
+                        Membership.objects.filter(user_id=membership.user_id, is_active=True)
+                        .exclude(pk=membership.pk)
+                        .exists()
+                    )
+                    if not still_active:
+                        revoke_api_tokens_for_user(membership.user)
                     clear_birthday_on_exit(membership.user, membership.station, request.user)
                 audit(
                     request.user,

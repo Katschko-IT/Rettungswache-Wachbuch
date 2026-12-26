@@ -18,6 +18,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from ..access import CONTENT_ROLES
 from . import views as base
 from .wachalltag import _body
 
@@ -137,6 +138,11 @@ def vehicle_locks(request):
 @require_http_methods(["POST", "DELETE"])
 @base.api_token_required
 def push_devices(request):
+    if not base._scope_allowed(request.api_token, "read:me"):
+        return base._json_error(request, "Scope read:me fehlt.", status=403)
+    # Abmelden entfernt nur das eigene Gerät und bleibt auch Auditor:innen möglich.
+    if request.method == "POST" and request.membership.role not in CONTENT_ROLES:
+        return base._json_error(request, "Rolle hat keinen Zugriff auf Push-Geräte.", status=403)
     from ..notification_models import MobilePushDevice
     from ..push import forget_previous_owner
 

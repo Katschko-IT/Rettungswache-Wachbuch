@@ -7,6 +7,7 @@ BfArM-Rückrufsperre und 1-Scan GS1-DataMatrix Support).
 from __future__ import annotations
 
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
 from django.http import HttpResponse
@@ -627,6 +628,8 @@ def warehouse_reorder_proposal(request):
         return response
 
     if request.method == "POST" and (action == "create_task" or request.POST.get("create_task") == "1"):
+        if request.membership.role not in {Membership.Role.SHIFT_LEAD, Membership.Role.ADMIN}:
+            raise PermissionDenied
         if not low_stock_proposals:
             messages.info(request, "Alle Artikel haben ausreichenden Bestand. Keine Nachbestellung nötig.")
             return redirect("warehouse_reorder_proposal")
