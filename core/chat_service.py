@@ -22,11 +22,13 @@ from django.utils.translation import gettext_noop as _
 
 from .avatars import initials_for
 from .chat_backgrounds import background_choices
-from .chat_delivery import deliver_message
+from .chat_delivery import deliver_message, discard_group_push
 from .chat_identity import notify_group_members
 from .chat_media import RATE_WINDOW_SECONDS, ChatMediaError
 from .messaging import (
     conversation_blockers,
+    conversation_peer_available,
+    is_storable_text,
     parse_user_ids,
     public_keys_for_users,
     serialize_message_for_client,
@@ -221,6 +223,14 @@ def updates_response(
 # --- Senden ---------------------------------------------------------------------
 
 
+def _require_unblocked(conversation: PrivateConversation, user: User) -> None:
+    blockers = conversation_blockers(conversation)
+    if user.pk in blockers:
+        raise ChatError(_("Du hast diese Person blockiert. Gib sie frei, um ihr zu schreiben."), status=403)
+    if blockers:
+        raise ChatError(_("Die Nachricht kann nicht zugestellt werden."), status=403)
+
+
 def send_message(
     body: dict[str, Any],
     *,
@@ -243,11 +253,9 @@ def send_message(
     if known is not None:
         return known
     if conversation is not None:
-        blockers = conversation_blockers(conversation)
-        if user.pk in blockers:
-            raise ChatError(_("Du hast diese Person blockiert. Gib sie frei, um ihr zu schreiben."), status=403)
-        if blockers:
-            raise ChatError(_("Die Nachricht kann nicht zugestellt werden."), status=403)
+        _require_unblocked(conversation, user)
+        if not conversation_peer_available(conversation, user, station):
+            raise ChatError(_("Diese Person kann hier keine Nachrichten mehr empfangen."), status=403)
         required = {user.pk, conversation.other_user(user).pk}
     else:
         members = group_member_users(group) if group is not None else list(station_content_users(station))
@@ -258,17 +266,23 @@ def send_message(
         payload = validate_encrypted_payload(body, required_recipient_ids=required)
     except ValidationError as exc:
         raise ChatError(" ".join(exc.messages)) from exc
+    reply_to_id = _reply_to(thread, body.get("reply_to"))
     try:
-        return deliver_message(
-            user=user,
-            station=station,
-            payload=payload,
-            media_ids=body.get("media_ids"),
-            conversation=conversation,
-            group=group,
-            client_id=client_id,
-            reply_to_id=_reply_to(thread, body.get("reply_to")),
-        )
+        with transaction.atomic():
+            if conversation is not None:
+                # Auch wenn die Sperre erst nach der ersten Prüfung kam: Die kurze
+                # Transaktion prüft erneut, ohne zusätzliche Zeilensperren zu setzen.
+                _require_unblocked(conversation, user)
+            return deliver_message(
+                user=user,
+                station=station,
+                payload=payload,
+                media_ids=body.get("media_ids"),
+                conversation=conversation,
+                group=group,
+                client_id=client_id,
+                reply_to_id=reply_to_id,
+            )
     except IntegrityError, ChatMediaError:
         # Derselbe Versuch lief gleichzeitig und war schneller; er hat auch die Datei gebunden.
         known = _already_sent(thread, user, client_id)
@@ -375,7 +389,9 @@ def _require_station_people(user_ids: set[int], station: Station) -> None:
 
 def create_group(membership: Membership, *, name: object, member_ids: object) -> ChatGroup:
     user, station = membership.user, membership.station
-    title = str(name or "").strip()
+    if not is_storable_text(name):
+        raise ChatError(_("Bitte einen Gruppennamen angeben."))
+    title = name.strip()
     if not 1 <= len(title) <= GROUP_NAME_MAX:
         raise ChatError(_("Bitte einen Gruppennamen angeben."))
     people = _member_ids(member_ids or []) | {user.pk}
@@ -404,7 +420,9 @@ def change_group_members(
     remove_ids.discard(group.created_by_id)
     with transaction.atomic():
         new_ids = {uid for uid in sorted(add_ids) if ChatGroupMember.objects.get_or_create(group=group, user_id=uid)[1]}
-        ChatGroupMember.objects.filter(group=group, user_id__in=remove_ids).delete()
+        if remove_ids:
+            ChatGroupMember.objects.filter(group=group, user_id__in=remove_ids).delete()
+            discard_group_push(group, remove_ids)
         group.updated_at = timezone.now()
         group.save(update_fields=["updated_at"])
         audit(

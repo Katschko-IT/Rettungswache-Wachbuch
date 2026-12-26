@@ -744,6 +744,19 @@ class BlockTests(PlusBase):
             )
             self.assertEqual(private.count(), 2)
 
+    def test_block_set_during_sending_still_stops_the_message(self):
+        from .messaging import validate_encrypted_payload
+
+        def validate_and_block(body, *, required_recipient_ids):
+            ChatBlock.objects.get_or_create(station=self.station, blocker=self.mara, blocked=self.alex)
+            return validate_encrypted_payload(body, required_recipient_ids=required_recipient_ids)
+
+        with mock.patch("core.chat_service.validate_encrypted_payload", side_effect=validate_and_block):
+            response = self.write(self.alex, self.private_scope)
+        self.assertEqual(response.status_code, 403, response.content)
+        self.assertFalse(PrivateMessage.objects.exists())
+        self.assertFalse(PushOutbox.objects.exists())
+
 
 class ReportTests(PlusBase):
     def report(self, user=None, scope="station", message_id=None, **extra):

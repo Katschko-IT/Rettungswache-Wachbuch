@@ -29,7 +29,7 @@ from .chat_service import (
     thread_messages,
     visible_messages,
 )
-from .messaging import ordered_pair, parse_user_ids, station_content_users
+from .messaging import is_storable_text, ordered_pair, parse_user_ids, station_content_users
 from .models import (
     ChatBlock,
     ChatGroup,
@@ -266,9 +266,9 @@ def set_block(raw_user_id: object, blocked: object, *, user: User, station: Stat
 def _report_text(value: object) -> str:
     if value is None:
         return ""
-    text = value.strip() if isinstance(value, str) else None
+    text = value.strip() if is_storable_text(value) else None
     # Nullzeichen und halbe Unicode-Zeichen nimmt die Datenbank nicht an.
-    if text is None or "\0" in text or any("\ud800" <= char <= "\udfff" for char in text):
+    if text is None:
         raise ChatError(_("Der Text der Meldung ist ungültig."))
     if len(text) > REPORT_TEXT_MAX:
         raise ChatError(_("Der Text der Meldung ist zu lang (höchstens 2.000 Zeichen)."))

@@ -302,6 +302,10 @@ class ChatApiEingabeTests(ChatApiVerhaltenBase):
         bad = {
             "kein Name": {"name": "   ", "member_ids": []},
             "Name zu lang": {"name": "x" * 121, "member_ids": []},
+            "Name Liste": {"name": ["G"], "member_ids": []},
+            "Name Zahl": {"name": 123, "member_ids": []},
+            "Name mit NUL": {"name": "G\0", "member_ids": []},
+            "Name mit Surrogat": {"name": "\ud800", "member_ids": []},
             "Mitglieder kein Array": {"name": "G", "member_ids": "1"},
             "Mitglied nicht numerisch": {"name": "G", "member_ids": ["x"]},
             "Mitglied fremde Wache": {"name": "G", "member_ids": [self.foreign.id]},

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import re
+from typing import TypeGuard
 
 from cryptography.hazmat.primitives.asymmetric import ec
 from django.contrib.auth.models import User
@@ -19,6 +20,11 @@ MAX_CIPHER_CHARS = 18_000
 MAX_WRAPS = 80
 # Felder, in denen ein alter oder fehlerhafter Client Lesbares mitschicken könnte.
 PLAINTEXT_FIELDS = ("body", "legacy_body", "text", "plaintext", "message", "subject", "passphrase", "private_jwk")
+
+
+def is_storable_text(value: object) -> TypeGuard[str]:
+    """Text, den die Datenbank speichern kann: kein NUL und keine einzelnen Surrogate."""
+    return isinstance(value, str) and "\0" not in value and not any("\ud800" <= char <= "\udfff" for char in value)
 
 
 def b64url_ok(value, *, max_len=4096):
@@ -83,6 +89,12 @@ def conversation_blockers(conversation) -> set[int]:
             station_id=conversation.station_id, blocker_id__in=pair, blocked_id__in=pair
         ).values_list("blocker_id", flat=True)
     )
+
+
+def conversation_peer_available(conversation, user, station) -> bool:
+    """Ob das Gegenüber noch zu den aktiven, inhaltlichen Personen der Wache gehört."""
+    peer_id = conversation.user_high_id if conversation.user_low_id == user.pk else conversation.user_low_id
+    return station_content_users(station).filter(pk=peer_id).exists()
 
 
 def key_fingerprint(public_jwk):

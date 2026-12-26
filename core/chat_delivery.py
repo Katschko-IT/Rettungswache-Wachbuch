@@ -92,20 +92,30 @@ def deliver_message(
         audit(user, station, action, message, details)
         recipients = {int(user_id) for user_id in envelope["key_wraps"]} - {user.pk}
         transaction.on_commit(
-            lambda: _enqueue_push(station, recipients, key, url=url, conversation=conversation), robust=True
+            lambda: _enqueue_push(station, recipients, key, url=url, conversation=conversation, group=group),
+            robust=True,
         )
     return message
 
 
 @transaction.atomic
 def _enqueue_push(
-    station: Station, recipients: set[int], key: str, *, url: str, conversation: PrivateConversation | None = None
+    station: Station,
+    recipients: set[int],
+    key: str,
+    *,
+    url: str,
+    conversation: PrivateConversation | None = None,
+    group: ChatGroup | None = None,
 ) -> None:
     """Je Gerät und Unterhaltung höchstens eine offene Meldung (``PushOutbox.dedupe_key``)."""
     # Kam die Sperre erst während des Sendens, bleibt das Gerät trotzdem stumm.
     if conversation is not None and conversation_blockers(conversation):
         return
-    people = station_content_users(station).filter(pk__in=recipients).order_by().values("pk")
+    people = station_content_users(station).filter(pk__in=recipients)
+    if group is not None:
+        people = people.filter(chat_group_memberships__group=group)
+    people = people.order_by().values("pk")
     base = {"title": PUSH_TITLE, "body": PUSH_BODY, "url": url}
     rows = []
     # Wie in crew_notifications: Zum Einreihen reichen Schalter und Adresse.
@@ -153,4 +163,16 @@ def discard_private_push(conversation: PrivateConversation) -> None:
         station_id=conversation.station_id,
         status=PushOutbox.Status.PENDING,
         dedupe_key__startswith=f"chat:private:{conversation.pk}:",
+    ).update(status=PushOutbox.Status.DISCARDED)
+
+
+def discard_group_push(group: ChatGroup, user_ids: set[int]) -> None:
+    """Noch nicht zugestellte Meldungen entfernter Gruppenmitglieder verwerfen."""
+    if not user_ids:
+        return
+    PushOutbox.objects.filter(
+        station_id=group.station_id,
+        user_id__in=user_ids,
+        status=PushOutbox.Status.PENDING,
+        dedupe_key__startswith=f"chat:group:{group.pk}:",
     ).update(status=PushOutbox.Status.DISCARDED)

@@ -5637,6 +5637,11 @@ msgstr "This passphrase is too easy to guess. Use several unrelated words or a s
 msgid "Diese Person blockieren? Ihr könnt euch dann hier nicht mehr schreiben. Wachenchat und Gruppen bleiben, wie sie sind."
 msgstr "Block this person? You will no longer be able to write to each other here. The station chat and groups stay as they are."
 
+#: core/chat_media.py
+#: core/chat_service.py
+msgid "Diese Person kann hier keine Nachrichten mehr empfangen."
+msgstr "This person can no longer receive messages here."
+
 #: core/qr_login_views.py
 msgid "Diese QR-Anmeldung ist abgelaufen."
 msgstr "This QR sign-in has expired."

@@ -220,6 +220,85 @@ class UploadTests(MediaBase):
         self.assertEqual(self.client.get(f"{UPLOAD}{media_id}/").status_code, 401)
 
 
+class InactivePeerTests(MediaBase):
+    def _set_peer(self, kind, active):
+        if kind == "membership":
+            Membership.objects.filter(user=self.mara, station=self.station).update(is_active=active)
+        else:
+            type(self.mara).objects.filter(pk=self.mara.pk).update(is_active=active)
+
+    def test_send_rejects_inactive_peer_but_history_stays_readable(self):
+        first = self.send(self.alex, self.private_scope)
+        self.assertEqual(first.status_code, 201, first.content)
+        message_id = first.json()["id"]
+        for kind in ("membership", "account"):
+            with self.subTest(kind):
+                self._set_peer(kind, False)
+                try:
+                    api = self.send(self.alex, self.private_scope)
+                    self.assertEqual(api.status_code, 403, api.content)
+                    self.assertEqual(
+                        api.json()["error"]["message"], "Diese Person kann hier keine Nachrichten mehr empfangen."
+                    )
+                    self.assertEqual(PrivateMessage.objects.count(), 1)
+                    history = self.client.get(
+                        reverse("api_v1_chat_private_thread", args=[self.conversation.pk]),
+                        **self._auth(self.tokens[self.alex.pk]),
+                    )
+                    self.assertEqual(history.status_code, 200)
+                    self.assertEqual([row["id"] for row in history.json()["results"]], [message_id])
+                    client = Client()
+                    client.force_login(self.alex)
+                    url = reverse("private_chat_thread", args=[self.conversation.pk])
+                    web = client.post(
+                        url,
+                        json.dumps(make_envelope([self.alex.pk, self.mara.pk])),
+                        content_type="application/json",
+                    )
+                    self.assertEqual(web.status_code, 400, web.content)
+                    self.assertEqual(web.json()["error"], "Diese Person kann hier keine Nachrichten mehr empfangen.")
+                    page = client.get(url)
+                    self.assertEqual(page.status_code, 200)
+                    self.assertIn(str(message_id), page.content.decode())
+                    self.assertEqual(PrivateMessage.objects.count(), 1)
+                finally:
+                    self._set_peer(kind, True)
+
+    def test_repeated_client_id_returns_stored_message_after_peer_left(self):
+        body = {**make_envelope([self.alex.pk, self.mara.pk]), "client_id": str(uuid.uuid4())}
+        url = reverse("api_v1_chat_private_thread", args=[self.conversation.pk])
+        with self.captureOnCommitCallbacks(execute=True):
+            first = self._post_json(url, self.tokens[self.alex.pk], body)
+        self.assertEqual(first.status_code, 201, first.content)
+        self._set_peer("membership", False)
+        with self.captureOnCommitCallbacks(execute=True):
+            again = self._post_json(url, self.tokens[self.alex.pk], body)
+        self.assertEqual(again.status_code, 201, again.content)
+        self.assertEqual(again.json()["id"], first.json()["id"])
+        self.assertEqual(PrivateMessage.objects.count(), 1)
+
+    def test_media_upload_rejected_for_inactive_peer_in_api_and_web(self):
+        upload_url = reverse("chat_media_upload")
+        for kind in ("membership", "account"):
+            with self.subTest(kind):
+                self._set_peer(kind, False)
+                try:
+                    api = self.upload(self.alex, self.private_scope)
+                    self.assertEqual(api.status_code, 422, api.content)
+                    client = Client()
+                    client.force_login(self.alex)
+                    web = client.generic(
+                        "POST",
+                        f"{upload_url}?scope={self.private_scope}",
+                        BLOB,
+                        content_type="application/octet-stream",
+                    )
+                    self.assertEqual(web.status_code, 422, web.content)
+                    self.assertFalse(ChatMedia.objects.exists())
+                finally:
+                    self._set_peer(kind, True)
+
+
 class BindTests(MediaBase):
     def assert_rejected(self, response):
         self.assertEqual(response.status_code, 422, response.content)
@@ -650,6 +729,235 @@ class PushTests(MediaBase):
             # Savepoint, zwei Abfragen, ein Einfügen, Wartezeit kürzen, Savepoint-Ende.
             with self.assertNumQueries(6):
                 _enqueue_push(self.station, recipients, "station:1", url="/chat/")
+
+    def test_removing_group_member_discards_only_their_open_push(self):
+        ChatGroupMember.objects.create(group=self.group, user=self.timo)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self._post_json(
+                reverse("api_v1_chat_group_detail", args=[self.group.pk]),
+                self.tokens[self.alex.pk],
+                make_envelope([self.alex.pk, self.mara.pk, self.timo.pk]),
+            )
+        self.assertEqual(response.status_code, 201, response.content)
+        removed = self._post_json(
+            reverse("api_v1_chat_group_members", args=[self.group.pk]),
+            self.tokens[self.alex.pk],
+            {"remove": [self.mara.pk]},
+        )
+        self.assertEqual(removed.status_code, 200, removed.content)
+        mara_rows = PushOutbox.objects.filter(user=self.mara)
+        timo_rows = PushOutbox.objects.filter(user=self.timo)
+        self.assertTrue(mara_rows.exists())
+        self.assertEqual(set(mara_rows.values_list("status", flat=True)), {PushOutbox.Status.DISCARDED})
+        self.assertEqual(set(timo_rows.values_list("status", flat=True)), {PushOutbox.Status.PENDING})
+
+    def test_message_enqueued_after_leaving_group_sends_no_push(self):
+        with self.captureOnCommitCallbacks(execute=False) as callbacks:
+            response = self._post_json(
+                reverse("api_v1_chat_group_detail", args=[self.group.pk]),
+                self.tokens[self.alex.pk],
+                make_envelope([self.alex.pk, self.mara.pk]),
+            )
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(len(callbacks), 1)
+        removed = self._post_json(
+            reverse("api_v1_chat_group_members", args=[self.group.pk]),
+            self.tokens[self.alex.pk],
+            {"remove": [self.mara.pk]},
+        )
+        self.assertEqual(removed.status_code, 200, removed.content)
+        for callback in callbacks:
+            callback()
+        self.assertFalse(PushOutbox.objects.exists())
+
+
+@override_settings(WEB_PUSH_ENABLED=True, PUSH_RELAY_URL="")
+class PushWorkerRaceTests(MediaBase):
+    def setUp(self):
+        super().setUp()
+        for user in (self.mara, self.timo):
+            PushSubscription.objects.create(
+                user=user,
+                station=self.station,
+                endpoint=f"https://push.example.org/{user.pk}",
+                p256dh="p",
+                auth="a",
+            )
+
+    def test_worker_does_not_send_or_overwrite_discarded_row(self):
+        from .management.commands import push_worker
+
+        self.send(self.alex, self.private_scope)
+        row = PushOutbox.objects.get()
+        claimed = push_worker._claim_batch(timezone.now(), 10)
+        self.assertEqual([item.pk for item in claimed], [row.pk])
+        PushOutbox.objects.filter(pk=row.pk).update(status=PushOutbox.Status.DISCARDED, error_message="blocked")
+        with patch.object(push_worker, "webpush") as webpush:
+            push_worker._deliver(claimed[0])
+        webpush.assert_not_called()
+        row.refresh_from_db()
+        self.assertEqual((row.status, row.error_message), (PushOutbox.Status.DISCARDED, "blocked"))
+
+    def test_status_updates_are_conditional_on_pending(self):
+        from .management.commands import push_worker
+
+        for finish, message in (
+            (push_worker._mark_sent, None),
+            (push_worker._schedule_retry, "boom"),
+            (push_worker._mark_failed, "boom"),
+        ):
+            with self.subTest(finish.__name__):
+                row = PushOutbox.objects.create(
+                    station=self.station,
+                    user=self.mara,
+                    subscription=PushSubscription.objects.get(user=self.mara),
+                    payload={},
+                    dedupe_key="",
+                )
+                PushOutbox.objects.filter(pk=row.pk).update(status=PushOutbox.Status.DISCARDED, error_message="blocked")
+                if message is None:
+                    finish(row)
+                else:
+                    finish(row, message)
+                row.refresh_from_db()
+                self.assertEqual(
+                    (row.status, row.attempts, row.error_message),
+                    (PushOutbox.Status.DISCARDED, 0, "blocked"),
+                )
+
+    def test_discard_during_delivery_is_not_overwritten_by_sent(self):
+        from .management.commands import push_worker
+
+        self.send(self.alex, self.private_scope)
+        row = PushOutbox.objects.get()
+
+        def discard(*args, **kwargs):
+            PushOutbox.objects.filter(pk=row.pk).update(status=PushOutbox.Status.DISCARDED, error_message="blocked")
+
+        with patch.object(push_worker, "webpush", side_effect=discard):
+            push_worker.process_once()
+        row.refresh_from_db()
+        self.assertEqual((row.status, row.error_message, row.sent_at), (PushOutbox.Status.DISCARDED, "blocked", None))
+
+    def test_discard_during_delivery_is_not_reset_by_retry(self):
+        from .management.commands import push_worker
+
+        self.send(self.alex, self.private_scope)
+        row = PushOutbox.objects.get()
+
+        def discard_then_fail(*args, **kwargs):
+            PushOutbox.objects.filter(pk=row.pk).update(status=PushOutbox.Status.DISCARDED, error_message="blocked")
+            raise RuntimeError("network")
+
+        with patch.object(push_worker, "webpush", side_effect=discard_then_fail):
+            push_worker.process_once()
+        row.refresh_from_db()
+        self.assertEqual((row.status, row.attempts, row.error_message), (PushOutbox.Status.DISCARDED, 0, "blocked"))
+
+    def test_vanished_subscription_does_not_overwrite_discarded_row(self):
+        from .management.commands import push_worker
+
+        subscription = PushSubscription.objects.get(user=self.mara)
+        row = PushOutbox.objects.create(
+            station=self.station,
+            user=self.mara,
+            subscription=subscription,
+            payload={},
+            dedupe_key="",
+        )
+        PushSubscription.objects.filter(pk=subscription.pk).delete()
+        PushOutbox.objects.filter(pk=row.pk).update(status=PushOutbox.Status.DISCARDED, error_message="blocked")
+        with patch.object(push_worker, "webpush") as webpush:
+            push_worker._deliver(row)
+        webpush.assert_not_called()
+        row.refresh_from_db()
+        self.assertEqual((row.status, row.error_message), (PushOutbox.Status.DISCARDED, "blocked"))
+
+    def test_new_message_during_delivery_gets_its_own_pending_row(self):
+        from .management.commands import push_worker
+
+        self.send(self.alex, self.private_scope)
+        claimed = push_worker._claim_batch(timezone.now(), 10)
+        self.assertEqual(len(claimed), 1)
+        claimed_ids = {row.pk for row in claimed}
+        self.send(self.alex, self.private_scope)
+        fresh = PushOutbox.objects.filter(status=PushOutbox.Status.PENDING).exclude(pk__in=claimed_ids)
+        self.assertEqual(fresh.count(), 1)
+        for row in claimed:
+            push_worker._mark_sent(row)
+        self.assertEqual(PushOutbox.objects.filter(status=PushOutbox.Status.PENDING).count(), 1)
+        self.assertEqual(
+            set(PushOutbox.objects.filter(status=PushOutbox.Status.SENT).values_list("pk", flat=True)),
+            claimed_ids,
+        )
+
+    def test_repeated_failures_with_new_messages_keep_one_open_row(self):
+        from .management.commands import push_worker
+
+        self.send(self.alex, self.private_scope)
+
+        def fail_and_send(*args, **kwargs):
+            self.send(self.alex, self.private_scope)
+            self.send(self.alex, self.private_scope)
+            raise RuntimeError("outage")
+
+        with patch.object(push_worker, "webpush", side_effect=fail_and_send):
+            for _ in range(3):
+                PushOutbox.objects.filter(status=PushOutbox.Status.PENDING).update(
+                    next_attempt_at=timezone.now() - timedelta(seconds=1)
+                )
+                push_worker.process_once()
+                self.assertEqual(PushOutbox.objects.filter(status=PushOutbox.Status.PENDING).count(), 1)
+        pending = PushOutbox.objects.get(status=PushOutbox.Status.PENDING)
+        self.assertNotIn(":claimed:", pending.dedupe_key)
+
+    def test_new_message_after_failure_pulls_waiting_row_forward(self):
+        from .management.commands import push_worker
+
+        self.send(self.alex, self.private_scope)
+        with patch.object(push_worker, "webpush", side_effect=RuntimeError("outage")):
+            push_worker.process_once()
+        row = PushOutbox.objects.get()
+        self.assertEqual(row.status, PushOutbox.Status.PENDING)
+        self.assertNotIn(":claimed:", row.dedupe_key)
+        original = row.dedupe_key
+        PushOutbox.objects.filter(pk=row.pk).update(attempts=5, next_attempt_at=timezone.now() + timedelta(hours=6))
+        self.send(self.alex, self.private_scope)
+        row.refresh_from_db()
+        self.assertEqual(PushOutbox.objects.filter(status=PushOutbox.Status.PENDING).count(), 1)
+        self.assertEqual((row.pk, row.dedupe_key), (row.pk, original))
+        self.assertLess(row.next_attempt_at, timezone.now() + timedelta(seconds=61))
+
+    def test_failed_row_is_superseded_when_newer_row_exists(self):
+        from .management.commands import push_worker
+
+        self.send(self.alex, self.private_scope)
+        old = PushOutbox.objects.get()
+        claimed = push_worker._claim_batch(timezone.now(), 10)
+        self.send(self.alex, self.private_scope)
+        newer = PushOutbox.objects.exclude(pk=old.pk).get()
+        original = newer.dedupe_key
+        push_worker._schedule_retry(claimed[0], "boom")
+        old.refresh_from_db()
+        newer.refresh_from_db()
+        self.assertEqual((old.status, old.error_message), (PushOutbox.Status.DISCARDED, "superseded"))
+        self.assertEqual((newer.status, newer.dedupe_key), (PushOutbox.Status.PENDING, original))
+        self.assertFalse(AuditEvent.objects.filter(action="push.outbox_failed").exists())
+
+    def test_retry_without_dedupe_key_keeps_it_empty(self):
+        from .management.commands import push_worker
+
+        row = PushOutbox.objects.create(
+            station=self.station,
+            user=self.mara,
+            subscription=PushSubscription.objects.get(user=self.mara),
+            payload={},
+            dedupe_key="",
+        )
+        with patch.object(push_worker, "webpush", side_effect=RuntimeError("outage")):
+            push_worker.process_once()
+        row.refresh_from_db()
+        self.assertEqual((row.status, row.attempts, row.dedupe_key), (PushOutbox.Status.PENDING, 1, ""))
 
 
 class SettingsTests(SimpleTestCase):

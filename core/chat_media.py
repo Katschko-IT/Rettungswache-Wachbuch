@@ -18,6 +18,7 @@ from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
 from django.utils.translation import gettext_noop as _
 
+from .messaging import conversation_peer_available
 from .models import (
     ChatGroup,
     ChatMedia,
@@ -127,6 +128,9 @@ def store_upload(request: HttpRequest, *, user: User, station: Station) -> ChatM
     _require_enabled(station)
     _require_rate("chat_media_upload", user, UPLOADS_PER_MINUTE)
     target = resolve_scope(request.GET.get("scope", ""), user, station)
+    conversation = target.get("conversation")
+    if conversation is not None and not conversation_peer_available(conversation, user, station):
+        raise ChatMediaError(422, _("Diese Person kann hier keine Nachrichten mehr empfangen."))
     data = _read_ciphertext(request)
     with transaction.atomic():
         # Uploads einer Wache nacheinander, damit parallele das Kontingent nicht
