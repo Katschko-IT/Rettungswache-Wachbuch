@@ -334,7 +334,9 @@ Alle Sendewege weisen lesbare Inhalte (`body`, `subject`, `is_encrypted: false`)
 Nicht-Mitglieder bekommen `404`. Ändern dürfen die anlegende Person und
 Master-Admins, die Mitglied sind; andere bekommen `403`. Ausnahme: `{"remove":
 [<eigene Nummer>]}` ohne `add` verlässt die Gruppe; danach antworten ihre Adressen
-mit `404`. Die anlegende Person bleibt immer Mitglied.
+mit `404`. Die anlegende Person bleibt immer Mitglied. Offene Push-Meldungen einer
+entfernten Person für diese Gruppe werden verworfen; neue Meldungen gehen nur an
+aktuelle Mitglieder.
 
 ## Chat ab 0.30 (`chat_plus`)
 
@@ -372,7 +374,10 @@ Nachricht. Jede Nachricht nennt `reply_to` (Nummer oder `null`); das Original ka
 - `reply_to` (Nummer): sichtbare Nachricht derselben Unterhaltung, sonst `422`.
 
 In einem gesperrten Einzelchat antwortet Senden beiden mit `403`. Der Text sagt nur der Person,
-die gesperrt hat, dass es an der Sperre liegt.
+die gesperrt hat, dass es an der Sperre liegt. Kann das Gegenüber hier keine Nachrichten
+mehr empfangen (z. B. ausgeschieden, deaktiviert oder ohne Inhaltsrolle), antwortet Senden
+ebenfalls mit `403`; der Verlauf bleibt lesbar, und eine Wiederholung mit derselben
+`client_id` liefert weiterhin die gespeicherte Nachricht.
 
 ## Aufgaben ab 0.30 (`task_board`)
 
@@ -423,8 +428,9 @@ stehen nur im verschlüsselten Text.
 
 Ob eine Wache Medien eingeschaltet hat, steht als `chat_media` neben `chat` in den
 Modulen von `/api/v1/me/` und `/api/v1/uebersicht/`; sonst antworten beide Adressen mit
-`404`. Weitere Antworten: `409` Speicher der Wache voll, `411` ohne `Content-Length`,
-`413` zu groß, `415` falscher Typ, `429` über 20 Uploads oder 240 Abrufe je Minute.
+`404`. Ein Upload in einen Einzelchat, in dem das Gegenüber keine Nachrichten mehr
+empfangen kann, antwortet mit `422`. Weitere Antworten: `409` Speicher der Wache voll,
+`411` ohne `Content-Length`, `413` zu groß, `415` falscher Typ, `429` über 20 Uploads oder 240 Abrufe je Minute.
 Einen Upload nach verlorener Antwort nicht automatisch wiederholen.
 
 Neue Nachrichten melden sich per Push ohne Absender und Inhalt

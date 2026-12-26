@@ -33,7 +33,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core.management.base import BaseCommand
-from django.db import close_old_connections, connection, transaction
+from django.db import IntegrityError, close_old_connections, connection, transaction
 from django.utils import timezone
 
 from core.management.commands.notify_crew import write_heartbeat
@@ -86,6 +86,33 @@ def _resolve_public_ips(host: str, allow_loopback: bool = False) -> list[str]:
     return addresses
 
 
+def _claim_suffix(row: PushOutbox) -> str:
+    return f":claimed:{row.pk.hex}"
+
+
+def _claimed_dedupe_key(row: PushOutbox) -> str:
+    """Beanspruchte Chat-Zeile gibt ihren offenen Dedupe-Platz für neue Meldungen frei.
+
+    Der Schlüssel bleibt als Präfix erhalten, damit Verwerfen weiter greift; nur
+    die Eindeutigkeit unter ``status=pending`` endet mit der Reservierung.
+    """
+    if not row.dedupe_key:
+        return row.dedupe_key
+    suffix = _claim_suffix(row)
+    if row.dedupe_key.endswith(suffix):
+        return row.dedupe_key
+    return f"{row.dedupe_key}{suffix}"
+
+
+def _original_dedupe_key(row: PushOutbox) -> str:
+    if not row.dedupe_key:
+        return row.dedupe_key
+    suffix = _claim_suffix(row)
+    if row.dedupe_key.endswith(suffix):
+        return row.dedupe_key[: -len(suffix)]
+    return row.dedupe_key
+
+
 def _claim_batch(now, batch_size: int, lease_seconds: int = 300) -> list[PushOutbox]:
     """Atomically claim up to ``batch_size`` due outbox rows.
 
@@ -104,45 +131,125 @@ def _claim_batch(now, batch_size: int, lease_seconds: int = 300) -> list[PushOut
             rows = list(qs.select_for_update(skip_locked=True)[:batch_size])
         else:
             rows = list(qs.select_for_update()[:batch_size])
-        if rows:
-            lease_until = now + timedelta(seconds=lease_seconds)
-            for row in rows:
+        claimed = []
+        lease_until = now + timedelta(seconds=lease_seconds)
+        for row in rows:
+            dedupe_key = _claimed_dedupe_key(row)
+            updated = PushOutbox.objects.filter(pk=row.pk, status=PushOutbox.Status.PENDING).update(
+                next_attempt_at=lease_until,
+                dedupe_key=dedupe_key,
+            )
+            if updated:
                 row.next_attempt_at = lease_until
-                row.save(update_fields=["next_attempt_at"])
-        return rows
+                row.dedupe_key = dedupe_key
+                claimed.append(row)
+        return claimed
 
 
-def _mark_sent(outbox: PushOutbox) -> None:
+def _still_pending(outbox: PushOutbox) -> bool:
+    return PushOutbox.objects.filter(pk=outbox.pk, status=PushOutbox.Status.PENDING).exists()
+
+
+def _discard(outbox: PushOutbox, error_message: str, **fields) -> bool:
+    values = {
+        "status": PushOutbox.Status.DISCARDED,
+        "error_message": error_message,
+        **fields,
+    }
     with transaction.atomic():
-        outbox.status = PushOutbox.Status.SENT
-        outbox.sent_at = timezone.now()
-        outbox.error_message = ""
-        outbox.save(update_fields=["status", "sent_at", "error_message"])
+        updated = PushOutbox.objects.filter(pk=outbox.pk, status=PushOutbox.Status.PENDING).update(**values)
+    if updated:
+        for name, value in values.items():
+            setattr(outbox, name, value)
+    return bool(updated)
 
 
-def _schedule_retry(outbox: PushOutbox, error_message: str) -> None:
+def _mark_sent(outbox: PushOutbox) -> bool:
+    now = timezone.now()
     with transaction.atomic():
-        delay = outbox.next_backoff_seconds
-        outbox.attempts += 1
-        outbox.last_attempt_at = timezone.now()
-        outbox.error_message = error_message[:2000]
-        if outbox.attempts >= PushOutbox.MAX_ATTEMPTS:
-            outbox.status = PushOutbox.Status.DISCARDED
-            outbox.next_attempt_at = timezone.now()
-        else:
-            outbox.status = PushOutbox.Status.PENDING
-            outbox.next_attempt_at = timezone.now() + timedelta(seconds=delay)
-        outbox.save(
-            update_fields=[
-                "attempts",
-                "last_attempt_at",
-                "error_message",
-                "status",
-                "next_attempt_at",
-            ]
+        updated = PushOutbox.objects.filter(pk=outbox.pk, status=PushOutbox.Status.PENDING).update(
+            status=PushOutbox.Status.SENT,
+            sent_at=now,
+            error_message="",
         )
-        if outbox.status == PushOutbox.Status.DISCARDED:
+    if updated:
+        outbox.status = PushOutbox.Status.SENT
+        outbox.sent_at = now
+        outbox.error_message = ""
+    return bool(updated)
+
+
+def _mark_superseded(outbox: PushOutbox, original_key: str, attempts: int, last_attempt_at) -> bool:
+    values = {
+        "status": PushOutbox.Status.DISCARDED,
+        "error_message": "superseded",
+        "attempts": attempts,
+        "last_attempt_at": last_attempt_at,
+    }
+    if outbox.dedupe_key:
+        values["dedupe_key"] = original_key
+    with transaction.atomic():
+        updated = PushOutbox.objects.filter(pk=outbox.pk, status=PushOutbox.Status.PENDING).update(**values)
+    if updated:
+        for name, value in values.items():
+            setattr(outbox, name, value)
+    return bool(updated)
+
+
+def _schedule_retry(outbox: PushOutbox, error_message: str) -> bool:
+    now = timezone.now()
+    delay = outbox.next_backoff_seconds
+    attempts = outbox.attempts + 1
+    discard = attempts >= PushOutbox.MAX_ATTEMPTS
+    status = PushOutbox.Status.DISCARDED if discard else PushOutbox.Status.PENDING
+    next_attempt_at = now if discard else now + timedelta(seconds=delay)
+    message = error_message[:2000]
+    original_key = _original_dedupe_key(outbox)
+    has_key = bool(outbox.dedupe_key)
+    values = {
+        "attempts": attempts,
+        "last_attempt_at": now,
+        "error_message": message,
+        "status": status,
+        "next_attempt_at": next_attempt_at,
+    }
+    if has_key:
+        values["dedupe_key"] = original_key
+
+    superseded = False
+    updated = 0
+    with transaction.atomic():
+        if not discard and has_key and original_key != outbox.dedupe_key:
+            newer_exists = (
+                PushOutbox.objects.filter(status=PushOutbox.Status.PENDING, dedupe_key=original_key)
+                .exclude(pk=outbox.pk)
+                .exists()
+            )
+            if newer_exists:
+                superseded = True
+                updated = _mark_superseded(outbox, original_key, attempts, now)
+            else:
+                try:
+                    with transaction.atomic():
+                        updated = PushOutbox.objects.filter(pk=outbox.pk, status=PushOutbox.Status.PENDING).update(
+                            **values
+                        )
+                except IntegrityError:
+                    # Ein gleichzeitiges Einreihen war schneller: Die neuere Zeile meldet dasselbe.
+                    superseded = True
+                    updated = _mark_superseded(outbox, original_key, attempts, now)
+                else:
+                    if updated:
+                        for name, value in values.items():
+                            setattr(outbox, name, value)
+        else:
+            updated = PushOutbox.objects.filter(pk=outbox.pk, status=PushOutbox.Status.PENDING).update(**values)
+            if updated:
+                for name, value in values.items():
+                    setattr(outbox, name, value)
+        if updated and not superseded and discard:
             _write_discard_audit(outbox)
+    return bool(updated)
 
 
 def _write_discard_audit(outbox: PushOutbox) -> None:
@@ -168,20 +275,22 @@ def _write_discard_audit(outbox: PushOutbox) -> None:
 
 def _mark_failed(outbox: PushOutbox, error_message: str) -> None:
     """Mark the row as failed (no retry) and write an audit event."""
+    now = timezone.now()
+    attempts = outbox.attempts + 1
+    message = error_message[:2000]
     with transaction.atomic():
-        outbox.attempts += 1
-        outbox.last_attempt_at = timezone.now()
-        outbox.error_message = error_message[:2000]
-        outbox.status = PushOutbox.Status.FAILED
-        outbox.save(
-            update_fields=[
-                "attempts",
-                "last_attempt_at",
-                "error_message",
-                "status",
-            ]
+        updated = PushOutbox.objects.filter(pk=outbox.pk, status=PushOutbox.Status.PENDING).update(
+            attempts=attempts,
+            last_attempt_at=now,
+            error_message=message,
+            status=PushOutbox.Status.FAILED,
         )
-        _write_discard_audit(outbox)
+        if updated:
+            outbox.attempts = attempts
+            outbox.last_attempt_at = now
+            outbox.error_message = message
+            outbox.status = PushOutbox.Status.FAILED
+            _write_discard_audit(outbox)
 
 
 def _deliver_relay(outbox: PushOutbox) -> None:
@@ -192,14 +301,13 @@ def _deliver_relay(outbox: PushOutbox) -> None:
     """
     from core.notification_models import MobilePushDevice
 
+    if not _still_pending(outbox):
+        return
     relay_url = getattr(settings, "PUSH_RELAY_URL", "")
     relay_token = getattr(settings, "PUSH_RELAY_TOKEN", "")
     device = MobilePushDevice.objects.filter(pk=outbox.device_id).first() if outbox.device_id else None
     if device is None:
-        with transaction.atomic():
-            outbox.status = PushOutbox.Status.DISCARDED
-            outbox.error_message = "device vanished"
-            outbox.save(update_fields=["status", "error_message"])
+        _discard(outbox, "device vanished")
         return
     if not relay_url or not relay_token:
         _schedule_retry(outbox, "push relay not configured")
@@ -240,6 +348,8 @@ def _deliver_relay(outbox: PushOutbox) -> None:
             "X-Idempotency-Key": str(outbox.id),
         },
     )
+    if not _still_pending(outbox):
+        return
     opener = urllib.request.build_opener(RejectRedirectHandler)
     try:
         with opener.open(request, timeout=10) as response:
@@ -248,10 +358,7 @@ def _deliver_relay(outbox: PushOutbox) -> None:
         if exc.code in {404, 410}:
             # Token beim Anbieter ungültig: Gerät entfernen, Zeile behalten.
             with transaction.atomic():
-                outbox.status = PushOutbox.Status.DISCARDED
-                outbox.error_message = f"device token gone ({exc.code})"
-                outbox.device = None
-                outbox.save(update_fields=["status", "error_message", "device"])
+                _discard(outbox, f"device token gone ({exc.code})", device=None)
                 device.delete()
             return
         _schedule_retry(outbox, f"relay HTTP {exc.code}")
@@ -267,6 +374,8 @@ def _deliver_relay(outbox: PushOutbox) -> None:
 
 def _deliver(outbox: PushOutbox) -> None:
     """Send one outbox row. Network I/O is performed outside any DB transaction."""
+    if not _still_pending(outbox):
+        return
     if outbox.device_id:
         _deliver_relay(outbox)
         return
@@ -279,10 +388,7 @@ def _deliver(outbox: PushOutbox) -> None:
         PushSubscription.objects.filter(pk=outbox.subscription_id).first() if outbox.subscription_id else None
     )
     if subscription is None:
-        with transaction.atomic():
-            outbox.status = PushOutbox.Status.DISCARDED
-            outbox.error_message = "subscription vanished"
-            outbox.save(update_fields=["status", "error_message"])
+        _discard(outbox, "subscription vanished")
         return
 
     subscription_info = {
@@ -294,6 +400,8 @@ def _deliver(outbox: PushOutbox) -> None:
     }
     headers = {"X-Idempotency-Key": str(outbox.id)}
     payload = outbox.payload if isinstance(outbox.payload, str) else json.dumps(outbox.payload)
+    if not _still_pending(outbox):
+        return
     try:
         webpush(
             subscription_info=subscription_info,
@@ -309,10 +417,7 @@ def _deliver(outbox: PushOutbox) -> None:
             # Mark the outbox first so the subscription cascade does not
             # silently drop the forensic row.
             with transaction.atomic():
-                outbox.status = PushOutbox.Status.DISCARDED
-                outbox.error_message = f"subscription gone ({status_code})"
-                outbox.subscription = None
-                outbox.save(update_fields=["status", "error_message", "subscription"])
+                _discard(outbox, f"subscription gone ({status_code})", subscription=None)
                 subscription.delete()
             return
         _schedule_retry(outbox, str(exc) or "WebPushException")

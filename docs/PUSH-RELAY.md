@@ -63,8 +63,11 @@ Titel und Text sind immer gleich („Neue Nachricht“, „Im Chat ist eine neue
 Nachricht eingegangen.“): kein Absender, kein Gruppenname, kein Inhalt. `url`
 ist `/chat/`, `/chat/privat/<id>/` oder `/chat/gruppe/<id>/`. Empfänger sind die
 aktiven Personen, für die die Nachricht verschlüsselt ist, außer der
-schreibenden. Je Gerät und Unterhaltung ist höchstens eine Meldung offen; mehrere
-Nachrichten kurz nacheinander ergeben eine Meldung.
+schreibenden; bei Gruppen nur aktuelle Mitglieder. Je Gerät und Unterhaltung ist
+höchstens eine wartende Meldung offen; mehrere Nachrichten kurz nacheinander
+ergeben eine Meldung. Ist die bisherige Zeile gerade in Zustellung, bekommt die
+neue Nachricht eine eigene offene Zeile. Offene Meldungen entfernter
+Gruppenmitglieder werden verworfen.
 
 ## Geräteregistrierung durch die App
 

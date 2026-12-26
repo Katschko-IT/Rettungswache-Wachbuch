@@ -26,7 +26,7 @@ from django.utils.crypto import get_random_string
 from django.utils.translation import gettext_noop as _
 
 from .crew_notifications import _enqueue_channels
-from .messaging import is_p256_public_jwk, station_content_users
+from .messaging import is_p256_public_jwk, is_storable_text, station_content_users
 from .models import ApiToken, ChatGroup, Station, UserCryptoIdentity, UserProfile
 from .notification_models import UserNotification
 from .password_reset import queue_notice
@@ -99,9 +99,9 @@ def _fields(body: dict[str, Any], default_iterations: int) -> dict[str, Any]:
         raise IdentityError(_("KDF-Iterationen ungültig."))
     if not is_p256_public_jwk(public_jwk):
         raise IdentityError(_("Öffentlicher Schlüssel ungültig."))
-    if not isinstance(wrapped, str) or not 32 <= len(wrapped) <= 8000:
+    if not is_storable_text(wrapped) or not 32 <= len(wrapped) <= 8000:
         raise IdentityError(_("Privater Schlüsselumschlag ungültig."))
-    if not isinstance(salt, str) or not 16 <= len(salt) <= 128:
+    if not is_storable_text(salt) or not 16 <= len(salt) <= 128:
         raise IdentityError(_("Salt ungültig."))
     if kdf == Kdf.ARGON2ID and not _is_argon2id_salt(salt):
         raise IdentityError(_("Salt ungültig."))

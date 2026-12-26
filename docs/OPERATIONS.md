@@ -232,6 +232,15 @@ Neue Chatnachrichten reihen nach dem Speichern je Gerät und Unterhaltung
 höchstens eine offene Zeile ein (`dedupe_key`), ohne Absender und Inhalt, für
 Browser und App. Schlägt das fehl, bleibt die Nachricht gespeichert.
 
+Der Worker versendet nur Zeilen, die unmittelbar vor dem Netzaufruf noch
+`pending` sind, und schreibt Statuswechsel nur bedingt (`status=pending`). Beim
+Beanspruchen gibt eine Chat-Zeile ihren offenen Dedupe-Platz für eine während
+des Versands geschriebene Nachricht frei. Nach einem Fehlversuch stellt er den
+ursprünglichen Schlüssel wieder her; gibt es ihn inzwischen schon als offene
+Zeile, wird die ältere als `superseded` verworfen. Beim Verlassen oder Entfernen
+aus einer Gruppe werden ihre offenen Zeilen für diese Gruppe verworfen; neue
+Meldungen berücksichtigen nur aktuelle Mitglieder.
+
 Wird ein Konto oder eine Mitgliedschaft deaktiviert, verwirft die Web-App
 offene Zeilen der Person (`discarded`) und löscht ihre Browser-Abos und
 App-Geräte. Nach einer Reaktivierung aktiviert die Person Push neu.

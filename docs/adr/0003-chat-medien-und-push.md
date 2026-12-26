@@ -91,7 +91,14 @@ ein Fehler dabei hält die Nachricht nicht auf. `url` zeigt auf die Unterhaltung
 `/chat/`, `/chat/privat/<id>/` oder `/chat/gruppe/<id>/`. Die App
 bekommt ihr Token von Firebase Cloud Messaging (Android) bzw. direkt von APNs (iOS)
 über den Kanal `de.katschko.staffeta/push`; ohne Zugangsdaten im Build bleibt Push
-still aus. Zustellung wie in [PUSH-RELAY.md](../PUSH-RELAY.md).
+still aus. Zustellung wie in [PUSH-RELAY.md](../PUSH-RELAY.md). Der Worker sendet
+nur Zeilen, die unmittelbar vor dem Netzaufruf noch `pending` sind, und schreibt
+Statuswechsel nur bedingt (`status=pending`). Beim Beanspruchen gibt eine
+Chat-Zeile ihren Dedupe-Schlüssel für eine während des Versands geschriebene
+Nachricht frei; nach einem Fehlversuch stellt der Worker ihn wieder her und
+verwirft die ältere Zeile als `superseded`, falls inzwischen schon eine offene
+Zeile unter diesem Schlüssel besteht. Offene Zeilen entfernter Gruppenmitglieder
+werden verworfen.
 
 ## Folgen und Grenzen
 
