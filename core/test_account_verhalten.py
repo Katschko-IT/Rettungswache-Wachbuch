@@ -320,6 +320,24 @@ class PushEinstellungenTests(AccountBase):
         self.assertEqual(list(PushSubscription.objects.values_list("user__username", flat=True)), ["lea"])
 
     @override_settings(**PUSH_SETTINGS)
+    def test_halbe_unicode_zeichen_und_nul_im_abonnement_ergeben_400(self):
+        keys = {"p256dh": "P" * 20, "auth": "A" * 10}
+        for body in (
+            {"action": "status", "endpoint": PUSH_OK + "\ud800"},
+            {"action": "unsubscribe", "endpoint": PUSH_OK + "\ud800"},
+            {"endpoint": PUSH_OK + "\ud800", "keys": keys},
+            {"endpoint": PUSH_OK, "keys": {**keys, "p256dh": "P" * 19 + "\ud800"}},
+            {"endpoint": PUSH_OK, "keys": {**keys, "auth": "A" * 9 + "\ud800"}},
+            {"endpoint": PUSH_OK, "keys": {**keys, "p256dh": "P" * 19 + "\x00"}},
+            {"endpoint": PUSH_OK, "keys": {**keys, "auth": "A" * 9 + "\x00"}},
+        ):
+            with self.subTest(body=body):
+                response = self._post(body)
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json()["error"], "Unvollständige Subscription.")
+        self.assertFalse(PushSubscription.objects.exists())
+
+    @override_settings(**PUSH_SETTINGS)
     def test_schluessel_mit_falschem_typ_ergibt_400(self):
         for keys in (
             "text",

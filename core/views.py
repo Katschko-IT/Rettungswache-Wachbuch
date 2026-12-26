@@ -1996,24 +1996,26 @@ def mfa_disable(request):
     from .mfa import disable_all_mfa, disable_device
     from .webauthn_auth import user_has_passkey, webauthn_enabled
 
-    only_totp = request.POST.get("factor") == "totp"
-    keeps_factor = only_totp and webauthn_enabled() and user_has_passkey(request.user)
-    if mfa_required() and not keeps_factor:
-        messages.error(request, _("MFA ist für diese Installation vorgeschrieben."))
-        return redirect("mfa_setup")
+    with transaction.atomic():
+        User.objects.select_for_update().only("pk").get(pk=request.user.pk)
+        only_totp = request.POST.get("factor") == "totp"
+        keeps_factor = only_totp and webauthn_enabled() and user_has_passkey(request.user)
+        if mfa_required() and not keeps_factor:
+            messages.error(request, _("MFA ist für diese Installation vorgeschrieben."))
+            return redirect("mfa_setup")
 
-    stale = stale_auth_redirect(request, reverse("mfa_setup"))
-    if stale:
-        return stale
-    if only_totp:
-        disable_device(request.user)
-        _audit_mfa(request, "mfa.totp_removed")
-        messages.success(request, _("Authenticator-App wurde entfernt."))
-        return redirect("mfa_setup")
-    disable_all_mfa(request.user)
-    _audit_mfa(request, "mfa.disabled")
-    messages.success(request, _("Zwei-Faktor-Authentifizierung wurde deaktiviert."))
-    return redirect("more")
+        stale = stale_auth_redirect(request, reverse("mfa_setup"))
+        if stale:
+            return stale
+        if only_totp:
+            disable_device(request.user)
+            _audit_mfa(request, "mfa.totp_removed")
+            messages.success(request, _("Authenticator-App wurde entfernt."))
+            return redirect("mfa_setup")
+        disable_all_mfa(request.user)
+        _audit_mfa(request, "mfa.disabled")
+        messages.success(request, _("Zwei-Faktor-Authentifizierung wurde deaktiviert."))
+        return redirect("more")
 
 
 # --- Pinnwand (digitale Aushaenge) -----------------------------------------

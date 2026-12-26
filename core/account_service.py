@@ -171,3 +171,14 @@ def two_factor_state(user, station) -> dict:
         "passkey_count": passkeys,
         "required": mfa_enabled() and mfa_required(station),
     }
+
+
+def is_text(value: object) -> bool:
+    """Text, der sich speichern lässt; JSON erlaubt auch halbe Unicode-Zeichen wie ``\\ud800``."""
+    if not isinstance(value, str):
+        return False
+    try:
+        value.encode()
+    except UnicodeEncodeError:
+        return False
+    return True
