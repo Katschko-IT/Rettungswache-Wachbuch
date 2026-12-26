@@ -178,7 +178,7 @@ def plan(values: dict[str, Any], *, profile: SiteProfile | None, overwrite: bool
         if not exists and name in ("server_location", "public_site"):
             current = ""
         incoming = values.get(name, "")
-        filled = current not in ("", False)
+        filled = current != ""
         if incoming == "":
             merged_fields[name] = current
         elif incoming == current:

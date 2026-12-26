@@ -222,6 +222,22 @@ class WarehouseModuleTests(TestCase):
         self.assertIn("Apotheken-Bestellung", task.title)
         self.assertIn("1 Artikel", task.title)
 
+    def test_member_cannot_create_reorder_task(self):
+        self.stock_1.quantity = 2
+        self.stock_1.save()
+        self.assertContains(self.client.get(reverse("warehouse_reorder_proposal")), 'value="create_task"')
+        self.membership.role = Membership.Role.MEMBER
+        self.membership.save(update_fields=["role"])
+        page = self.client.get(reverse("warehouse_reorder_proposal"))
+        self.assertEqual(page.status_code, 200)
+        self.assertNotContains(page, 'value="create_task"')
+        for data in ({"action": "create_task"}, {"create_task": "1"}):
+            with self.subTest(data=data):
+                response = self.client.post(reverse("warehouse_reorder_proposal"), data)
+                self.assertEqual(response.status_code, 403)
+        self.assertFalse(StationTask.objects.filter(station=self.station).exists())
+        self.assertFalse(StockMovement.objects.exists())
+
     def test_express_transfer_by_barcode(self):
         # 1-Scan Express transfer from central to vehicle
         resp = self.client.post(

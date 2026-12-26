@@ -19,7 +19,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from . import password_reset
 from .access import CONTENT_ROLES, get_membership, membership_required, station_module_required
-from .account_service import HINT_COOKIE, HINT_COOKIE_DAYS, personal_account_only
+from .account_service import HINT_COOKIE, HINT_COOKIE_DAYS, is_text, personal_account_only
 from .api.views import generate_api_token
 from .auth_session import STEP_UP_MAX_AGE_SECONDS, is_auth_fresh, stale_auth_redirect
 from .mfa import mfa_enabled, mfa_required, user_has_confirmed_mfa, user_has_totp
@@ -56,6 +56,11 @@ def _json_body(request):
     except UnicodeDecodeError, json.JSONDecodeError:
         return None
     return data if isinstance(data, dict) else None
+
+
+def _storable_text(value: object) -> bool:
+    """Nur Text, der sich als UTF-8 ohne Nullzeichen speichern lässt."""
+    return isinstance(value, str) and is_text(value) and "\x00" not in value
 
 
 def _parse_token_id(raw: object) -> int | None:
@@ -294,22 +299,24 @@ def passkey_delete(request, pk):
     stale = stale_auth_redirect(request, reverse("mfa_setup"))
     if stale:
         return stale
-    if mfa_enabled() and mfa_required() and not user_has_totp(request.user):
-        remaining = WebAuthnCredential.objects.filter(user=request.user).exclude(pk=pk).count()
-        if remaining == 0:
-            messages.error(request, _("Mindestens ein zweiter Faktor muss erhalten bleiben."))
-            return redirect("mfa_setup")
-    membership = get_membership(request.user)
-    audit(
-        request.user,
-        membership.station if membership else None,
-        "webauthn.deleted",
-        credential,
-        {
-            "fields": ["credential_id"],
-        },
-    )
-    credential.delete()
+    with transaction.atomic():
+        User.objects.select_for_update().only("pk").get(pk=request.user.pk)
+        if mfa_enabled() and mfa_required() and not user_has_totp(request.user):
+            remaining = WebAuthnCredential.objects.filter(user=request.user).exclude(pk=pk).count()
+            if remaining == 0:
+                messages.error(request, _("Mindestens ein zweiter Faktor muss erhalten bleiben."))
+                return redirect("mfa_setup")
+        membership = get_membership(request.user)
+        audit(
+            request.user,
+            membership.station if membership else None,
+            "webauthn.deleted",
+            credential,
+            {
+                "fields": ["credential_id"],
+            },
+        )
+        credential.delete()
     messages.success(request, _("Passkey wurde entfernt."))
     return redirect("mfa_setup")
 
@@ -347,7 +354,7 @@ def push_settings(request):
         if body is None:
             return JsonResponse({"ok": False, "error": "Ungültige Anfrage."}, status=400)
         endpoint = body.get("endpoint", "")
-        if not isinstance(endpoint, str) or "\x00" in endpoint:
+        if not _storable_text(endpoint):
             return JsonResponse({"ok": False, "error": "Unvollständige Subscription."}, status=400)
         if body.get("action") == "unsubscribe":
             # Mit Adresse nur dieser Browser; andere Geräte melden sich sonst selbst wieder an.
@@ -359,7 +366,7 @@ def push_settings(request):
         keys = body.get("keys")
         p256dh = keys.get("p256dh") if isinstance(keys, dict) else None
         auth = keys.get("auth") if isinstance(keys, dict) else None
-        if not endpoint or not isinstance(p256dh, str) or not p256dh or not isinstance(auth, str) or not auth:
+        if not endpoint or not _storable_text(p256dh) or not p256dh or not _storable_text(auth) or not auth:
             return JsonResponse({"ok": False, "error": "Unvollständige Subscription."}, status=400)
         if not push_endpoint_allowed(endpoint):
             return JsonResponse(

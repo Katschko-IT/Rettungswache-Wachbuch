@@ -304,6 +304,25 @@ class PushEndsTests(Base):
                 end()
                 self.assert_ended()
 
+    def test_deactivating_membership_revokes_app_tokens(self):
+        membership = Membership.objects.get(user=self.mia)
+        own = ApiToken.objects.create(
+            user=self.mia, label="Handy", token_prefix="wb_self", token_hash="a" * 64, scopes=["read:me"]
+        )
+        other = ApiToken.objects.create(
+            user=self.admin, label="Chefin", token_prefix="wb_other", token_hash="b" * 64, scopes=["read:me"]
+        )
+        self.client.force_login(self.admin)
+        response = self.client.post(
+            reverse("membership_update", args=[membership.pk]),
+            {"role": Membership.Role.MEMBER},
+        )
+        self.assertRedirects(response, reverse("team"))
+        own.refresh_from_db()
+        other.refresh_from_db()
+        self.assertFalse(own.is_active)
+        self.assertTrue(other.is_active)
+
     def test_deleting_a_whole_account_still_works(self):
         self.mia.delete()
         self.assertEqual(PushSubscription.objects.get(), self.other)

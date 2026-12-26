@@ -98,6 +98,13 @@ class MonthlyFeeTests(CoffeeFixture):
         logic.ensure_fees(self.station, logic.add_months(MONTH, 2))
         self.assertEqual(CoffeeEntry.objects.filter(kind=CoffeeEntry.Kind.FEE).count(), 1)
 
+    def test_deactivated_user_account_stops_fees(self):
+        self.join(self.member, logic.add_months(MONTH, -2))
+        self.member.is_active = False
+        self.member.save(update_fields=["is_active"])
+        self.assertEqual(logic.ensure_fees(self.station, MONTH), 0)
+        self.assertFalse(CoffeeEntry.objects.filter(kind=CoffeeEntry.Kind.FEE).exists())
+
     def test_resuming_starts_with_the_current_month_and_keeps_former_years(self):
         current = logic.month_start(logic.station_today(self.station))
         first = dt.date(current.year - 1, 1, 1)
@@ -261,6 +268,39 @@ class CoffeeViewTests(CoffeeFixture):
         with self.assertRaisesMessage(ValidationError, "Kassenbewegungen dürfen nicht gelöscht werden."):
             movement.delete()
 
+    def test_deposit_correction_restores_balance(self):
+        self.client.force_login(self.cashier)
+        self.client.post(
+            reverse("coffee_movement"), {"kind": "deposit", "pot": "cash", "amount_eur": "5.00", "reason": "zur Bank"}
+        )
+        deposit = CoffeeCashMovement.objects.get(kind=CoffeeCashMovement.Kind.DEPOSIT)
+        self.assertEqual(deposit.amount_cents, -500)
+        pots = logic.pots(self.station)
+        self.assertEqual((pots.cash_cents, pots.bank_cents), (1500, 500))
+        response = self.client.post(
+            reverse("coffee_movement_correct", args=[deposit.pk]), {"reason": "irrtümlich eingezahlt"}, follow=True
+        )
+        self.assertContains(response, "Gegenbuchung wurde erfasst.")
+        correction = CoffeeCashMovement.objects.get(correction_of=deposit)
+        self.assertEqual(
+            (correction.pot, correction.kind, correction.amount_cents),
+            (CoffeeCashMovement.Pot.CASH, CoffeeCashMovement.Kind.DEPOSIT, 500),
+        )
+        pots = logic.pots(self.station)
+        self.assertEqual((pots.cash_cents, pots.bank_cents), (2000, 0))
+
+    def test_deposit_correction_cannot_be_repeated(self):
+        self.client.force_login(self.cashier)
+        self.client.post(
+            reverse("coffee_movement"), {"kind": "deposit", "pot": "cash", "amount_eur": "5.00", "reason": "zur Bank"}
+        )
+        deposit = CoffeeCashMovement.objects.get(kind=CoffeeCashMovement.Kind.DEPOSIT)
+        url = reverse("coffee_movement_correct", args=[deposit.pk])
+        self.client.post(url, {"reason": "irrtümlich eingezahlt"})
+        response = self.client.post(url, {"reason": "nochmals"}, follow=True)
+        self.assertContains(response, "Diese Bewegung kann nicht (mehr) korrigiert werden.")
+        self.assertEqual(CoffeeCashMovement.objects.filter(correction_of=deposit).count(), 1)
+
     def test_export_neutralises_formulas(self):
         CoffeeEntry.objects.create(
             station=self.station, member=self.member, amount_cents=100, reason="=HYPERLINK(1)", created_by=self.cashier
@@ -268,6 +308,41 @@ class CoffeeViewTests(CoffeeFixture):
         self.client.force_login(self.cashier)
         content = self.client.get(reverse("coffee_export")).content.decode("utf-8")
         self.assertIn("'=HYPERLINK(1)", content)
+
+
+class CoffeeCashMovementTests(CoffeeFixture):
+    def test_positive_deposit_without_correction_is_rejected(self):
+        with self.assertRaisesMessage(ValidationError, "Eine Einzahlung aufs Konto bucht Bargeld aus der Kasse ab."):
+            CoffeeCashMovement.objects.create(
+                station=self.station,
+                pot=CoffeeCashMovement.Pot.CASH,
+                kind=CoffeeCashMovement.Kind.DEPOSIT,
+                amount_cents=500,
+                reason="falsch herum",
+                created_by=self.cashier,
+            )
+
+    def test_deposit_correction_requires_exact_counter_amount(self):
+        deposit = CoffeeCashMovement.objects.create(
+            station=self.station,
+            pot=CoffeeCashMovement.Pot.CASH,
+            kind=CoffeeCashMovement.Kind.DEPOSIT,
+            amount_cents=-500,
+            reason="zur Bank",
+            created_by=self.cashier,
+        )
+        with self.assertRaisesMessage(
+            ValidationError, "Eine Korrektur muss den exakten Gegenbetrag im selben Topf buchen."
+        ):
+            CoffeeCashMovement.objects.create(
+                station=self.station,
+                pot=CoffeeCashMovement.Pot.CASH,
+                kind=CoffeeCashMovement.Kind.DEPOSIT,
+                amount_cents=400,
+                reason="falscher Gegenbetrag",
+                created_by=self.cashier,
+                correction_of=deposit,
+            )
 
 
 class CoffeeReminderTests(CoffeeFixture):
@@ -290,6 +365,17 @@ class CoffeeReminderTests(CoffeeFixture):
         self.join(self.member, logic.month_start(logic.station_today(self.station)))
         with mock.patch.object(logic, "station_today", return_value=dt.date(2026, 10, 3)):
             self.assertEqual(logic.remind_open_fees(), 0)
+
+    def test_no_reminder_for_deactivated_user_account(self):
+        today = logic.station_today(self.station)
+        self.fund.reminder_day = 1
+        self.fund.save()
+        self.join(self.member, logic.month_start(today))
+        logic.ensure_fees(self.station)  # gebucht, solange das Konto noch aktiv ist
+        self.member.is_active = False
+        self.member.save(update_fields=["is_active"])
+        self.assertEqual(logic.remind_open_fees(), 0)
+        self.assertFalse(UserNotification.objects.exists())
 
 
 class GiroCodeTests(TestCase):

@@ -24,6 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let timer = 0;
   let ended = false;
   let drawn = "";
+  let polling = false;
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -113,12 +114,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function poll() {
     window.clearTimeout(timer);
+    if (polling || ended) {
+      return; // Nie zwei Abfragen gleichzeitig, nach dem Ende keine mehr.
+    }
+    polling = true;
     try {
       const response = await fetch(root.dataset.url, { credentials: "same-origin", cache: "no-store", redirect: "manual" });
       if (response.type === "opaqueredirect" || [401, 403, 404].includes(response.status)) {
         kit.forgetKey();
         end(wbT("chat_signed_out", "Deine Sitzung ist beendet. Bitte melde dich neu an."));
         return;
+      }
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`); // Fehlerantworten sind keine Daten.
       }
       const data = await response.json();
       if (data.context !== root.dataset.context) {
@@ -130,6 +138,8 @@ document.addEventListener("DOMContentLoaded", () => {
       status.textContent = "";
     } catch (_error) {
       status.textContent = wbT("chat_offline", "Keine Verbindung zum Server.");
+    } finally {
+      polling = false;
     }
     if (!document.hidden && !ended) {
       timer = window.setTimeout(poll, POLL_MS);

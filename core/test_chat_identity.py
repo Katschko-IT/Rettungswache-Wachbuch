@@ -303,6 +303,21 @@ class KeyChangeTests(WebChatBase):
             self.assertIn("App aktualisieren", response.content.decode())
         self.assertEqual((self.row().kdf, self.key()), (self.ARGON["kdf"], OLD_JWK))
 
+    def test_key_fields_refuse_nul_and_half_surrogates(self):
+        raw = self._token(self.mara)
+        for field, value in (
+            ("wrapped_private_jwk", "A" * 39 + "\0"),
+            ("wrapped_private_jwk", "\ud800" + "A" * 39),
+            ("kdf_salt", "c2FsdHNhbHRzYWx0\0"),
+            ("kdf_salt", "c2FsdHNhbHRzYWx0\ud800"),
+        ):
+            with self.subTest(field=field, value=value):
+                body = bundle(self.old_jwk, rewrap=True, **{field: value})
+                self.assertEqual(self.post(body).status_code, 400)
+                self.assertEqual(self._post_json(self.api, raw, body).status_code, 422)
+        row = self.row()
+        self.assertEqual((row.wrapped_private_jwk, row.kdf_salt), ("AAAA.BBBB", "c2FsdHNhbHRzYWx0"))
+
     def test_only_two_methods_with_fixed_values(self):
         raw = self._token(self.mara)
         for patch_ in (

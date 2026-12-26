@@ -63,8 +63,11 @@ Titel und Text sind immer gleich („Neue Nachricht“, „Im Chat ist eine neue
 Nachricht eingegangen.“): kein Absender, kein Gruppenname, kein Inhalt. `url`
 ist `/chat/`, `/chat/privat/<id>/` oder `/chat/gruppe/<id>/`. Empfänger sind die
 aktiven Personen, für die die Nachricht verschlüsselt ist, außer der
-schreibenden. Je Gerät und Unterhaltung ist höchstens eine Meldung offen; mehrere
-Nachrichten kurz nacheinander ergeben eine Meldung.
+schreibenden; bei Gruppen nur aktuelle Mitglieder. Je Gerät und Unterhaltung ist
+höchstens eine wartende Meldung offen; mehrere Nachrichten kurz nacheinander
+ergeben eine Meldung. Ist die bisherige Zeile gerade in Zustellung, bekommt die
+neue Nachricht eine eigene offene Zeile. Offene Meldungen entfernter
+Gruppenmitglieder werden verworfen.
 
 ## Geräteregistrierung durch die App
 
@@ -74,7 +77,9 @@ DELETE /api/v1/push/geraete/   {"platform": "ios", "token": "..."}
 ```
 
 Ein Token gehört immer dem zuletzt angemeldeten Konto des Geräts. Beim Abmelden
-meldet die App das Token ab.
+meldet die App das Token ab. Registrieren (`POST`) verlangt den Scope `read:me`
+und eine Inhaltsrolle (nicht Auditor); Abmelden (`DELETE`) verlangt `read:me`
+und entfernt nur das eigene Gerät, auch für Auditor:innen.
 
 Ein Passwortwechsel (auch im Django-Admin oder mit `manage.py changepassword`) oder ein eingelöstes Einmalpasswort entfernt alle Push-Anmeldungen des
 Kontos (App und Browser), ebenso das Ende einer Mitgliedschaft oder des Kontos. Die App, die

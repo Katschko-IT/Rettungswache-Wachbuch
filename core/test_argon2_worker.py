@@ -30,7 +30,7 @@ EXPECTED = "385de689510bf26ea78b1af495726ea2513031efacb9083ce11614ff86138a27"
 HARNESS = r"""
 const fs = require("node:fs");
 let workers = 0;
-const settings = { broken: false };
+const settings = { broken: false, locked: false };
 class Worker {
   constructor(url) {
     assert.equal(url, "/static/argon2.js");
@@ -50,11 +50,17 @@ const helpers = source.slice(source.indexOf("  function base64urlToBuffer"), sou
 const server = { bundle: null, posts: [], refuse: false };
 const page = { name: "" };
 const store = {};
+// Wie ein Browser mit gesperrtem Speicher: jeder Zugriff wirft.
+const session = {
+  getItem: (key) => { if (settings.locked) throw new Error("gesperrt"); return store[key] ?? null; },
+  setItem: (key, value) => { if (settings.locked) throw new Error("gesperrt"); store[key] = value; },
+  removeItem: (key) => { if (settings.locked) throw new Error("gesperrt"); delete store[key]; },
+};
 new Function("doc", "window", "sessionStorage", "fetch", "Worker", "wbT", "setStatus", "csrfToken", "postJson",
   helpers + part)(
   { currentScript: { dataset: { argon2Worker: "/static/argon2.js" } }, querySelectorAll: () => [{ addEventListener() {} }] },
   page,
-  { getItem: (key) => store[key] ?? null, setItem: (key, value) => { store[key] = value; }, removeItem: (key) => { delete store[key]; } },
+  session,
   async () => ({ json: async () => server.bundle }),
   Worker, (_key, text) => text, () => {}, () => "",
   async (url, body) => {
@@ -204,6 +210,16 @@ class UpgradeTests(SimpleTestCase):
         await kit.fetchBundle();
         assert.equal(server.posts.length, 1);
         assert.equal(kit.storedKey().d, own.private_jwk.d);
+        """)
+
+    def test_unlock_survives_blocked_storage(self):
+        """NEGATIV: Gesperrter Speicher darf das Entsperren nicht abbrechen."""
+        run_app("""
+        settings.locked = true;
+        server.bundle = bundleOf(own);
+        const jwk = await kit.unlockIdentity(server.bundle, "alte passphrase");
+        assert.equal(jwk.d, own.private_jwk.d);
+        assert.equal(kit.storedKey(), null); // Nichts bleibt im Speicher liegen.
         """)
 
     def test_nothing_changes_after_a_wrong_passphrase_or_while_the_app_is_old(self):

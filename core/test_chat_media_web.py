@@ -57,6 +57,137 @@ function mp4(o = {}) {
 """
 
 
+DOM_HARNESS = r"""
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { webcrypto } = require("node:crypto");
+const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
+const moduleKit = require(process.argv[1]);
+
+// --- Seite als Attrappen ------------------------------------------------------
+class El {
+  constructor(tag) {
+    Object.assign(this, {
+      tagName: tag, children: [], parent: null, handlers: {}, parts: {}, dataset: {},
+      textContent: "", className: "", hidden: false, disabled: false, value: "", files: [],
+    });
+  }
+  addEventListener(type, handler) { (this.handlers[type] ||= []).push(handler); }
+  async fire(type, event = {}) {
+    for (const handler of this.handlers[type] || []) await handler({ preventDefault() {}, currentTarget: this, ...event });
+  }
+  dispatchEvent(event) { for (const handler of this.handlers[event.type] || []) handler(event); }
+  append(...nodes) { nodes.forEach((node) => { node.remove(); node.parent = this; this.children.push(node); }); }
+  after(node) {
+    const siblings = this.parent.children;
+    node.remove();
+    node.parent = this.parent;
+    siblings.splice(siblings.indexOf(this) + 1, 0, node);
+  }
+  remove() {
+    if (this.parent) this.parent.children = this.parent.children.filter((node) => node !== this);
+    this.parent = null;
+  }
+  get isConnected() { let node = this; while (node.parent) node = node.parent; return node === page; }
+  contains(other) { for (let node = other; node; node = node.parent) if (node === this) return true; return false; }
+  querySelector(name) { return (this.parts[name] ||= new El("div")); }
+  setAttribute() {} removeAttribute() {} focus() {}
+}
+
+const page = new El("html"); // Wurzel des Baums: isConnected endet hier.
+const observers = []; // IntersectionObserver-Instanzen
+const mutations = []; // MutationObserver-Instanzen
+const created = []; // erzeugte blob:-Adressen
+const revoked = []; // freigegebene blob:-Adressen
+let counter = 0;
+
+class FakeIntersectionObserver {
+  constructor(callback) { this.callback = callback; this.targets = new Set(); this.disconnects = 0; observers.push(this); }
+  observe(target) { this.targets.add(target); }
+  unobserve(target) { this.targets.delete(target); }
+  disconnect() { this.disconnects += 1; this.targets.clear(); }
+}
+class FakeMutationObserver {
+  constructor(callback) { this.callback = callback; mutations.push(this); }
+  observe() {}
+  disconnect() {}
+  fire() { this.callback([], this); }
+}
+
+let fetchImpl = async () => { throw new Error("kein Server"); };
+let bitmapBehavior = () => Promise.reject(new Error("kaputt"));
+let canvasFactory = () => { throw new Error("kein Canvas"); };
+
+const document = {
+  documentElement: page,
+  createElement: (tag) => (tag === "canvas" ? canvasFactory() : new El(tag)),
+  querySelector: () => null,
+  addEventListener() {},
+};
+const window = {
+  IntersectionObserver: FakeIntersectionObserver,
+  MutationObserver: FakeMutationObserver,
+  addEventListener() {},
+};
+const URL = {
+  createObjectURL: () => {
+    const url = `blob:attrappe-${(counter += 1)}`;
+    created.push(url);
+    return url;
+  },
+  revokeObjectURL: (url) => revoked.push(url),
+};
+const fetch = (...args) => fetchImpl(...args);
+const createImageBitmap = (...args) => bitmapBehavior(...args);
+
+new Function(
+  "document", "window", "fetch", "crypto", "wbT", "URL",
+  "IntersectionObserver", "MutationObserver", "localStorage", "createImageBitmap",
+  fs.readFileSync(process.argv[1], "utf8"),
+)(
+  document, window, fetch, webcrypto, (_key, text) => text, URL,
+  FakeIntersectionObserver, FakeMutationObserver,
+  { getItem: () => null, setItem() {} }, createImageBitmap,
+);
+const kit = window.StaffetaChatMedia;
+
+// --- Nachrichten als Attrappen ------------------------------------------------
+const ID = "0b0f7c1e-1111-4222-8333-444455556666";
+const ID2 = "0b0f7c1e-1111-4222-8333-444455556667";
+const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xd9]);
+// „ftyp“ an Byte 4: sieht für looksLikeKind wie ein MP4 aus.
+const VIDEO = Uint8Array.from([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+
+function message(item, text = "Datei") {
+  return JSON.stringify({ staffeta: 1, text, media: [item] });
+}
+
+async function mediaMessage(bytes, kind, id) {
+  const secret = await moduleKit.encryptBytes(bytes);
+  const plain = message({
+    id, kind, mime: kind === "image" ? "image/jpeg" : "video/mp4",
+    size: bytes.length, width: 640, height: 360, duration_ms: kind === "video" ? 1000 : null,
+    key: secret.key, nonce: secret.nonce, sha256: secret.sha256,
+  });
+  return { plain, cipher: secret.cipher };
+}
+
+/** Rendert eine Nachricht und lädt ihr Medium über den Knopf; liefert die Adresse. */
+async function shownMessage(plain) {
+  const row = new El("article");
+  page.append(row);
+  const body = new El("p");
+  row.append(body);
+  kit.renderMessage(body, plain, "/media/");
+  const box = row.children[1];
+  const button = box.children[1];
+  await button.fire("click");
+  const element = box.children[box.children.length - 1];
+  return { row, box, element, url: element.src };
+}
+"""
+
+
 def run_node(code: str) -> None:
     program = f"{NODE_HELPERS}\n(async () => {{\n{code}\n}})().catch((e) => {{ console.error(e); process.exit(1); }});"
     result = subprocess.run(
@@ -191,6 +322,103 @@ class ChatMediaScriptTests(SimpleTestCase):
         for (const bytes of [new Uint8Array(0), str("kein Video"), mp4().slice(0, -3), mp4().slice(0, 60), JPEG]) {
           assert.throws(() => m.cleanMp4(bytes.slice().buffer), /mp4/);
         }
+        """)
+
+
+class ChatMediaDomTests(SimpleTestCase):
+    """Das Anzeigeteil von ``chat_media.js`` über Node mit einer Attrappe der Seite.
+
+    Wie ``test_chat_script.py`` läuft die echte Datei gegen kleine Ersatze für
+    Dokument, Beobachter und blob:-Adressen.
+    """
+
+    def run_dom(self, code: str) -> None:
+        program = (
+            f"{DOM_HARNESS}\n(async () => {{\n{code}\n}})().catch((e) => {{ console.error(e); process.exit(1); }});"
+        )
+        result = subprocess.run(
+            ["node", "-e", program, str(SCRIPT_PATH)],  # noqa: S607
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=60,
+        )
+        if result.returncode != 0:
+            raise AssertionError(result.stderr or result.stdout)
+
+    def test_release_all_disconnects_the_intersection_observer(self):
+        """Nach dem Freigeben beobachtet der Beobachter keine Boxen mehr."""
+        self.run_dom("""
+        const row = new El("article");
+        page.append(row);
+        const body = new El("p");
+        row.append(body);
+        kit.renderMessage(body, message({
+          id: ID, kind: "image", mime: "image/jpeg", size: 100, width: 800, height: 600,
+          duration_ms: null, key: "A".repeat(43), nonce: "A".repeat(16), sha256: "a".repeat(64),
+        }), "/media/");
+        assert.equal(observers.length, 1);
+        assert.equal(observers[0].targets.size, 1);
+        kit.releaseAll();
+        assert.equal(observers[0].disconnects, 1);
+        assert.equal(observers[0].targets.size, 0);
+        """)
+
+    def test_removed_message_releases_only_its_own_video_url(self):
+        """Eine entfernte Nachricht gibt ihre blob:-Adresse frei, laufende Videos nicht."""
+        self.run_dom("""
+        const first = await mediaMessage(VIDEO, "video", ID);
+        const second = await mediaMessage(VIDEO, "video", ID2);
+        let cipher = first.cipher;
+        fetchImpl = async () => ({
+          ok: true, status: 200,
+          headers: { get: (name) => (name === "Content-Length" ? String(cipher.length) : null) },
+          arrayBuffer: async () => cipher.slice().buffer,
+        });
+        const a = await shownMessage(first.plain);
+        cipher = second.cipher;
+        const b = await shownMessage(second.plain);
+        assert.deepEqual(created, [a.url, b.url]);
+        assert.equal(mutations.length, 1);
+        // Die erste Nachricht wird entfernt (gelöscht oder ausgeblendet).
+        a.row.remove();
+        mutations.forEach((observer) => observer.fire());
+        assert.deepEqual(revoked, [a.url]);
+        // Das noch laufende Video der zweiten Nachricht behält seine Adresse.
+        assert.ok(!revoked.includes(b.url));
+        kit.releaseAll();
+        assert.deepEqual(revoked, [a.url, b.url]);
+        """)
+
+    def test_resend_reprepares_a_file_whose_preparation_failed(self):
+        """Schlägt die Vorbereitung nach dem Absenden fehl, versucht „Erneut senden“ es neu."""
+        self.run_dom("""
+        const compose = new El("form");
+        const media = kit.bindCompose(compose, { baseUrl: "/media/", scope: "station", viewerId: "1" });
+        assert.ok(media);
+        const input = compose.querySelector("[data-media-compose]").querySelector("[data-media-input]");
+        let attempts = 0;
+        let fail = true;
+        bitmapBehavior = () => {
+          attempts += 1;
+          return fail
+            ? Promise.reject(new Error("kaputt"))
+            : Promise.resolve({ width: 800, height: 600, close() {} });
+        };
+        canvasFactory = () => ({
+          width: 0, height: 0,
+          getContext: () => ({ fillRect() {}, drawImage() {} }),
+          toBlob: (resolve) => resolve(new Blob([JPEG], { type: "image/jpeg" })),
+        });
+        fetchImpl = async () => ({ ok: true, json: async () => ({ ok: true, id: ID }) });
+        input.files = [{ name: "bild.jpg", type: "image/jpeg", size: 1000 }];
+        await input.fire("change"); // Die Vorbereitung läuft (erster Versuch).
+        const handle = media.take(); // Das Senden nimmt die Datei schon mit.
+        await tick(); // Der erste Versuch scheitert.
+        fail = false;
+        const sent = await handle.send("Text", () => {});
+        assert.equal(sent.mediaIds.length, 1);
+        assert.equal(attempts, 2);
         """)
 
 

@@ -207,6 +207,26 @@ class CrewNotificationApiTests(TestCase):
         self.assertFalse(removed.json()["registered"])
         self.assertFalse(MobilePushDevice.objects.exists())
 
+    def test_push_devices_require_scope_and_content_role(self):
+        body = json.dumps({"platform": "android", "token": "fcm-token-2"})
+        ApiToken.objects.filter(user=self.user).update(scopes=["read:handovers"])
+        denied = self.client.post("/api/v1/push/geraete/", body, content_type="application/json", **self.auth)
+        self.assertEqual(denied.status_code, 403)
+        denied_delete = self.client.delete("/api/v1/push/geraete/", body, content_type="application/json", **self.auth)
+        self.assertEqual(denied_delete.status_code, 403)
+        self.assertFalse(MobilePushDevice.objects.exists())
+
+        ApiToken.objects.filter(user=self.user).update(scopes=["read:me"])
+        Membership.objects.filter(user=self.user).update(role=Membership.Role.AUDITOR)
+        denied_role = self.client.post("/api/v1/push/geraete/", body, content_type="application/json", **self.auth)
+        self.assertEqual(denied_role.status_code, 403)
+        self.assertFalse(MobilePushDevice.objects.exists())
+
+        MobilePushDevice.objects.create(user=self.user, station=self.station, platform="android", token="fcm-token-2")
+        removed = self.client.delete("/api/v1/push/geraete/", body, content_type="application/json", **self.auth)
+        self.assertEqual(removed.status_code, 200)
+        self.assertFalse(MobilePushDevice.objects.exists())
+
 
 # Die Relay-Adresse wird vor dem Senden aufgelöst (Schutz vor internen Zielen),
 # gesendet wird über einen Opener ohne Weiterleitungen. Tests dürfen weder vom

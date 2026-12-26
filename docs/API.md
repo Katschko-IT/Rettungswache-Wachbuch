@@ -32,7 +32,7 @@ Bevorzugt wird ein App-Token unter **Mein Konto → App-Tokens** (`/konto/api/`)
 
 Die Antwort enthält das Token einmalig. Bei Konten mit verpflichtender MFA erzwingt der Server die MFA-Regeln auch am Token-Endpunkt. Relevante Fehlercodes sind `mfa_required` und `mfa_setup_required`; der Client darf diese nicht als generischen Serverfehler behandeln.
 
-Ein Passwortwechsel im Web widerruft alle App-Tokens des Kontos. Ändert die App das Passwort selbst (`/api/v1/me/passwort/`), bleibt nur ihr eigenes Token gültig. In beiden Fällen enden alle Push-Anmeldungen des Kontos; die App registriert ihr Gerät danach neu (`/api/v1/push/geraete/`).
+Ein Passwortwechsel im Web widerruft alle App-Tokens des Kontos. Ändert die App das Passwort selbst (`/api/v1/me/passwort/`), bleibt nur ihr eigenes Token gültig. In beiden Fällen enden alle Push-Anmeldungen des Kontos; die App registriert ihr Gerät danach neu (`/api/v1/push/geraete/`). Wird eine Mitgliedschaft deaktiviert, widerruft der Server in derselben Transaktion alle App-Tokens des Kontos; Push-Anmeldungen enden ebenfalls, und nach einer Reaktivierung ist ein neues Token nötig.
 
 ### Token widerrufen
 
@@ -334,7 +334,9 @@ Alle Sendewege weisen lesbare Inhalte (`body`, `subject`, `is_encrypted: false`)
 Nicht-Mitglieder bekommen `404`. Ändern dürfen die anlegende Person und
 Master-Admins, die Mitglied sind; andere bekommen `403`. Ausnahme: `{"remove":
 [<eigene Nummer>]}` ohne `add` verlässt die Gruppe; danach antworten ihre Adressen
-mit `404`. Die anlegende Person bleibt immer Mitglied.
+mit `404`. Die anlegende Person bleibt immer Mitglied. Offene Push-Meldungen einer
+entfernten Person für diese Gruppe werden verworfen; neue Meldungen gehen nur an
+aktuelle Mitglieder.
 
 ## Chat ab 0.30 (`chat_plus`)
 
@@ -372,7 +374,10 @@ Nachricht. Jede Nachricht nennt `reply_to` (Nummer oder `null`); das Original ka
 - `reply_to` (Nummer): sichtbare Nachricht derselben Unterhaltung, sonst `422`.
 
 In einem gesperrten Einzelchat antwortet Senden beiden mit `403`. Der Text sagt nur der Person,
-die gesperrt hat, dass es an der Sperre liegt.
+die gesperrt hat, dass es an der Sperre liegt. Kann das Gegenüber hier keine Nachrichten
+mehr empfangen (z. B. ausgeschieden, deaktiviert oder ohne Inhaltsrolle), antwortet Senden
+ebenfalls mit `403`; der Verlauf bleibt lesbar, und eine Wiederholung mit derselben
+`client_id` liefert weiterhin die gespeicherte Nachricht.
 
 ## Aufgaben ab 0.30 (`task_board`)
 
@@ -423,8 +428,9 @@ stehen nur im verschlüsselten Text.
 
 Ob eine Wache Medien eingeschaltet hat, steht als `chat_media` neben `chat` in den
 Modulen von `/api/v1/me/` und `/api/v1/uebersicht/`; sonst antworten beide Adressen mit
-`404`. Weitere Antworten: `409` Speicher der Wache voll, `411` ohne `Content-Length`,
-`413` zu groß, `415` falscher Typ, `429` über 20 Uploads oder 240 Abrufe je Minute.
+`404`. Ein Upload in einen Einzelchat, in dem das Gegenüber keine Nachrichten mehr
+empfangen kann, antwortet mit `422`. Weitere Antworten: `409` Speicher der Wache voll,
+`411` ohne `Content-Length`, `413` zu groß, `415` falscher Typ, `429` über 20 Uploads oder 240 Abrufe je Minute.
 Einen Upload nach verlorener Antwort nicht automatisch wiederholen.
 
 Neue Nachrichten melden sich per Push ohne Absender und Inhalt
@@ -457,9 +463,13 @@ Siehe auch [`CLIENT.md`](CLIENT.md), [`ARCHITECTURE.md`](ARCHITECTURE.md), [`ASV
 | `GET` | `/api/v1/dienstanweisungen/` | ab 0.28: eigene Lesepflichten (in Kraft, mit Textstand, Zielgruppe nach Rolle und Funktion): `id`, `doc_number`, `title`, `revision` (`id`, `version`), `ack_due_date`, `overdue`, `acknowledged`, `acknowledged_at`, `in_target_group`, `url` (Webseite der Dienstanweisung); `?offen=1` nur noch nicht bestätigte. Keine anderen Personen, keine Quote |
 | `POST` | `/api/v1/dienstanweisungen/<id>/quittieren/` | ab 0.28: aktuelle Version bestätigen, wie im Web (nur „In Kraft“, nur eigenes Konto, nie Wachenterminal oder Auditor); speichert Person, Version und Zeit, keine IP-Adresse und keinen Browser; optional `{"revision": <id>}` (ganze Zahl, sonst `400`) – gibt es inzwischen eine neuere Version, `409`. Antwort `201` (neu) oder `200` (schon bestätigt) |
 | `GET` | `/api/v1/fahrzeuge/sperren/` | laufende Desinfektionssperren der Fahrzeuge, die die Person besetzt: `vehicle_id`, `call_sign`, `locked_until` (ISO 8601), `key`, `title`, `body` – die App plant daraus eine lokale Erinnerung |
-| `POST`/`DELETE` | `/api/v1/push/geraete/` | APNs-/FCM-Token an- bzw. abmelden (`platform`, `token`, optional `app_version`) |
+| `POST`/`DELETE` | `/api/v1/push/geraete/` | APNs-/FCM-Token an- bzw. abmelden (`platform`, `token`, optional `app_version`); Scope `read:me`, Registrieren nur Inhaltsrollen |
 
-Alle Endpunkte brauchen den Scope `read:me`. Fahrzeuge werden nie automatisch
+Alle Endpunkte brauchen den Scope `read:me`. Das Registrieren eines Push-Geräts
+(`POST`) verlangt zusätzlich eine Inhaltsrolle (nicht Auditor); das Abmelden
+(`DELETE`) entfernt nur das eigene Gerät und bleibt mit `read:me` auch
+Auditor:innen möglich. App-Tokens aus der Anmeldung erhalten die Standard-Scopes
+einschließlich `read:me`. Fahrzeuge werden nie automatisch
 freigegeben; der Hinweis fordert die Besatzung zur Prüfung und Freigabe auf.
 
 Arten im Posteingang: `vehicle_ready`, `coffee_due`, `system_health` (nur

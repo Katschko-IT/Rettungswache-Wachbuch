@@ -44,17 +44,6 @@ def _write_error(request):
     return None
 
 
-def _is_text(value) -> bool:
-    """Text, der sich speichern lässt; JSON erlaubt auch halbe Unicode-Zeichen wie ``\\ud800``."""
-    if not isinstance(value, str):
-        return False
-    try:
-        value.encode()
-    except UnicodeEncodeError:
-        return False
-    return True
-
-
 def _form_error(request, errors, message):
     return base._json_error(request, message, status=422, fields=errors)
 
@@ -111,7 +100,13 @@ def profile(request):
         return base._json_error(request, _("Keine Angaben zum Ändern."), status=400)
     allowed = [*ProfileForm.Meta.fields, "current_password"]
     problems = {name: [_("Dieses Feld lässt sich hier nicht ändern.")] for name in body if name not in allowed}
-    problems.update({name: [_("Bitte Text angeben.")] for name in allowed if name in body and not _is_text(body[name])})
+    problems.update(
+        {
+            name: [_("Bitte Text angeben.")]
+            for name in allowed
+            if name in body and not account_service.is_text(body[name])
+        }
+    )
     if problems:
         return _form_error(request, problems, _("Bitte die Angaben prüfen."))
     data = {name: getattr(request.user, name) for name in ProfileForm.Meta.fields} | body
@@ -182,7 +177,7 @@ def password(request):
         return error
     body = _body(request) or {}
     current, new = body.get("current_password"), body.get("new_password")
-    if not (_is_text(current) and current and _is_text(new) and new):
+    if not (account_service.is_text(current) and current and account_service.is_text(new) and new):
         return base._json_error(request, _("Aktuelles und neues Passwort sind erforderlich."), status=400)
     if not account_service.password_attempt_allowed(request.user):
         return _too_many_attempts(request)
