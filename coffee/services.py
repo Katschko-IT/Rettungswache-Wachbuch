@@ -129,7 +129,11 @@ def ensure_fees(station, today: dt.date | None = None) -> int:
     if not station.coffee_enabled or not fund.pk or not fund.monthly_fee_cents:
         return 0
     current = month_start(today or station_today(station))
-    active_users = set(Membership.objects.filter(station=station, is_active=True).values_list("user_id", flat=True))
+    active_users = set(
+        Membership.objects.filter(station=station, is_active=True, user__is_active=True).values_list(
+            "user_id", flat=True
+        )
+    )
     participants = [
         p for p in CoffeeParticipant.objects.filter(station=station, since__lte=current) if p.user_id in active_users
     ]
@@ -515,7 +519,11 @@ def _remind_open_fees(now=None) -> int:
         if today.day < fund.reminder_day:
             continue
         key = f"coffee:{today:%Y-%m}"
-        active = set(Membership.objects.filter(station=station, is_active=True).values_list("user_id", flat=True))
+        active = set(
+            Membership.objects.filter(station=station, is_active=True, user__is_active=True).values_list(
+                "user_id", flat=True
+            )
+        )
         statuses = station_statuses(station)
         for participant in CoffeeParticipant.objects.filter(station=station).select_related("user"):
             status = statuses.get(participant.user_id)

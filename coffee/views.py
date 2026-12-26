@@ -825,8 +825,13 @@ def coffee_movement_correct(request, pk):
                     correction_of=original,
                 )
                 audit(request.user, station, "coffee.movement_corrected", correction, {"fields": ["correction_of"]})
-        except IntegrityError, ValidationError:
+        except IntegrityError:
+            # Einzige verbleibende Ursache: unique_coffee_movement_correction
+            # hat bei einem parallelen Lauf zuerst zugeschlagen.
             messages.error(request, _("Diese Bewegung wurde bereits korrigiert."))
+            return redirect("coffee_cash")
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
             return redirect("coffee_cash")
         messages.success(request, _("Gegenbuchung wurde erfasst."))
         return redirect("coffee_cash")
