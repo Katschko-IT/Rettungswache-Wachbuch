@@ -251,7 +251,11 @@ class CoffeeCashMovement(models.Model):
         return (self.expected_cents or 0) / 100
 
     def clean(self):
-        if self.kind == self.Kind.DEPOSIT and (self.pot != self.Pot.CASH or self.amount_cents >= 0):
+        # Das Vorzeichenverbot gilt nur für neue Einzahlungen; eine Korrektur
+        # bucht den positiven Gegenbetrag und wird unten gegengeprüft.
+        if self.kind == self.Kind.DEPOSIT and (
+            self.pot != self.Pot.CASH or (not self.correction_of and self.amount_cents >= 0)
+        ):
             raise ValidationError("Eine Einzahlung aufs Konto bucht Bargeld aus der Kasse ab.")
         if self.kind == self.Kind.COUNT and self.pot != self.Pot.CASH:
             raise ValidationError("Gezählt wird das Bargeld in der Kasse.")
