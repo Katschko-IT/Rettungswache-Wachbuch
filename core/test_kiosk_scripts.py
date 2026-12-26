@@ -431,6 +431,15 @@ class KioskSessionTests(KioskTestCase):
         process.terminate()
         self.assertEqual(process.wait(timeout=15), 0)
 
+    def test_term_before_the_first_browser_start_exits_cleanly(self):
+        """NEGATIV: Sonst träfe `kill 0` die eigene Prozessgruppe statt nur des Browsers."""
+        self.up.unlink()  # Der Server antwortet nicht, der Browser startet noch nicht.
+        process = self.start()
+        time.sleep(2)
+        self.assertEqual(self.starts(), [])
+        process.terminate()
+        self.assertEqual(process.wait(timeout=15), 0)
+
 
 class KioskScaleTests(KioskTestCase):
     def scale(self, width_px: int, width_cm: int, status: str = "connected") -> str:
