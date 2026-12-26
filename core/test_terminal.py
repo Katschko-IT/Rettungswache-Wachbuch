@@ -177,6 +177,11 @@ class TerminalOpenModeTests(TerminalTestCase):
             response = self.client.get(path)
             self.assertRedirects(response, reverse("terminal_menu"), fetch_redirect_response=False, msg_prefix=path)
 
+    def test_checklist_schedules_are_blocked_on_terminal(self):
+        Station.objects.filter(pk=self.station.pk).update(checklists_enabled=True)
+        response = self.client.get(reverse("checklist_schedules_web"))
+        self.assertRedirects(response, reverse("terminal_menu"), fetch_redirect_response=False)
+
     def test_decommissioning_is_blocked_on_terminal(self):
         """NEGATIV: Außer Betrieb nehmen gehört nicht an den gemeinsamen Bildschirm."""
         from core.fleet_models import Vehicle

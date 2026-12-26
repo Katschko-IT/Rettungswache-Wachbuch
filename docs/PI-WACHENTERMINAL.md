@@ -128,8 +128,9 @@ zwar nach, verlängert die Sitzung dadurch aber nicht.
 Checklisten am Terminal (seit 0.28): Läufe ohne Nachweischarakter lassen sich
 abschließen und als Zwischenstand speichern. Checklisten mit „Erfordert
 persönliche Anmeldung“ (im Django-Admin je Checkliste) sind gesperrt, im Web
-und in der App. Ebenfalls gesperrt sind der Nachtrag vom Papierbogen sowie
-Verlauf, Einzellauf und CSV-Export der Läufe (`/checklisten/verlauf/`).
+und in der App. Ebenfalls gesperrt sind der Nachtrag vom Papierbogen, Verlauf,
+Einzellauf und CSV-Export der Läufe (`/checklisten/verlauf/`) sowie die
+Prüfintervalle (`/checklisten/intervalle/`).
 
 ## 5. Sicherheitsmodell
 

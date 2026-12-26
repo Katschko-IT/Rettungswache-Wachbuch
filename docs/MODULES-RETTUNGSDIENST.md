@@ -75,7 +75,7 @@ Dieses Dokument beschreibt die Architektur, Datenmodelle, gesetzlichen Normen un
 - **Automatischer Nachbestellschein (`/lager/nachbestellung/`)**:
   - Ermittelt alle Artikel unterhalb des Mindestbestands (`min_stock`) und kalkuliert den Bedarf bis zum Sollbestand (`target_stock`).
   - Export als Apotheken-Bestellschein (CSV mit PZN, Bezeichnung, Menge, Einheit).
-  - 1-Klick-Übergabe als synchronisierte Tagesaufgabe in das Wachbuch.
+  - 1-Klick-Übergabe als synchronisierte Tagesaufgabe in das Wachbuch (nur Schichtleitung und Master-Admin).
 - **1-Scan Express-Umlagerung**:
   - Direkte Buchung von Artikeln aus dem Zentrallager oder Medikamentenkühlschrank auf ein Zielfahrzeug per Scan der PZN, GTIN oder Lot-Nummer. Gebucht wird die nicht abgelaufene Charge mit dem frühesten Verfall, die genug Bestand hat.
 - **BfArM-Rückruf-Filter**:
