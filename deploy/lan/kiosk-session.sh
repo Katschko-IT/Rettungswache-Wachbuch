@@ -82,7 +82,11 @@ browser_pids() { pgrep -u "$(id -u)" -f -- "--user-data-dir=$PROFILE" || true; }
 
 stop_browser() {
     # TERM, damit Chromium Cookies (Registrierung des Terminals) noch speichert.
-    kill "$BROWSER_PID" 2>/dev/null || true
+    # BROWSER_PID ist 0, solange noch kein Browser läuft; kill 0 träfe dann die
+    # ganze Prozessgruppe statt nur des Browsers.
+    if [ "$BROWSER_PID" -gt 0 ]; then
+        kill "$BROWSER_PID" 2>/dev/null || true
+    fi
     pkill -TERM -u "$(id -u)" -f -- "--user-data-dir=$PROFILE" 2>/dev/null || true
     tries=0
     while [ -n "$(browser_pids)" ] && [ "$tries" -lt 10 ]; do
@@ -90,7 +94,9 @@ stop_browser() {
         tries=$((tries + 1))
     done
     pkill -KILL -u "$(id -u)" -f -- "--user-data-dir=$PROFILE" 2>/dev/null || true
-    wait "$BROWSER_PID" 2>/dev/null || true
+    if [ "$BROWSER_PID" -gt 0 ]; then
+        wait "$BROWSER_PID" 2>/dev/null || true
+    fi
 }
 
 start_browser() {

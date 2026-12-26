@@ -656,10 +656,14 @@
   }
 
   function storeKey(jwk) {
-    const bytes = te.encode(JSON.stringify(jwk));
-    const pad = crypto.getRandomValues(new Uint8Array(bytes.length));
-    sessionStorage.setItem(SESSION_KEY, bytesToB64url(overlay(bytes, pad)));
-    window.name = PAD_PREFIX + bytesToB64url(pad);
+    try {
+      const bytes = te.encode(JSON.stringify(jwk));
+      const pad = crypto.getRandomValues(new Uint8Array(bytes.length));
+      sessionStorage.setItem(SESSION_KEY, bytesToB64url(overlay(bytes, pad)));
+      window.name = PAD_PREFIX + bytesToB64url(pad);
+    } catch (_error) {
+      /* ohne Speicher bleibt der Schlüssel nur in diesem Fenster */
+    }
   }
 
   function loadSessionPrivateJwk() {

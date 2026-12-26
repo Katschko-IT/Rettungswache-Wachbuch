@@ -467,6 +467,7 @@
   // --- Anzeige -------------------------------------------------------------------
 
   const liveUrls = new Set();
+  const urlElements = new Map(); // blob:-Adresse -> Element, das sie anzeigt
 
   function blobUrl(bytes, mime) {
     const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
@@ -478,6 +479,7 @@
     if (liveUrls.delete(url)) {
       URL.revokeObjectURL(url);
     }
+    urlElements.delete(url);
   }
 
   window.addEventListener("pagehide", (event) => {
@@ -497,6 +499,22 @@
           }
         }, { rootMargin: "300px" })
       : null;
+
+  // Entfernt der Verlauf eine Nachricht, gibt er ihre blob:-Adresse frei. Ein
+  // Video, das noch im Dokument läuft, behält seine.
+  const removals =
+    "MutationObserver" in window
+      ? new MutationObserver(() => {
+          for (const [url, element] of urlElements) {
+            if (!element.isConnected) {
+              release(url);
+            }
+          }
+        })
+      : null;
+  if (removals) {
+    removals.observe(document.documentElement, { childList: true, subtree: true });
+  }
 
   function sizeLabel(bytes) {
     const locale = document.documentElement.lang || "de";
@@ -566,6 +584,7 @@
       }, { once: true });
       element.src = url;
       box.append(element);
+      urlElements.set(url, element);
       if (focus) {
         element.focus();
       }
@@ -647,12 +666,14 @@
     const textarea = compose.querySelector("[data-secret='body']");
     const noticeKey = `staffeta-chat-media-notice-${options.viewerId}`;
     let prepared = null;
+    let picked = null; // die Datei hinter ``prepared``
     let previewUrl = "";
     let turn = 0;
 
     function clear() {
       turn += 1;
       prepared = null;
+      picked = null;
       input.value = "";
       selected.hidden = true;
       preview.hidden = true;
@@ -704,6 +725,7 @@
       const mine = turn;
       status.textContent = wbT("media_preparing", "Datei wird vorbereitet …");
       textarea.required = false;
+      picked = file;
       prepared = prepareFile(file);
       prepared.then(
         (result) => {
@@ -736,12 +758,15 @@
       reset: clear,
       take() {
         const waiting = prepared;
+        const pickedFile = picked;
         const name = label.textContent;
         clear();
         return {
           label: name,
           async send(text, say) {
-            const file = await waiting;
+            // Schlug die Vorbereitung fehl, versucht das Senden es mit der
+            // gewählten Datei noch einmal, statt den abgelegten Fehler zu wiederholen.
+            const file = await waiting.catch(() => prepareFile(pickedFile));
             const secret = await encryptBytes(file.bytes);
             say(wbT("media_uploading", "Datei wird hochgeladen …"));
             const id = await upload(options.baseUrl, options.scope, secret.cipher);
@@ -767,6 +792,9 @@
   /** Alle entschlüsselten Dateien freigeben (Sperren, Seite verlassen). */
   function releaseAll() {
     [...liveUrls].forEach(release);
+    if (observer) {
+      observer.disconnect();
+    }
   }
 
   window.StaffetaChatMedia = { bindCompose, describe, renderMessage, releaseAll };
