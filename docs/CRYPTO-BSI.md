@@ -133,6 +133,10 @@ wache.example.org {
 }
 ```
 
+Soll TLS nicht schon auf dem öffentlichen Server enden, reicht HAProxy die
+Verbindung an einen Caddy auf dem Rechner der Wache durch:
+[TLS-BIS-ZUR-WACHE.md](TLS-BIS-ZUR-WACHE.md).
+
 nginx (Ausschnitt; `X25519MLKEM768` braucht OpenSSL 3.5 oder neuer):
 
 ```nginx
