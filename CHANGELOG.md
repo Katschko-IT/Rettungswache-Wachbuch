@@ -2,6 +2,12 @@
 
 ## [Unveröffentlicht]
 
+- **Umbenennung des Server-Repositorys:** `staffeta update` prüft Signaturen
+  weiterhin für den bisherigen Namen `Katschko-IT/Rettungswache-Wachbuch` und
+  akzeptiert schon den künftigen Namen `Katschko-IT/Staffeta-Server`. Image-Namen
+  bleiben unverändert. Vor der Umbenennung müssen alle Server diese Version
+  installiert haben.
+
 ## [0.30.0] - 2026-12-24
 
 - **Chat schneller und bequemer, Serverteil für App 1.4**

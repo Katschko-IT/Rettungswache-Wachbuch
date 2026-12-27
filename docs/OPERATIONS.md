@@ -789,7 +789,7 @@ DIGEST=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
 
 # Signatur: muss aus einem Workflow dieses Repositorys stammen
 cosign verify "$DIGEST" \
-  --certificate-identity-regexp '^https://github\.com/Katschko-IT/Rettungswache-Wachbuch/\.github/workflows/(publish-image|refresh-images)\.yml@' \
+  --certificate-identity-regexp '^https://github\.com/Katschko-IT/(Rettungswache-Wachbuch|Staffeta-Server)/\.github/workflows/(publish-image|refresh-images)\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 
 # Herkunft: welcher Commit, welcher Workflow

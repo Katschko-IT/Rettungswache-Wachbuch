@@ -297,7 +297,16 @@ class AutoUpdateCliTests(SimpleTestCase):
         (self.bin / "docker").symlink_to(ROOT / "scripts" / "tests" / "fake_docker.py")
         cosign = self.bin / "cosign"
         cosign.write_text(
-            '#!/bin/sh\n[ "$1" = verify ] || exit 2\nfor arg do [ "$arg" != "$FAKE_UNSIGNED" ] || exit 1; done\n',
+            '#!/bin/sh\n[ "$1" = verify ] || exit 2\n'
+            'for arg do [ "$arg" != "$FAKE_UNSIGNED" ] || exit 1; done\n'
+            'if [ -n "${FAKE_IDENTITY:-}" ]; then\n'
+            '  pattern="" prev=""\n'
+            '  for arg do\n'
+            '    [ "$prev" != "--certificate-identity-regexp" ] || pattern="$arg"\n'
+            '    prev="$arg"\n'
+            '  done\n'
+            '  printf "%s\\n" "$FAKE_IDENTITY" | grep -Eq -- "$pattern" || exit 1\n'
+            'fi\n',
             encoding="utf-8",
         )
         cosign.chmod(0o755)
@@ -435,7 +444,7 @@ class AutoUpdateCliTests(SimpleTestCase):
                 [
                     "verify",
                     "--certificate-identity-regexp",
-                    r"^https://github\.com/Katschko-IT/Rettungswache-Wachbuch/\.github/workflows/(publish-image|refresh-images)\.yml@",
+                    r"^https://github\.com/Katschko-IT/(Rettungswache-Wachbuch|Staffeta-Server)/\.github/workflows/(publish-image|refresh-images)\.yml@",
                     "--certificate-oidc-issuer",
                     "https://token.actions.githubusercontent.com",
                 ],
@@ -443,6 +452,34 @@ class AutoUpdateCliTests(SimpleTestCase):
         for call in self.compose_calls("run") + self.compose_calls("up"):
             self.assertEqual(call[call.index("--pull") + 1], "never")
         self.assertEqual(self.state()["running"], new)
+
+    def test_signature_identity_accepts_old_and_new_repository_name(self):
+        new = self.images("0.26.0", self.NEW)
+        for name, workflow in (
+            ("Rettungswache-Wachbuch", "publish-image"),
+            ("Staffeta-Server", "refresh-images"),
+        ):
+            with self.subTest(name=name):
+                shutil.rmtree(self.dir / "backups", ignore_errors=True)
+                self.write_env(WACHBUCH_VERSION="0.25.0")
+                self.publish_release("0.26.0")
+                self.set_state(images=self.images("0.25.0", self.OLD), remote=new)
+                identity = f"https://github.com/Katschko-IT/{name}/.github/workflows/{workflow}.yml@refs/tags/v0.26.0"
+                result = self.run_cli("update", "0.26.0", FAKE_IDENTITY=identity)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_signature_identity_rejects_foreign_repository_name(self):
+        self.publish_release("0.26.0")
+        new = self.images("0.26.0", self.NEW)
+        self.set_state(images=self.images("0.25.0", self.OLD), remote=new)
+        identity = (
+            "https://github.com/Katschko-IT/Rettungswache-Wachbuch-Fork/"
+            ".github/workflows/publish-image.yml@refs/tags/v0.26.0"
+        )
+        result = self.run_cli("update", "0.26.0", FAKE_IDENTITY=identity)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Signatur", result.stderr)
+        self.assert_no_switch()
 
     def test_unsigned_db_aborts_manual_update_and_restores_files(self):
         self.publish_release("0.26.0")
