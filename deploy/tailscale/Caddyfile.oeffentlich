@@ -1,0 +1,53 @@
+# Caddy auf dem öffentlichen Server nach der Umstellung
+# (docs/TLS-BIS-ZUR-WACHE.md). Vorher liegen dort die Blöcke aus
+# deploy/website/Caddyfile, deploy/demo/Caddyfile und deploy/tailscale/Caddyfile.
+#
+# Die Blöcke staffeta.de, www.staffeta.de und demo.staffeta.de bleiben, wie sie
+# sind. Es gibt nur einen globalen Block { … }: den hier gezeigten statt der
+# bisherigen. default_bind 127.0.0.1 verschiebt das HTTPS dieser Seiten auf
+# 127.0.0.1:8443; HAProxy auf 443 reicht dorthin durch und schickt das
+# PROXY-Protokoll v2.
+{
+	default_bind 127.0.0.1
+	https_port 8443
+	http_port 80
+	# Automatische Umleitungen wären an default_bind (Loopback) gebunden;
+	# deshalb übernimmt das der Auffangblock http:// unten. Zertifikate und
+	# HTTP-01 bleiben eingeschaltet (disable_redirects schaltet nur Umleitungen ab).
+	auto_https disable_redirects
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 2m
+			idle 2m
+		}
+	}
+	# Gilt nur für das HTTPS des lokalen Caddy, nicht für Port 80.
+	servers 127.0.0.1:8443 {
+		listener_wrappers {
+			# Muss vor tls stehen: HAProxy sendet zuerst das PROXY-Protokoll v2.
+			proxy_protocol {
+				timeout 5s
+				allow 127.0.0.1/32
+				fallback_policy reject
+			}
+			tls
+		}
+		protocols h1 h2
+		timeouts {
+			read_header 10s
+			read_body 2m
+			idle 2m
+		}
+	}
+}
+
+# Auffangblock für Port 80: öffentlich auf IPv4 und IPv6, für alle Namen
+# (staffeta.de, www, demo, cloud und weitere) mit Umleitung auf HTTPS ohne
+# Portangabe. ACME-HTTP-01 bleibt erhalten: Caddy beantwortet Challenges vor
+# jeder Route (modules/caddyhttp/server.go prüft HandleHTTPChallenge vor
+# serveHTTP), auch mit auto_https disable_redirects.
+http:// {
+	bind 0.0.0.0 [::]
+	redir https://{host}{uri} permanent
+}

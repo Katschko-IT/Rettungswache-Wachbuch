@@ -19,6 +19,11 @@ Der öffentliche Server entschlüsselt HTTPS und sieht damit den gesamten Verkeh
 auch Passwörter und App-Tokens. Er muss genauso gepflegt werden wie der Rechner
 der Wache. Gespeichert wird dort nichts.
 
+**Empfohlener zusätzlicher Weg:** Die TLS-Verbindung ungeöffnet bis zum Rechner
+der Wache durchreichen, sodass erst Caddy dort entschlüsselt. Anleitung,
+Abnahme und Grenzen: [TLS-BIS-ZUR-WACHE.md](TLS-BIS-ZUR-WACHE.md). Der hier
+beschriebene Aufbau bleibt als Rückweg und einfache Variante gültig.
+
 ## Grenzen dieses Aufbaus
 
 > Die Roadmap verlangt vor jeder Erreichbarkeit aus dem Internet einen externen

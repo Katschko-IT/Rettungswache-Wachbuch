@@ -1,0 +1,73 @@
+# TLS-Ziel für cloud.staffeta.de auf dem Rechner der Wache
+# (docs/TLS-BIS-ZUR-WACHE.md). Die Datei ersetzt im Compose-Profil "https"
+# deploy/caddy/Caddyfile; eingehängt wird sie über
+# deploy/tailscale/compose.override.yml.
+#
+# Auf dem Rechner der Wache kommt die Verbindung über Tailscale von HAProxy auf
+# dem öffentlichen Server an. HAProxy schickt das PROXY-Protokoll v2 mit der
+# echten Client-Adresse. Docker reicht die Verbindung über docker-proxy aus dem
+# Gateway des Docker-Netzes weiter, deshalb steht vor tls der proxy_protocol-
+# Wrapper. Er vertraut nur privaten Bereichen und lehnt davor gesetzte Header
+# anderer Quellen ab. Das ist sicher, weil Compose den Port nur an 127.0.0.1
+# veröffentlicht (HTTPS_BIND_ADDRESS=127.0.0.1) und tailscale serve ihn nur im
+# Tailnet annimmt; aus dem LAN oder Internet ist 8443 nicht erreichbar.
+{
+	# Die Ports gelten im Container; Compose veröffentlicht sie auf 127.0.0.1.
+	https_port 443
+	http_port 80
+	servers :443 {
+		listener_wrappers {
+			# Muss vor tls stehen: der PROXY-Header kommt vor dem TLS-Stream.
+			proxy_protocol {
+				timeout 5s
+				# Loopback, RFC-1918-Netze und Tailscale (Docker-Gateway/Proxy).
+				allow 127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10
+				fallback_policy reject
+			}
+			tls
+		}
+		# Langsame Clients (Slowloris) nicht ewig offen halten.
+		timeouts {
+			read_header 10s
+			read_body 2m
+			idle 2m
+		}
+		# HAProxy reicht nur TCP durch; kein UDP/HTTP3 anwerben.
+		protocols h1 h2
+	}
+}
+
+cloud.staffeta.de {
+	# TLS nach docs/CRYPTO-BSI.md. „ciphers“ gilt nur für TLS 1.2; TLS 1.3 legt Caddy
+	# selbst fest. „x25519mlkem768“ schützt auch vor späteren Quantencomputern und
+	# braucht Caddy ab 2.10. Ältere Fassung, oder nur vom BSI aufgeführte Gruppen:
+	#   curves secp256r1 secp384r1
+	tls {
+		# Nur Let's Encrypt, kein zweiter Aussteller: sonst weicht Caddy bei einem
+		# Fehler auf eine andere CA aus. TLS-ALPN-01 läuft durch die Durchreichung;
+		# HTTP-01 scheidet aus, weil Port 80 nicht zur Wache führt.
+		issuer acme https://acme-v02.api.letsencrypt.org/directory {
+			disable_http_challenge
+		}
+		protocols tls1.2 tls1.3
+		ciphers TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+		curves x25519mlkem768 secp256r1 secp384r1
+	}
+	encode zstd gzip
+	# Größer als jede erlaubte Anfrage (Anhänge max. 5 MiB, Formulare 10 MiB).
+	request_body {
+		max_size 20MB
+	}
+	header -Server
+	reverse_proxy web:8000
+
+	# web startet gerade neu: Seite, die von selbst weitermacht. Fällt der ganze
+	# Rechner oder Tailscale aus, kommt diese Seite nicht mehr beim Browser an.
+	handle_errors 502 503 504 {
+		header Content-Type "text/html; charset=utf-8"
+		header Cache-Control no-store
+		header Retry-After 30
+		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		respond `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="30"><title>Staffeta</title><h1>Staffeta ist gerade nicht erreichbar</h1><p>Diese Seite versucht es alle 30 Sekunden von selbst. Bis dahin bitte die Papier-Formulare nutzen.</p></html>` 503
+	}
+}

@@ -1,0 +1,23 @@
+# Beispiel für den Rechner der Wache (docs/TLS-BIS-ZUR-WACHE.md).
+# Neben compose.yml in den Installationsordner legen (Compose liest sie
+# automatisch). Dazu deploy/tailscale/Caddyfile.wache dorthin kopieren.
+# In .env:
+#   WACHBUCH_MODE=proxy
+#   HTTPS_BIND_ADDRESS=127.0.0.1
+#   HTTPS_PORT=8443
+#   HTTP_REDIRECT_PORT=8080   # freier Port, nur Loopback
+#
+# profiles: !reset [] nimmt den Dienst caddy aus dem Profil "https".
+# install.sh setzt COMPOSE_PROFILES in der Betriebsart proxy leer und entfernt
+# "https" bei einer geänderten Adresse oder Betriebsart wieder (put/env_default).
+# Ohne diese Zeile fehlte Caddy nach einem erneuten Lauf von install.sh.
+# !reset braucht Docker Compose ab 2.24.4.
+# Steht in .env COMPOSE_FILE (z. B. bei install.sh --build), liest Compose
+# compose.override.yml nicht von selbst; dann dort ergänzen, etwa
+# COMPOSE_FILE=compose.yml:compose.build.yml:compose.override.yml.
+services:
+  caddy:
+    profiles: !reset []
+    volumes:
+      # Ersetzt den Einhang auf deploy/caddy/Caddyfile (gleiches Ziel im Container).
+      - ./deploy/tailscale/Caddyfile.wache:/etc/caddy/Caddyfile:ro
