@@ -301,12 +301,12 @@ class AutoUpdateCliTests(SimpleTestCase):
             'for arg do [ "$arg" != "$FAKE_UNSIGNED" ] || exit 1; done\n'
             'if [ -n "${FAKE_IDENTITY:-}" ]; then\n'
             '  pattern="" prev=""\n'
-            '  for arg do\n'
+            "  for arg do\n"
             '    [ "$prev" != "--certificate-identity-regexp" ] || pattern="$arg"\n'
             '    prev="$arg"\n'
-            '  done\n'
+            "  done\n"
             '  printf "%s\\n" "$FAKE_IDENTITY" | grep -Eq -- "$pattern" || exit 1\n'
-            'fi\n',
+            "fi\n",
             encoding="utf-8",
         )
         cosign.chmod(0o755)
