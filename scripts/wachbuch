@@ -830,7 +830,7 @@ verify_update_images() {
             *) warn "RepoDigest $digest passt nicht zu $image."; return 1 ;;
         esac
         if ! docker run --rm "$COSIGN_IMAGE" verify \
-            --certificate-identity-regexp '^https://github\.com/Katschko-IT/Rettungswache-Wachbuch/\.github/workflows/(publish-image|refresh-images)\.yml@' \
+            --certificate-identity-regexp '^https://github\.com/Katschko-IT/(Rettungswache-Wachbuch|Staffeta-Server)/\.github/workflows/(publish-image|refresh-images)\.yml@' \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com "$digest" >/dev/null; then
             warn "Keine gültige Staffeta-Signatur für $digest bestätigt. Bei eigenem Spiegel die Original-Signatur mit 'cosign copy' übernehmen."
             return 1
