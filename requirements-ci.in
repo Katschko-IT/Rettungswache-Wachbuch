@@ -4,6 +4,6 @@ ruff==0.17.7
 coverage==7.18.0
 # Typprüfung (mypy.ini); Django-Version aus requirements.txt
 mypy==2.5.0
-django-stubs==6.1.3
+django-stubs==6.1.4
 # Import-Verträge der Modulgrenzen (.importlinter, ADR-0001)
 import-linter==2.18
