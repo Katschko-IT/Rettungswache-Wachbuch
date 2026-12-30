@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # --- Build: dependencies + collectstatic ---
-FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS builder
+FROM python:3.15.3-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -29,7 +29,7 @@ RUN SECRET_KEY=build-only-secret-key-not-used-at-runtime \
     python manage.py collectstatic --noinput
 
 # --- Runtime: slim image ---
-FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS runtime
+FROM python:3.15.3-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS runtime
 # Patch OS packages so the runtime image does not ship known HIGH/CRITICAL CVEs
 # (security fixes land in trixie-security before the next image rebuild).
 RUN apt-get update \
